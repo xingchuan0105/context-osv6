@@ -16,6 +16,7 @@ Paper: Kushnir et al., *Design Docs Are All You Need*, arXiv:2609.05364. A user-
 | zvec M0 spike | [zvec-spike](zvec-spike.md) |
 | Hybrid identity, RRF, read, rg | [retrieval](retrieval.md) |
 | How recall is measured | [eval](eval.md) |
+| SAC 臂类型化三操作协议（locate/traverse/verify + op 校验 + harness 台账） | [sac](sac.md) |
 | Tree, lexical engine, tools, sandbox, cloud | [deferred](deferred.md) |
 | Agent misreads | [log](log.md) |
 
