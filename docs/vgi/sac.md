@@ -52,8 +52,9 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 约束状态不再依赖模型自报格式——`verify` 的参数即台账写入：
 
 - harness 维护 `constraints`：模型首次 `ledger(constraints=[...])` 登记条目（沿用现有宽容归一化：字符串/位置列表/dict 映射都收）。
-- 每次 `verify(doc_id, constraint, verdict, note)` 把该约束的 status 更新为 `supports→verified` / `refutes→refuted` / `unclear→open`，并自动记 `evidence = f"{doc_id}"`、note 落 `note` 字段。
-- **auto-upsert**：verify 引用的 constraint 未登记过 → 自动建条目（condition 缺省取 constraint 文本）并立即按 verdict 更新——不要求先 ledger 登记再 verify。
+- 每次 `verify(doc_id, constraint, verdict, note)` 向该约束追加一条 per-doc check `{doc_id, verdict, note}`；**同一约束可对多篇候选各记一条**（枚举核对场景）。
+- 约束 status 聚合 checks：`supports→verified`（任一 supports 即 verified）/ 全部 `refutes→refuted` / 其余 open。`evidence` 取最近一条 supports 的 doc_id。
+- **auto-upsert**：verify 引用的 constraint 未登记过 → 自动建条目（condition 缺省取 constraint 文本）——不要求先 ledger 登记再 verify。
 - 每轮回显不变：台账非空时渲染 system 消息钉在尾部。deadline 兜底照旧用 `hypothesis`。
 
 模型自由文本记账（`ledger(hypothesis=...)`）保留，用于假设和候选备注——结构性字段（约束状态）只由 verify 写。

@@ -395,6 +395,19 @@ class TestSacProtocol(unittest.TestCase):
         self.assertEqual(ledger["constraints"][0]["status"], "verified")
         self.assertEqual(ledger["constraints"][0]["evidence"], "11557")
 
+    def test_sac_verify_checks_aggregate(self):
+        """Same constraint across docs: refutes then supports -> verified,
+        both verdicts kept in checks."""
+        ledger, ctx, known = {}, [], {"11557", "9"}
+        for ev in ({"doc_id": "11557", "constraint": "c", "verdict": "refutes"},
+                   {"doc_id": "9", "constraint": "c", "verdict": "supports"}):
+            ev = dict(ev); ev["ev"] = "verify"; ev["note"] = ""
+            self.ae.process_sac_events([ev], ledger, ctx, known)
+        row = ledger["constraints"][0]
+        self.assertEqual(len(row["checks"]), 2)
+        self.assertEqual(row["status"], "verified")
+        self.assertEqual(row["evidence"], "9")
+
 
 if __name__ == "__main__":
     unittest.main()
