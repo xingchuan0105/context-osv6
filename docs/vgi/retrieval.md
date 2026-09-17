@@ -27,7 +27,7 @@ M1 实现向量路 + read + rg；M2 接词法路（段落级 BM25）+ hybrid。�
     # hybrid = rrf_merge([search_vector(q), search_lexical(q)], k=60)（M2）
     # rerank=N：对 RankedList 前 N 个 doc 做外部 rerank 重排（M2 后追加）
 
-    read(doc_id, char_offset, char_limit) -> {doc_id, offset, text, heading, url}
+    read(doc_id, char_offset, char_limit) -> {doc_id, offset, text, heading, url, char_len}
 
     rg(pattern, doc_ids: [doc_id], byte_budget) -> [Hit]
     Hit = {doc_id, char_offset, line, text}
@@ -55,7 +55,7 @@ M1 实现向量路 + read + rg；M2 接词法路（段落级 BM25）+ hybrid。�
 
 **rerank（追加阶段）.** `rerank=N>0` 时：取 RankedList 前 N 个 `doc_id`，每 doc 送 `body` 前 1500 字符的摘要到 Bailian `gte-rerank-v2`（`POST …/services/rerank/text-rerank/text-rerank`，key 读 `DASHSCOPE_API_KEY`；按 ~90k 字符/请求分块），按 `relevance_score` 降序重排（同分保原序），N 之后的文档原序拼接。语义：只在 top-N 内重排——recall@k 仅当 k≤N 或 N>k 时可变（N=200 时 @100 可变、@1000 不变）。oracle 实测（`rerank-oracle-search-lists-challenge20.json`，N=200）：hybrid @100 0.236→0.268、vector @100 0.211→0.247；@5 基本持平——它修的是 100–200 区间的证据上浮，不救已错的头部。
 
-**read.** 切在 `documents.body` 的 Unicode 标量偏移上：`chars().skip(offset).take(limit)`。越界得到前缀或空串，不是错误。未知 `doc_id` 失败。没有 `chunk_id`。
+**read.** 切在 `documents.body` 的 Unicode 标量偏移上：`chars().skip(offset).take(limit)`。越界得到前缀或空串，不是错误。未知 `doc_id` 失败。没有 `chunk_id`。`char_len` = 整篇 `body` 的字符数——窗口外还有多少正文对调用方可见。
 
 **rg.** `doc_ids` 必填、非空。对列出的 `body` 做内存正则（等价于 scoped ripgrep）。`char_offset` 是匹配起点的 Unicode 标量下标；`line` 是该行（不含 `\n`）。累计 `line` 字节达到 `byte_budget` 则停。全库扫没有入口。
 
