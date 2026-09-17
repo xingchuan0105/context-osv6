@@ -331,5 +331,70 @@ class Bm25Lucene(unittest.TestCase):
         self.assertAlmostEqual(c[1], 0.7071, places=4)
 
 
+class TestSacProtocol(unittest.TestCase):
+    """sac.md anchors: typed-op whitelist, doc_id closure, verify->ledger.
+
+    Loads vgi-rs/scripts/challenge20-answer-eval.py via importlib with a stub
+    vgi binary; skipped when the harness is not on disk.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        import os
+        import stat
+        import tempfile
+        harness = os.path.join(os.path.dirname(__file__), "..", "..", "..",
+                               "..", "vgi-rs", "scripts", "challenge20-answer-eval.py")
+        harness = os.path.abspath(harness)
+        if not os.path.exists(harness):
+            raise unittest.SkipTest("vgi-rs harness not present")
+        cls._td = tempfile.TemporaryDirectory()
+        fake = os.path.join(cls._td.name, "fake-vgi")
+        with open(fake, "w") as f:
+            f.write('#!/usr/bin/env bash\ncase "$2" in\n'
+                    '  --data-dir) :;; esac\n'
+                    'for a in "$@"; do case "$a" in search|read|rg|related) c=$a;; esac; done\n'
+                    'case "$c" in\n'
+                    '  search) echo \'[{"doc_id":"11557","offset":0,"snippet":"s"}]\';;\n'
+                    '  read) echo \'{"doc_id":"11557","offset":0,"text":"t","heading":"","url":""}\';;\n'
+                    '  related) echo \'[{"doc_id":"9","score":1,"url":"","snippet":""}]\';;\n'
+                    '  *) echo \'[]\';;\nesac\n')
+        os.chmod(fake, os.stat(fake).st_mode | stat.S_IEXEC)
+        os.environ["ANSWER_EVAL_SAC"] = "2"
+        os.environ["ANSWER_EVAL_OUT"] = cls._td.name
+        spec = importlib.util.spec_from_file_location("ae", harness)
+        cls.ae = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.ae)
+        cls.ae.VGI = fake
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._td.cleanup()
+
+    def test_sac_op_whitelist(self):
+        out = self.ae.tool_code('await search("x")', 99, 600, set())
+        self.assertIn("op_error", out.get("error", ""))
+        self.assertEqual(out["_events"], [])
+
+    def test_sac_docid_closure(self):
+        out = self.ae.tool_code(
+            'await verify("99999", constraint="c", verdict="supports")',
+            99, 600, set())
+        self.assertIn("op_error", out.get("error", ""))
+        self.assertIn("99999", out["error"])
+
+    def test_sac_verify_writes_ledger(self):
+        ledger, ctx, known = {}, [], set()
+        out = self.ae.tool_code(
+            'cs = await locate("q")\n'
+            'await verify("11557", constraint="c", verdict="supports")',
+            99, 600, known)
+        n, _ = self.ae.process_sac_events(out.pop("_events"), ledger, ctx, known)
+        self.assertEqual(n, 2)
+        self.assertEqual(ledger["constraints"][0]["status"], "verified")
+        self.assertEqual(ledger["constraints"][0]["evidence"], "11557")
+
+
 if __name__ == "__main__":
     unittest.main()
