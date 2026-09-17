@@ -18,14 +18,17 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
     # Candidate = {doc_id, rank, offset, snippet}
     # 语义：把一条可检索约束投影成查询，落候选文档。底层 = retrieval.search。
 
-    traverse(doc_id: str, expect: str = "") -> [Candidate]
-    # 语义：沿 doc_id 的引用/邻域走一跳，expect 提示想找什么类型的实体。
-    # 底层 = retrieval.related + 该 doc 的窗口片段回传。
+    traverse(doc_id: str) -> [Candidate]
+    # 语义：沿文档质心近邻图扇出一跳——"找更多像这样的文档"。底层 = retrieval.related。
+    # 只回候选（doc_id+snippet），**不回传任何正文**：读内容必须走 verify。
+    # 注意：它不是"跟随文档内提到的实体"——实体跳转链 = verify 读出实体名 → locate(新实体名)。
 
-    verify(doc_id: str, constraint: str, verdict: str, note: str = "") -> DocText
+    verify(doc_id: str, constraint: str, verdict: str, note: str = "",
+           offset: int = 0, limit: int = 4000) -> DocText
     # verdict ∈ {"supports", "refutes", "unclear"}
     # 语义：读正文核对一条不可检索约束；verdict 由模型判断，harness 记台账。
-    # 底层 = retrieval.read；返回值即正文窗口。
+    # 底层 = retrieval.read；offset/limit 沿用 read 语义（200 ≤ limit ≤ 20000），
+    # 长尾文档可多次 verify 翻页。
 
     ledger(constraints=None, hypothesis=None)    # 保留：假设/候选备注的自由字段
 
@@ -37,7 +40,9 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 
 `vgi_code` 收到代码后先走 AST 校验，不通过则不执行、直接返回 `op_error` 反馈（不计检索预算，与语法错误同通道）：
 
-1. **调用白名单**：顶层/嵌套的函数调用名 ∈ {`locate`, `traverse`, `verify`, `ledger`} ∪ 内建 ∪ `asyncio.*`。出现 `search`/`read`/`rg`/`related`/`open`/`import` 危险模块等 → `op_error: invalid op 'search'; allowed: locate, traverse, verify, ledger`。
+1. **调用白名单**：可调用名 ∈ {`locate`, `traverse`, `verify`, `ledger`} ∪ `asyncio.*` ∪ **安全内建清单**：
+   `print len str int float bool list dict set tuple range enumerate zip sorted min max sum abs round any all isinstance repr format join`。
+   显式拒绝 `open eval exec compile __import__ getattr setattr delattr globals locals vars dir`（`getattr` 动态分发可静态绕过白名单）；危险模块照旧由审计屏障在事件层兜底。出现 `search`/`read`/`rg`/`related` 等未暴露函数 → `op_error: invalid op 'search'; allowed: locate, traverse, verify, ledger`。
 2. **doc_id 闭包**：`verify`/`traverse` 的 doc_id 参数（字面量或静态可解）必须 ∈ `known_docs`——harness 从历次 `locate`/`traverse` 返回事件自动维护的候选集。引用未见过的 id → `op_error: unknown doc_id '99999'; not in located candidates`。动态 doc_id（变量）在运行时逐调用检查，同样拒绝。
 
 校验失败是**给模型的反馈信号**，不是惩罚：返回 `{"error": "op_error ...", "allowed_ops": [...]}`，模型下一轮可修正。
@@ -46,15 +51,18 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 
 约束状态不再依赖模型自报格式——`verify` 的参数即台账写入：
 
-- harness 维护 `constraints`：模型首次 `ledger(constraints=[...])` 登记条目（id/condition/status=open）。
+- harness 维护 `constraints`：模型首次 `ledger(constraints=[...])` 登记条目（沿用现有宽容归一化：字符串/位置列表/dict 映射都收）。
 - 每次 `verify(doc_id, constraint, verdict, note)` 把该约束的 status 更新为 `supports→verified` / `refutes→refuted` / `unclear→open`，并自动记 `evidence = f"{doc_id}"`、note 落 `note` 字段。
+- **auto-upsert**：verify 引用的 constraint 未登记过 → 自动建条目（condition 缺省取 constraint 文本）并立即按 verdict 更新——不要求先 ledger 登记再 verify。
 - 每轮回显不变：台账非空时渲染 system 消息钉在尾部。deadline 兜底照旧用 `hypothesis`。
 
 模型自由文本记账（`ledger(hypothesis=...)`）保留，用于假设和候选备注——结构性字段（约束状态）只由 verify 写。
 
 ### 预算与并发
 
-- `locate` / `traverse` / `verify` 各计 1 次检索调用（traverse 底层 related+片段读取合并计 1）。`ledger` 免费。
+- `locate` / `traverse` / `verify` 各计 1 次检索调用（traverse = 一次 related；verify = 一次 read）。`ledger` 免费。
+- `op_error` 不耗检索预算但**消耗轮次**（MAX_ROUNDS 自然约束刷屏）。
+- 枚举密集型题（需 N×verify）可能顶到预算——这是设计意图：预算压力逼模型优先用锚点而非全枚举。
 - 块内上限 `CODE_MAX_CALLS=12`、全局 `MAX_TOOL_CALLS`、超时、审计屏障、`main` 自动调用、stderr_tail 回传——全部沿用既有 SAC 运行时语义不变。
 - `asyncio.gather(locate(a), locate(b), locate(c))` 合法：同原语并发扇出。
 
@@ -70,6 +78,9 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 - 不是安全沙箱：校验 + 审计钩子是评测完整性屏障，逃逸尝试会留在 trace 的 code 字段。
 - verdict 的真实性是模型判断，harness 只保证「填了槽」。判错的约束会进台账——那是测量对象，不是 bug。
 - 不要求模型预先写好完整计划；允许 locate 结果驱动后续。
+- 本协议只管 SAC 臂；JSON 工具臂保持不变（对照组）。
+- `Candidate.snippet` 沿用 search 返回的 ~600 字符截断；`locate` limit 上限 30 同 search。
+- anchor 测试在 `docs/vgi/anchors/`，被测实现在 `vgi-rs/scripts/challenge20-answer-eval.py`——anchor 以 subprocess/`importlib` 方式加载该脚本调用 `tool_code`。
 
 ## Worked example — 一题的执行轨迹
 
@@ -88,9 +99,9 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
       print(t[:2000])
     → doc_id 11557 ∈ known_docs → 执行；计 1 次；台账 coach→verified(11557)
 
-    r2:
-      rs = await asyncio.gather(traverse("11557", expect="racer team"),
-                                locate("Esteban Ocon 2020 Portugal Grand Prix result"))
+    r2:  # verify 读出的正文提到 Ocon → 实体跳转 = locate(新实体名)，不是 traverse
+      rs = await asyncio.gather(locate("Esteban Ocon 2020 Portugal Grand Prix result"),
+                                traverse("11557"))   # traverse = 质心近邻扇出
     → 合法；计 2 次；known_docs += 新候选
 
     r3:
