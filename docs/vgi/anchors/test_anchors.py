@@ -394,12 +394,12 @@ class TestSacProtocol(unittest.TestCase):
             'await cite("11557", "c")', 99, 600, {"11557"})
         self.assertIn("not read yet", out.get("error", ""))
 
-    def test_sac_answer_evidence_closure(self):
-        """answer's cite list must be a subset of cited_docs."""
+    def test_sac_answer_read_closure(self):
+        """answer's cite list must be a subset of read_docs."""
         out = self.ae.tool_code(
-            'await answer("x", cite=["11557"])', 99, 600,
-            {"11557"}, {"11557"})
-        self.assertIn("not cited", out.get("error", ""))
+            'await answer("x", cite=["99999"])', 99, 600,
+            {"99999"}, {"11557"})
+        self.assertIn("not opened yet", out.get("error", ""))
 
     def test_sac_cite_writes_ledger(self):
         ledger, ctx, known, read_d, cited = {}, [], set(), set(), set()
@@ -417,22 +417,21 @@ class TestSacProtocol(unittest.TestCase):
         self.assertIn("11557", cited)
 
     def test_sac_answer_gate(self):
-        """answer accepted only when cite ⊆ cited_docs."""
+        """answer accepted when cite ⊆ read_docs — cite() need not precede it."""
         ledger, ctx, known, read_d, cited, submitted = {}, [], set(), set(), set(), {}
         out = self.ae.tool_code(
             'cs = await search("q")\n'
             'await open("11557")\n'
-            'await cite("11557", "c")\n'
             'await answer("the answer", cite=["11557"])',
             99, 600, known, read_d, cited)
         self.ae.process_sac_events(out.pop("_events"), ledger, ctx, known,
                                    submitted, read_d, cited)
         self.assertEqual(submitted.get("answer"), "the answer")
-        # uncited literal -> AST evidence-closure op_error before execution
+        # unopened literal -> AST read-closure op_error before execution
         submitted.clear()
         out = self.ae.tool_code('await answer("x", cite=["99999"])', 99, 600,
                                 {"99999"}, set())
-        self.assertIn("not cited", out.get("error", ""))
+        self.assertIn("not opened yet", out.get("error", ""))
 
     def test_sac_find_batch(self):
         """find over a doc list returns per-doc hit counts; 'candidates' expands
