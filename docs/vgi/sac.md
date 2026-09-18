@@ -12,7 +12,7 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 
 ## Interface
 
-模型代码块内可调用的检索面是六个类型化操作——每个对应一个可泛化的检索动作，动作名即自然动词；原语是底层工具的组合编排。观察（search/open/find）与断言（cite/answer）分离：判断只能在观察之后。
+模型代码块内可调用的检索面是七个类型化操作——每个对应一个可泛化的检索动作，动作名即自然动词；原语是底层工具的组合编排。观察（search/open/find/grep）与断言（cite/answer）分离：判断只能在观察之后。
 
     search(query: str, for_: str | None = None, limit: int = 30)
            -> {hits, total_candidates, suppressed}
@@ -28,9 +28,19 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
     # → 按 char_offset 起读窗口（hint 为空或零命中则从 offset 读）；
     # char_len 暴露窗口覆盖率。doc_id 须 ∈ known_docs。
 
-    find(doc_id: str, pattern: str) -> {matched, matches}
-    # 语义：找——文档内命中定位（rg 直面），长文档里先探段再决定 open 的窗口。
-    # doc_id 须 ∈ known_docs。
+    find(docs: str | list[str], pattern: str) -> {matched, hits}
+    # 语义：找——文档内命中定位（rg 直面）。docs 接受单个 doc_id、doc_id
+    # 列表或字面量 "candidates"（全部已知候选）——一次调用筛整个候选表，
+    # hits = {doc_id: 命中数} 即「哪篇值得 open」的机械排序依据；
+    # 长文档里先探段再决定 open 的窗口。doc_id 须 ∈ known_docs。
+
+    grep(pattern: str, for_: str | None = None, limit: int = 50)
+         -> {matched, doc_ids}
+    # 语义：探——语料级精确枚举：返回正文含 pattern 全部词条（AND）的文档
+    # 数与前 limit 个 doc_id。组合 = lexical Must 查询。matched=0 即语料
+    # 不含——缺席信号，记忆猜测的机械判死；pattern 粒度是精确词条不是
+    # 主题词，写全限定名（含年份/编号）才有判别力。doc_ids 入候选集
+    # （带 for_ 标签）。
 
     cite(doc_id: str, for_: str) -> {recorded}
     # 语义：引——标记该文档为约束 for_ 的证据。doc_id 须 ∈ read_docs——
@@ -54,10 +64,10 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 
 `vgi_code` 收到代码后先走 AST 校验，不通过则不执行、直接返回 `op_error` 反馈（不计检索预算，与语法错误同通道）：
 
-1. **调用白名单**：可调用名 ∈ {`search`, `open`, `find`, `cite`, `notes`, `answer`} ∪ `asyncio.*` ∪ **安全内建清单**：
+1. **调用白名单**：可调用名 ∈ {`search`, `open`, `find`, `grep`, `cite`, `notes`, `answer`} ∪ `asyncio.*` ∪ **安全内建清单**：
    `print len str int float bool list dict set tuple range enumerate zip sorted min max sum abs round any all isinstance repr format join`。
-   显式拒绝 `eval exec compile __import__ getattr setattr delattr globals locals vars dir`（`getattr` 动态分发可静态绕过白名单）；危险模块照旧由审计屏障在事件层兜底。内建 `open` 与 `open` 原语同名冲突是安全的：原语在代码块命名空间遮蔽内建，任何 `open(...)` 只走到原语（doc_id 闭包拒绝未知值）。出现 `locate`/`read`/`rg`/`related`/`judge`/`submit` 等未暴露函数 → `op_error: invalid op 'read'; allowed: search, open, find, cite, notes, answer`。
-2. **doc_id 闭包**：`open`/`find` 的 doc_id 参数（字面量或静态可解）必须 ∈ `known_docs`——harness 从历次 `search` 返回事件自动维护的候选集。引用未见过的 id → `op_error: unknown doc_id '99999'`。动态 doc_id（变量）在运行时逐调用检查，同样拒绝。
+   显式拒绝 `eval exec compile __import__ getattr setattr delattr globals locals vars dir`（`getattr` 动态分发可静态绕过白名单）；危险模块照旧由审计屏障在事件层兜底。内建 `open` 与 `open` 原语同名冲突是安全的：原语在代码块命名空间遮蔽内建，任何 `open(...)` 只走到原语（doc_id 闭包拒绝未知值）。出现 `locate`/`read`/`rg`/`related`/`judge`/`submit` 等未暴露函数 → `op_error: invalid op 'read'; allowed: search, open, find, grep, cite, notes, answer`。
+2. **doc_id 闭包**：`open`/`find` 的 doc_id 参数（字面量或静态可解）必须 ∈ `known_docs`——harness 从历次 `search`/`grep` 返回事件自动维护的候选集。`find` 的 docs 参数接受 doc_id、doc_id 列表（逐元素检查）或字面量 `"candidates"`（豁免，运行时展开为当前 known_docs）。引用未见过的 id → `op_error: unknown doc_id '99999'`。动态 doc_id（变量）在运行时逐调用检查，同样拒绝。
 3. **读闭包**：`cite` 的 doc_id 必须 ∈ `read_docs`——历次 `open` 返回事件维护的已读集合。未读先引 → `op_error: doc '99999' not read yet`；引用只能在开过之后。
 4. **answer 闭包**：`answer(text, cite=[...])` 的 cite 列表（字面量或静态可解）必须 ⊆ `cited_docs`——历次 `cite` 事件维护的证据集。引用未标过的 id → `op_error: doc '99999' not cited`。
 
@@ -75,7 +85,7 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 
 ### 候选表与答案交付
 
-- **候选表**（harness 维护）：`search` 返回的 doc_id 自动登记为候选行，`for_` 参数作为组标签——台账按约束组织、候选表按 `for_` 分组组织，同一 doc 可出现在多个组。
+- **候选表**（harness 维护）：`search`/`grep` 返回的 doc_id 自动登记为候选行，`for_` 参数作为组标签——台账按约束组织、候选表按 `for_` 分组组织，同一 doc 可出现在多个组。
 - 台账回显追加候选段：按 `for_` 分组渲染——`coach: 已引 11557 | 已读 34500 | 未读 22248 25772`。「某约束候选枯竭」「某约束有候选未读」「读了未引」每轮可见——**未打 for_ 的候选归入 `_` 组**。
 - **answer 门控**：`answer(text, cite=[...])` 要求 cite 非空且 ⊆ `cited_docs`（历次 cite 的证据集）。不满足 → `op_error` 反馈并列出已引证据集；满足 → 运行结束，answer 锁定为交付答案。
 - **未锚定文本答复**：循环内出现无工具调用的自然语言答复且未先 answer → 不计为交卷，注入「答案须经 answer(text, cite=[doc_ids]) 交付且须引用已标证据」反馈，循环继续。

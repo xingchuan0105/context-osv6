@@ -354,10 +354,12 @@ class TestSacProtocol(unittest.TestCase):
         with open(fake, "w") as f:
             f.write('#!/usr/bin/env bash\ncase "$2" in\n'
                     '  --data-dir) :;; esac\n'
-                    'for a in "$@"; do case "$a" in search|read|rg|related) c=$a;; esac; done\n'
+                    'for a in "$@"; do case "$a" in search|read|rg|related|grep) c=$a;; esac; done\n'
                     'case "$c" in\n'
                     '  search) echo \'[{"doc_id":"11557","offset":0,"snippet":"s"}]\';;\n'
                     '  read) echo \'{"doc_id":"11557","offset":0,"text":"t","heading":"","url":""}\';;\n'
+                    '  rg) echo \'[{"doc_id":"11557","char_offset":1,"line":"m"},{"doc_id":"79680","char_offset":2,"line":"m"},{"doc_id":"79680","char_offset":3,"line":"m"}]\';;\n'
+                    '  grep) echo \'{"matched":4,"doc_ids":["79680","22289","40776"]}\';;\n'
                     '  related) echo \'[{"doc_id":"9","score":1,"url":"","snippet":""}]\';;\n'
                     '  *) echo \'[]\';;\nesac\n')
         os.chmod(fake, os.stat(fake).st_mode | stat.S_IEXEC)
@@ -431,6 +433,36 @@ class TestSacProtocol(unittest.TestCase):
         out = self.ae.tool_code('await answer("x", cite=["99999"])', 99, 600,
                                 {"99999"}, set())
         self.assertIn("not cited", out.get("error", ""))
+
+    def test_sac_find_batch(self):
+        """find over a doc list returns per-doc hit counts; 'candidates' expands
+        to the full known set at runtime."""
+        ledger, ctx, known = {}, [], {"11557", "79680"}
+        out = self.ae.tool_code(
+            'r = await find(["11557", "79680"], "x")',
+            99, 600, known)
+        evs = [e for e in out["_events"] if e.get("ev") == "call"]
+        self.assertEqual(evs[0]["result"]["hits"], {"11557": 1, "79680": 2})
+        # literal "candidates" exempt from static closure — runtime expands
+        out = self.ae.tool_code('r = await find("candidates", "x")',
+                                99, 600, known)
+        self.assertNotIn("error", out)
+        # list with an unknown id -> op_error
+        out = self.ae.tool_code('r = await find(["11557", "99999"], "x")',
+                                99, 600, {"11557"})
+        self.assertIn("unknown doc_id", out.get("error", ""))
+
+    def test_sac_grep_registers_candidates(self):
+        """grep doc_ids enter known_docs and carry the for_ tag."""
+        ledger, ctx, known, cand_for = {}, [], set(), {}
+        out = self.ae.tool_code(
+            'r = await grep("2020 Portuguese Grand Prix", for_="race")',
+            99, 600, known)
+        n, _ = self.ae.process_sac_events(out.pop("_events"), ledger, ctx, known,
+                                          cand_for=cand_for)
+        self.assertEqual(n, 1)
+        self.assertIn("79680", known)
+        self.assertEqual(cand_for.get("79680"), "race")
 
     def test_sac_candidate_render(self):
         """Candidate table groups docs by the for_ tag with cited/read/unread tiers."""
