@@ -463,6 +463,20 @@ class TestSacProtocol(unittest.TestCase):
         self.assertIn("79680", known)
         self.assertEqual(cand_for.get("79680"), "race")
 
+    def test_sac_terms_auto_enumerate(self):
+        """Constraint terms trigger harness-side grep enumeration: doc_ids
+        join known_docs under the constraint's for_ tag."""
+        ledger, ctx, known, cand_for = {}, [], set(), {}
+        st = {"constraints": [{"id": "race", "condition": "race w/ lap1",
+                               "terms": ["Grand Prix", "lap 1"]}]}
+        self.ae.process_sac_events(
+            [{"ev": "ledger", "state": st}], ledger, ctx, known,
+            cand_for=cand_for)
+        row = ledger["constraints"][0]
+        self.assertEqual(row["enum"]["matched"], 4)
+        self.assertIn("79680", known)
+        self.assertEqual(cand_for.get("79680"), "race")
+
     def test_sac_candidate_render(self):
         """Candidate table groups docs by the for_ tag with cited/read/unread tiers."""
         ledger, ctx, known = {}, [], {"11557", "9", "777"}

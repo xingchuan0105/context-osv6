@@ -48,7 +48,13 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
     # refutes 不进证据集，模型用 notes 自由记。写进台账的证据集，
     # 候选表上该 doc 记为已引。
 
-    notes(constraints=None, hypothesis=None)    # 记：假设/约束清单的自由字段
+    notes(constraints=None, hypothesis=None)
+    # 语义：记——约束清单与假设的自由字段。约束条目可携带可选 terms 字段：
+    # {id, condition, terms:[≤6 个可枚举关键词]}——harness 收到台账时对每条
+    # 带 terms 的约束自动执行 AND-grep 枚举，命中 doc_ids 直接登记进该
+    # for_ 组的候选表（免费，harness 簿记）。枚举是登记的副作用——模型
+    # 只须列关键词，不需要发明约束形查询。terms 缺省时从 condition 提取
+    # 英文词（≤5）兜底，全中文条件跳过。
 
     answer(text: str, cite: list[str]) -> {submitted}
     # 语义：答——答案交付的唯一通道。门控：cite 非空且 ⊆ read_docs——
@@ -94,11 +100,13 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 - **答案交付** = answer() 交付的 text；无 → 台账 `hypothesis`（未锚定）；再无 → 弃权（空答案）。`anchored` 字段记录答案是否经 answer 交付——无免锚定文本通道。
 - `open`/`find` 的 doc_id 受候选闭包约束；`cite` 受读闭包约束；`answer` 的 cite 受读闭包约束。
 
-### 查询形态引导（机械触发）
+### 查询形态引导（harness 侧枚举）
 
-答案不可命名但约束可枚举时（"哪场/哪位/哪个"型问题），正确路径是**约束形枚举**：`grep(约束特征词)` 返回该文档类的全部 doc_id，再 `find` 批筛、`open` 定点。实体形猜测（`search("猜的答案名")`）只在实体已知时有效——记忆驱动的猜测枚举是空转。
+答案不可命名但约束可枚举时（"哪场/哪位/哪个"型问题），正确路径是**约束形枚举**：对约束特征词 AND-grep，返回该文档类的全部 doc_id，再 `find` 批筛、`open` 定点。实体形猜测（`search("猜的答案名")`）只在实体已知时有效——记忆驱动的猜测枚举是空转。
 
-触发是**可观测信号，不靠模型自觉**：连续 ≥3 次 `search`/`grep` 调用之间没有任何 `open` 事件 → 下一轮上下文消息追加枚举提示（每段空转 streak 触发一次，open 后重新计数）。信号零语义判断，行为证据即触发条件。
+枚举**不要求模型发明查询形态**——`notes()` 约束条目的 `terms` 字段是枚举的输入：模型写约束时顺手列可枚举关键词（与其 search 查询的关键词串同形），harness 自动对每条带 terms 的约束执行 grep，命中 doc_ids 以该约束 id 为 for_ 标签入候选表、在台账回显以「枚举 N → doc_ids」呈现。模型需要的只是「写约束时附关键词」这个已有习惯；语料枚举由环境完成。terms 缺省时从 condition 提取英文词（≤5）兜底。
+
+次级提示（可观测信号）：连续 ≥3 次 `search`/`grep` 调用之间没有任何 `open` 事件 → 下一轮上下文消息追加枚举提示（每段空转 streak 触发一次，open 后重新计数）。信号零语义判断，行为证据即触发条件。
 
 ### 预算与并发
 
@@ -133,11 +141,14 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 题：`在哪场 F1 大奖赛前 11 名完赛者都赢过大奖赛（截至 2023.12）？其中一位车手的表现教练在私人健身房工作、持运动科学硕士。`
 
     r0 模型块:
-      notes(constraints=[{id:"coach", condition:"教练=私人健身房+硕", ...},
-                         {id:"race", condition:"场次:前11全胜者+碰撞+罚时", ...}])
+      notes(constraints=[{id:"coach", condition:"教练=私人健身房+硕",
+                          terms:["performance coach","private gym"]},
+                         {id:"race", condition:"场次:前11全胜者+碰撞+罚时",
+                          terms:["Grand Prix","lap 1","collision"]}])
       cs = await search("performance coach private gym motorsport Master's Sport Exercise", for_="coach")
       print(cs)
     → 合法（白名单内），执行；search 计 1 次；known_docs += {11557, 96544, 65404, ...}；候选 coach 组登记
+    → harness 自动枚举：coach.terms → grep → 6 篇入 coach 组；race.terms → grep("Grand Prix lap 1 collision") → matched 434，doc_ids [79680, 43901, ...] 入 race 组；台账回显「race: 枚举 434 → 79680 43901 …」
 
     r1:
       t = await open("11557", hint="private gym")
@@ -146,12 +157,10 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
     → doc_id 11557 ∈ known_docs → rg 定位 → open 执行；计 1 次；read_docs += 11557
     → 11557 ∈ read_docs → cite 合法；台账 coach.evidence=[11557]，候选表 coach 组标已引
 
-    r2:  # 场次答案不可命名 → 约束形枚举：grep(约束特征词) 得该类全部 doc_id
-      g = await grep("lap 1 Grand Prix", for_="race")
-      # g = {matched: 434, doc_ids: [79680, 43901, ...]} → 候选 race 组登记
-      s = await find(g["doc_ids"][:20], "lap 1|collision|penalty")
+    r2:  # 场次候选已由枚举备好 → 批筛定点
+      s = await find("candidates", "lap 1|collision|penalty")
       # s["hits"] = {79680: 12, 43901: 3, ...} → 按命中数定点 open
-    → 合法；计 2 次；批筛把 434 收敛到个位数候选
+    → 合法；计 1 次
 
     r3:
       t = await open("79680", hint="lap 1")
