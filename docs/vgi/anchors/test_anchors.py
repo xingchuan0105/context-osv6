@@ -378,22 +378,33 @@ class TestSacProtocol(unittest.TestCase):
         self.assertEqual(out["_events"], [])
 
     def test_sac_docid_closure(self):
-        out = self.ae.tool_code(
-            'await verify("99999", constraint="c", verdict="supports")',
-            99, 600, set())
+        out = self.ae.tool_code('await read("99999")', 99, 600, set())
         self.assertIn("op_error", out.get("error", ""))
         self.assertIn("99999", out["error"])
 
-    def test_sac_verify_writes_ledger(self):
-        ledger, ctx, known = {}, [], set()
+    def test_sac_judge_read_closure(self):
+        """judge requires the doc to have been read this task."""
+        out = self.ae.tool_code(
+            'await judge("99999", "c", "supports")', 99, 600, set())
+        self.assertIn("op_error", out.get("error", ""))
+        # literal in known_docs but never read -> still rejected
+        out = self.ae.tool_code(
+            'await judge("11557", "c", "supports")', 99, 600, {"11557"})
+        self.assertIn("not read yet", out.get("error", ""))
+
+    def test_sac_judge_writes_ledger(self):
+        ledger, ctx, known, read_d = {}, [], set(), set()
         out = self.ae.tool_code(
             'cs = await locate("q")\n'
-            'await verify("11557", constraint="c", verdict="supports")',
-            99, 600, known)
-        n, _ = self.ae.process_sac_events(out.pop("_events"), ledger, ctx, known)
-        self.assertEqual(n, 2)
+            'await read("11557")\n'
+            'await judge("11557", "c", "supports")',
+            99, 600, known, read_d)
+        n, _ = self.ae.process_sac_events(out.pop("_events"), ledger, ctx, known,
+                                          None, read_d)
+        self.assertEqual(n, 2)  # locate + read; judge is free
         self.assertEqual(ledger["constraints"][0]["status"], "verified")
         self.assertEqual(ledger["constraints"][0]["evidence"], "11557")
+        self.assertIn("11557", read_d)
 
     def test_sac_verify_checks_aggregate(self):
         """Same constraint across docs: refutes then supports -> verified,
@@ -413,7 +424,8 @@ class TestSacProtocol(unittest.TestCase):
         ledger, ctx, known, submitted = {}, [], set(), {}
         out = self.ae.tool_code(
             'cs = await locate("q")\n'
-            'await verify("11557", constraint="c", verdict="supports")\n'
+            'await read("11557")\n'
+            'await judge("11557", "c", "supports")\n'
             'await submit("11557", "c", "the answer")',
             99, 600, known)
         self.ae.process_sac_events(out.pop("_events"), ledger, ctx, known, submitted)
