@@ -89,6 +89,11 @@ if [[ "$APPLY_NGINX" == "1" ]]; then
   CONF="wiki.contextlm.top.conf"
   [[ -f "$ROOT/deploy/nginx/$CONF" ]] || die "missing deploy/nginx/$CONF"
   log "=== apply nginx conf ==="
+  # Basic Auth 口令文件（缺则建，644 供 www-data 读取）
+  : "${WIKI_BASIC_AUTH_USER:?set WIKI_BASIC_AUTH_USER in avrag-rs/.env}"
+  : "${WIKI_BASIC_AUTH_PASSWORD:?set WIKI_BASIC_AUTH_PASSWORD in avrag-rs/.env}"
+  HASH="$(openssl passwd -apr1 "$WIKI_BASIC_AUTH_PASSWORD")"
+  "${SSH[@]}" "echo '${WIKI_BASIC_AUTH_USER}:${HASH}' > /etc/nginx/.htpasswd-wiki && chmod 644 /etc/nginx/.htpasswd-wiki"
   "${SCP[@]}" "$ROOT/deploy/nginx/$CONF" "${VPS_MAIN_USER}@${VPS_MAIN_HOST}:/tmp/$CONF"
   "${SSH[@]}" "install -m 644 /tmp/$CONF /etc/nginx/conf.d/$CONF && nginx -t && systemctl reload nginx"
 fi
