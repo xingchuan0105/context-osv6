@@ -373,81 +373,78 @@ class TestSacProtocol(unittest.TestCase):
         cls._td.cleanup()
 
     def test_sac_op_whitelist(self):
-        out = self.ae.tool_code('await search("x")', 99, 600, set())
+        out = self.ae.tool_code('await locate("x")', 99, 600, set())
         self.assertIn("op_error", out.get("error", ""))
         self.assertEqual(out["_events"], [])
 
     def test_sac_docid_closure(self):
-        out = self.ae.tool_code('await read("99999")', 99, 600, set())
+        out = self.ae.tool_code('await open("99999")', 99, 600, set())
         self.assertIn("op_error", out.get("error", ""))
         self.assertIn("99999", out["error"])
 
-    def test_sac_judge_read_closure(self):
-        """judge requires the doc to have been read this task."""
+    def test_sac_cite_read_closure(self):
+        """cite requires the doc to have been opened this task."""
         out = self.ae.tool_code(
-            'await judge("99999", "c", "supports")', 99, 600, set())
+            'await cite("99999", "c")', 99, 600, set())
         self.assertIn("op_error", out.get("error", ""))
-        # literal in known_docs but never read -> still rejected
+        # literal in known_docs but never opened -> still rejected
         out = self.ae.tool_code(
-            'await judge("11557", "c", "supports")', 99, 600, {"11557"})
+            'await cite("11557", "c")', 99, 600, {"11557"})
         self.assertIn("not read yet", out.get("error", ""))
 
-    def test_sac_judge_writes_ledger(self):
-        ledger, ctx, known, read_d = {}, [], set(), set()
+    def test_sac_answer_evidence_closure(self):
+        """answer's cite list must be a subset of cited_docs."""
         out = self.ae.tool_code(
-            'cs = await locate("q")\n'
-            'await read("11557")\n'
-            'await judge("11557", "c", "supports")',
-            99, 600, known, read_d)
+            'await answer("x", cite=["11557"])', 99, 600,
+            {"11557"}, {"11557"})
+        self.assertIn("not cited", out.get("error", ""))
+
+    def test_sac_cite_writes_ledger(self):
+        ledger, ctx, known, read_d, cited = {}, [], set(), set(), set()
+        out = self.ae.tool_code(
+            'cs = await search("q")\n'
+            'await open("11557")\n'
+            'await cite("11557", "c")',
+            99, 600, known, read_d, cited)
         n, _ = self.ae.process_sac_events(out.pop("_events"), ledger, ctx, known,
-                                          None, read_d)
-        self.assertEqual(n, 2)  # locate + read; judge is free
-        self.assertEqual(ledger["constraints"][0]["status"], "verified")
-        self.assertEqual(ledger["constraints"][0]["evidence"], "11557")
+                                          None, read_d, cited)
+        self.assertEqual(n, 2)  # search + open; cite is free
+        self.assertEqual(ledger["constraints"][0]["status"], "cited")
+        self.assertEqual(ledger["constraints"][0]["evidence"], ["11557"])
         self.assertIn("11557", read_d)
+        self.assertIn("11557", cited)
 
-    def test_sac_verify_checks_aggregate(self):
-        """Same constraint across docs: refutes then supports -> verified,
-        both verdicts kept in checks."""
-        ledger, ctx, known = {}, [], {"11557", "9"}
-        for ev in ({"doc_id": "11557", "constraint": "c", "verdict": "refutes"},
-                   {"doc_id": "9", "constraint": "c", "verdict": "supports"}):
-            ev = dict(ev); ev["ev"] = "verify"; ev["note"] = ""
-            self.ae.process_sac_events([ev], ledger, ctx, known)
-        row = ledger["constraints"][0]
-        self.assertEqual(len(row["checks"]), 2)
-        self.assertEqual(row["status"], "verified")
-        self.assertEqual(row["evidence"], "9")
-
-    def test_sac_submit_gate(self):
-        """submit accepted only when (doc_id, constraint) has supports check."""
-        ledger, ctx, known, submitted = {}, [], set(), {}
+    def test_sac_answer_gate(self):
+        """answer accepted only when cite ⊆ cited_docs."""
+        ledger, ctx, known, read_d, cited, submitted = {}, [], set(), set(), set(), {}
         out = self.ae.tool_code(
-            'cs = await locate("q")\n'
-            'await read("11557")\n'
-            'await judge("11557", "c", "supports")\n'
-            'await submit("11557", "c", "the answer")',
-            99, 600, known)
-        self.ae.process_sac_events(out.pop("_events"), ledger, ctx, known, submitted)
+            'cs = await search("q")\n'
+            'await open("11557")\n'
+            'await cite("11557", "c")\n'
+            'await answer("the answer", cite=["11557"])',
+            99, 600, known, read_d, cited)
+        self.ae.process_sac_events(out.pop("_events"), ledger, ctx, known,
+                                   submitted, read_d, cited)
         self.assertEqual(submitted.get("answer"), "the answer")
-        # wrong constraint -> rejected with feedback
+        # uncited literal -> AST evidence-closure op_error before execution
         submitted.clear()
-        out = self.ae.tool_code('await submit("11557", "other", "x")', 99, 600, known)
-        self.ae.process_sac_events(out.pop("_events"), ledger, ctx, known, submitted)
-        self.assertIn("submit 未被接受", submitted.get("rejected", ""))
-        # unknown doc -> op_error
-        out = self.ae.tool_code('await submit("99999", "c", "x")', 99, 600, set())
-        self.assertIn("op_error", out.get("error", ""))
+        out = self.ae.tool_code('await answer("x", cite=["99999"])', 99, 600,
+                                {"99999"}, set())
+        self.assertIn("not cited", out.get("error", ""))
 
     def test_sac_candidate_render(self):
-        ledger, ctx, known = {}, [], {"11557", "9"}
-        for ev in ({"doc_id": "11557", "constraint": "c", "verdict": "supports"},
-                   {"doc_id": "9", "constraint": "d", "verdict": "refutes"}):
-            ev = dict(ev); ev["ev"] = "verify"; ev["note"] = ""
-            self.ae.process_sac_events([ev], ledger, ctx, known)
-        out = self.ae.render_candidates(ledger, known)
-        self.assertIn("11557：c=supports", out)
-        self.assertIn("9：d=refutes", out)
+        """Candidate table groups docs by the for_ tag with cited/read/unread tiers."""
+        ledger, ctx, known = {}, [], {"11557", "9", "777"}
+        read_d, cited, cand_for = {"11557", "9"}, {"11557"}, {}
+        for ev in ({"ev": "cite", "doc_id": "11557", "for_": "c"},
+                   {"ev": "cite", "doc_id": "9", "for_": "d"}):
+            self.ae.process_sac_events([ev], ledger, ctx, known,
+                                       read_docs=read_d, cited_docs=cited,
+                                       cand_for=cand_for)
+        cand_for["777"] = "d"
+        out = self.ae.render_candidates(ledger, known, read_d, cited, cand_for)
+        self.assertIn("c: 已引 11557", out)
+        self.assertIn("d: 已引 9 | 未读 1 篇", out)
 
 
 if __name__ == "__main__":
