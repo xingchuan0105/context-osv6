@@ -14,9 +14,12 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 
 模型代码块内可调用的检索面是七个类型化操作——**原语是底层工具的组合编排，不是一一对应的包装**。观察（locate/read/traverse/probe）与断言（judge/submit）分离：判断只能在观察之后。
 
-    locate(query: str, limit: int = 30) -> [Candidate]
+    locate(query: str, limit: int = 30) -> {hits, total_candidates, suppressed}
     # Candidate = {doc_id, rank, offset, snippet}
     # 语义：把一条可检索约束投影成查询，落候选文档。组合 = retrieval.search。
+    # 已展示候选抑制：返回前过滤掉 known_docs 中已有 doc_id——每次 locate 只见
+    # 新候选，反复检索的噪声不重复占位；suppressed 记本次深池中被抑制的已见数，
+    # suppressed 大且 hits 少 = 该方向的候选已被挖尽。
 
     read(doc_id: str, hint: str = "", offset: int = 0, limit: int = 4000)
          -> {text, offset, char_len}
