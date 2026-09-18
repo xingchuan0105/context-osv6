@@ -80,7 +80,9 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 - **候选表**（harness 维护）：`locate`/`traverse` 返回的 doc_id 自动登记为候选行；judge 的 check 按 `(doc_id, constraint)` 挂到行上。台账按约束组织、候选表按文档组织——同一批 check 的两个视图。
 - 台账回显追加候选段：已判候选逐行列其约束判定（`11557：coach=supports; race=refutes`）；**已读未判**候选单列（pending 欠账可见）；未读候选合并为一行 id 列表——「候选枯竭」「有候选未读」「读了未判」每轮可见。
 - **submit 门控**：`submit(doc_id, constraint, answer)` 要求该 `(doc_id, constraint)` 在 checks 里有 `supports` 记录。不满足 → `op_error` 反馈并列出该候选已有的 supports 约束；满足 → 运行结束，answer 锁定为交付答案。
-- **未锚定文本答复**：循环内出现无工具调用的自然语言答复且未先 submit → 不计为交卷，注入「答案须经 submit(doc_id, constraint, answer) 交付且须锚定已核候选」反馈，循环继续；deadline/预算耗尽时的文本兜底照旧走 closeout（记为未锚定答案）。
+- **未锚定文本答复**：循环内出现无工具调用的自然语言答复且未先 submit → 不计为交卷，注入「答案须经 submit(doc_id, constraint, answer) 交付且须锚定已核候选」反馈，循环继续。
+- **最后一轮**：预算/轮次/时间耗尽触发 closeout 提示，模型得到**最后一个正常动作轮**——可读、可判、可交卷（工具不剥离，模型被显式告知这是最后一轮，好让它来得及锚定交付）；该轮结束后运行终止。
+- **答案交付** = submitted 答案；无 submitted → 台账 `hypothesis`（未锚定）；再无 → 弃权（空答案）。`anchored` 字段记录答案是否经 submit 交付——无免锚定文本通道。
 - `submit`/`probe` 的 doc_id 受候选闭包约束；`judge` 受读闭包约束。
 
 ### 预算与并发
