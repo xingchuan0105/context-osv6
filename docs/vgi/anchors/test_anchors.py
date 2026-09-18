@@ -463,6 +463,20 @@ class TestSacProtocol(unittest.TestCase):
         self.assertIn("79680", known)
         self.assertEqual(cand_for.get("79680"), "race")
 
+    def test_sac_passive_screen(self):
+        """After each search, harness OR-scores candidate docs on query
+        terms; the candidate table renders per-doc hit counts."""
+        ledger, ctx, known, scores = {}, [], set(), {}
+        evs = [{"ev": "call", "fn": "search",
+                "args": {"query": "lap one collision"},
+                "result": {"hits": [{"doc_id": "11557"}, {"doc_id": "79680"}]}}]
+        self.ae.process_sac_events(evs, ledger, ctx, known,
+                                   cand_scores=scores)
+        self.assertEqual(scores.get("79680"), 2)
+        self.assertEqual(scores.get("11557"), 1)
+        tab = self.ae.render_candidates(ledger, known, set(), set(), {}, scores)
+        self.assertIn("79680×2", tab)
+
     def test_sac_terms_auto_enumerate(self):
         """Constraint terms trigger harness-side grep enumeration: doc_ids
         join known_docs under the constraint's for_ tag."""
@@ -489,7 +503,7 @@ class TestSacProtocol(unittest.TestCase):
         cand_for["777"] = "d"
         out = self.ae.render_candidates(ledger, known, read_d, cited, cand_for)
         self.assertIn("c: 已引 11557", out)
-        self.assertIn("d: 已引 9 | 未读 1 篇", out)
+        self.assertIn("d: 已引 9 | 未读 777", out)
 
 
 if __name__ == "__main__":
