@@ -35,6 +35,10 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
     # 语义：文档内命中定位（rg 直面）——长文档里先探段再 verify。
     # doc_id 须 ∈ known_docs。
 
+    submit(doc_id: str, constraint: str, answer: str) -> {submitted}
+    # 语义：答案交付的唯一通道。门控：doc_id ∈ 候选集 且该 (doc_id, constraint)
+    # 已有 verdict=supports 的 check——答案必须锚定到已核候选，记忆交卷不被接受。
+
     ledger(constraints=None, hypothesis=None)    # 保留：假设/候选备注的自由字段
 
 **KNN/related 不作为导航原语**：它是可靠性未验证的全局理解辅助——以 `nearby` 字段被动注入 verify/traverse 的返回（该 doc 的质心近邻 top-3 doc_id 提示），模型可用可弃，不占预算、不进闭包记账。
@@ -47,10 +51,10 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 
 `vgi_code` 收到代码后先走 AST 校验，不通过则不执行、直接返回 `op_error` 反馈（不计检索预算，与语法错误同通道）：
 
-1. **调用白名单**：可调用名 ∈ {`locate`, `traverse`, `verify`, `probe`, `ledger`} ∪ `asyncio.*` ∪ **安全内建清单**：
+1. **调用白名单**：可调用名 ∈ {`locate`, `traverse`, `verify`, `probe`, `submit`, `ledger`} ∪ `asyncio.*` ∪ **安全内建清单**：
    `print len str int float bool list dict set tuple range enumerate zip sorted min max sum abs round any all isinstance repr format join`。
-   显式拒绝 `open eval exec compile __import__ getattr setattr delattr globals locals vars dir`（`getattr` 动态分发可静态绕过白名单）；危险模块照旧由审计屏障在事件层兜底。出现 `search`/`read`/`rg`/`related` 等未暴露函数 → `op_error: invalid op 'search'; allowed: locate, traverse, verify, probe, ledger`。
-2. **doc_id 闭包**：`verify`/`traverse`/`probe` 的 doc_id 参数（字面量或静态可解）必须 ∈ `known_docs`——harness 从历次 `locate`/`traverse` 返回事件自动维护的候选集。引用未见过的 id → `op_error: unknown doc_id '99999'; not in located candidates`。动态 doc_id（变量）在运行时逐调用检查，同样拒绝。
+   显式拒绝 `open eval exec compile __import__ getattr setattr delattr globals locals vars dir`（`getattr` 动态分发可静态绕过白名单）；危险模块照旧由审计屏障在事件层兜底。出现 `search`/`read`/`rg`/`related` 等未暴露函数 → `op_error: invalid op 'search'; allowed: locate, traverse, verify, probe, submit, ledger`。
+2. **doc_id 闭包**：`verify`/`traverse`/`probe`/`submit` 的 doc_id 参数（字面量或静态可解）必须 ∈ `known_docs`——harness 从历次 `locate`/`traverse` 返回事件自动维护的候选集。引用未见过的 id → `op_error: unknown doc_id '99999'; not in located candidates`。动态 doc_id（变量）在运行时逐调用检查，同样拒绝。
 
 校验失败是**给模型的反馈信号**，不是惩罚：返回 `{"error": "op_error ...", "allowed_ops": [...]}`，模型下一轮可修正。
 
@@ -65,6 +69,14 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 - 每轮回显不变：台账非空时渲染 system 消息钉在尾部。deadline 兜底照旧用 `hypothesis`。
 
 模型自由文本记账（`ledger(hypothesis=...)`）保留，用于假设和候选备注——结构性字段（约束状态）只由 verify 写。
+
+### 候选表与答案交付
+
+- **候选表**（harness 维护）：`locate`/`traverse` 返回的 doc_id 自动登记为候选行；verify 的 check 按 `(doc_id, constraint)` 挂到行上。台账按约束组织、候选表按文档组织——同一批 check 的两个视图。
+- 台账回显追加候选段：已核候选逐行列其约束判定（`11557：coach=supports; race=refutes`）；未核候选合并为一行 id 列表——「候选枯竭」与「有候选未核」每轮可见。
+- **submit 门控**：`submit(doc_id, constraint, answer)` 要求该 `(doc_id, constraint)` 在 checks 里有 `supports` 记录。不满足 → `op_error` 反馈并列出该候选已有的 supports 约束；满足 → 运行结束，answer 锁定为交付答案。
+- **未锚定文本答复**：循环内出现无工具调用的自然语言答复且未先 submit → 不计为交卷，注入「答案须经 submit(doc_id, constraint, answer) 交付且须锚定已核候选」反馈，循环继续；deadline/预算耗尽时的文本兜底照旧走 closeout（记为未锚定答案）。
+- `submit`/`probe` 的 doc_id 同样受闭包约束。
 
 ### 预算与并发
 

@@ -408,6 +408,35 @@ class TestSacProtocol(unittest.TestCase):
         self.assertEqual(row["status"], "verified")
         self.assertEqual(row["evidence"], "9")
 
+    def test_sac_submit_gate(self):
+        """submit accepted only when (doc_id, constraint) has supports check."""
+        ledger, ctx, known, submitted = {}, [], set(), {}
+        out = self.ae.tool_code(
+            'cs = await locate("q")\n'
+            'await verify("11557", constraint="c", verdict="supports")\n'
+            'await submit("11557", "c", "the answer")',
+            99, 600, known)
+        self.ae.process_sac_events(out.pop("_events"), ledger, ctx, known, submitted)
+        self.assertEqual(submitted.get("answer"), "the answer")
+        # wrong constraint -> rejected with feedback
+        submitted.clear()
+        out = self.ae.tool_code('await submit("11557", "other", "x")', 99, 600, known)
+        self.ae.process_sac_events(out.pop("_events"), ledger, ctx, known, submitted)
+        self.assertIn("submit 未被接受", submitted.get("rejected", ""))
+        # unknown doc -> op_error
+        out = self.ae.tool_code('await submit("99999", "c", "x")', 99, 600, set())
+        self.assertIn("op_error", out.get("error", ""))
+
+    def test_sac_candidate_render(self):
+        ledger, ctx, known = {}, [], {"11557", "9"}
+        for ev in ({"doc_id": "11557", "constraint": "c", "verdict": "supports"},
+                   {"doc_id": "9", "constraint": "d", "verdict": "refutes"}):
+            ev = dict(ev); ev["ev"] = "verify"; ev["note"] = ""
+            self.ae.process_sac_events([ev], ledger, ctx, known)
+        out = self.ae.render_candidates(ledger, known)
+        self.assertIn("11557：c=supports", out)
+        self.assertIn("9：d=refutes", out)
+
 
 if __name__ == "__main__":
     unittest.main()
