@@ -107,7 +107,7 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 | 阶 | 触发（全部机械信号） | 披露的棋步 |
 |---|---|---|
 | 枚举 `hint-enum` | 连续 ≥3 次 search/grep 无 read | `grep("Grand Prix lap 1 collision")`——特征词交集枚举场次报告类；含「赛名并集≈全量匹配，无效」反例 |
-| 批筛 `hint-screen` | 候选表非空且从未 rg | `rg("lap 1\|collision\|penalty\|turn", "candidates")` 一次打全表分 |
+| 批筛 `hint-screen` | 候选表非空且从未 rg | `rg(约束词, "candidates")` 打全表分 + `rg("Time/Retired|表头字面量", ...)` 结构签名二筛（词密度会顶起提到词的长文，表头只命中真有表的页） |
 | 成员判定 `hint-membership` | 轮次过半且有已读且无 answer | 成绩表抽前11 + 名单页抽胜者集 + `set(top11) ⊆ winners` 包含判定 |
 
 条件成立期间**每轮重复注入**（不是一次性提示）——未行动即持续可见，行动后条件消失自然停止。fewshot 文案挂载在 `prompts/sac-typed.md` 的 `hint-enum|hint-screen|hint-membership` 节。
