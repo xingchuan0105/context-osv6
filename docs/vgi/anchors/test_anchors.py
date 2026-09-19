@@ -358,7 +358,7 @@ class TestSacProtocol(unittest.TestCase):
                     'case "$c" in\n'
                     '  search) echo \'[{"doc_id":"11557","offset":0,"snippet":"s"}]\';;\n'
                     '  read) echo \'{"doc_id":"11557","offset":0,"text":"t","heading":"","url":""}\';;\n'
-                    '  rg) echo \'[{"doc_id":"11557","char_offset":1,"line":"m"},{"doc_id":"79680","char_offset":2,"line":"m"},{"doc_id":"79680","char_offset":3,"line":"m"}]\';;\n'
+                    '  rg) echo \'[{"doc_id":"11557","char_offset":1,"line":"lap m"},{"doc_id":"79680","char_offset":2,"line":"lap collision m"},{"doc_id":"79680","char_offset":3,"line":"lap m"}]\';;\n'
                     '  grep) echo \'{"matched":4,"doc_ids":["79680","22289","40776"]}\';;\n'
                     '  related) echo \'[{"doc_id":"9","score":1,"url":"","snippet":""}]\';;\n'
                     '  *) echo \'[]\';;\nesac\n')
