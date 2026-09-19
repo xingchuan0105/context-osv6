@@ -27,10 +27,10 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
     # 词法路改用 terms 独立排序（ranked Should），两路 RRF 融合——
     # "意图"与"硬条件"分离入参，语义里不再稀释锚词。
 
-    read(doc_id: str, offset: int = 0, limit: int | None = None)
+    read(doc_id: str, offset: int = 0)
          -> {text, offset, char_len, coverage, note?, nearby}
-    # 语义：读——读文档正文窗口。组合 = retrieval.read。
-    # limit=None 走自动窗口：≤16000 字符整篇返回，否则取首窗口；
+    # 语义：读——读文档正文。组合 = retrieval.read。无显式 limit：
+    # 自动窗口按文档总长取——≤16000 字符整篇返回，否则首窗口；
     # coverage="已读/总字符"、note 提示续读 offset——欠账显式化。
     # nearby 为质心近邻 top-3 doc_id 被动提示（可靠性未验证的全局
     # 理解信号，可用可弃，不占预算）。
