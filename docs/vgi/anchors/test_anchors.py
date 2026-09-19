@@ -375,81 +375,42 @@ class TestSacProtocol(unittest.TestCase):
         cls._td.cleanup()
 
     def test_sac_op_whitelist(self):
-        out = self.ae.tool_code('await locate("x")', 99, 600, set())
-        self.assertIn("op_error", out.get("error", ""))
-        self.assertEqual(out["_events"], [])
+        """Removed ops (open/find/cite/notes/locate) are rejected at AST."""
+        for code in ('await locate("x")', 'await open("11557")',
+                     'await cite("11557","c")', 'await notes(constraints=[])',
+                     'await find("11557","x")'):
+            out = self.ae.tool_code(code, 99, 600, set())
+            self.assertIn("op_error", out.get("error", ""), code)
+            self.assertEqual(out["_events"], [])
 
-    def test_sac_docid_closure(self):
-        out = self.ae.tool_code('await open("99999")', 99, 600, set())
-        self.assertIn("op_error", out.get("error", ""))
-        self.assertIn("99999", out["error"])
-
-    def test_sac_cite_read_closure(self):
-        """cite requires the doc to have been opened this task."""
-        out = self.ae.tool_code(
-            'await cite("99999", "c")', 99, 600, set())
-        self.assertIn("op_error", out.get("error", ""))
-        # literal in known_docs but never opened -> still rejected
-        out = self.ae.tool_code(
-            'await cite("11557", "c")', 99, 600, {"11557"})
-        self.assertIn("not read yet", out.get("error", ""))
-
-    def test_sac_answer_read_closure(self):
-        """answer's cite list must be a subset of read_docs."""
-        out = self.ae.tool_code(
-            'await answer("x", cite=["99999"])', 99, 600,
-            {"99999"}, {"11557"})
-        self.assertIn("not opened yet", out.get("error", ""))
-
-    def test_sac_cite_writes_ledger(self):
-        ledger, ctx, known, read_d, cited = {}, [], set(), set(), set()
+    def test_sac_read_marks_candidate(self):
+        """search hit -> read(): doc enters read_docs and candidate table
+        renders it as read."""
+        ledger, ctx, known, read_d = {}, [], set(), set()
         out = self.ae.tool_code(
             'cs = await search("q")\n'
-            'await open("11557")\n'
-            'await cite("11557", "c")',
-            99, 600, known, read_d, cited)
+            't = await read("11557")',
+            99, 600, known, read_d)
         n, _ = self.ae.process_sac_events(out.pop("_events"), ledger, ctx, known,
-                                          None, read_d, cited)
-        self.assertEqual(n, 2)  # search + open; cite is free
-        self.assertEqual(ledger["constraints"][0]["status"], "cited")
-        self.assertEqual(ledger["constraints"][0]["evidence"], ["11557"])
+                                          read_docs=read_d)
+        self.assertEqual(n, 2)  # search + read
         self.assertIn("11557", read_d)
-        self.assertIn("11557", cited)
+        tab = self.ae.render_candidates(ledger, known, read_d, {})
+        self.assertIn("已读 11557", tab)
 
-    def test_sac_answer_gate(self):
-        """answer accepted when cite ⊆ read_docs — cite() need not precede it."""
-        ledger, ctx, known, read_d, cited, submitted = {}, [], set(), set(), set(), {}
+    def test_sac_rg_batch(self):
+        """rg over a doc list returns per-doc hit counts; 'candidates'
+        expands to the full known set at runtime."""
+        known = {"11557", "79680"}
         out = self.ae.tool_code(
-            'cs = await search("q")\n'
-            'await open("11557")\n'
-            'await answer("the answer", cite=["11557"])',
-            99, 600, known, read_d, cited)
-        self.ae.process_sac_events(out.pop("_events"), ledger, ctx, known,
-                                   submitted, read_d, cited)
-        self.assertEqual(submitted.get("answer"), "the answer")
-        # unopened literal -> AST read-closure op_error before execution
-        submitted.clear()
-        out = self.ae.tool_code('await answer("x", cite=["99999"])', 99, 600,
-                                {"99999"}, set())
-        self.assertIn("not opened yet", out.get("error", ""))
-
-    def test_sac_find_batch(self):
-        """find over a doc list returns per-doc hit counts; 'candidates' expands
-        to the full known set at runtime."""
-        ledger, ctx, known = {}, [], {"11557", "79680"}
-        out = self.ae.tool_code(
-            'r = await find(["11557", "79680"], "x")',
-            99, 600, known)
+            'r = await rg("x", ["11557", "79680"])', 99, 600, known)
         evs = [e for e in out["_events"] if e.get("ev") == "call"]
         self.assertEqual(evs[0]["result"]["hits"], {"11557": 1, "79680": 2})
-        # literal "candidates" exempt from static closure — runtime expands
-        out = self.ae.tool_code('r = await find("candidates", "x")',
-                                99, 600, known)
+        # "candidates" expands at runtime
+        out = self.ae.tool_code('r = await rg("x", "candidates")', 99, 600, known)
         self.assertNotIn("error", out)
-        # list with an unknown id -> op_error
-        out = self.ae.tool_code('r = await find(["11557", "99999"], "x")',
-                                99, 600, {"11557"})
-        self.assertIn("unknown doc_id", out.get("error", ""))
+        evs = [e for e in out["_events"] if e.get("ev") == "call"]
+        self.assertEqual(evs[0]["result"]["matched"], 3)
 
     def test_sac_grep_registers_candidates(self):
         """grep doc_ids enter known_docs and carry the for_ tag."""
@@ -463,8 +424,16 @@ class TestSacProtocol(unittest.TestCase):
         self.assertIn("79680", known)
         self.assertEqual(cand_for.get("79680"), "race")
 
+    def test_sac_term_stats(self):
+        """search response carries per-term corpus passage counts."""
+        out = self.ae.tool_code('r = await search("lap one collision")',
+                                99, 600, set())
+        evs = [e for e in out["_events"] if e.get("ev") == "call"]
+        stats = evs[0]["result"]["term_stats"]
+        self.assertEqual(stats, {"lap": 4, "one": 4, "collision": 4})
+
     def test_sac_passive_screen(self):
-        """After each search, harness OR-scores candidate docs on query
+        """After each search/grep, harness OR-scores candidate docs on query
         terms; the candidate table renders per-doc hit counts."""
         ledger, ctx, known, scores = {}, [], set(), {}
         evs = [{"ev": "call", "fn": "search",
@@ -474,36 +443,38 @@ class TestSacProtocol(unittest.TestCase):
                                    cand_scores=scores)
         self.assertEqual(scores.get("79680"), 2)
         self.assertEqual(scores.get("11557"), 1)
-        tab = self.ae.render_candidates(ledger, known, set(), set(), {}, scores)
+        tab = self.ae.render_candidates(ledger, known, set(), {}, scores)
         self.assertIn("79680×2", tab)
 
-    def test_sac_terms_auto_enumerate(self):
-        """Constraint terms trigger harness-side grep enumeration: doc_ids
-        join known_docs under the constraint's for_ tag."""
-        ledger, ctx, known, cand_for = {}, [], set(), {}
-        st = {"constraints": [{"id": "race", "condition": "race w/ lap1",
-                               "terms": ["Grand Prix", "lap 1"]}]}
-        self.ae.process_sac_events(
-            [{"ev": "ledger", "state": st}], ledger, ctx, known,
-            cand_for=cand_for)
-        row = ledger["constraints"][0]
-        self.assertEqual(row["enum"]["matched"], 4)
-        self.assertIn("79680", known)
-        self.assertEqual(cand_for.get("79680"), "race")
+    def test_sac_query_history(self):
+        """Recent search/grep queries collect into the candidate-table echo."""
+        ledger, ctx, known, queries = {}, [], set(), []
+        evs = [{"ev": "call_start", "fn": "search",
+                "args": {"query": "lap one collision"}},
+               {"ev": "call_start", "fn": "grep",
+                "args": {"pattern": "Grand Prix"}}]
+        self.ae.process_sac_events(evs, ledger, ctx, known, queries=queries)
+        self.assertEqual(queries, ["lap one collision", "Grand Prix"])
+        tab = self.ae.render_candidates(ledger, {"1"}, set(), {}, {}, queries)
+        self.assertIn('已查: "lap one collision"、"Grand Prix"', tab)
+
+    def test_sac_answer_delivery(self):
+        """answer(text) delivers with no gate."""
+        ledger, ctx, submitted = {}, [], {}
+        out = self.ae.tool_code('await answer("the answer")', 99, 600, set())
+        self.ae.process_sac_events(out.pop("_events"), ledger, ctx, set(),
+                                   submitted)
+        self.assertEqual(submitted.get("answer"), "the answer")
 
     def test_sac_candidate_render(self):
-        """Candidate table groups docs by the for_ tag with cited/read/unread tiers."""
-        ledger, ctx, known = {}, [], {"11557", "9", "777"}
-        read_d, cited, cand_for = {"11557", "9"}, {"11557"}, {}
-        for ev in ({"ev": "cite", "doc_id": "11557", "for_": "c"},
-                   {"ev": "cite", "doc_id": "9", "for_": "d"}):
-            self.ae.process_sac_events([ev], ledger, ctx, known,
-                                       read_docs=read_d, cited_docs=cited,
-                                       cand_for=cand_for)
-        cand_for["777"] = "d"
-        out = self.ae.render_candidates(ledger, known, read_d, cited, cand_for)
-        self.assertIn("c: 已引 11557", out)
-        self.assertIn("d: 已引 9 | 未读 777", out)
+        """Candidate table groups docs by for_ tag with read/unread tiers
+        and score-sorted unread."""
+        ledger, known = {}, {"11557", "9", "777"}
+        read_d, cand_for = {"11557"}, {"11557": "c", "9": "d", "777": "d"}
+        out = self.ae.render_candidates(ledger, known, read_d, cand_for,
+                                        {"777": 3})
+        self.assertIn("c: 已读 11557", out)
+        self.assertIn("d: 未读 777×3", out)
 
 
 if __name__ == "__main__":
