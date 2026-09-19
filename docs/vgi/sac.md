@@ -104,6 +104,7 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 - 不要求预先写好完整计划；允许 search 结果驱动后续。
 - 本协议只管 SAC 臂；JSON 工具臂保持不变（对照组）。
 - anchor 测试在 `docs/vgi/anchors/`，被测实现在 `vgi-rs/scripts/challenge20-answer-eval.py`。
+- typed 臂的全部模型可见文案挂载在 `vgi-rs/prompts/sac-typed.md`（`## system|closeout|hint-*|intercept` 分节，`__CODE_MAX_CALLS__` 等占位符由加载器填充；`ANSWER_EVAL_TYPED_PROMPT` 可覆盖路径）——prompt 迭代只改该文件。
 
 ## Worked example — 一题的执行轨迹
 
