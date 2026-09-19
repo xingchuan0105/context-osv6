@@ -23,9 +23,10 @@ M1 实现向量路 + read + rg；M2 接词法路（段落级 BM25）+ hybrid。�
 
     rrf_merge(lists: [RankedList], k=60) -> [doc_id]   # 好到差；M1 不调用
 
-    search(query, mode="vector"|"lexical"|"hybrid", rerank=0) -> RankedList
+    search(query, mode="vector"|"lexical"|"hybrid", rerank=0, rerank_backend="gte") -> RankedList
     # hybrid = rrf_merge([search_vector(q), search_lexical(q)], k=60)（M2）
     # rerank=N：对 RankedList 前 N 个 doc 做外部 rerank 重排（M2 后追加）
+    # rerank_backend="jev"：同一 top-N 池改由 TypeSafe Jev 逐篇判定排序（实验臂）
 
     read(doc_id, char_offset, char_limit) -> {doc_id, offset, text, heading, url, char_len}
 
@@ -54,6 +55,13 @@ M1 实现向量路 + read + rg；M2 接词法路（段落级 BM25）+ hybrid。�
 **search hybrid (M2).** `rrf_merge([search_vector(q), search_lexical(q)], k=60)`。M2 门：Challenge-20 上 hybrid ≥ 本系统单路最优（bm25s 层预测：@100 0.237 > vector 0.211）。
 
 **rerank（追加阶段）.** `rerank=N>0` 时：取 RankedList 前 N 个 `doc_id`，每 doc 送 `body` 前 1500 字符的摘要到 Bailian `gte-rerank-v2`（`POST …/services/rerank/text-rerank/text-rerank`，key 读 `DASHSCOPE_API_KEY`；按 ~90k 字符/请求分块），按 `relevance_score` 降序重排（同分保原序），N 之后的文档原序拼接。语义：只在 top-N 内重排——recall@k 仅当 k≤N 或 N>k 时可变（N=200 时 @100 可变、@1000 不变）。oracle 实测（`rerank-oracle-search-lists-challenge20.json`，N=200）：hybrid @100 0.236→0.268、vector @100 0.211→0.247；@5 基本持平——它修的是 100–200 区间的证据上浮，不救已错的头部。
+
+**rerank_backend="jev"（追加阶段，实验臂）.** 同一 top-N 池不改摘录、不改拼接规则，只换判定器：每 doc 一次 `POST {JEV_ENDPOINT｜api.typesafe.ai/v1/systemone}`，`state={question, document_excerpt=body[:1500]}`，单问 `evidence` Noul（「该摘录是否含回答此问题的证据」；true=含可用于作答的信息，false=无关或仅同主题），按返回 `noul` 概率降序重排（同分保原序；判定失败的 doc 沉到已判块尾、内部相对序不变），N 之后原序拼接。key 读 `TYPESAFE_API_KEY`，模型 `jev-latest`（=jev-1.13.0）。并发 `JEV_WORKERS`（默认 8）线程分片调 HTTP。
+  混合门——读向量臂 max_pool 分数（s1=榜首 cosine、s10=第 10 名）；mode=lexical 或 `--fake` 无可靠信号时恒判 N：
+    s1 < 0.61 → 跳过（判了也白判：oracle 实测 s1≤0.607 的 7 题 recall@100 全为 0，证据不在池中）
+    s1 ≥ 0.68 且 s1−s10 ≥ 0.10 → 浅判：有效 N 收紧为 `JEV_SHALLOW_N`（默认 50；头部已分出胜负，只验证不深排）
+    否则 → 判满 N
+  oracle 实测（`jev-mono-rerank-challenge20.json`，hybrid N=200、无门控）：@5 0.052→0.151、@10 0.078→0.219、@100 0.236→0.334、@1000 不变 0.507；优于同池 gte（@100 0.268），逐条切句的覆盖版无增量（@100 0.329）——整题判定已含条件核对。代价：每篇一请求，N=200 ≈ 200 req/题、25–30s/题（8 并发）、~$0.008/题输入费——评测工具口径。rerank 不产召回：门控跳过与池外证据是同一缺口，归召回侧。
 
 **read.** 切在 `documents.body` 的 Unicode 标量偏移上：`chars().skip(offset).take(limit)`。越界得到前缀或空串，不是错误。未知 `doc_id` 失败。没有 `chunk_id`。`char_len` = 整篇 `body` 的字符数——窗口外还有多少正文对调用方可见。
 
