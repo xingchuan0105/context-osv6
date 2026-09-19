@@ -12,7 +12,8 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 
 ## Interface
 
-    search(query: str, for_: str | None = None, limit: int = 30)
+    search(query: str, for_: str | None = None, limit: int = 30,
+           terms: list[str] | None = None)
            -> {hits, total_candidates, suppressed, term_stats}
     # 语义：搜——约束投影成查询，落候选片段。组合 = retrieval.search。
     # for_ 是可选约束标签：候选表按它分组，同一 doc 可出现在多个组。
@@ -22,6 +23,9 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
     # term_stats = {词条: 语料命中 passage 数}——每个查询词的语料频率：
     # 稀有词往往是猜测成分（"saudi"），常见词往往是约束成分
     # （"collision"）——模型据此机械判断查询哪半在干活。
+    # terms = 词法锚点（对齐 zg 的 fts）：向量路仍跑 query 语义，
+    # 词法路改用 terms 独立排序（ranked Should），两路 RRF 融合——
+    # "意图"与"硬条件"分离入参，语义里不再稀释锚词。
 
     read(doc_id: str, offset: int = 0, limit: int = 4000)
          -> {text, offset, char_len, nearby}
