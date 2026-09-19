@@ -28,10 +28,12 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
     # "意图"与"硬条件"分离入参，语义里不再稀释锚词。
 
     read(doc_id: str, offset: int = 0)
-         -> {text, offset, char_len, coverage, note?, nearby}
+         -> {text, offset, char_len, coverage, table, note?, nearby}
     # 语义：读——读文档正文。组合 = retrieval.read。无显式 limit：
     # 自动窗口按文档总长取——≤16000 字符整篇返回，否则首窗口；
     # coverage="已读/总字符"、note 提示续读 offset——欠账显式化。
+    # table = 机械抽出的 classification 表行（优先含 Time/Retired 列的
+    # 正赛表）——成员判定的输入是结构化数据而非待解析的 prose。
     # nearby 为质心近邻 top-3 doc_id 被动提示（可靠性未验证的全局
     # 理解信号，可用可弃，不占预算）。
 
