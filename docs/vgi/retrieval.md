@@ -32,7 +32,7 @@ M1 实现向量路 + read + rg；M2 接词法路（段落级 BM25）+ hybrid。�
     rg(pattern, doc_ids: [doc_id], byte_budget) -> [Hit]
     Hit = {doc_id, char_offset, line, text}
 
-    SearchHit = {doc_id, offset, snippet}   # offset/snippet 见「命中定位」（M4）
+    SearchHit = {doc_id, offset, lines, snippet}   # offset/lines/snippet 见「命中定位」（M4）
     search_hits(query, mode, rerank) -> [SearchHit]
     # search 的定位版：同序同集，每 doc 附带其最强命中单元的 char 位置与 ~600 字符片段
 
@@ -61,7 +61,7 @@ M1 实现向量路 + read + rg；M2 接词法路（段落级 BM25）+ hybrid。�
 
 **紧凑命中.** `doc_id` + 短片段 + `char_offset` + `corpus_fp`，不是整篇 body。
 
-**命中定位（M4）.** `search` 的每个返回 doc 附带 `offset`/`snippet`：offset 是该 doc 最强命中单元在 `body` 里的 Unicode 标量起点，snippet = `read_char_window(body, offset, 600)`。单元粒度各路不同——向量路：命中窗 `doc_id#batch` 的 `batch` 映射到第 `batch*7116` 个 bge-m3 token 的 char 起点（运行时对 body 重新 encode 取 offsets，不预存）；词法路：passage 的 char 起点在建索引时存入 `off` 字段（u64 STORED）。hybrid：每个 doc 的命中单元取**它在两路中排名更靠前那一路**的最佳单元；并列取向量路。排序/集合与 `search` 完全一致——`search` 的 doc_id 序列 = `search_hits` 的 doc_id 序列。
+**命中定位（M4，行级对齐 zg）.** `search` 的每个返回 doc 附带 `offset`/`lines`/`snippet`：offset 是该 doc 最强命中单元在 `body` 里的 Unicode 标量起点；`lines` = 命中单元所在窗口在 doc 中的 1-based 行区间（窗口边界由 `window_offsets` 的 char_start 链推出，end = 下一窗口起点）；snippet = 命中窗口的行号化预览 + **按 rank 动态放宽的上下文行**（rank 0-2：前 3 后 8 行、上限 40 行；rank 3-9：前 1 后 4、上限 16 行；rank ≥10：仅窗口前 5 行）——分高的预览更宽。单元粒度各路不同——向量路：命中窗 `doc_id#batch` 的 `batch` 映射到 char 起点；词法路：passage 的 char 起点（`off`）；hybrid：取两路中排名更靠前一路的最佳单元，并列取向量路。排序/集合与 `search` 完全一致——`search` 的 doc_id 序列 = `search_hits` 的 doc_id 序列。
 
 **文档质心与 related（M4）.** `doc_centroid(d)` = 该 doc 全部 bge-m3 窗向量 fp16→f32 的均值，L2 归一化。存 zvec 集合 `zvec-centroids`（pk=doc_id，cosine），`vgi index --centroids` 从 `window_vectors` 派生重建，派生可弃。`related(doc_id, k)`：取该 doc 质心查 `zvec-centroids` top-(k+1)，**剔除自身**，score=−distance；返回 {doc_id, score, url, snippet(前 160 字符)}。语义是**平铺相似度关联边**（1 跳扩展），不做任何路由/层级——oracle 依据：`graph_oracle.py` 实测 top-200 命中的 top-30 邻居能覆盖 44/207 证据文档。
 
