@@ -424,6 +424,22 @@ class TestSacProtocol(unittest.TestCase):
         self.assertIn("79680", known)
         self.assertEqual(cand_for.get("79680"), "race")
 
+    def test_sac_todo_plan(self):
+        """todo() is whitelisted, emits a plan event, harness stores it
+        verbatim — the only agent-written state that survives rounds."""
+        plan = {"text": ""}
+        out = self.ae.tool_code(
+            'p = await todo("[ ] enumerate race reports\\n[ ] answer")',
+            99, 600, set())
+        self.assertNotIn("error", out)
+        evs = out.pop("_events")
+        self.assertIn({"ev": "plan",
+                       "text": "[ ] enumerate race reports\n[ ] answer"},
+                      evs)
+        self.ae.process_sac_events(evs, {}, [], set(), None, set(),
+                                   None, None, None, None, None, plan)
+        self.assertIn("enumerate race reports", plan["text"])
+
     def test_sac_term_stats(self):
         """search response carries per-term corpus passage counts."""
         out = self.ae.tool_code('r = await search("lap one collision")',

@@ -1,12 +1,12 @@
 ---
 module: sac
-provides: search, read, rg, grep, answer（底层直面五原语）；op 校验；harness 侧富反馈
+provides: search, read, rg, grep, todo, answer（底层直面原语+自写计划）；op 校验；harness 侧富反馈
 depends_on: [retrieval, eval]
 ---
 
 # SAC — Search-as-Code 最小原语协议
 
-agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块里写的是**底层检索工具的直接组合**——五个动词与 vgi 命令一一对应，无簿记原语、无路径闭包；harness 负责**反馈**（候选表、抑制、屏幕、提示），模型负责全部判断与编排。
+agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块里写的是**底层检索工具的直接组合**——五个动词与 vgi 命令一一对应，外加 `todo`（agent 自写计划便签，非簿记原语——harness 只存不判）；无路径闭包；harness 负责**反馈**（候选表、抑制、屏幕、提示），模型负责全部判断与编排。
 
 设计溯源：~19 跑迭代证明——被采纳的永远是有信息回报的具体动词；簿记原语（notes/cite/ledger）与强闭包（候选→读→引→答）采纳不稳定且可被语义造假绕过。原语因此收敛到底层直面：`open`/`find` 不再是原语，hint 定位与批筛由模型用 `rg`+`read` 自己编排——原语与底层工具不是一一对应而是组合编排。
 
@@ -43,6 +43,12 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
     # matched=0 即语料不含——缺席信号，记忆猜测的机械判死；pattern 粒度
     # 是精确词条不是主题词。返回 doc_ids 入候选集（带 for_ 标签）。
 
+    todo(text: str) -> {plan}
+    # 语义：记——agent 自写计划便签。harness 存原文、每轮渲染回上下文；
+    # 唯一跨轮次存活的状态（变量不跨轮）。免费操作，不占检索预算。
+    # 与已废弃的 notes 簿记原语不同：内容完全由 agent 自写，
+    # harness 不解析不约束——它的价值是"自写承诺 + 工作记忆外化"。
+
     answer(text: str) -> {submitted}
     # 语义：答——答案交付的唯一通道。无门控：text 即交付内容。
     # 记忆交卷的风险由 trace 审计与 warning 反馈承担，不由门拦截。
@@ -55,9 +61,9 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 
 `vgi_code` 收到代码后先走 AST 校验，不通过则不执行、直接返回 `op_error` 反馈（不计检索预算，与语法错误同通道）：
 
-1. **调用白名单**：可调用名 ∈ {`search`, `read`, `rg`, `grep`, `answer`} ∪ `asyncio.*` ∪ **安全内建清单**：
+1. **调用白名单**：可调用名 ∈ {`search`, `read`, `rg`, `grep`, `todo`, `answer`} ∪ `asyncio.*` ∪ **安全内建清单**：
    `print len str int float bool list dict set tuple range enumerate zip sorted min max sum abs round any all isinstance repr format join`。
-   显式拒绝 `eval exec compile __import__ getattr setattr delattr globals locals vars dir`；危险模块由审计屏障在事件层兜底。出现 `locate`/`open`/`find`/`cite`/`notes`/`judge`/`submit`/`related` 等未暴露函数 → `op_error: invalid op 'open'; allowed: search, read, rg, grep, answer`。
+   显式拒绝 `eval exec compile __import__ getattr setattr delattr globals locals vars dir`；危险模块由审计屏障在事件层兜底。出现 `locate`/`open`/`find`/`cite`/`notes`/`judge`/`submit`/`related` 等未暴露函数 → `op_error: invalid op 'open'; allowed: search, read, rg, grep, todo, answer`。
 2. **无路径闭包**：read/rg 的 doc_id 不做"须先见候选"限制——不存在的 doc_id 由底层工具自然报错（`error`/空结果），模型自校正。
 
 校验失败是**给模型的反馈信号**，不是惩罚：返回 `{"error": "op_error ...", "allowed_ops": [...]}`，模型下一轮可修正。
