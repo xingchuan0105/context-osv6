@@ -440,6 +440,17 @@ class TestSacProtocol(unittest.TestCase):
                                    None, None, None, None, None, plan)
         self.assertIn("enumerate race reports", plan["text"])
 
+    def test_sac_last_batch_render(self):
+        """Latest query's own hit ranking renders as 本批 — unmixed with
+        the cumulative cross-thread score table."""
+        known, read_d = {"11557", "79680"}, set()
+        last_batch = {"query": "lap one collision",
+                      "scores": {"79680": 4, "11557": 2}}
+        tab = self.ae.render_candidates({}, known, read_d, {}, {},
+                                        last_batch=last_batch)
+        self.assertIn('本批 "lap one collision"', tab)
+        self.assertLess(tab.index("79680×4"), tab.index("11557×2"))
+
     def test_sac_term_stats(self):
         """search response carries per-term corpus passage counts."""
         out = self.ae.tool_code('r = await search("lap one collision")',
