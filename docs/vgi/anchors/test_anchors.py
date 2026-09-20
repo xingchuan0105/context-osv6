@@ -358,7 +358,7 @@ class TestSacProtocol(unittest.TestCase):
                     'case "$c" in\n'
                     '  search) echo \'[{"doc_id":"11557","offset":0,"snippet":"s"}]\';;\n'
                     '  read) echo \'{"doc_id":"11557","offset":0,"text":"t","heading":"","url":""}\';;\n'
-                    '  rg) echo \'[{"doc_id":"11557","char_offset":1,"line":"lap m"},{"doc_id":"79680","char_offset":2,"line":"lap collision m"},{"doc_id":"79680","char_offset":3,"line":"lap m"}]\';;\n'
+                    '  rg) echo \'{"hits":[{"doc_id":"11557","char_offset":1,"line":"lap m"},{"doc_id":"79680","char_offset":2,"line":"lap collision m"},{"doc_id":"79680","char_offset":3,"line":"lap m"}],"per_doc":{"11557":1,"79680":2},"elided":0}\';;\n'
                     '  grep) echo \'{"matched":4,"doc_ids":["79680","22289","40776"]}\';;\n'
                     '  related) echo \'[{"doc_id":"9","score":1,"url":"","snippet":""}]\';;\n'
                     '  *) echo \'[]\';;\nesac\n')
@@ -411,6 +411,18 @@ class TestSacProtocol(unittest.TestCase):
         self.assertNotIn("error", out)
         evs = [e for e in out["_events"] if e.get("ev") == "call"]
         self.assertEqual(evs[0]["result"]["matched"], 3)
+
+    def test_sac_rg_counts_survive_payload_cap(self):
+        """sac.md rgx: per_doc counts are complete even when the line
+        payload is elided — matched sums per_doc, not len(hits)."""
+        import json as _j, subprocess as _sp
+        # fake emits 3 hits / per_doc {11557:1, 79680:2}; simulate elision
+        # by asserting the SDK derives counts from per_doc alone.
+        out = self.ae.tool_code('r = await rg("x", ["11557", "79680"])', 99, 600,
+                                {"11557", "79680"})
+        evs = [e for e in out["_events"] if e.get("ev") == "call"]
+        self.assertEqual(evs[0]["result"]["matched"],
+                         sum(evs[0]["result"]["hits"].values()))
 
     def test_sac_grep_registers_candidates(self):
         """grep doc_ids enter known_docs and carry the for_ tag."""

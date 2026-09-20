@@ -104,10 +104,10 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 
 ### rgx 臂（无语义索引 SDK：rg + read + judge）
 
-`ANSWER_EVAL_SAC=3|rgx`：原语收缩为 `rg/read/judge/todo/answer`——无 embedding 无倒排索引，**rg 全语料扫描就是枚举工具**（`rg(pattern)` 不传 docs → 全表扫）。`judge` 是批量判定委托：
+`ANSWER_EVAL_SAC=3|rgx`：原语收缩为 `rg/read/judge/todo/answer`——无 embedding 无倒排索引，**rg 全语料扫描就是枚举工具**（`rg(pattern)` 不传 docs → 流式全表扫）。CLI `rg` 输出 `{hits, per_doc, elided}`：`per_doc` 计数覆盖整个扫描、永不截断（枚举漏网是唯一不可逆错误）；`hits` 行载荷受 byte_budget 限，`elided` 记未携带的命中数，SDK 以 `note` 回显。全语料 rg 计入 streak/已查历史（等价于 search/grep 的查询动作）。`judge` 是批量判定委托：
 
 - 签名：`judge(targets, questions, task=None)` → `{"results": [{"target", "answers": {qid: ...}}], "usage"}`；targets ≤300/次。
-- targets：`[doc_id]` | `"candidates"` | `{"doc_id":d,"offset":o}`（判 rg 命中区 ±750 字符）| `{"text":...}`；裸 doc_id → 文首 ~1500 字符。
+- targets：`[doc_id]` | `"candidates"` | `{"doc_id":d,"offset":o}`（判 rg 命中区 ±750 字符）| `{"text":...}`；**裸字符串一律是 doc_id**（文首 ~1500 字符），内联文本只走 `{"text"}`。锚点：`judge(["79680"])` 与 `judge([{"doc_id":"79680"}])` 判定值相同。
 - questions 由模型写（`noul|choice|score` + instructions + criteria），harness 不预制语义——判定质量 = 判定器 × 问题质量。
 - 记账：1 次调用不随扇出计；trace `res.judged` 记 `{doc: {qid: p}}`；候选表未读行渲染 `[qid✓/?/✗]已判`。
 - 视野边界是模型要知道的："false" = 该窗内不成立，非全文不含。
