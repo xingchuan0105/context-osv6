@@ -102,6 +102,16 @@ agent 级评测臂 `ANSWER_EVAL_SAC` 的执行契约。模型在 `vgi_code` 块�
 
 **淘汰判断与肯定判断同级——都需要语料证据**。最高分未读候选（分数 ≥2）连续 ≥2 轮滞留未读且模型仍在查询 → 追加提示：「最高分未读 X×N 已滞留 M 轮——若推理中已排除它，请用 rg 核对排除依据（记忆否决不计数）；否则按命中数 read 定点」。每篇文档每段滞留期触发一次；最高分易主或该 doc 被读后重新计数。模型要么 rg 验证其记忆否决（否决理由与正文冲突即崩溃），要么读最高分文档——两条路径都收敛到证据。
 
+### rgx 臂（无语义索引 SDK：rg + read + judge）
+
+`ANSWER_EVAL_SAC=3|rgx`：原语收缩为 `rg/read/judge/todo/answer`——无 embedding 无倒排索引，**rg 全语料扫描就是枚举工具**（`rg(pattern)` 不传 docs → 全表扫）。`judge` 是批量判定委托：
+
+- 签名：`judge(targets, questions, task=None)` → `{"results": [{"target", "answers": {qid: ...}}], "usage"}`；targets ≤300/次。
+- targets：`[doc_id]` | `"candidates"` | `{"doc_id":d,"offset":o}`（判 rg 命中区 ±750 字符）| `{"text":...}`；裸 doc_id → 文首 ~1500 字符。
+- questions 由模型写（`noul|choice|score` + instructions + criteria），harness 不预制语义——判定质量 = 判定器 × 问题质量。
+- 记账：1 次调用不随扇出计；trace `res.judged` 记 `{doc: {qid: p}}`；候选表未读行渲染 `[qid✓/?/✗]已判`。
+- 视野边界是模型要知道的："false" = 该窗内不成立，非全文不含。
+
 ### 渐进式披露 fewshot（漏斗脚本教学）
 
 v37-v41 实证：删掉提示裸奔 → 模型从未枚举出金标类；逐轮探针式调用不是"检索提示"的必然——funnel 形态可教。两条触发器，payload 都是**完成体程序**不是单步棋：
