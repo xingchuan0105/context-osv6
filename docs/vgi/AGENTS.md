@@ -41,6 +41,6 @@ M2 in-scope: `retrieval` lexical path (passage-level BM25, tantivy) + RRF hybrid
 
 M4 in-scope: `retrieval` hit localization (`search_hits` offset/snippet) + doc centroid graph (`zvec-centroids`, `related`). Basis: `research-non-llm-structures.md` — flat kNN edges measured at 44/207 evidence 1-hop coverage; leaderboard has no tree/graph systems. Still out: tree/hierarchy routing, cluster labels, MCP.
 
-M5 in-scope: `atlas`（画像编译 + `vgi atlas-*`）+ `atlas-loop`（纯画像导航臂：atlas/rg/read/judge + todo 生命周期 + 上下文敲除 + 检索日志）。依据 [research-atlas-profile.md](research-atlas-profile.md)（AtlasNav 同语料 92.05%；单轴树已判死，多视图正交才泛化）。Still out: 查询侧路由器、embedding 通道进 atlas 臂、自由文本标签。
+M5 in-scope: `atlas`（画像编译 + `vgi atlas-*`）+ `atlas-loop`（画像导航臂：atlas/rg/read/judge + todo 生命周期 + 上下文敲除 + 检索日志）。依据 [research-atlas-profile.md](research-atlas-profile.md)（AtlasNav 同语料 92.05%；单轴树已判死，多视图正交才泛化）。画像载体 = AtlasNav 式四视图（签名词法选段 + qwen-flash 逐视图编码 + 每视图邻居图 + Topic/Identity 父区 × Episode/Relation 叶区），不含 Jev 判定。Still out: 查询侧路由器（模型按画像自择通道）、自由文本标签、单轴树路由。
 
 A second vector index `qwen-flash` (bailian `qwen3.7-text-embedding-flash`, 128k windows, 256-d fp16) is allowed beside bge-m3. Do not overwrite `window_vectors` or `zvec-docs`.

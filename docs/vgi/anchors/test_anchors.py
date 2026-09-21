@@ -569,8 +569,8 @@ class TestAtlas(unittest.TestCase):
         self.assertEqual(c["domain"], "reddit.com")
 
     def test_atlas_query(self):
-        """atlas.md: AND over tag values and field predicates; matched is
-        the true df, doc_ids bounded by limit."""
+        """atlas.md: conjunctive field predicates; matched is the true df,
+        doc_ids bounded by limit."""
         import os
         import tempfile
         td = tempfile.TemporaryDirectory()
@@ -582,27 +582,80 @@ class TestAtlas(unittest.TestCase):
                 ("C", self.BODY_C, "https://www.reddit.com/y")]
         for doc_id, body, url in docs:
             self.ac.put_meta(st, self.ac.harvest_meta(doc_id, body, url))
-        for doc_id, facet, value, prob in [
-                ("A", "entity_type", "person", 0.97),
-                ("A", "domain", "arts", 0.9),
-                ("B", "entity_type", "event", 0.98),
-                ("B", "domain", "sports", 0.95),
-                ("C", "entity_type", "concept", 0.6)]:
-            self.ac.put_tag(st, doc_id, facet, value, prob)
-        r = self.ac.atlas_docs(st, tags=["entity_type=person"])
-        self.assertEqual(r["matched"], 1)
-        self.assertEqual(r["doc_ids"], ["A"])
-        r = self.ac.atlas_docs(st, tags=["domain=sports"],
-                               fields={"has_table": "1"})
-        self.assertEqual(r["doc_ids"], ["B"])
         r = self.ac.atlas_docs(st, fields={"domain": "bbc.com"})
         self.assertEqual(r["doc_ids"], ["A"])
-        # min-prob gate: concept at 0.6 dropped when min_prob=0.8
-        r = self.ac.atlas_docs(st, tags=["entity_type=concept"], min_prob=0.8)
+        r = self.ac.atlas_docs(st, fields={"has_table": "1"})
+        self.assertEqual(r["doc_ids"], ["B"])
+        r = self.ac.atlas_docs(st, fields={"year": "2018"})
+        self.assertEqual(r["doc_ids"], ["A"])
+        r = self.ac.atlas_docs(st, fields={"domain": "en.wikipedia.org",
+                                           "has_table": "1"})
+        self.assertEqual(r["doc_ids"], ["B"])
+        r = self.ac.atlas_docs(st, fields={"domain": "bbc.com",
+                                           "has_table": "1"})
         self.assertEqual(r["matched"], 0)
 
+    def test_atlas_sig_select(self):
+        """atlas.md: signature selection is deterministic, view-differentiated,
+        disjoint across views, and lede lands in topic."""
+        meta = self.ac.harvest_meta("A", self.BODY_A, "https://www.bbc.com/n")
+        sig = self.ac.select_sig("A", self.BODY_A, meta)
+        self.assertIn("topic", sig)
+        self.assertIn("Oliver Mtukudzi was a Zimbabwean musician",
+                      sig["topic"])
+        self.assertIn("identity", sig)
+        self.assertIn("Oliver Mtukudzi", sig["identity"])
+        # disjoint: no paragraph unit in two signatures
+        for v1 in sig:
+            for v2 in sig:
+                if v1 != v2:
+                    for u in sig[v1].split("\n\n"):
+                        if u.strip():
+                            self.assertNotIn(u, sig[v2])
+        # determinism: same input twice -> identical output
+        self.assertEqual(sig, self.ac.select_sig("A", self.BODY_A, meta))
+
+    def test_atlas_graph_regions(self):
+        """atlas.md: kNN edges per view; Topic+Identity union communities
+        separate two planted clusters into two parent regions."""
+        import os
+        import tempfile
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        st = self.ac.open_store(os.path.join(td.name, "a.sqlite"))
+        docs = ["A", "B", "C", "D", "E", "F"]
+        for d in docs:
+            self.ac.put_meta(st, {"doc_id": d, "title": d, "date": None,
+                                  "year": None, "author": None,
+                                  "domain": "x.com", "categories": "[]",
+                                  "infobox": "{}", "has_table": 0,
+                                  "char_len": 10})
+        # two tight clusters: {A,B,C} on axis 0, {D,E,F} on axis 1
+        vec = {"A": [1., 0.], "B": [0.99, 0.01], "C": [0.98, 0.02],
+               "D": [0., 1.], "E": [0.01, 0.99], "F": [0.02, 0.98]}
+        for view in ("topic", "identity", "episode", "relation"):
+            for d, v in vec.items():
+                self.ac.put_vec(st, d, view, v)
+        self.ac.build_view_graph(st, k=2)
+        edges = st.execute(
+            "SELECT view, src, dst FROM view_edge").fetchall()
+        self.assertTrue(edges)
+        for _, s, d in edges:
+            same = {s, d} <= {"A", "B", "C"} or {s, d} <= {"D", "E", "F"}
+            self.assertTrue(same, (s, d))
+        regions = self.ac.detect_regions(st)
+        parents = {r[0] for r in st.execute(
+            "SELECT region_id FROM region WHERE kind='parent'")}
+        self.assertEqual(len(parents), 2)
+        assign = dict(st.execute(
+            "SELECT doc_id, region_id FROM doc_region").fetchall())
+        self.assertEqual({assign["A"], assign["B"], assign["C"]}
+                         == {assign["D"], assign["E"], assign["F"]}, False)
+        self.assertEqual(assign["A"], assign["B"])
+        self.assertEqual(assign["B"], assign["C"])
+
     def test_atlas_render(self):
-        """atlas.md: atlas_doc renders facet df rows sorted desc; the
+        """atlas.md: atlas_doc renders view names + region label lines; the
         injectable document stays within its 8KB bound."""
         import os
         import tempfile
@@ -614,12 +667,12 @@ class TestAtlas(unittest.TestCase):
                               "domain": "bbc.com", "categories": "[]",
                               "infobox": "{}", "has_table": 0,
                               "char_len": 10})
-        for d, v, p in [("A", "person", 0.9), ("B", "event", 0.9),
-                        ("C", "person", 0.8)]:
-            self.ac.put_tag(st, d, "entity_type", v, p)
+        st.execute("INSERT INTO region VALUES('P1',NULL,'parent',"
+                   "'sports-events',3,'[]')")
+        st.execute("INSERT INTO doc_region VALUES('A','P1')")
         doc = self.ac.render_atlas(st, n_docs=3, corpus_fp="f")
-        self.assertIn("entity_type", doc)
-        self.assertIn("person", doc)
+        self.assertIn("identity", doc)
+        self.assertIn("sports-events", doc)
         self.assertLessEqual(len(doc), 8192)
 
 

@@ -15,7 +15,7 @@ VGI 是 **BrowseComp-Plus 十万篇上的评测工具**。循环属于宿主（C
 | **M2** | **完成**（tantivy 段落级 BM25 + `rrf_merge` hybrid；索引级门**已过**；答题级对照已跑） |
 | M3 | **门未过，不做**（tree oracle：2 级球面 kmeans 路由逐档劣于 flat，见 results） |
 | **M4** | **实现完成，答题臂在验**（命中定位 search_hits + 文档质心图 related + thinking + zvec 式 prompt；依据 [research-non-llm-structures.md](research-non-llm-structures.md)） |
-| **M5** | **规格已落 + 编译 spike 完成**（atlas.md + atlas-loop.md + research-atlas-profile.md；500 篇编译 spike 出 doc_meta/doc_tags/atlas.md；`vgi atlas-*` 读侧往返通；atlas-loop 臂未实现） |
+| **M5** | **规格已落 + 四视图编译 spike 完成**（atlas.md + atlas-loop.md + research-atlas-profile.md；载体已从 Jev facet 换成 AtlasNav 式 embedding 视图：签名选段→qwen-flash 逐视图编码→每视图 kNN→Topic/Identity 父区×Episode/Relation 叶区；500 篇编译跑通，`vgi atlas-*` 读侧往返通；atlas-loop 臂未实现） |
 
 **M2 索引级结果**（Challenge-20 `evidence_ids`，全文见 [eval-m1-vector-ab-results.md](eval-m1-vector-ab-results.md)）：
 
@@ -50,7 +50,7 @@ agent 级脚本 `scripts/challenge20-answer-eval.py`：环境变量切臂 `ANSWE
 
 **Prompt 已对齐 zvec-rg 风格**：描述性语义（候选≠完备、相似≠支持、零命中≠不存在），无指令式规则，预算不嵌 skill（closeout 信号负责）。冒烟 bcp:435 PASS 78s/5调用。
 
-**M5 atlas spike（2026-09-21，500 篇每 200 取一）**：`scripts/atlas_compile.py` 收割+Jev 判定管线跑通，949K in-tokens（≈1900/篇，~$1 内）。收割层实测：title 97.8%、date/year 97.4%、author 35.2%、domain 100%、categories 8.4%、infobox 8.8%、has_table 15.0%。**infobox 键名可含空格**（`city or region:`）——key 正则须放宽到 `[A-Za-z0-9_ ]`，否则首个带空格键即截断（已修）。Jev 判定 18 篇抽检：约 2/3 五维全对，偏差集中在 geo/era——软导航可用、硬路由不行的预期区间。`vgi atlas-docs`（tag/field 交集）+ `atlas-doc`（单篇卡）+ `atlas-schema`（画像重取）往返验证通过。atlas-loop 臂（todo 生命周期 + 上下文敲除 + 检索日志）已在 atlas-loop.md 规格化，未实现。
+**M5 atlas spike（2026-09-21，500 篇每 200 取一，四视图版）**：`scripts/atlas_compile.py` 收割+签名选段+qwen-flash 编码（1853 签名）+kNN 图+Louvain 层级管线跑通。收割层实测：title 97.8%、date/year 97.4%、author 35.2%、domain 100%、categories 8.4%、infobox 8.8%、has_table 15.0%。**跨视图邻居集 Jaccard 0.049–0.081**——签名切分的内容先验确实给出正交视图，无坍缩。Louvain 出 45 个大区（500 篇样本），区域标签为对比词项（无需 LLM）。`vgi atlas-view/atlas-views/atlas-regions/atlas-region/atlas-docs(field)/atlas-doc/atlas-schema` 往返验证通过；"Gene Hackman children" identity 通道 top-1 即正确文档（score 0.72）。atlas-loop 臂（todo 生命周期 + 上下文敲除 + 检索日志）已在 atlas-loop.md 规格化，未实现。Jev facet 版已废弃——规格与代码均已切换到 embedding 视图载体。
 
 ## 三、oracle 与预测工具（.vgi 数据）
 

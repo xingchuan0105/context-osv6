@@ -40,7 +40,46 @@
 - **共同不变量**：画像**组织而不剪枝**——AtlasNav 保留全语料 BM25+read、canonical 文档永远可直接打开；Corpus2Skill 的败区恰发生在"树是唯一入口"的形态里。对本设计（纯画像导航臂）的含义：**无搜索不等于无枚举**——rg 全语料扫描（rgx 臂已证可行）就是"永不衰减的直达通道"，画像只负责给它优先级。
 - **泛化答案**：足够泛化的画像架构存在，其形态是 **multi-view 正交组织 + 保留直达访问**；单轴树不泛化。本设计的符号化变体（受控字段/标签 + rg + read）把"视图"从语义空间换成可判定谓词——机制同构，入口从向量通道换成枚举谓词。
 
-## 4. 敲除/外置记忆一侧的先例
+## 4. 多视图嵌入路线调研——视图数、正交性、坍缩（2026-09-21 追加）
+
+问题：不用 Jev 判定、回到 embedding 路线做视图（成本随维数线性、可批量），四视图正交性有无研究支撑。结论：**有，且三个独立系统对"视图数 vs 收益"的形状答案一致——饱和点在个位数；正交性不会自发出现，必须由构造或训练约束保证。**
+
+### 视图数量消融（直接证据）
+
+| 系统 | 机制 | 数量曲线 | 饱和点 |
+|---|---|---|---|
+| **MVR**（ACL'22，zhang-etal-2022-multi，arXiv:2203.08372） | 文档输入加 k 个 [Viewer] token，一次前向产 k 个视图向量 | SQuAD dev 测 k=4,6,8,12：**k=8 最优；k≥12 反而略降**——原文归因"一篇文档里没有那么多独立视角" | **8** |
+| **ComiRec**（KDD'20，arXiv:2005.09347） | 用户行为序列 → K 个兴趣向量（动态路由/自注意力两种实现） | Recall@50：SA/Amazon K=2,4,6,8 → 8.84/8.47/8.90/8.55（平）；DR/淘宝 → 9.29/9.82/10.84/10.84（饱和）。默认 K=4 | **4–6** |
+| **AtlasNav** | 内容签名 → 四视图独立编码 | 无数目消融；F.3 证明收益集中在跨视图分歧高的题（Q4 +12.9pp vs Q1 +0.7pp） | 4（未消融） |
+
+共同形状：**单篇文档的"自然语义单元"有限，视图数过它就只加噪声不加覆盖**。MVR 对句切对照（把多向量换成句子切分）显著更差——视图得是语义维度，不是文本切块。
+
+### 正交性必须强制——坍缩是默认失效模式
+
+- **MEBERT 反例**（MVR §5.2）：不做去相关约束时，k 个视图嵌入**坍缩成同一个向量**（视角命中分布的 PPL≈1.02，等于只有一个视图）——多出来的维度是白付的计算。MVR 的修法是 local uniformity loss + 退火温度。
+- **理论侧**：多视图表示学习三原则——consensus/consistency、**complementarity**、correlation（Xu-Tao-Xu'13 综述 arXiv:1304.5634；Li 等'16 综述 arXiv:1610.01206）。对导航/覆盖目标承重的是 **complementarity**：每个视图须携带他视图没有的信息；co-training 定理（Blum-Mitchell'98）同样要求视图间近似条件独立。这与 AtlasNav F.3 的分歧度结论是同一件事的两面。
+- **两条获得正交性的路**：（a）训练时加去相关/均匀性项（MVR、解纠缠表示 ACL'18 D18-1497 的对抗目标）；（b）**用内容先验切视图**——AtlasNav 的确定性签名选择把"哪个段落讲哪个侧面"写死在编译期，签名本身带正交性，不需要损失函数、不需要训练数据。本语料无查询分布可训练，（b）是唯一可用路径，且视图通道天然可解释（MVR 学出的视图是无标签潜方向）。
+
+### 成本与速度的对应关系
+
+- MVR：文档编码耗时与单向量 DPR 相同（viewer 只是同一次前向的多余 token，2.5ms/doc）；检索 25ms vs DPR 10ms——**k 视图检索成本 ≈ k 次单向量检索的融合**（本设计同理：k 个视图各一张邻居图/各一路通道，线性）。
+- AtlasNav 四视图编码实测：253.55M tokens / 20,039 请求 / ~1.75h（10 万篇）——**每加一个视图 = 每篇多一份签名 + 一次编码 + 一张邻居图**，严格线性。与用户判断一致：embedding 路线加维成本线性、可控、可批量。
+
+### aspect/aspect-conditioned 嵌入一支（正交性的"可解释轴"做法）
+
+- Ostendorff'22（科研论文 task/method/dataset 三 aspect 特化嵌入）：单向量嵌入对某 aspect 有**隐性偏置**（偏向 dataset、偏背 method）——特化嵌入把偏置显式化，且随语料规模线性扩展。
+- AspectCSE'23：aspect 条件化的句子对比嵌入，aspect 检索任务 +3.97%；多 aspect 嵌入优于单 aspect。
+- ATTEMPT'23 / MURAL'23：多 aspect 稠密检索（商品 category/brand），独立 aspect 嵌入做隐式方面学习。
+- 含义：把视图绑定到**可解释的语义轴**（而非无标签潜方向）在检索文献里是一条成立的独立路线——AtlasNav 的四视图本质上是该路线在语料导航上的应用。
+
+### 对本设计的修订含义
+
+- doc_tags 的 Jev facet 判定可整体替换为 **签名选择（代码，免费）→ 每视图独立编码（线性批量）→ 每视图邻居图**；视图通道给出的是排序列表而非集合枚举，`matched` 口径从"集合基数"变为"通道排序"。
+- 视图数设在 **4–6** 的经验饱和区；新增视图先测**跨视图分歧度**（视图间邻居集 Jaccard / 排名相关）再决定——分歧低的新视图不增收益。
+- 编译期自检：四视图邻居集重叠度低 = 签名正交性成立；重叠高则签名选择器区分度不足——这是把 MVR 坍缩检测（PPL/LV）移植到无训练场景的可行近似。
+- 区域标签/画像正文若需自然语言表述，可选项是判别性词项（免费）或一次性 LLM 撰文——不构成逐文档成本。
+
+## 5. 敲除/外置记忆一侧的先例
 
 | 先例 | 机制 | 与本设计的关系 |
 |---|---|---|
@@ -52,7 +91,7 @@
 | **ACE**（arXiv:2510.04618，ICLR'26） | 上下文当演化 playbook：生成/反思/策展三角，结构化增量 delta 更新防 collapse | "日志文档"的对口形态：增量条目（带 helpful/harmful 计数）而非整段重写——检索日志按 todo 追加条目正好是这个形状 |
 | **sac.md `todo` 便签**（本仓现状） | harness 只存不判，每轮回显原文 | 本设计把它升级为生命周期原语：open/done 绑定上下文分区与敲除——**todo 从备忘变成上下文所有权单位** |
 
-## 5. 落到本设计（映射判定）
+## 6. 落到本设计（映射判定）
 
 **画像（atlas 资产）= 多视图正交组织的符号化变体**：
 
@@ -70,7 +109,7 @@
 
 **判定**：画像架构的泛化形态已验证（多视图正交 + 直达保留）；本设计是把该形态符号化（受控标签替语义通道）+ 把敲除从轨迹级下沉到 todo 级。两个新意都在文献无完全同形先例但各自有相邻先例的位置——值得按 spike-0/1 口径（tag-index 调研）推进。
 
-## 6. 对比表 / 判定
+## 7. 对比表 / 判定
 
 || 形态 | 证据强度 | 本语料适配 | 判定 |
 |---|---|---|---|---|
@@ -100,4 +139,9 @@
 - ACE：<https://arxiv.org/abs/2510.04618>（ICLR'26）。
 - 上下文工程模式：<https://www.agentpatternscatalog.org/patterns/tool-result-eviction/>、<https://www.agentpatternscatalog.org/patterns/filesystem-as-context/>；<https://www.marktechpost.com/2026/09/12/context-engineering-inside-the-harness-4-mechanisms-that-beat-context-overflow-and-goal-loss-on-long-horizon-tasks/>（Deep Agents/Claude Code/Codex 阈值）。
 - MemGPT：<https://arxiv.org/abs/2310.08560>。
+- MVR：<https://arxiv.org/abs/2203.08372>（ACL'22；viewer 数消融、坍缩分析、效率表）。
+- ComiRec：<https://arxiv.org/abs/2005.09347>（KDD'20；K 消融 Recall@50 表）。MIND：<https://arxiv.org/abs/1904.08030>。
+- 多视图表示学习综述：<https://arxiv.org/abs/1304.5634>（Xu-Tao-Xu'13）、<https://arxiv.org/abs/1610.01206>（Li 等'16，三原则）。
+- 解纠缠文本表示：<https://aclanthology.org/D18-1497/>（ACL'18，对抗式 aspect 正交）。
+- 特化/条件化嵌入：Ostendorff'22（aspect-specific doc embeddings）、AspectCSE <https://arxiv.org/abs/2307.07851>、ATTEMPT CIKM'23、MURAL <https://arxiv.org/abs/2312.02538>。
 - 本仓：`research-jev-placement.md`、`research-tag-index.md`、`research-non-llm-structures.md`、`sac.md`、`retrieval.md`、`log.md`。

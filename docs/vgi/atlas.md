@@ -1,38 +1,50 @@
 ---
 module: atlas
-provides: doc_meta（代码收割字段）、doc_tags（Jev facet 判定）、atlas_doc（注入画像）、vgi atlas-* 导航命令
+provides: doc_meta（代码收割字段）、doc_sig（视图签名）、doc_view_vec（视图向量）、view_edge（视图邻居图）、region（多路复用层级）、atlas_doc（注入画像）、vgi atlas-* 导航命令
 depends_on: [corpus]
 ---
 
-# Atlas — 结构化语料画像
+# Atlas — 结构化语料画像（四视图正交版）
 
 第二种检索范式的语料侧资产（对照 search 臂）：画像在**编译期一次性构建**、
 **组织而不剪枝**——canonical 正文始终可直接 rg/read，画像只加导航入口。
-形态依据 [research-atlas-profile.md](research-atlas-profile.md)：多视图正交
-组织（AtlasNav 四视图在本语料 92.05% 已验证），非单轴树（本语料判死两次）。
+形态依据 [research-atlas-profile.md](research-atlas-profile.md) §1–§4：
+AtlasNav 四视图在本语料 92.05% 已验证；MVR/ComiRec 消融共同指出视图数
+饱和在个位数、正交性必须由构造保证（本语料无查询分布可训练，走
+AtlasNav 的内容先验路线：签名词法选段 → 独立编码）。
 
-画像 = 两层存储 + 一份注入文档：
+画像 = 收割层 + 视图层 + 层级层 + 一份注入文档：
 
 | 层 | 内容 | 获取 |
 |---|---|---|
-| `doc_meta` | 语料固有字段 | **代码收割**，零判定成本 |
-| `doc_tags` | 受控 facet 判定 | **Jev** Choice/Noul，每条带概率 |
-| `atlas_doc` | 画像注入文档 | 从两层机械渲染（≤8KB），非 LLM 写正文 |
+| `doc_meta` | 语料固有字段 | **代码收割**，零模型成本 |
+| `doc_sig` | 每视图选中的段落 | **确定性词法打分 + 随机回填**，无模型调用 |
+| `doc_view_vec` | 每视图签名编码向量 | **qwen-flash 256d 嵌入**，逐视图批量、线性成本 |
+| `view_edge` | 每视图 kNN 邻接图 | 视图向量余弦 top-k |
+| `region` + `doc_region` | 多路复用层级：Topic+Identity 划大区，Episode+Relation 区内细分 | Louvain 社区发现（纯计算） |
+| `atlas_doc` | 画像注入文档 | 从各层机械渲染（≤8KB），非 LLM 写正文 |
 
 ## Interface
 
     # 编译侧（scripts/atlas_compile.py，落 .vgi/atlas.sqlite + .vgi/atlas.md）
-    harvest_meta(documents) -> doc_meta          # 纯正则/解析，无模型调用
-    judge_tags(doc_ids, facet_schema) -> doc_tags  # Jev 批量判定，断点续跑
-    render_atlas(store) -> atlas_doc             # 统计渲染，注入件
+    harvest_meta(documents) -> doc_meta            # 纯正则/解析，无模型调用
+    select_sig(doc_id, body, meta) -> {view: text} # 词法打分选段 + 回填 + 去重
+    embed_sigs(sigs, profile=qwen-flash) -> doc_view_vec  # 批量编码，断点续跑
+    build_view_graph(store, k) -> view_edge        # 每视图余弦 kNN
+    detect_regions(store) -> region + doc_region   # Louvain：父区/条件叶两级
+    render_atlas(store) -> atlas_doc               # 统计渲染，注入件
 
     # 查询侧（vgi 命令，只读 atlas.sqlite；语料正文的 rg/read 不变）
-    vgi atlas-schema                      -> 打印 atlas_doc
-    vgi atlas-docs [--tag F=V]… [--field NAME=V]… [--min-prob τ] [--limit N]
-        -> {matched, doc_ids}             # 全部条件 AND 交集
-    vgi atlas-doc <doc_id>                -> {fields, tags}
+    vgi atlas-schema                       -> 打印 atlas_doc
+    vgi atlas-docs [--field NAME=V]… [--limit N]   -> {matched, doc_ids}
+    vgi atlas-view --view V --query Q [--k N]      -> {doc_ids, scores, regions}
+    vgi atlas-views --query Q [--k N]              -> 四视图通道 RRF 融合排序
+    vgi atlas-regions                              -> 区域清单（label+size+anchors）
+    vgi atlas-region --id R                        -> 成员 + 锚点 + 桥
+    vgi atlas-doc --doc-id D                       -> {fields, sigs, region, neighbors}
 
-评测与融合的身份仍是 `doc_id`；atlas 只回答"哪些 doc_id 满足谓词"，不排序。
+评测与融合的身份仍是 `doc_id`。字段枚举回答"哪些 doc_id 满足谓词"；
+视图通道回答"该视图下离查询最近的 doc_id 排序"——两者都不碰正文。
 
 ## Semantics
 
@@ -58,74 +70,109 @@ CREATE TABLE doc_meta (
 infobox 块界定：front-matter 之后、首个非 `key: value` 行之前的连续行段——
 忽略前导空行，`^[A-Za-z][A-Za-z0-9_ ]{0,40}:` 行纳入（key 可含空格，
 `city or region:` 这类维基式键名），首个非匹配非空行终止。
-抽样实测（2026-09-21，3000 篇粗口径）：front-matter ~99.7%、Category ~8%。
 
-### doc_tags（Jev 受控判定）
+### doc_sig（四视图签名，确定性选段）
+
+把正文（去 front-matter）按空行切成段落单元，逐单元按视图词法信号打分，
+取分高者入签名，配额不满则以均匀随机回填——回填防止"选择器只看得见
+自己会筛的东西"成为信息边界（AtlasNav C.1 同款）。四视图的打分信号：
+
+| view | 语义 | 词法信号（每单元计分） |
+|---|---|---|
+| `topic` | 讲什么主题/域 | 标题词命中 + 罕见内容词密度（idf 加权，idf 表在收割期对样本语料现算）；首段（lede）恒入签名 |
+| `identity` | 涉及哪些实体/别名/消歧 | 大写多词实体串计数（`[A-Z][\w'-]*( [A-Z][\w'-]*)+`）+ infobox 值与标题实体命中 |
+| `episode` | 发生什么事件/时间阶段 | 四位年份、月份名、序数与事件词（season/round/edition/first/latest/final/held/contested/released…）密度 |
+| `relation` | 实体间角色与跨实体关系 | 单句内 ≥2 个实体串共现 × 连接词（of/for/vs/against/between/married/founded/played/directed…） |
+
+配额与归属：每视图签名预算 ~2000 字符；topic ≤8 单元 + ≤8 回填，
+其余 ≤12 + ≤3。单元按空行段落切分（infobox 块是天然段落单元，通常
+赢 identity）；每个单元最多进一个视图签名——归打分最高的视图，
+同分按 topic→identity→episode→relation 次序。lede（首个非纯 kv 块
+单元）恒归 topic。回填从剩余单元均匀随机取（crc32(doc_id+view) 定
+种子，可复现）。`doc_sig(doc_id, view, kind, text)` 每单元一行，
+`kind ∈ {picked, backfill}`。打分只依赖本仓可复算的字符串特征——
+全部确定性、可审计。
+
+### doc_view_vec（视图向量）
 
 ```sql
-CREATE TABLE doc_tags (
-  doc_id TEXT NOT NULL, facet TEXT NOT NULL,
-  value  TEXT NOT NULL, prob   REAL NOT NULL,
-  PRIMARY KEY (doc_id, facet, value));
-CREATE INDEX doc_tags_fv ON doc_tags(facet, value, prob DESC);
+CREATE TABLE doc_view_vec (
+  doc_id TEXT NOT NULL, view TEXT NOT NULL,   -- view ∈ {topic, identity, episode, relation}
+  dim    INTEGER NOT NULL, vec BLOB NOT NULL, -- fp16 little-endian
+  PRIMARY KEY (doc_id, view));
 ```
 
-每 facet 一条 Choice 问题（值集合互斥、受控），`prob` 存所选项概率；阈值不进
-索引，`--min-prob`（默认 0.5）查询时定——重设阈值不重建资产。Jev 请求的
-`state` = `{title, date, author, domain, categories, infobox, excerpt}`，
-excerpt = `body` 去 front-matter/infobox 后前 2000 字符——收割字段先给判定
-器看到，减少它在结构化信息上的猜测。
+签名文本经 `qwen3.7-text-embedding-flash`（EmbedProfileId::QwenFlash，
+256d，DashScope 兼容端点，批 ≤20 行/请求）编码。**四视图不拼接不平均**
+——同一篇文档在四个视图空间各占一个点，邻居各算各的。嵌入模型是编码器
+不是判定器：视图正交性来自签名切分的内容先验，不来自训练约束。
 
-facet schema v1（对应 AtlasNav 四视图的符号化；criteria 全文挂载在
-`vgi-rs/prompts/atlas-facets.md`，改词表只改该文件）：
+### view_edge（每视图 kNN 图）
 
-| facet | 视图 | vocab（Choice） |
-|---|---|---|
-| `entity_type` | Identity | person / org / place / work / event / product / concept / other |
-| `doc_form` | —（形态维） | biography / reference / listicle / news / forum / academic / catalog / other |
-| `domain` | Topic | arts / sports / science / politics / business / tech / history / society / other |
-| `era` | Episode | ancient / pre-1900 / 1900-1949 / 1950-1979 / 1980-1999 / 2000-2009 / 2010-2019 / 2020s / timeless / mixed |
-| `geo` | —（地理维） | north-america / south-america / europe / africa / middle-east / asia / oceania / global / none |
+每视图独立建图：节点 = 文档，边 = 该视图向量余弦 top-k（spike 取
+`GRAPH_K=8`；全量语料再按规模重调）。边权 = 余弦相似度。
+`view_edge(view, src, dst, w)`。编译期自检口径：**四视图邻居集两两
+Jaccard 重叠率**——重叠高说明签名区分度不足（坍缩预警，MVR §5.2 的
+无训练近似）。
 
-Relation 视图不由 Jev 填——infobox kv 已收割进 `doc_meta.infobox`，谓词断言
-（jev_triple_poc 管线）属后续 spike 判断，不进 v1。
+### region / doc_region（多路复用层级）
+
+AtlasNav 的角色分配（F.1 Pareto 最优）：**Topic+Identity 合流划大区，
+每个大区内部再用 Episode+Relation 细分小区**。
+
+- 父区：Topic 边权×1.0 + Identity 边权×0.75 的加权并图 → Louvain 社区；
+- 叶区：逐父区取 Episode+Relation 边并图 → Louvain 子社区；
+- 每篇文档得唯一 `parent–leaf` 地址（`doc_region`）。
+- `region(region_id, parent_id, kind, label, n_docs)`：label 为**对比词项**
+  （区内高频 vs 语料频率比值最高的实体串/内容词，top-3），不请 LLM 撰文。
+- 锚点：区内边权和最高的文档 + 视图向量 MMR 多样性补充（每区 ≤3 篇）；
+- 桥：跨叶区的最强 Episode/Relation 边（每叶 ≤3 条），记最强关联——
+  证据链跨区时给 agent 的现成跳板。
 
 ### atlas_doc（注入画像）
 
-`render_atlas` 的输出是**机械渲染的统计文档**，不含任何文档正文摘录：
+`render_atlas` 的输出是**机械渲染的统计文档**，不含正文摘录：
 
     # 语料画像（compile 时间、语料 fp、n_docs）
-    ## 字段（收割）       —— 字段名 + 覆盖率 + top 值示例（domain 列表等）
-    ## 标签（判定）       —— 每 facet：值 → df、df/N 百分比，按 df 降序
-    ## 导航方式          —— atlas_docs/atlas_doc/rg/read 的语义段（描述性）
+    ## 字段（收割）        —— 字段名 + 覆盖率 + top 值示例
+    ## 视图与区域          —— 每视图一句话语义 + 大区清单：label、规模、锚点标题
+    ## 导航方式            —— atlas-*/rg/read 的语义段（描述性，非指令）
 
-规模上限 8KB：facet 值全列（受控词表本来小），字段节截 top-20 值。
-画像的语义是**地图**：各值后挂的是语料中的文档数（df），不是内容复述——
-df≈N 的值无判别度、df 小的值是窄入口，这个区分对调用方可见。
+规模上限 8KB：大区全列（≤77 个），每区一行 `label（n_docs）：锚点标题`。
+画像的语义是**地图**：区域标签告诉调用方"哪个方向有什么"，锚点给入口
+文档——不是内容复述。
 
 ### 导航命令
 
-`vgi atlas-docs`：条件全部 AND——`--tag entity_type=person --tag era=2000s`
-= 两 facet 值交集；`--field` 的匹配按字段定：`year`/`has_table` 等值，
-`domain` 等值，`title`/`author`/`categories`/`infobox` 子串（大小写不敏感）。
-返回 `matched` 全量计数与 `doc_ids`（UTF-8 升序截 limit，默认 200；`matched`
-永远真实，截断只截载荷——枚举漏网是唯一不可逆错误）。
+`vgi atlas-docs --field …`：收割字段的谓词枚举（year/has_table/domain
+等值，title/author/categories/infobox 子串），`matched` 全量计数 +
+`doc_ids` 截 limit——df 真实、载荷截断。
 
-`vgi atlas-doc`：单篇画像卡 `{fields, tags}`——`fields` 是 doc_meta 全行，
-`tags` 是该篇全部 facet 判定（value+prob）。用于"这篇文档在画像里是什么样"
-的核对与画像错误的归因。
+`vgi atlas-view --view V --query Q`：查询文本经同一编码器编码 →
+对该视图全部向量余弦排序 → 返回 `{doc_id, score, parent, leaf}` top-k。
+`--view all` 或 `vgi atlas-views`：四通道各自排序后 RRF 融合——
+**调用方自己选通道**：画像文档里写清四视图语义，由 agent 按题意选
+（学出来的路由器不在本里程碑，依据见调研 §4）。
 
-`vgi atlas-schema`：stdout 打印 `.vgi/atlas.md` 全文——注入文档的可重取通道
-（agent 敲除上下文后仍能拉回地图本身）。
+`vgi atlas-regions` / `atlas-region`：区域清单与成员——"先圈区再开文档"
+的粗粒度入口。
+
+`vgi atlas-schema`：重取注入文档全文（敲除上下文后拉回地图本身）。
+
+`vgi atlas-doc`：单篇画像卡 `{fields, sigs, region, neighbors}`——
+签名头、parent–leaf 地址、四视图 top 邻居。用于"这篇在画像里是什么样"
+的核对与画像错误归因。
 
 ### 不变量
 
-- 画像**组织而不剪枝**：`rg` 不传 docs 仍是全语料扫描兜底（rgx 臂已证），
-  atlas 枚举与 rg/read 不互斥——画像错标一篇不会使它从语料消失。
+- 画像**组织而不剪枝**：`rg` 不传 docs 仍是全语料扫描兜底；atlas 通道
+  与 rg/read 不互斥——画像错编一篇不会使它从语料消失。
 - `atlas.sqlite` 是派生品：`corpus_fp` 写进 atlas_doc 头，语料变则重编译。
-- 判定误差是资产的一部分：prob 入库、低 prob 值随阈值暴露，不静默修正。
+- 签名坍缩是可见错误不是隐性失败：四视图邻居重叠度写入编译报告，
+  重叠高的视图在 atlas_doc 里标注，不静默通过。
+- 区域是软组织不是硬路由：agent 可以无视区域直接通道排序或字段枚举。
 
-## Worked example — 收割与渲染
+## Worked example — 签名、视图与渲染
 
 三篇文档：
 
@@ -134,6 +181,7 @@ df≈N 的值无判别度、df 小的值是窄入口，这个区分对调用方�
        url=https://www.bbc.com/news/…   body 含 `Category: Zimbabwean musicians`
     B: front-matter {title: "2020 Portuguese Grand Prix", date: "2020-10-25"}
        url=https://en.wikipedia.org/wiki/…   body 含成绩表 `| Pos | Driver |`
+       与段落 "The race was held on 25 October 2020 at Portimão…"
     C: 无 front-matter；url=https://www.reddit.com/r/…   无 Category
 
 `harvest_meta` →
@@ -145,28 +193,49 @@ df≈N 的值无判别度、df 小的值是窄入口，这个区分对调用方�
         domain:"en.wikipedia.org", categories:[], has_table:1}
     C: {title:NULL,…, domain:"reddit.com", categories:[], infobox:{}, has_table:0}
 
-`doc_tags` 判定（示意）：A entity_type=person(0.97) domain=arts(0.9)；
-B entity_type=event(0.98) domain=sports(0.95)；C entity_type=concept(0.6)。
+`select_sig` 示意：
 
-`atlas-docs --tag entity_type=person` → `{matched:1, doc_ids:["A"]}`；
-`--tag domain=sports --field has_table=1` → `[B]`；`--field domain=bbc.com` → `[A]`。
+    A.identity ← infobox 行与实体密集段（"Oliver Mtukudzi""Harare"命中多）
+    A.episode  ← 含 2018/年份与逝世事件词的段
+    B.episode  ← "held on 25 October 2020" 段（年份+held）
+    B.relation ← "…by …"式实体共现段
+
+`build_view_graph`（人造向量验证）：若 identity 视图中 A 与另一篇 Zimbabwe
+人物页向量最近，则 view_edge(identity, A, 那篇) 成立；topic 视图中 B 的
+邻居应是别的赛事页而非 A——**同一文档在不同视图邻居不同**即正交性成立。
+
+`detect_regions`：Topic+Identity 并图上，体育类文档聚成一个父区、人物
+页聚成另一个；父区内部按 Episode+Relation 再分叶。区标签取对比词项
+（如 "Grand Prix / Formula" vs "musicians / Zimbabwe"）。
+
+`atlas-docs --field domain=bbc.com` → `{matched:1, doc_ids:["A"]}`；
+`atlas-view --view identity --query "Zimbabwean musician"` 的 top-1 应为 A。
 
 atlas_doc 渲染节选：
 
-    ## 标签（判定）
-    ### entity_type
-    - person 33.3%（1）· event 33.3%（1）· concept 33.3%（1）
-    ### domain
-    - arts 33.3%（1）· sports 33.3%（1）
+    ## 视图与区域
+    ### 大区
+    - sports-events（12）：Grand Prix / Formula / race —— 锚点：2020 Portuguese Grand Prix…
+    - arts-people（8）：musicians / Oliver / album —— 锚点：Oliver Mtukudzi…
 
 ## Anchor
 
 **Input:** 上例三篇 body+url。
-**Expected:** doc_meta 字段如上表（含 year 提取、domain 去 www、categories 数组、
-has_table 判定）；`atlas-docs` 三个条件查询的 doc_ids 如上。
+**Expected:** doc_meta 字段如上表（含 year 提取、domain 去 www、categories
+数组、has_table 判定）；`atlas-docs --field` 查询的 doc_ids 如上。
 **Enforced by:** `test_anchors.py::test_atlas_meta_harvest`、`test_atlas_query`
 
-**Input:** 上例 doc_tags。
-**Expected:** atlas_doc 含 `entity_type` 节、`person 33.3%`、df 降序；
-渲染输出 ≤8KB。
+**Input:** 含实体段/事件段的文档体。
+**Expected:** `select_sig` 的 identity 签名取实体密度最高单元，episode 取
+含年份/事件词单元；同一单元不重复计入两视图（Jaccard 去重）。
+**Enforced by:** `test_anchors.py::test_atlas_sig_select`
+
+**Input:** 人造四视图向量（两簇分明）。
+**Expected:** `build_view_graph` top-k 邻居正确；`detect_regions` 把两簇
+分成两个父区且成员一致。
+**Enforced by:** `test_anchors.py::test_atlas_graph_regions`
+
+**Input:** 填满的 store。
+**Expected:** atlas_doc 含视图名与大区标签行、每区 `label（n）：锚点`；
+渲染 ≤8192 字符。
 **Enforced by:** `test_anchors.py::test_atlas_render`

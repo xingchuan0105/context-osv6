@@ -7,11 +7,11 @@ depends_on: [atlas, retrieval, eval]
 # Atlas-Loop — 画像导航臂 + todo 上下文生命周期
 
 agent 级评测臂 `ANSWER_EVAL_SAC=4|atlas` 的执行契约。语料入口是 **atlas
-标签/字段枚举 + rg 全语料扫描兜底**——无 `search`/`grep`，语义检索退场
-（纯画像导航臂，对照 rgx）。上下文不是单调增长的成绩单：todo 是**上下文
-所有权单位**，子任务完成即把全部内容蒸馏进检索日志文档、原始片段从
-ReAct 消息列表敲除——治"记忆风暴"（先验覆盖证据）与"噪声碎片"（窗口被
-消费过的载荷占满）两个病灶。
+视图通道（四视图排序）+ 字段枚举 + 区域导航 + rg 全语料扫描兜底**——
+无 `search`/`grep`，全文检索退场（画像导航臂，对照 rgx）。上下文不是
+单调增长的成绩单：todo 是**上下文所有权单位**，子任务完成即把全部内容
+蒸馏进检索日志文档、原始片段从 ReAct 消息列表敲除——治"记忆风暴"
+（先验覆盖证据）与"噪声碎片"（窗口被消费过的载荷占满）两个病灶。
 
 先例映射（[research-atlas-profile.md](research-atlas-profile.md) §4）：
 findings/日志 = DR-DCI 被保留的工作区；被敲除的 span = 被丢弃的 h_t；
@@ -25,13 +25,25 @@ eviction；日志文档即 filesystem-as-context。
     atlas()                            -> {profile: str}
     # 重取注入画像（= vgi atlas-schema 全文）。免费。
 
-    atlas_docs(tags=[], fields={}, min_prob=0.5, limit=200)
-        -> {matched, doc_ids}
-    # 标签/字段交集枚举。组合 = vgi atlas-docs。matched 全量真实计数；
-    # doc_ids 截 limit——截断可见，matched 是"该谓词在语料里的 df"。
+    atlas_docs(fields={}, limit=200)   -> {matched, doc_ids}
+    # 收割字段谓词枚举。组合 = vgi atlas-docs --field…。matched 全量真实
+    # 计数；doc_ids 截 limit——截断可见，matched 是"该谓词在语料里的 df"。
 
-    atlas_doc(doc_id)                  -> {fields, tags}
-    # 单篇画像卡：收割字段 + 全部 facet 判定（含 prob）。
+    atlas_view(view, query, k=50)      -> [{doc_id, score, parent, leaf}]
+    # 单视图通道排序。view ∈ {topic, identity, episode, relation}——
+    # 通道语义由画像文档给出，agent 按题意自选（无路由器，见非目标）。
+
+    atlas_views(query, k=50)           -> [{doc_id, score, …}]
+    # 四通道各自排序后 RRF 融合——不知道该走哪个视图时的宽入口。
+
+    atlas_regions()                    -> [{region_id, label, n_docs, anchors}]
+    # 大区清单：对比标签 + 规模 + 锚点标题。先圈区再开文档的粗粒度入口。
+
+    atlas_region(region_id)            -> {label, members, anchors, bridges}
+    # 单区成员与锚点/桥（跨叶区的最强关联边）。
+
+    atlas_doc(doc_id)                  -> {fields, sigs, region, neighbors}
+    # 单篇画像卡：收割字段 + 签名头 + parent–leaf 地址 + 各视图 top 邻居。
 
     rg(pattern, docs=None)             -> {matched, hits, doc_ids, matches}
     # 同 rgx：docs=None 全语料扫描（永不衰减的直达通道）；doc_id 列表或
@@ -112,14 +124,15 @@ eviction；日志文档即 filesystem-as-context。
 ### 答案与预算
 
 `answer`、`closeout`、拦截未锚定答复、deadline 回退语义全部沿用 sac.md；
-`submitted` 后经 `answer` 交付。预算记账：atlas_docs/atlas_doc/rg/read/judge
-计检索调用；atlas/todo/done/drop/log/answer 免费。op 校验失败走 op_error
+`submitted` 后经 `answer` 交付。预算记账：atlas_docs/atlas_view/
+atlas_views/atlas_regions/atlas_region/atlas_doc/rg/read/judge 计检索
+调用；atlas/todo/done/drop/log/answer 免费。op 校验失败走 op_error
 同通道。
 
 ### 非目标
 
-- 不训查询路由器（AtlasNav 的路由器服务 embedding 通道；本臂字段/标签
-  组合由模型按画像自择）。
+- 不训查询路由器（AtlasNav 的路由器给视图通道配权重；本臂由模型按画像
+  里的视图语义自择通道，`atlas_views` 的全通道融合是兜底入口）。
 - 不做 span 内的部分敲除/摘要重写——敲除是原子操作，findings 质量是
   模型职责（写差的 findings 会被日志欠账暴露）。
 - 不验证 findings 与 span 内容的一致性——与 sac.md 同：形式保证归
@@ -131,13 +144,13 @@ eviction；日志文档即 filesystem-as-context。
 
     r0 块:
       await todo("t1", "枚举大奖赛成绩报告类文档")
-      d = await atlas_docs(tags=["entity_type=event","domain=sports"],
-                           fields={"has_table": 1})
-      print(d["matched"], d["doc_ids"][:10])
-    → matched=8,412；候选集登记；消息归 t1
+      d = await atlas_view("episode", "Grand Prix race results first lap",
+                           k=200)
+      print(len(d), [x["doc_id"] for x in d[:10]])
+    → 200 条按 episode 通道排序的候选；登记候选集；消息归 t1
 
     r1:
-      s = await rg(r"\|\s*Time/Retired\s*\|", d["doc_ids"][:400])
+      s = await rg(r"\|\s*Time/Retired\s*\|", [x["doc_id"] for x in d])
       sc = await rg(r"(?is)(lap 1|first lap).{0,400}(collision|contact)",
                     list(s["hits"]))
       await done("t1", f"成绩表页 {len(s['hits'])} 篇；lap1 事故 "
