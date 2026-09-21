@@ -45,6 +45,14 @@ eviction；日志文档即 filesystem-as-context。
     # 价值在路由决策可回放（低置信 = prob 全低 → 权重自然趋平）。
     # 计一次判定调用。
 
+    atlas_viewport(query, k=200)       -> {weights, parents}
+    # 查询相关视口（AtlasNav 的初始视口对应物）：Jev 路由权重加权
+    # 五通道 RRF → 文档优先级 max-pool 到叶、再父区 → top-10 父区
+    # × ≤3 叶，叶带对比标签/锚点标题/驱动命中 doc。语义题的开局
+    # 地图：回答"这条查询最该先看哪几个区"。内部含一次 Jev 判定；
+    # Jev 不可用或四概率全低 → 均匀语义+词法 1:1 回退（同 atlas_views
+    # 配比）。计一次检索调用。
+
     atlas_regions()                    -> [{region_id, label, n_docs, anchors}]
     # 大区清单：对比标签 + 规模 + 锚点标题。先圈区再开文档的粗粒度入口。
 

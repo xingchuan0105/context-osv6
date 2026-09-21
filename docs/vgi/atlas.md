@@ -171,6 +171,13 @@ AtlasNav 的角色分配（F.1 Pareto 最优）：**Topic+Identity 合流划大�
 文档里写清视图语义，由 agent 按题意选（语料自训路由器不在本里程碑；
 Jev 判定路由是 atlas-loop 臂的可选 op，见 atlas-loop.md）。
 
+`vgi atlas-viewport --query Q`：**查询相关视口**——AtlasNav 初始视口
+对应物。Jev 路由权重归一化到语义总质量 1/2（词法固定 1/2）加权五通道
+RRF 得文档优先级，max-pool doc→leaf→parent，返回 top-10 父区 × ≤3 叶
+（叶带 label/锚点标题/驱动命中）。Jev 不可用或四概率全低回退均匀配比。
+与静态画像分工：atlas.md 是语料的固定地图，viewport 是该查询的入口
+建议——先圈区再开文档。
+
 `vgi atlas-regions` / `atlas-region`：区域清单与成员——"先圈区再开文档"
 的粗粒度入口。
 
