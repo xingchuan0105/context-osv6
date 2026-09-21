@@ -15,6 +15,7 @@ VGI 是 **BrowseComp-Plus 十万篇上的评测工具**。循环属于宿主（C
 | **M2** | **完成**（tantivy 段落级 BM25 + `rrf_merge` hybrid；索引级门**已过**；答题级对照已跑） |
 | M3 | **门未过，不做**（tree oracle：2 级球面 kmeans 路由逐档劣于 flat，见 results） |
 | **M4** | **实现完成，答题臂在验**（命中定位 search_hits + 文档质心图 related + thinking + zvec 式 prompt；依据 [research-non-llm-structures.md](research-non-llm-structures.md)） |
+| **M5** | **规格已落 + 编译 spike 完成**（atlas.md + atlas-loop.md + research-atlas-profile.md；500 篇编译 spike 出 doc_meta/doc_tags/atlas.md；`vgi atlas-*` 读侧往返通；atlas-loop 臂未实现） |
 
 **M2 索引级结果**（Challenge-20 `evidence_ids`，全文见 [eval-m1-vector-ab-results.md](eval-m1-vector-ab-results.md)）：
 
@@ -48,6 +49,8 @@ agent 级脚本 `scripts/challenge20-answer-eval.py`：环境变量切臂 `ANSWE
 **M4 部分结果（4/20 题后暂停）**：thinking=True 的 hybrid+rr200 臂 — bcp:22 **PASS**（此前两臂均 INCORRECT，3min/10调用）、bcp:342 首轮 INCORRECT（llm_error 超时，20次search零read）但重采思维链时 PASS（19min）、bcp:618 INCORRECT（deadline 空答案）、bcp:70 INCORRECT（但 ev_read=5，命中定位让 agent 真读到了证据）。thinking 病理：长链挤占 read、deadline 时空答案、`vgi_related` 0 次使用。思维链样本：`.eval/chains-samples/reasoning-{22,342}.txt`。
 
 **Prompt 已对齐 zvec-rg 风格**：描述性语义（候选≠完备、相似≠支持、零命中≠不存在），无指令式规则，预算不嵌 skill（closeout 信号负责）。冒烟 bcp:435 PASS 78s/5调用。
+
+**M5 atlas spike（2026-09-21，500 篇每 200 取一）**：`scripts/atlas_compile.py` 收割+Jev 判定管线跑通，949K in-tokens（≈1900/篇，~$1 内）。收割层实测：title 97.8%、date/year 97.4%、author 35.2%、domain 100%、categories 8.4%、infobox 8.8%、has_table 15.0%。**infobox 键名可含空格**（`city or region:`）——key 正则须放宽到 `[A-Za-z0-9_ ]`，否则首个带空格键即截断（已修）。Jev 判定 18 篇抽检：约 2/3 五维全对，偏差集中在 geo/era——软导航可用、硬路由不行的预期区间。`vgi atlas-docs`（tag/field 交集）+ `atlas-doc`（单篇卡）+ `atlas-schema`（画像重取）往返验证通过。atlas-loop 臂（todo 生命周期 + 上下文敲除 + 检索日志）已在 atlas-loop.md 规格化，未实现。
 
 ## 三、oracle 与预测工具（.vgi 数据）
 

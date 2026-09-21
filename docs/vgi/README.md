@@ -39,8 +39,16 @@ overview          （意图与门，不生成代码）
    │     depends_on: corpus, token-batch, embed
    │     provides: max_pool, search_vector, rrf_merge, read, rg
    │
-   └─ eval                  │   M1 Challenge-20 绝对 recall
-         depends_on: retrieval
+   ├─ eval                  │   M1 Challenge-20 绝对 recall
+   │     depends_on: retrieval
+   │
+   ├─ atlas ────────────────┤   M5 画像编译（字段收割 + Jev facet）
+   │     depends_on: corpus
+   │     provides: doc_meta, doc_tags, atlas_doc, vgi atlas-*
+   │
+   └─ atlas-loop ───────────┤   M5 纯画像导航臂 + todo 敲除
+         depends_on: atlas, retrieval, eval
+         provides: atlas arm protocol
 ```
 
 [deferred](deferred.md) 不在默认 DAG 里（树、词法引擎、MCP、沙箱、云）。
@@ -54,6 +62,7 @@ overview          （意图与门，不生成代码）
 | **M2** | retrieval 的词法路 + RRF | 先跑官方预构建 BM25 oracle；hybrid ≥ 本系统单路最优 |
 | **M3** | deferred 中的树，若仍值得做 | 形状/标签 + route recall@k；不以「根覆盖」为门 |
 | **M4** | MCP 工具面 + eval agent 级 | 默认 `vgi_search` + `vgi_read` |
+| **M5** | atlas + atlas-loop | spike：500 文档编译出 doc_meta/doc_tags + atlas_doc；`vgi atlas-*` 往返；df 分布与 50 篇精度抽检报告；atlas 臂冒烟题可跑通 |
 
 ## 代码落点
 

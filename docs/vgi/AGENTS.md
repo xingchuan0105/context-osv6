@@ -17,6 +17,8 @@ Paper: Kushnir et al., *Design Docs Are All You Need*, arXiv:2609.05364. A user-
 | Hybrid identity, RRF, read, rg | [retrieval](retrieval.md) |
 | How recall is measured | [eval](eval.md) |
 | SAC 臂类型化三操作协议（locate/traverse/verify + op 校验 + harness 台账） | [sac](sac.md) |
+| 语料画像资产 + 编译 + `vgi atlas-*` 导航 | [atlas](atlas.md) |
+| 画像导航臂：todo 生命周期 + 上下文敲除 + 检索日志 | [atlas-loop](atlas-loop.md) |
 | Tree, lexical engine, tools, sandbox, cloud | [deferred](deferred.md) |
 | Agent misreads | [log](log.md) |
 
@@ -38,5 +40,7 @@ M1 in-scope: `embed`, `retrieval` (vector path + read + rg), `eval`. Do not trea
 M2 in-scope: `retrieval` lexical path (passage-level BM25, tantivy) + RRF hybrid surface (`search`/`eval --mode`). Gate: official-equivalent BM25 oracle (bm25s lucene stand-in, frozen calibration) then hybrid ≥ best single path on Challenge-20. Still out: tree, MCP, sandbox, field boost, self-built postings.
 
 M4 in-scope: `retrieval` hit localization (`search_hits` offset/snippet) + doc centroid graph (`zvec-centroids`, `related`). Basis: `research-non-llm-structures.md` — flat kNN edges measured at 44/207 evidence 1-hop coverage; leaderboard has no tree/graph systems. Still out: tree/hierarchy routing, cluster labels, MCP.
+
+M5 in-scope: `atlas`（画像编译 + `vgi atlas-*`）+ `atlas-loop`（纯画像导航臂：atlas/rg/read/judge + todo 生命周期 + 上下文敲除 + 检索日志）。依据 [research-atlas-profile.md](research-atlas-profile.md)（AtlasNav 同语料 92.05%；单轴树已判死，多视图正交才泛化）。Still out: 查询侧路由器、embedding 通道进 atlas 臂、自由文本标签。
 
 A second vector index `qwen-flash` (bailian `qwen3.7-text-embedding-flash`, 128k windows, 256-d fp16) is allowed beside bge-m3. Do not overwrite `window_vectors` or `zvec-docs`.

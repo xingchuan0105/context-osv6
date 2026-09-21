@@ -516,5 +516,180 @@ class TestSacProtocol(unittest.TestCase):
         self.assertIn("d: 未读 777×3", out)
 
 
+class TestAtlas(unittest.TestCase):
+    """atlas.md anchors: deterministic meta harvest, tag store semantics,
+    atlas_doc render bounds.
+
+    Loads vgi-rs/scripts/atlas_compile.py via importlib; skipped when the
+    compile script is not on disk.
+    """
+
+    BODY_A = ("---\ntitle: Oliver Mtukudzi\ndate: 2018-01-24\nauthor: Reuters\n---\n"
+              "name: Oliver Mtukudzi\nbirth_place: Harare\n\n"
+              "Oliver Mtukudzi was a Zimbabwean musician.\n\n"
+              "Category: Zimbabwean musicians\n")
+    BODY_B = ("---\ntitle: 2020 Portuguese Grand Prix\ndate: 2020-10-25\n---\n"
+              "The race was held at Portimão.\n\n"
+              "| Pos | Driver | Time/Retired |\n| 1 | Lewis Hamilton | 1:29:56 |\n")
+    BODY_C = "A reddit post about a game with no structure at all.\n"
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        import os
+        path = os.path.join(os.path.dirname(__file__), "..", "..", "..", "..",
+                            "vgi-rs", "scripts", "atlas_compile.py")
+        path = os.path.abspath(path)
+        if not os.path.exists(path):
+            raise unittest.SkipTest("atlas_compile.py not present")
+        spec = importlib.util.spec_from_file_location("ac", path)
+        cls.ac = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.ac)
+
+    def _meta(self, body, url):
+        return self.ac.harvest_meta("d", body, url)
+
+    def test_atlas_meta_harvest(self):
+        """atlas.md worked example: three bodies -> deterministic fields."""
+        a = self._meta(self.BODY_A, "https://www.bbc.com/news/world-africa-1")
+        self.assertEqual(a["title"], "Oliver Mtukudzi")
+        self.assertEqual(a["year"], 2018)
+        self.assertEqual(a["author"], "Reuters")
+        self.assertEqual(a["domain"], "bbc.com")
+        self.assertEqual(a["categories"], ["Zimbabwean musicians"])
+        self.assertEqual(a["infobox"], {"name": "Oliver Mtukudzi",
+                                        "birth_place": "Harare"})
+        self.assertEqual(a["has_table"], 0)
+        b = self._meta(self.BODY_B, "https://en.wikipedia.org/wiki/x")
+        self.assertEqual(b["domain"], "en.wikipedia.org")
+        self.assertEqual(b["has_table"], 1)
+        self.assertEqual(b["infobox"], {})
+        c = self._meta(self.BODY_C, "https://www.reddit.com/r/x")
+        self.assertIsNone(c["title"])
+        self.assertEqual(c["domain"], "reddit.com")
+
+    def test_atlas_query(self):
+        """atlas.md: AND over tag values and field predicates; matched is
+        the true df, doc_ids bounded by limit."""
+        import os
+        import tempfile
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        db = os.path.join(td.name, "atlas.sqlite")
+        st = self.ac.open_store(db)
+        docs = [("A", self.BODY_A, "https://www.bbc.com/n"),
+                ("B", self.BODY_B, "https://en.wikipedia.org/x"),
+                ("C", self.BODY_C, "https://www.reddit.com/y")]
+        for doc_id, body, url in docs:
+            self.ac.put_meta(st, self.ac.harvest_meta(doc_id, body, url))
+        for doc_id, facet, value, prob in [
+                ("A", "entity_type", "person", 0.97),
+                ("A", "domain", "arts", 0.9),
+                ("B", "entity_type", "event", 0.98),
+                ("B", "domain", "sports", 0.95),
+                ("C", "entity_type", "concept", 0.6)]:
+            self.ac.put_tag(st, doc_id, facet, value, prob)
+        r = self.ac.atlas_docs(st, tags=["entity_type=person"])
+        self.assertEqual(r["matched"], 1)
+        self.assertEqual(r["doc_ids"], ["A"])
+        r = self.ac.atlas_docs(st, tags=["domain=sports"],
+                               fields={"has_table": "1"})
+        self.assertEqual(r["doc_ids"], ["B"])
+        r = self.ac.atlas_docs(st, fields={"domain": "bbc.com"})
+        self.assertEqual(r["doc_ids"], ["A"])
+        # min-prob gate: concept at 0.6 dropped when min_prob=0.8
+        r = self.ac.atlas_docs(st, tags=["entity_type=concept"], min_prob=0.8)
+        self.assertEqual(r["matched"], 0)
+
+    def test_atlas_render(self):
+        """atlas.md: atlas_doc renders facet df rows sorted desc; the
+        injectable document stays within its 8KB bound."""
+        import os
+        import tempfile
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        st = self.ac.open_store(os.path.join(td.name, "a.sqlite"))
+        self.ac.put_meta(st, {"doc_id": "A", "title": "T", "date": None,
+                              "year": None, "author": None,
+                              "domain": "bbc.com", "categories": "[]",
+                              "infobox": "{}", "has_table": 0,
+                              "char_len": 10})
+        for d, v, p in [("A", "person", 0.9), ("B", "event", 0.9),
+                        ("C", "person", 0.8)]:
+            self.ac.put_tag(st, d, "entity_type", v, p)
+        doc = self.ac.render_atlas(st, n_docs=3, corpus_fp="f")
+        self.assertIn("entity_type", doc)
+        self.assertIn("person", doc)
+        self.assertLessEqual(len(doc), 8192)
+
+
+class TestAtlasLoop(unittest.TestCase):
+    """atlas-loop.md anchors: todo lifecycle, span eviction, log doc.
+
+    Loads the eval harness with ANSWER_EVAL_SAC=atlas; skipped when the
+    atlas arm is not implemented in the harness.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        import os
+        import stat
+        import tempfile
+        harness = os.path.join(os.path.dirname(__file__), "..", "..", "..",
+                               "..", "vgi-rs", "scripts",
+                               "challenge20-answer-eval.py")
+        harness = os.path.abspath(harness)
+        if not os.path.exists(harness):
+            raise unittest.SkipTest("vgi-rs harness not present")
+        os.environ["ANSWER_EVAL_SAC"] = "atlas"
+        cls._td = tempfile.TemporaryDirectory()
+        os.environ["ANSWER_EVAL_OUT"] = cls._td.name
+        spec = importlib.util.spec_from_file_location("ae_atlas", harness)
+        cls.ae = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.ae)
+        if not getattr(cls.ae, "_ATLAS_OPS", None):
+            raise unittest.SkipTest("atlas arm not implemented in harness")
+
+    def test_atlas_eviction(self):
+        """done() evicts the todo's attributed messages, inserts a marker,
+        and appends findings + raw span payloads to the log doc."""
+        if not hasattr(self.ae, "evict_todo_span"):
+            raise unittest.SkipTest("evict_todo_span not implemented")
+        msgs = [{"role": "system", "content": "s"},
+                {"role": "user", "content": "q"},
+                {"role": "assistant", "content": "", "tool_calls": [1]},
+                {"role": "tool", "content": "rg-output-1"},
+                {"role": "assistant", "content": "", "tool_calls": [2]},
+                {"role": "tool", "content": "read-output"}]
+        owner = ["_root", "_root", "t1", "t1", "t1", "t1"]
+        out, evicted = self.ae.evict_todo_span(msgs, owner, "t1")
+        self.assertEqual(len(out), 3)
+        self.assertEqual(len(evicted), 4)
+        self.assertIn("t1", out[2]["content"])
+
+    def test_atlas_done_order(self):
+        """done() on a non-top todo returns a hint; no eviction, no log."""
+        if not hasattr(self.ae, "tool_code"):
+            raise unittest.SkipTest("atlas arm not implemented")
+        out = self.ae.tool_code(
+            'await todo("t1", "a")\nawait todo("t2", "b")\n'
+            'await done("t1", "f")', 99, 600, set())
+        evs = out.get("_events", [])
+        hint = [e for e in evs if e.get("ev") == "op_hint"]
+        self.assertTrue(hint, evs)
+
+    def test_atlas_root_no_evict(self):
+        """Work under no open todo is attributed to _root and survives."""
+        if not hasattr(self.ae, "evict_todo_span"):
+            raise unittest.SkipTest("evict_todo_span not implemented")
+        msgs = [{"role": "assistant", "content": "", "tool_calls": [1]},
+                {"role": "tool", "content": "x"}]
+        owner = ["_root", "_root"]
+        out, evicted = self.ae.evict_todo_span(msgs, owner, "t-never-opened")
+        self.assertEqual(len(out), 2)
+        self.assertEqual(evicted, [])
+
+
 if __name__ == "__main__":
     unittest.main()
