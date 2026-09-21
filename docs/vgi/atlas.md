@@ -238,9 +238,9 @@ atlas_doc 渲染节选：
 含年份/事件词单元；同一单元不重复计入两视图（Jaccard 去重）。
 **Enforced by:** `test_anchors.py::test_atlas_sig_select`
 
-**Input:** 人造四视图向量（两簇分明）。
+**Input:** 人造四视图向量（两簇分明）+ 一篇无签名文档。
 **Expected:** `build_view_graph` top-k 邻居正确；`detect_regions` 把两簇
-分成两个父区且成员一致。
+分成两个父区且成员一致；无签名文档落残余父区（uncovered）。
 **Enforced by:** `test_anchors.py::test_atlas_graph_regions`
 
 **Input:** 填满的 store。
