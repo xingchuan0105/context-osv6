@@ -28,11 +28,12 @@ AtlasNav 的内容先验路线：签名词法选段 → 独立编码）。
 
     # 编译侧（scripts/atlas_compile.py，落 .vgi/atlas.sqlite + .vgi/atlas.md）
     harvest_meta(documents) -> doc_meta            # 纯正则/解析，无模型调用
-    select_sig(doc_id, body, meta) -> {view: text} # 词法打分选段 + 回填 + 去重
+    build_idf(bodies) -> {token: idf}              # 收割期对样本语料现算
+    select_sig(doc_id, body, meta, idf) -> {view: text}  # 词法打分 + 回填 + 去重
     embed_sigs(sigs, profile=qwen-flash) -> doc_view_vec  # 批量编码，断点续跑
     build_view_graph(store, k) -> view_edge        # 每视图余弦 kNN
     detect_regions(store) -> region + doc_region   # Louvain：父区/条件叶两级
-    render_atlas(store) -> atlas_doc               # 统计渲染，注入件
+    render_atlas(store, corpus_fp) -> atlas_doc    # 统计渲染，注入件
 
     # 查询侧（vgi 命令，只读 atlas.sqlite；语料正文的 rg/read 不变）
     vgi atlas-schema                       -> 打印 atlas_doc
@@ -126,7 +127,8 @@ AtlasNav 的角色分配（F.1 Pareto 最优）：**Topic+Identity 合流划大�
   （局部移动式）社区；
 - 叶区：逐父区取 Episode+Relation 边并图 → Louvain 子社区；
 - 每篇文档得唯一 `parent–leaf` 地址（`doc_region`）；父区内无叶边
-  的孤立文档落残余叶 `PxLm`，不留裸 parent 地址。
+  的孤立文档落残余叶 `PxLm`，不留裸 parent 地址。完全无签名
+  （父图无该节点）的文档落残余父区（序数续排，label=uncovered）。
 - `region(region_id, parent_id, kind, label, n_docs)`：label 为**对比词项**
   （区内高频 vs 语料频率比值最高的实体串/内容词，top-3），不请 LLM 撰文。
 - 锚点：区内边权和最高的文档 + 视图向量 MMR 多样性补充（每区 ≤3 篇；
@@ -140,7 +142,7 @@ AtlasNav 的角色分配（F.1 Pareto 最优）：**Topic+Identity 合流划大�
 `render_atlas` 的输出是**机械渲染的统计文档**，不含正文摘录：
 
     # 语料画像（compile 时间、语料 fp、n_docs）
-    ## 字段（收割）        —— 字段名 + 覆盖率 + top 值示例
+    ## 字段（收割）        —— 字段名 + 覆盖率 + 枚举型字段 top 值示例
     ## 视图与区域          —— 每视图一句话语义 + 大区清单：label、规模、锚点标题
     ## 导航方式            —— atlas-*/rg/read 的语义段（描述性，非指令）
 
@@ -221,8 +223,8 @@ atlas_doc 渲染节选：
 
     ## 视图与区域
     ### 大区
-    - sports-events（12）：Grand Prix / Formula / race —— 锚点：2020 Portuguese Grand Prix…
-    - arts-people（8）：musicians / Oliver / album —— 锚点：Oliver Mtukudzi…
+    - grand-prix-formula-race（12）——锚点：2020 Portuguese Grand Prix…
+    - musicians-oliver-album（8）——锚点：Oliver Mtukudzi…
 
 ## Anchor
 

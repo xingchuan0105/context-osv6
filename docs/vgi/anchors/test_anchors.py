@@ -629,13 +629,14 @@ class TestAtlas(unittest.TestCase):
         td = tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)
         st = self.ac.open_store(os.path.join(td.name, "a.sqlite"))
-        docs = ["A", "B", "C", "D", "E", "F"]
+        docs = ["A", "B", "C", "D", "E", "F", "G"]
         for d in docs:
             self.ac.put_meta(st, {"doc_id": d, "title": d, "date": None,
                                   "year": None, "author": None,
                                   "domain": "x.com", "categories": "[]",
                                   "infobox": "{}", "has_table": 0,
                                   "char_len": 10})
+        # G has metadata but no signatures/vectors -> uncovered parent
         # two tight clusters: {A,B,C} on axis 0, {D,E,F} on axis 1
         vec = {"A": [1., 0.], "B": [0.99, 0.01], "C": [0.98, 0.02],
                "D": [0., 1.], "E": [0.01, 0.99], "F": [0.02, 0.98]}
@@ -652,13 +653,20 @@ class TestAtlas(unittest.TestCase):
         regions = self.ac.detect_regions(st)
         parents = {r[0] for r in st.execute(
             "SELECT region_id FROM region WHERE kind='parent'")}
-        self.assertEqual(len(parents), 2)
+        self.assertEqual(len(parents), 3)  # two clusters + uncovered parent
         assign = dict(st.execute(
             "SELECT doc_id, region_id FROM doc_region").fetchall())
         self.assertEqual({assign["A"], assign["B"], assign["C"]}
                          == {assign["D"], assign["E"], assign["F"]}, False)
         self.assertEqual(assign["A"], assign["B"])
         self.assertEqual(assign["B"], assign["C"])
+        # uncovered doc lands on the residual parent's residual leaf
+        self.assertTrue(assign["G"].endswith("Lm"))
+        gparent = st.execute(
+            "SELECT label FROM region WHERE region_id=("
+            "SELECT parent_id FROM region WHERE region_id=?)",
+            (assign["G"],)).fetchone()[0]
+        self.assertEqual(gparent, "uncovered")
 
     def test_atlas_render(self):
         """atlas.md: atlas_doc renders view names + region label lines; the
