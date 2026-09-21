@@ -42,11 +42,12 @@ overview          （意图与门，不生成代码）
    ├─ eval                  │   M1 Challenge-20 绝对 recall
    │     depends_on: retrieval
    │
-   ├─ atlas ────────────────┤   M5 画像编译（字段收割 + Jev facet）
-   │     depends_on: corpus
-   │     provides: doc_meta, doc_tags, atlas_doc, vgi atlas-*
+   ├─ atlas ────────────────┤   M5 画像编译（字段收割 + 四视图签名编码
+   │     depends_on: corpus      + 邻居图 + 区域层级）
+   │     provides: doc_meta, doc_sig, doc_view_vec, view_edge,
+   │               region, atlas_doc, vgi atlas-*
    │
-   └─ atlas-loop ───────────┤   M5 纯画像导航臂 + todo 敲除
+   └─ atlas-loop ───────────┤   M5 画像导航臂 + todo 敲除
          depends_on: atlas, retrieval, eval
          provides: atlas arm protocol
 ```
@@ -62,7 +63,7 @@ overview          （意图与门，不生成代码）
 | **M2** | retrieval 的词法路 + RRF | 先跑官方预构建 BM25 oracle；hybrid ≥ 本系统单路最优 |
 | **M3** | deferred 中的树，若仍值得做 | 形状/标签 + route recall@k；不以「根覆盖」为门 |
 | **M4** | MCP 工具面 + eval agent 级 | 默认 `vgi_search` + `vgi_read` |
-| **M5** | atlas + atlas-loop | spike：500 文档编译出 doc_meta/doc_tags + atlas_doc；`vgi atlas-*` 往返；df 分布与 50 篇精度抽检报告；atlas 臂冒烟题可跑通 |
+| **M5** | atlas + atlas-loop | spike：500 文档编译出 doc_meta/doc_sig/doc_view_vec/view_edge/region + atlas_doc；跨视图邻居重叠度报告（坍缩自检）；`vgi atlas-*` 往返；atlas 臂冒烟题可跑通 |
 
 ## 代码落点
 

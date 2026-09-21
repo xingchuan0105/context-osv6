@@ -80,13 +80,15 @@ infobox 块界定：front-matter 之后、首个非 `key: value` 行之前的连
 | view | 语义 | 词法信号（每单元计分） |
 |---|---|---|
 | `topic` | 讲什么主题/域 | 标题词命中 + 罕见内容词密度（idf 加权，idf 表在收割期对样本语料现算）；首段（lede）恒入签名 |
-| `identity` | 涉及哪些实体/别名/消歧 | 大写多词实体串计数（`[A-Z][\w'-]*( [A-Z][\w'-]*)+`）+ infobox 值与标题实体命中 |
+| `identity` | 涉及哪些实体/别名/消歧 | 大写实体词计数（句首位置不计）+ infobox 值与标题实体命中 |
 | `episode` | 发生什么事件/时间阶段 | 四位年份、月份名、序数与事件词（season/round/edition/first/latest/final/held/contested/released…）密度 |
 | `relation` | 实体间角色与跨实体关系 | 单句内 ≥2 个实体串共现 × 连接词（of/for/vs/against/between/married/founded/played/directed…） |
 
 配额与归属：每视图签名预算 ~2000 字符；topic ≤8 单元 + ≤8 回填，
 其余 ≤12 + ≤3。单元按空行段落切分（infobox 块是天然段落单元，通常
-赢 identity）；每个单元最多进一个视图签名——归打分最高的视图，
+赢 identity），超 1000 字符的段落再按句界切片——无空行的长文不允许
+整篇成一个单元（实测打爆嵌入端点上下文上限）；每个单元最多进一个
+视图签名——归打分最高的视图，
 同分按 topic→identity→episode→relation 次序。lede（首个非纯 kv 块
 单元）恒归 topic。回填从剩余单元均匀随机取（crc32(doc_id+view) 定
 种子，可复现）。`doc_sig(doc_id, view, kind, text)` 每单元一行，
@@ -120,12 +122,15 @@ Jaccard 重叠率**——重叠高说明签名区分度不足（坍缩预警，M
 AtlasNav 的角色分配（F.1 Pareto 最优）：**Topic+Identity 合流划大区，
 每个大区内部再用 Episode+Relation 细分小区**。
 
-- 父区：Topic 边权×1.0 + Identity 边权×0.75 的加权并图 → Louvain 社区；
+- 父区：Topic 边权×1.0 + Identity 边权×0.75 的加权并图 → Louvain
+  （局部移动式）社区；
 - 叶区：逐父区取 Episode+Relation 边并图 → Louvain 子社区；
-- 每篇文档得唯一 `parent–leaf` 地址（`doc_region`）。
+- 每篇文档得唯一 `parent–leaf` 地址（`doc_region`）；父区内无叶边
+  的孤立文档落残余叶 `PxLm`，不留裸 parent 地址。
 - `region(region_id, parent_id, kind, label, n_docs)`：label 为**对比词项**
   （区内高频 vs 语料频率比值最高的实体串/内容词，top-3），不请 LLM 撰文。
-- 锚点：区内边权和最高的文档 + 视图向量 MMR 多样性补充（每区 ≤3 篇）；
+- 锚点：区内边权和最高的文档 + 视图向量 MMR 多样性补充（每区 ≤3 篇；
+  父区用 Topic+Identity 并图边权，叶区用 Episode+Relation 边权）；
 - 桥：跨叶区的最强 Episode/Relation 边（每叶 ≤3 条），记最强关联——
   证据链跨区时给 agent 的现成跳板。
 

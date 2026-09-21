@@ -527,6 +527,7 @@ class TestAtlas(unittest.TestCase):
     BODY_A = ("---\ntitle: Oliver Mtukudzi\ndate: 2018-01-24\nauthor: Reuters\n---\n"
               "name: Oliver Mtukudzi\nbirth_place: Harare\n\n"
               "Oliver Mtukudzi was a Zimbabwean musician.\n\n"
+              "He died in 2018 after his final concert in Harare.\n\n"
               "Category: Zimbabwean musicians\n")
     BODY_B = ("---\ntitle: 2020 Portuguese Grand Prix\ndate: 2020-10-25\n---\n"
               "The race was held at Portimão.\n\n"
@@ -605,6 +606,9 @@ class TestAtlas(unittest.TestCase):
                       sig["topic"])
         self.assertIn("identity", sig)
         self.assertIn("Oliver Mtukudzi", sig["identity"])
+        # episode takes the year/event-word unit
+        self.assertIn("episode", sig)
+        self.assertIn("2018", sig["episode"])
         # disjoint: no paragraph unit in two signatures
         for v1 in sig:
             for v2 in sig:
@@ -670,7 +674,7 @@ class TestAtlas(unittest.TestCase):
         st.execute("INSERT INTO region VALUES('P1',NULL,'parent',"
                    "'sports-events',3,'[]')")
         st.execute("INSERT INTO doc_region VALUES('A','P1')")
-        doc = self.ac.render_atlas(st, n_docs=3, corpus_fp="f")
+        doc = self.ac.render_atlas(st, corpus_fp="f")
         self.assertIn("identity", doc)
         self.assertIn("sports-events", doc)
         self.assertLessEqual(len(doc), 8192)
