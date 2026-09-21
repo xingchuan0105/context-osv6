@@ -130,7 +130,8 @@ AtlasNav 的角色分配（F.1 Pareto 最优）：**Topic+Identity 合流划大�
 - `region(region_id, parent_id, kind, label, n_docs)`：label 为**对比词项**
   （区内高频 vs 语料频率比值最高的实体串/内容词，top-3），不请 LLM 撰文。
 - 锚点：区内边权和最高的文档 + 视图向量 MMR 多样性补充（每区 ≤3 篇；
-  父区用 Topic+Identity 并图边权，叶区用 Episode+Relation 边权）；
+  父区用 Topic+Identity 并图边权，叶区用 Episode+Relation 边权；
+  残余叶无叶边，退用父图边权）；
 - 桥：跨叶区的最强 Episode/Relation 边（每叶 ≤3 条），记最强关联——
   证据链跨区时给 agent 的现成跳板。
 

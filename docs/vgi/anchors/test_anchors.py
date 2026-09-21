@@ -600,7 +600,8 @@ class TestAtlas(unittest.TestCase):
         """atlas.md: signature selection is deterministic, view-differentiated,
         disjoint across views, and lede lands in topic."""
         meta = self.ac.harvest_meta("A", self.BODY_A, "https://www.bbc.com/n")
-        sig = self.ac.select_sig("A", self.BODY_A, meta)
+        idf = self.ac.build_idf([self.BODY_A, self.BODY_B, self.BODY_C])
+        sig = self.ac.select_sig("A", self.BODY_A, meta, idf)
         self.assertIn("topic", sig)
         self.assertIn("Oliver Mtukudzi was a Zimbabwean musician",
                       sig["topic"])
@@ -617,7 +618,8 @@ class TestAtlas(unittest.TestCase):
                         if u.strip():
                             self.assertNotIn(u, sig[v2])
         # determinism: same input twice -> identical output
-        self.assertEqual(sig, self.ac.select_sig("A", self.BODY_A, meta))
+        self.assertEqual(sig,
+                         self.ac.select_sig("A", self.BODY_A, meta, idf))
 
     def test_atlas_graph_regions(self):
         """atlas.md: kNN edges per view; Topic+Identity union communities
