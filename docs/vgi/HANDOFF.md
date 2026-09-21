@@ -15,7 +15,7 @@ VGI 是 **BrowseComp-Plus 十万篇上的评测工具**。循环属于宿主（C
 | **M2** | **完成**（tantivy 段落级 BM25 + `rrf_merge` hybrid；索引级门**已过**；答题级对照已跑） |
 | M3 | **门未过，不做**（tree oracle：2 级球面 kmeans 路由逐档劣于 flat，见 results） |
 | **M4** | **实现完成，答题臂在验**（命中定位 search_hits + 文档质心图 related + thinking + zvec 式 prompt；依据 [research-non-llm-structures.md](research-non-llm-structures.md)） |
-| **M5** | **规格已落 + 四视图编译 spike 完成**（atlas.md + atlas-loop.md + research-atlas-profile.md；载体已从 Jev facet 换成 AtlasNav 式 embedding 视图：签名选段→qwen-flash 逐视图编码→每视图 kNN→Topic/Identity 父区×Episode/Relation 叶区；500 篇编译跑通，`vgi atlas-*` 读侧往返通；atlas-loop 臂未实现） |
+| **M5** | **规格已落 + 全量编译完成 + 导航臂实现**（atlas.md + atlas-loop.md；四视图载体：签名选段→qwen-flash Batch 编码→每视图 kNN→Topic/Identity 父区×Episode/Relation 叶区。全量 100,195 篇：359,384 签名向量、2.87M 边、2,187 父区/15,346 叶区/全覆盖、跨视图 Jaccard 0.018–0.054。`vgi atlas-*` 含 --view lexical 五通道融合与 atlas-route（Jev Noul 路由）；atlas 臂 `ANSWER_EVAL_SAC=4|atlas` 已实现——todo 生命周期+done/drop 归档检索日志+evict_todo_span 敲除，锚点 35/35，bcp:618 冒烟敲除链路实测激活） |
 
 **M2 索引级结果**（Challenge-20 `evidence_ids`，全文见 [eval-m1-vector-ab-results.md](eval-m1-vector-ab-results.md)）：
 
