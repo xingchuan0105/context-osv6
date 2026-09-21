@@ -162,9 +162,14 @@ AtlasNav 的角色分配（F.1 Pareto 最优）：**Topic+Identity 合流划大�
 
 `vgi atlas-view --view V --query Q`：查询文本经同一编码器编码 →
 对该视图全部向量余弦排序 → 返回 `{doc_id, score, parent, leaf}` top-k。
-`--view all` 或 `vgi atlas-views`：四通道各自排序后 RRF 融合——
-**调用方自己选通道**：画像文档里写清四视图语义，由 agent 按题意选
-（学出来的路由器不在本里程碑，依据见调研 §4）。
+`--view lexical` 是词法伪通道：tantivy 段落级 BM25 命中池化到文档级
+（同 `search_lexical` 排序），供"必须字面命中"的证据面。
+
+`--view all` 或 `vgi atlas-views`：**五通道 RRF 融合**——四视图各以
+权重 1/8、词法通道 1/2 计入（论文路由器的低置信回退配比：均匀语义 +
+1:1 语义/词法质量；词法做保底通道）。**调用方自己选通道**：画像
+文档里写清视图语义，由 agent 按题意选（语料自训路由器不在本里程碑；
+Jev 判定路由是 atlas-loop 臂的可选 op，见 atlas-loop.md）。
 
 `vgi atlas-regions` / `atlas-region`：区域清单与成员——"先圈区再开文档"
 的粗粒度入口。

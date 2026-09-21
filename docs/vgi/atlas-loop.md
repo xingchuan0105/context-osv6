@@ -30,11 +30,20 @@ eviction；日志文档即 filesystem-as-context。
     # 计数；doc_ids 截 limit——截断可见，matched 是"该谓词在语料里的 df"。
 
     atlas_view(view, query, k=50)      -> [{doc_id, score, parent, leaf}]
-    # 单视图通道排序。view ∈ {topic, identity, episode, relation}——
-    # 通道语义由画像文档给出，agent 按题意自选（无路由器，见非目标）。
+    # 单视图通道排序。view ∈ {topic, identity, episode, relation,
+    # lexical}——通道语义由画像文档给出，agent 按题意自选（无路由器，
+    # 见非目标）；lexical = BM25 池化文档序，字面命中保底。
 
     atlas_views(query, k=50)           -> [{doc_id, score, …}]
-    # 四通道各自排序后 RRF 融合——不知道该走哪个视图时的宽入口。
+    # 五通道 RRF 融合（四视图×1/8 + 词法×1/2）——不知道该走哪个
+    # 视图时的宽入口。
+
+    atlas_route(query)                 -> {weights: {view: prob}}
+    # Jev 判定路由：对四视图各发一个 Noul（"回答此问是否需要 X 类
+    # 证据"），返回概率图。agent 可选——把 weights 当 atlas_views 的
+    # 通道权重用，或只当第二意见对照自选通道；不替代模型按画像自选，
+    # 价值在路由决策可回放（低置信 = prob 全低 → 权重自然趋平）。
+    # 计一次判定调用。
 
     atlas_regions()                    -> [{region_id, label, n_docs, anchors}]
     # 大区清单：对比标签 + 规模 + 锚点标题。先圈区再开文档的粗粒度入口。
@@ -133,6 +142,7 @@ atlas_views/atlas_regions/atlas_region/atlas_doc/rg/read/judge 计检索
 
 - 不训查询路由器（AtlasNav 的路由器给视图通道配权重；本臂由模型按画像
   里的视图语义自择通道，`atlas_views` 的全通道融合是兜底入口）。
+  `atlas_route` 是可选的判定辅助，不是替代路由器的等价物。
 - 不做 span 内的部分敲除/摘要重写——敲除是原子操作，findings 质量是
   模型职责（写差的 findings 会被日志欠账暴露）。
 - 不验证 findings 与 span 内容的一致性——与 sac.md 同：形式保证归
