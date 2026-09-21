@@ -31,6 +31,8 @@ AtlasNav 的内容先验路线：签名词法选段 → 独立编码）。
     build_idf(bodies) -> {token: idf}              # 收割期对样本语料现算
     select_sig(doc_id, body, meta, idf) -> {view: text}  # 词法打分 + 回填 + 去重
     embed_sigs(sigs, profile=qwen-flash) -> doc_view_vec  # 批量编码，断点续跑
+    # --batch：DashScope Batch File API（JSONL 分片→全量提交→轮询→入库），
+    #         离线半价通道；同步路径为 20 行/请求的批量调用
     build_view_graph(store, k) -> view_edge        # 每视图余弦 kNN
     detect_regions(store) -> region + doc_region   # Louvain：父区/条件叶两级
     render_atlas(store, corpus_fp) -> atlas_doc    # 统计渲染，注入件
