@@ -25,7 +25,9 @@ eviction；日志文档即 filesystem-as-context。
 开局注入两块 system 消息：`## 语料画像`（atlas.md 全文）+ `## 查询
 视口`（`vgi atlas-viewport --query <题目>` 预计算结果——视口是**强制
 开局件**不是可选调用，对应 AtlasNav 的初始视口；模型可再调
-`atlas_viewport` 为子问题换视口）。
+`atlas_viewport` 为子问题换视口）。视口的消费也是代码固定的：
+全部叶 hits 直接注入候选台账（来源标 `viewport:P*`），每轮状态块
+candidates 表里常驻——模型不需要"想起"视口，工作集就在那里。
 
     atlas()                            -> {profile: str}
     # 重取注入画像（= vgi atlas-schema 全文）。免费。
