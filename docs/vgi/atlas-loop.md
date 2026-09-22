@@ -108,6 +108,11 @@ eviction；日志文档即 filesystem-as-context。
 
 ### 敲除（eviction）
 
+**当前默认关闭**（`ANSWER_EVAL_EVICT=1` 才开）——618g 实测：敲除
+正常生效后模型花 ~5 轮审计"这条归档 findings 是不是我自己写的"
+（来源怀疑循环），收益没盖住这个副作用。记档（步骤 1）始终执行；
+步骤 2/3 的敲除+标记仅 EVICT 开启时生效。以下协议按开启态描述：
+
 `done(id, findings)` 触发，发生在**下一次 LLM 调用前的消息装配点**：
 
 1. **记档**：检索日志文档 `log-{qid}.md` 追加一节——`## {id} {text}`
