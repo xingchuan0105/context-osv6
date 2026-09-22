@@ -20,7 +20,12 @@ eviction；日志文档即 filesystem-as-context。
 
 ## Interface
 
-`vgi_code` 内顶层 `await` 可调（组合语义同 sac.md，检索类计预算）：
+`vgi_code` 内顶层 `await` 可调（组合语义同 sac.md，检索类计预算）。
+
+开局注入两块 system 消息：`## 语料画像`（atlas.md 全文）+ `## 查询
+视口`（`vgi atlas-viewport --query <题目>` 预计算结果——视口是**强制
+开局件**不是可选调用，对应 AtlasNav 的初始视口；模型可再调
+`atlas_viewport` 为子问题换视口）。
 
     atlas()                            -> {profile: str}
     # 重取注入画像（= vgi atlas-schema 全文）。免费。
