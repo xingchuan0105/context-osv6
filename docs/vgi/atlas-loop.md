@@ -153,9 +153,14 @@ candidates 表里常驻——模型不需要"想起"视口，工作集就在那�
 ### 答案与预算
 
 `answer`、`closeout`、拦截未锚定答复、deadline 回退语义全部沿用 sac.md；
-`submitted` 后经 `answer` 交付。预算记账：atlas_docs/atlas_view/
+`submitted` 后经 `answer` 交付。`answer` 双闸：**出处闸**（沿 sac.md
+_cite_gate——引用的 doc_id 必须已读，否则拒收）+ **蕴含闸**（被引且
+已读的 docs 各发一次 Jev noul"该文档是否支撑此断言"，max p ≥ 0.5 放行；
+拒收时 per-doc 概率打印 stdout 供下一轮修正）。无引用文本（诚实
+"不确定"式交卷）放行。预算记账：atlas_docs/atlas_view/
 atlas_views/atlas_regions/atlas_region/atlas_doc/rg/read/judge 计检索
-调用；atlas/todo/done/drop/log/answer 免费。op 校验失败走 op_error
+调用；atlas/todo/done/drop/log/answer 免费——**answer 内含的蕴含判定
+按 1 次 judge 计账**（真实 token，防闸滥用）。op 校验失败走 op_error
 同通道。
 
 ### 非目标
