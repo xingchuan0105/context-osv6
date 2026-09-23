@@ -1,6 +1,6 @@
 ---
 module: llm-wiki
-provides: 无 embedding 的 Jev 编译 wiki：六轴分面标签 + 标签页/轴页/源记录 + 双向链接 + index/log；wiki-* 检索 ops
+provides: 无 embedding 的 Jev 编译 wiki：段落级六轴分面打标 + 标签页/轴页/源记录 + 双向链接 + index/log；wiki-* 检索 ops（route 直出段坐标）
 depends_on: [corpus]
 ---
 
@@ -29,10 +29,17 @@ ingest: 每篇 → docs(doc_id, title, lede≤2400)
         title 仅供显示（frontmatter `title:`，否则首行，再否则空）——
         非结构依赖
    │
-   ▼ 分面层（Jev noul 直判，零 LLM、零聚合）
-facet:  每篇 1 调 Jev（34 条 noul 打包）→ 六轴标签分布 →
-        doc_facet(doc_id, axis, label, p) 全存不落阈；
-        state 只吃 {title, lede}
+   ▼ 分块层（纯代码，零模型）
+chunk:  每篇 → chunks(chunk_id, doc_id, seq, offset, len, head)
+        段落归并 + 符号断句，≤2400 字符/块；offset/len 是 body
+        字符坐标——route 命中后 read(doc_id, offset, len) 直用
+   │
+   ▼ 分面层（Jev noul 直判，零聚合轮）
+facet:  每 chunk 1 调 Jev（34 条 noul 打包）→ 六轴标签分布 →
+        chunk_facet(chunk_id, axis, label, p) 全存不落阈；
+        state 吃 {title, text=chunk 原文, part=seq/n}；
+        doc_facet = chunk_facet 按 doc 取 max 的派生聚合
+        （供页面/d档案展示，非独立判定）
    │
    ▼ 页面层（全机械）
 pages:  轴页 x: / 标签页 f:（posting list 机械投影）/ 源记录 d:
@@ -41,9 +48,10 @@ pages:  轴页 x: / 标签页 f:（posting list 机械投影）/ 源记录 d:
    ▼ 索引层
 wiki.sqlite: pages(page_id, kind, title, body, frontmatter) 
              links(src_page, dst_page, anchor, edge_kind)
-             doc_facet(doc_id, axis, label, p)
+             chunks(chunk_id, doc_id, seq, offset, len, head)
+             chunk_facet(chunk_id, axis, label, p)
+             doc_facet(doc_id, axis, label, p)  # 派生聚合
              doc_pages(doc_id → page_id)   # 回跳原文
-pages_fts: FTS5 BM25（页面是归一化稠密短文本，词法匹配≈语义匹配）
 index.md / log.md: 人读入口 + 编译流水（Error Book 形态）
 ```
 
@@ -60,21 +68,35 @@ index.md / log.md: 人读入口 + 编译流水（Error Book 形态）
 字符原样截取（含 frontmatter——它是合法判定信号）。无实体候选、
 无年份锚、无类型猜测——收割层整体移除。
 
+### chunk（段落/符号分块，纯代码，确定性）
+
+判定单元是 **chunk 不是文档**——整篇打标被文档多数派稀释（一篇
+长文只有 lede 可见），段级坐标让 route 直接给出 `read` 区间。
+分块规则：先按空行切块，贪心归并至 ≤2400 字符；单块超限时在块内
+寻界——优先最后一个换行，其次最后一个句读符号（。！？!?；;），
+再否则 2400 字符硬切；每块去首尾空白。chunk_id = `c:<doc_id>:<seq>`，
+确定性可重算——同一份 body 永远切出同一批 chunk_id，facet 行随
+chunk_id 续跑。
+
 ### facet（六轴分面打标，Jev noul 直判，无聚合轮）
 
 组织骨架 = **分面分类**（Ranganathan/FAST 谱系，非 AtlasNav 谱系——
 后者四视图是向量签名通道，本轨取的是"每个分面一个通用问题"的轴集）。
-每篇文档在六个轴上各自得到一组标签：轴内标签可多选（noul 逐题独立
-判定），轴为空集 = 该分面不适用（合法槽位空缺，非判定失败）。
+每个 chunk 在六个轴上各自得到一组标签：轴内标签可多选（noul 逐题
+独立判定），轴为空集 = 该分面不适用（合法槽位空缺，非判定失败）。
 
 **判定语义**：每轴每标签一条 noul "is '<label>' a PRIMARY
-characteristic of this document — central, not merely mentioned"——
+characteristic of this passage — central, not merely mentioned"——
 多标签归属语义是"各标签独立为真"，不是归一化分布（实测：碰撞文档
 subject 轴 person 0.92 ∧ event 0.96 同真，choice 归一会压成 0.65/0.35）。
-判定输入只取原文 {title, lede≤2400 字符}——无任何前置抽取，
+判定输入 = {文档 title, chunk 原文, part=seq/n}——无任何前置抽取，
 任何可成文的文档都可判。
 
-**六轴标签集（闭集，规格锁定）**——34 条 noul/篇、1 调打完：
+**存储**：`chunk_facet(chunk_id, axis, label, p)` 存原始概率不落阈；
+`doc_facet` 是按 doc 取 `MAX(p)` 的**派生聚合**（重算于 facet 阶段
+末，供 d: 档案与标签页成员列展示），不再是独立判定产物。
+
+**六轴标签集（闭集，规格锁定）**——34 条 noul/chunk、1 调打完：
 
 | axis | 通用问题 | 标签集 |
 |---|---|---|
@@ -85,11 +107,11 @@ subject 轴 person 0.92 ∧ event 0.96 同真，choice 归一会压成 0.65/0.35
 | space | 地理适用范围 | local · regional · national · international · global |
 | relation | 主导关系形态 | enumeration · comparison · lineage · transaction · contest |
 
-**存储**：`doc_facet(doc_id, axis, label, p)`——每标签一行存原始概率，
-**不落阈值**；成员资格/θ 是查询期旋钮（实测 θ 扫描：0.5→噪音签名
-~5 标签/篇、0.7→3.5 标签/篇为合理工作点、0.95→三成文档全空）。
-**签名 = 六轴标签集全元组**；格子不预物化，收窄靠查询期轴交集
-（posting list ∩）。
+成员资格/θ 是查询期旋钮（实测 θ 扫描：0.5→噪音签名 ~5 标签/篇、
+0.7→3.5 标签/篇为合理工作点、0.95→三成文档全空——以上为文档级
+打标时代的口径，chunk 粒度下绝对数会变、θ 语义不变）。**签名 =
+六轴标签集全元组**（chunk 与 doc 各有一套）；格子不预物化，收窄
+靠查询期轴交集（posting list ∩）。
 
 **全量实测（100,195 篇，2026-09-23）**：θ=0.7 下不同签名 19,474 格、
 平均 5.1 篇/格、88% 文档有孪生；θ=0.5 → 36,745 格，θ=0.85 → 8,090 格。
@@ -129,19 +151,21 @@ SQL 投影，无需 LLM 命名。
 ```sql
 docs(doc_id PK, title, lede)                  -- 显示字段，非结构依赖
 facet_labels(axis, label, description, PK(axis,label))   -- 闭集标签表
-doc_facet(doc_id, axis, label, p, PK(doc_id,axis,label)) -- 全分布,不落阈
+chunks(chunk_id PK, doc_id, seq, offset, len, head)  -- 字符坐标 + 首部摘要
+chunk_facet(chunk_id, axis, label, p, PK(chunk_id,axis,label)) -- 段级全分布,不落阈
+doc_facet(doc_id, axis, label, p, PK(doc_id,axis,label)) -- chunk_facet 的 MAX 派生
 pages(page_id PK, kind, title, body, frontmatter)   -- frontmatter JSON
 links(src, dst, edge_kind, anchor, weight, PK(src,dst,edge_kind))
 doc_pages(doc_id PK, page_id)
 usage(stage, unit, in_tok, out_tok)           -- 成本台账，spike 报告源
 failures(stage, unit, error)                  -- 失败流水
 kv(k PK, v)                                   -- corpus_fp 等
-pages_fts: FTS5(page_id UNINDEXED, title, body)  -- 页 BM25 载体
 ```
 
-**页 BM25 载体**：期一独立脚本用 sqlite FTS5 `bm25()`——零新依赖、
-与 wiki.sqlite 同文件；第二阶段合入 harness 若需 Rust 侧查询再换 tantivy
-（`vgi wiki-*` 命名空间预留给那时的索引/检索子命令）。
+**无页级词法索引**：pages_fts/FTS5 已删——页面是编译产物而非
+证据载体，词面定位由 `rg`（原文扫描）承担，语义定位由 chunk 级
+route 承担；中间再叠一层页 BM25 只增加一条弱通道（E2E-149 实测
+页 FTS 对 CJK 题面召回 47%，且命中也不产证据）。
 
 ### index.md / log.md
 
@@ -150,8 +174,10 @@ pages_fts: FTS5(page_id UNINDEXED, title, body)  -- 页 BM25 载体
 Error Book：`## [YYYY-MM-DD] <stage> | <摘要>`——失败的 Jev
 调用、轴覆盖率异常都入流水。
 
-### Spike 门（已全量执行，2026-09-23）
+### Spike 门（已全量执行，2026-09-23；文档级打标时代的记录）
 
+当时打标单元是整篇 title+lede；段级打标为 2026-09-23 晚结构调整
+（动因：E2E-149 实测页 FTS 层召回弱、且文档级坐标无法定位到段）。
 全量编译结果：100,195/100,195 篇打标完成（8 篇 Cloudflare 1010
 封禁——裸 Python-urllib 指纹被风控标记，加浏览器 UA 头后补判成功；
 已固化进 `http_json`）。成本台账：facet-jev 100,187 调、
@@ -169,23 +195,27 @@ pages 渲染 100,235 页 / 487,509 边（has_facet 487,475 + facet_of 34）。
   30K / commentary 30K / narrative 29K / history 25K / work 24K——
   主体为文艺娱乐+历史人物+名录型内容；
 - `wiki-explore.py` 导航路径（search→page→links→doc→facet→route）
-  均实测可用。
+  均实测可用（search 为页 FTS，已随结构调整删除）。
 
 ## 运行期 ops（Navigator）
 
-    wiki_search(query, kind=None, limit=20)   # 页 BM25；kind ∈ {source,axis,facet}
     wiki_page(page_id)                        # 读页（标签页/轴页/源记录）
     wiki_links(page_id, dir="both")           # 双向链接跟随
-    wiki_facet(axis, label, theta=0.5)        # 标签 posting list（p≥θ）
+    wiki_facet(axis, label, theta=0.5)        # 标签 posting list（p≥θ，
+                                              # chunk 粒度：doc+offset+len）
     wiki_route(question, theta=0.5, limit=50) # 分面路由：query 打六轴 →
-                                              # 内积+idf 候选（带名次；扁平区
-                                              # 段需加深 limit 再翻）
+                                              # chunk 级内积+idf 候选（带
+                                              # doc_id/offset/len/head——
+                                              # read 直用，扁平区段加深
+                                              # limit 再翻）
     wiki_doc(doc_id)                          # 源记录 → 原文 doc
     wiki_index()                              # index.md 导航入口
     judge(targets, questions)                 # sufficiency 判定（齐不齐）
-    rg(pattern, doc_ids=None) / read(doc_id)  # 原文兜底——全库扫只回前 50
-                                              # 篇；带 doc_ids 在候选区内
-                                              # 逐篇核验（标准用法）
+    rg(pattern, doc_ids=None) / read(doc_id, offset, limit)
+                                              # 原文兜底——rg 全库扫只回
+                                              # 前 50 篇；带 doc_ids 在候选
+                                              # 区内逐篇核验（标准用法）；
+                                              # read 吃 route 给的段坐标
     # 以下为 eval harness 本地 op（wiki-answer-eval.py），非 wiki-explore
     ledger()                                  # 证据台账（自动登记+出处戳）
     note(eid, quote, supports)                # 逐字引文登记（机械校验）
@@ -197,11 +227,12 @@ pages 渲染 100,235 页 / 487,509 边（has_facet 487,475 + facet_of 34）。
 **expected-answer**——判的是"能回答此问题的文档长什么样"，不是
 "这段文字关于什么"（618 题问"哪场大奖赛"，query 的 form 轴应点亮
 record/reference 而非 news）。路由规则：**软匹配非硬交集**——
-score(doc) = Σ qprob·docp·idf（34 维分面向量内积，按标签稀有度
-idf 加权）；硬交集被否（实测：文档侧与查询侧对边际标签判定不可能
-逐点一致，每多一条硬约束多一个误杀面）。约束集仅用于展示与
-候选池定义（≥1 个 θ 命中标签）；候选内再由 rg 命中强度做
-名称级锁定。
+score(chunk) = Σ qprob·chunkp·idf（34 维分面向量内积，按标签稀有度
+idf 加权，idf 分母为 chunk 总数）；硬交集被否（实测：编译侧与查询侧
+对边际标签判定不可能逐点一致，每多一条硬约束多一个误杀面）。约束集
+仅用于展示与候选池定义（≥1 个 θ 命中标签）；候选按段返回
+（chunk_id/doc_id/offset/len/head），read 直接落到段上，候选内
+再由 rg 命中强度做名称级锁定。
 
 **协议条款**：sufficiency-before-efficiency——召回相不施加成本压力，
 证据集齐后才谈效率（WikiLoop 奖励设计的同形条款）。对偶条款：
@@ -251,6 +282,11 @@ MiMo+thinking 是直取式（r10 即闭合全部约束）；DeepSeek 是穷举�
 
 ### E2E-149 移植评测（2026-09-23，产品 golden set）
 
+**评测跑在文档级打标 + 页 FTS 的旧版编译产物上**。段级打标版
+已编译（10 篇 → 73 chunks、0 失败、facet-jev 73 调/34 万 tok），
+冒烟 3/3 PASS（e2e:088 由 PARTIAL 转 PASS——段级坐标帮模型
+同时拿到行口径与去重口径）；段级 route 回放：此前页-FTS 失手
+的 69 题中 66 题候选含金标段。全量对照重跑待做。
 把同一编译管线搬到产品 full-149 评测面：语料 =
 `golden_set_realistic.json` 的 10 份文档（`.txt` 抽取版，独立
 data-dir `.vgi-e2e/`，`VGI_DATA_DIR` env 选路），题集 =
@@ -299,7 +335,7 @@ plan+合成、qwen Worker、web 通道）。wiki 臂在只有文档侧工具的
 |---|---|---|
 | corpus.sqlite / tantivy-passage | 只读复用 | 只读复用 |
 | atlas.sqlite / zvec-* | 只读复用 | **不依赖**（本轨去向量化） |
-| 新增产物 | `.vgi/tantivy-docs/` | `.vgi/wiki/`（wiki.sqlite 含 FTS5 页索引 + index.md/log.md） |
+| 新增产物 | `.vgi/tantivy-docs/` | `.vgi/wiki/`（wiki.sqlite + index.md/log.md） |
 | harness 臂 | SAC=5，改 `challenge20-answer-eval.py` | **初期独立脚本** `scripts/wiki-build.py`（编译）+ `scripts/wiki-explore.py`（导航试跑）；合入 harness 放第二阶段，避免与 fused 窗口在同一文件上冲突 |
 | 提示词 | `prompts/sac-fused.md` | `prompts/wiki-nav.md`（第二阶段） |
 | 依赖 | Jev（judge/route）+ 向量 API | **仅 Jev + 编译用 LLM**——无 embedding 配置 |
@@ -316,17 +352,21 @@ plan+合成、qwen Worker、web 通道）。wiki 臂在只有文档侧工具的
 ## 关键设计决策（已拍板待实现）
 
 1. **分面分类为组织骨架**：六轴通用问题（subject/domain/form/time/
-   space/relation）、闭集标签、noul 逐标签多选、全分布入 `doc_facet`
+   space/relation）、闭集标签、noul 逐标签多选、全分布入 `chunk_facet`
    不落阈；格子不物化，收窄 = 查询期轴交集。谱系取 Ranganathan/FAST
    分面法，不取 AtlasNav 四视图（后者是向量签名通道）；
 2. **无收割层**：结构不依赖任何抽取启发式（frontmatter/大写串/
-   infobox 在脏语料上失效）——分面判定只吃原文 title+lede，编译期
-   零 LLM，唯一模型调用是 Jev；
+   infobox 在脏语料上失效）——分面判定只吃原文（chunk 原文 +
+   文档 title），编译期零 LLM，唯一模型调用是 Jev；
 3. **链接即边**：分面归属即双向链接（has_facet/facet_of），不依赖
    相似度计算；开放实体层（e: 页）如需回归，是后续增量不是结构前提；
 4. **查询路由 = 同构分面判定**：query 也打六轴（expected-answer 措辞），
    Jev 单题成本 ~$0.00004，替代 AtlasNav 的自训路由器；
-5. **降级通道**：交集为空或 wiki 未覆盖时，rg 全语料扫描是合法兜底——
+5. **段级坐标为判定单元**：chunk 打标（≤2400 字符段落/符号块）替代
+   整篇 title+lede 打标——整篇判定被多数派稀释且只能定位到文档，
+   段级坐标让 route 直出 read 区间；doc_facet 是 chunk_facet 的
+   派生聚合，非独立判定；
+6. **降级通道**：交集为空或 wiki 未覆盖时，rg 全语料扫描是合法兜底——
    wiki 是增益层不是唯一入口。
 
 ## Worked example — 三篇分面归属
@@ -353,25 +393,28 @@ plan+合成、qwen Worker、web 通道）。wiki 臂在只有文档侧工具的
   `wiki_links("f:domain:arts")` in 向 = {d:A, d:C} +
   facet_of 出边至 x:domain；
   `wiki_links("d:A")` out 向 = 其全部分面标签页
-- FTS5 查询 "Mtukudzi" top-1 = f:subject:person（成员列名命中）
+- 分块演示：A 切为 chunks c:A:0（frontmatter+生平首段）、
+  c:A:1（卒年+Category）——判定在段上进行；doc_facet 取
+  chunk_facet 的 max 聚合，故 has_facet 边仍是文档级
 - 路由演示：query"津巴布韦音乐家的生平"→ 判定得 {subject:person,
-  domain:arts, time:lifespan} → 交集 = f:subject:person ∩
-  f:domain:arts ∩ f:time:lifespan → 含 d:A
+  domain:arts, time:lifespan} → chunk 级内积排序 → c:A:0 携
+  {doc_id:A, offset, len} 返回 → read(A, offset, len) 直取该段
 
 ## Anchor
 
 **Input:** 上例三篇 body。  
 **Expected:** title_of 如上；f:subject:person 的 has_facet 入边恰为
-{d:A, d:C}；facet_of 边数 = subject 标签数；FTS5 "Mtukudzi" top-1 =
-f:subject:person。  
+{d:A, d:C}；facet_of 边数 = subject 标签数；chunk_body(A) 各块
+offset/len 切片恰为 body 的连续非空覆盖、每块 ≤2400 字符、块界
+落在段落/符号边界。  
 **Enforced by:** `test_anchors.py::test_wiki_title_of`、
-`test_wiki_facet_edges`、`test_wiki_fts_roundtrip`
+`test_wiki_facet_edges`、`test_wiki_chunk_spans`
 
 **Input:** facet 判定 subject 轴 {person:0.9, event:0.61, work:0.2}，
 domain 轴 {arts:0.8, media:0.3}，time 轴全 <0.5。  
 **Expected:** θ=0.5 → subject={person,event}、domain={arts}、time=∅
-（空轴合法）；签名 = 六轴集合元组；`doc_facet` 存全部 34 行原始 p，
-物化边 `has_facet` 只建 p≥0.5 的行。  
+（空轴合法）；签名 = 六轴集合元组；`chunk_facet` 存全部 34 行原始 p，
+物化边 `has_facet` 只建 p≥0.5 的行（经 doc_facet 聚合）。  
 **Enforced by:** `test_anchors.py::test_wiki_facet_threshold`
 
 ## Open questions
@@ -394,7 +437,10 @@ domain 轴 {arts:0.8, media:0.3}，time 轴全 <0.5。
   `scripts/wiki-answer-eval.py`——证据台账/逐字引文/结构化 claims/
   steer 纠偏/closing 收口，618 题 20 轮评测见 §Navigator 评测；
 - route 候选评分对 query 措辞的鲁棒性（#41↔#109 摆幅）：扁平头部
-  + 措辞敏感，可考虑约束加权或多 query 变体投票；
+  + 措辞敏感，可考虑约束加权或多 query 变体投票；chunk 粒度下头部
+  集中同文档相邻段，是否要段→doc 二次聚合再看实测；
+- E2E-149 段级打标重跑：旧跑分 132/149 是文档级坐标 + 页 FTS 时代的
+  数字，新编译产物上的对照值待测；
 - 模型策略差异：MiMo 直取 vs DeepSeek 穷举——stop 纪律是区分度，
   多题批量评测前需确认 deadline/轮次配比；
 - ~~评测桥接~~：`wiki-answer-eval.py` 已接 Challenge-20 fixture 与

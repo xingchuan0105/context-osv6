@@ -758,5 +758,273 @@ class TestAtlasLoop(unittest.TestCase):
         self.assertEqual(evicted, [])
 
 
+class TestWiki(unittest.TestCase):
+    """llm-wiki.md anchors: display-title extraction, facet signature
+    thresholding, has_facet edge derivation, chunk splitter spans.
+
+    Loads vgi-rs/scripts/wiki-build.py via importlib; skipped when the
+    compile script is not on disk.
+    """
+
+    BODY_A = ("---\ntitle: Oliver Mtukudzi\ndate: 2018-01-24\nauthor: Reuters\n---\n"
+              "name: Oliver Mtukudzi\nbirth_place: Harare\n\n"
+              "Oliver Mtukudzi was a Zimbabwean musician.\n\n"
+              "He died in 2018 after his final concert in Harare.\n\n"
+              "Category: Zimbabwean musicians\n")
+    BODY_B = ("---\ntitle: 2020 Portuguese Grand Prix\ndate: 2020-10-25\n---\n"
+              "The race was held at Portimão.\n\n"
+              "| Pos | Driver | Time/Retired |\n| 1 | Lewis Hamilton | 1:29:56 |\n")
+    BODY_C = ("Fans still talk about Oliver Mtukudzi and his Tuku Music "
+              "on forums with no structure at all.\n")
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        import os
+        base = os.path.join(os.path.dirname(__file__), "..", "..", "..",
+                            "..", "vgi-rs", "scripts")
+        cls.wb = cls._load(os.path.join(base, "wiki-build.py"), "wb")
+
+    @staticmethod
+    def _load(path, name):
+        import importlib.util
+        import os
+        path = os.path.abspath(path)
+        if not os.path.exists(path):
+            raise unittest.SkipTest(f"{name} script not present")
+        spec = importlib.util.spec_from_file_location(name, path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_wiki_title_of(self):
+        """Display title: frontmatter title, else first non-empty line,
+        else '' — never structural, docs without titles still facet."""
+        self.assertEqual(self.wb.title_of(self.BODY_A), "Oliver Mtukudzi")
+        self.assertEqual(self.wb.title_of(self.BODY_B),
+                         "2020 Portuguese Grand Prix")
+        self.assertTrue(self.wb.title_of(self.BODY_C).startswith("Fans"))
+
+    def test_wiki_facet_edges(self):
+        """doc_facet rows at p>=0.5 -> d: has_facet f: edges + x:/f: pages."""
+        import os
+        import tempfile
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        st = self.wb.open_store(os.path.join(td.name, "w.sqlite"))
+        for doc_id, body in [("A", self.BODY_A), ("B", self.BODY_B),
+                             ("C", self.BODY_C)]:
+            st.execute("INSERT INTO docs VALUES(?,?,?)",
+                       (doc_id, self.wb.title_of(body),
+                        body[:self.wb.LEDE_FACET]))
+        for ax, labels in self.wb.FACETS.items():
+            for lab, desc in labels.items():
+                st.execute(
+                    "INSERT OR IGNORE INTO facet_labels VALUES(?,?,?)",
+                    (ax, lab, desc))
+        # A: person biography; B: GP reference page; C: fan commentary
+        for doc_id, hits in [
+                ("A", {"subject:person": 0.9, "domain:arts": 0.8,
+                       "form:reference": 0.7, "time:lifespan": 0.6}),
+                ("B", {"subject:event": 0.98, "domain:sports": 0.99,
+                       "form:reference": 0.9, "time:point": 0.8,
+                       "relation:contest": 0.7}),
+                ("C", {"subject:person": 0.6, "domain:arts": 0.75,
+                       "form:commentary": 0.8})]:
+            for k, p in hits.items():
+                ax, lab = k.split(":", 1)
+                st.execute("INSERT INTO doc_facet VALUES(?,?,?,?)",
+                           (doc_id, ax, lab, p))
+        st.commit()
+        self.wb.pages(st)
+        # shared facet -> A and C both edge into f:subject:person
+        a_c = {r[0] for r in st.execute(
+            "SELECT src FROM links WHERE dst='f:subject:person' "
+            "AND edge_kind='has_facet'")}
+        self.assertEqual(a_c, {"d:A", "d:C"})
+        # axis page exists and label links to it
+        self.assertEqual(st.execute(
+            "SELECT COUNT(*) FROM links WHERE edge_kind='facet_of' "
+            "AND dst='x:subject'").fetchone()[0],
+            len(self.wb.FACETS["subject"]))
+        self.assertIsNotNone(st.execute(
+            "SELECT 1 FROM pages WHERE page_id='f:domain:sports'"
+        ).fetchone())
+        self.assertEqual(
+            st.execute("SELECT COUNT(*) FROM doc_pages").fetchone()[0], 3)
+
+    def test_wiki_facet_threshold(self):
+        """facet: per-axis multi-label at theta; empty axis legal; signature
+        is the full six-axis tuple of label sets."""
+        probs = {"subject:person": 0.9, "subject:event": 0.61,
+                 "subject:work": 0.2, "domain:arts": 0.8,
+                 "domain:media": 0.3}
+        sig = self.wb.facet_signature(probs, theta=0.5)
+        d = dict(sig)
+        self.assertEqual(d["subject"], ("event", "person"))
+        self.assertEqual(d["domain"], ("arts",))
+        self.assertEqual(d["time"], ())          # absent axis legal
+        self.assertEqual(len(sig), 6)            # all six axes present
+        # theta is a query-time knob: raising it shrinks label sets
+        sig7 = dict(self.wb.facet_signature(probs, theta=0.7))
+        self.assertEqual(sig7["subject"], ("person",))
+
+    def test_wiki_chunk_spans(self):
+        """chunk_body: contiguous non-empty coverage of the body, each
+        span <= CHUNK_MAX; oversize blocks break at newline or sentence
+        symbols before any hard split."""
+        for body in (self.BODY_A, self.BODY_B, self.BODY_C):
+            spans = self.wb.chunk_body(body)
+            self.assertTrue(spans)
+            pos = 0
+            for off, ln in spans:
+                self.assertLessEqual(ln, self.wb.CHUNK_MAX)
+                self.assertTrue(body[off:off + ln].strip())
+                # inter-chunk gap is whitespace only
+                self.assertEqual(body[pos:off].strip(), "")
+                pos = off + ln
+            self.assertEqual(body[pos:].strip(), "")
+
+        # oversize paragraph (no blank line) split at sentence marks
+        big = ("段" * 300 + "。") * 20
+        spans = self.wb.chunk_body(big)
+        self.assertGreater(len(spans), 1)
+        for off, ln in spans[:-1]:
+            self.assertEqual(big[off + ln - 1], "。")
+        # table-like block: newline boundary preferred over hard split
+        tbl = "\n".join("| row %03d | value |" % i for i in range(200))
+        spans = self.wb.chunk_body(tbl)
+        self.assertGreater(len(spans), 1)
+        for off, ln in spans[:-1]:
+            self.assertEqual(tbl[off + ln - 1], "\n")
+
+
+class FusedFocus(unittest.TestCase):
+    """fused-arm.md anchors: the compiled focus pipeline's fixed fusion.
+
+    Worked example (hand-computed in the spec): pool={B,C},
+    vlist=[A,B,C,D], llist=[B,D,A] → global=[B,A,D,C], scoped=[B,C],
+    wRRF order=[B,C,A,D]. The scoped second vote lifts pool doc C above
+    global #2 A. Pool docs absent from both legs tail by view strength.
+    """
+
+    @staticmethod
+    def focus_order(vlist, llist, pool, k=50):
+        """Mirror of fused-arm.md §focus: wrrf positions are taken in the
+        FUSED global/scoped lists (rank i → 1/(60+i)), not the raw legs."""
+        global_ = rrf_merge([vlist, llist], 60)
+        scoped = rrf_merge([[d for d in vlist if d in pool],
+                            [d for d in llist if d in pool]], 60)
+        score, grank = defaultdict(float), {}
+        for i, d in enumerate(global_):
+            score[d] += 1.0 / (60 + i + 1)
+            grank.setdefault(d, i + 1)
+        for i, d in enumerate(scoped):
+            score[d] += 1.0 / (60 + i + 1)
+        order = sorted(score, key=lambda d: (-score[d], grank[d], d))
+        rest = sorted((d for d in pool if d not in score),
+                      key=lambda d: (-len(pool[d]), min(pool[d].values()), d))
+        return (order + rest)[:k]
+
+    def test_worked_example_order(self):
+        order = self.focus_order(["A", "B", "C", "D"], ["B", "D", "A"],
+                                 {"B": {"topic": 2}, "C": {"topic": 5}})
+        self.assertEqual(order, ["B", "C", "A", "D"])
+
+    def test_pool_lift_is_the_scoped_vote(self):
+        # without the scoped leg C stays below A (global order decides);
+        # with it, pool doc C overtakes A — the whole point of two scopes.
+        self.assertEqual(
+            rrf_merge([["A", "B", "C", "D"], ["B", "D", "A"]], 60),
+            ["B", "A", "D", "C"])
+
+    def test_pool_tail_order(self):
+        # P2 has more view hits than P1 → tails first; both get no
+        # search_rank (absent from both legs).
+        order = self.focus_order(["A"], ["A", "X"],
+                                 {"P1": {"topic": 3},
+                                  "P2": {"topic": 9, "episode": 2}})
+        self.assertEqual(order, ["A", "X", "P2", "P1"])
+
+
+class TestSacFusedProtocol(unittest.TestCase):
+    """fused-arm.md op anchors: focus whitelisted as one retrieval call;
+    done/drop/log/note rejected at AST; focus candidates enter the
+    ledger with source tag 'focus'."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        import os
+        import stat
+        import tempfile
+        harness = os.path.join(os.path.dirname(__file__), "..", "..", "..",
+                               "..", "vgi-rs", "scripts", "challenge20-answer-eval.py")
+        harness = os.path.abspath(harness)
+        if not os.path.exists(harness):
+            raise unittest.SkipTest("vgi-rs harness not present")
+        cls._td = tempfile.TemporaryDirectory()
+        fake = os.path.join(cls._td.name, "fake-vgi")
+        with open(fake, "w") as f:
+            f.write(
+                '#!/usr/bin/env python3\n'
+                'import json, sys\n'
+                '# invocation: vgi --data-dir DIR <subcmd> ...\n'
+                'cmd = next((a for a in sys.argv[1:] if not a.startswith("-")\n'
+                '            and a != sys.argv[2]), "")\n'
+                'if cmd == "focus":\n'
+                '    print(json.dumps({"route":{"mode":"fallback","weights":{}},\n'
+                '        "regions":[],\n'
+                '        "candidates":[{"doc_id":"11557","view_hits":{"topic":3},\n'
+                '            "search_rank":1,"literal_hits":2,"leaf":None,"parent":None}],\n'
+                '        "stats":{"pool":1,"n_global":1,"n_scoped":1,"anchors":"x"}}))\n'
+                'elif cmd == "search":\n'
+                '    print(json.dumps([{"doc_id":"11557","offset":0,"snippet":"s"}]))\n'
+                'elif cmd == "read":\n'
+                '    print(json.dumps({"doc_id":"11557","offset":0,"text":"t",\n'
+                '        "heading":"","url":""}))\n'
+                'elif cmd == "rg":\n'
+                '    print(json.dumps({"hits":[],"per_doc":{"11557":1},"elided":0}))\n'
+                'elif cmd == "grep":\n'
+                '    print(json.dumps({"matched":4,"doc_ids":["79680","22289","40776"]}))\n'
+                'else:\n'
+                '    print("[]")\n')
+        os.chmod(fake, os.stat(fake).st_mode | stat.S_IEXEC)
+        os.environ["ANSWER_EVAL_SAC"] = "5"
+        os.environ["ANSWER_EVAL_OUT"] = cls._td.name
+        spec = importlib.util.spec_from_file_location("ae_fused", harness)
+        cls.ae = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.ae)
+        cls.ae.VGI = fake
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._td.cleanup()
+        import os
+        os.environ["ANSWER_EVAL_SAC"] = "2"
+
+    def test_fused_focus_is_one_retrieval_call(self):
+        """focus(query, anchors=...) is whitelisted; one focus call counts
+        as one retrieval call and lands every candidate in known_docs."""
+        ledger, ctx, known, cand_for = {}, [], set(), {}
+        out = self.ae.tool_code(
+            'p = await focus("q", anchors="lap 1|collision")', 99, 600, known)
+        self.assertNotIn("error", out)
+        n, _ = self.ae.process_sac_events(out.pop("_events"), ledger, ctx,
+                                          known, cand_for=cand_for)
+        self.assertEqual(n, 1)
+        self.assertIn("11557", known)
+        self.assertEqual(cand_for.get("11557"), "focus")
+
+    def test_fused_removed_ops_rejected(self):
+        """The findings-ledger lifecycle is absent from the fused arm —
+        done/drop/log/note fail the op whitelist at AST validation."""
+        for code in ('await done("t1","x")', 'await drop("t1","x")',
+                     'await log("x")', 'await note("x")'):
+            out = self.ae.tool_code(code, 99, 600, set())
+            self.assertIn("op_error", out.get("error", ""), code)
+            self.assertEqual(out["_events"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
