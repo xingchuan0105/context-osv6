@@ -258,33 +258,40 @@ data-dir `.vgi-e2e/`，`VGI_DATA_DIR` env 选路），题集 =
 `source_chunks` 子串反查→gold_doc_ids；`prior_turns` 并入题面）。
 Navigator = mimo-v2.6-pro + thinking，8 shard 并发。
 
-**结果：PASS 130/149（87.2%）**；纯 rag 模式 123/135（91.1%）；
-金标文档读取率 119/125。单题 p50=56s / 11 调用，导航 tokens
-~9.4M。
+**结果：PASS 132/149（88.6%）**；纯 rag 模式 125/135（92.6%）。
+单题 p50=56s / 11 调用，导航 tokens ~9.4M。
 
-**失败分类（19 题非 PASS）**：
+**失败分类（17 题非 PASS）**：
 
-- **能力边界（8 题）**：纯 web/时间/天气/通用知识题（HTTP 状态码、
-  复利、AI 芯片、票房预测等）——wiki 臂无对应通道，诚实盲区
-  拒答被 judge 记 REFUSAL_WRONG；属题集覆盖差异非检索失败；
-- **该拒未拒（3 题）**：e2e:042/045/112——should_answer=false 陷阱
-  题，模型用记忆/部分证据作答（证据纪律破口，台账没挡住）；
-- **真漏检（3 题）**：e2e:030（1T/H 产能在 thesis 内但未读该篇即
-  判盲区）、e2e:069（已读金标篇但漏了票房数字——read 窗口/
-  注意力）、e2e:088（IPD 表计数口径偏差）；
-- **空卷（2 题）**：e2e:099/106 deadline 耗尽未交付（收口音轨
-  对跨文档长核验仍不够）；
-- **其余 PARTIAL**：跨文档综合/计数口径老问题。
+- **能力边界（8 题 REFUSAL_WRONG）**：纯 web/时间/天气/通用知识
+  题（HTTP 状态码、复利、AI 芯片趋势、票房预测口径等）——wiki
+  臂无对应通道，诚实盲区拒答被 judge 记 REFUSAL_WRONG；属题集
+  覆盖差异非检索失败；
+- **该拒未拒（3 题）**：e2e:042/045（INCORRECT）、e2e:112
+  （PARTIAL）——should_answer=false 陷阱题，模型用记忆/部分
+  证据作答（证据纪律破口，台账没挡住）；
+- **空卷（2 题 INCORRECT）**：e2e:099/106 deadline 耗尽未交付
+  （跨文档长核验场景收口音轨不够）；
+- **其余 PARTIAL（4 题）**：e2e:088（IPD 计数缺去重口径）、
+  e2e:105（cross-doc 论证)、e2e:110（自我介绍缺产品名）、
+  e2e:137（预制菜规模口径偏差）。
 
-**harness 修正**：`judge_messages` 硬编码 `expected_should_answer=
-true`，golden set 的拒答陷阱题（11 题）需要真旗标——
-`wiki-answer-eval.py` 已加本地 `_judge_messages`（fixture 带
-`should_answer` 字段），首轮误判的 6 条 REFUSAL_WRONG 重判后为
-PASS。
+**harness 修正（两处，均因 golden set 与 BrowseComp 语料差异暴露）**：
+
+1. `judge_messages` 硬编码 `expected_should_answer=true`——golden
+   set 的 11 道拒答陷阱题需要真旗标；`wiki-answer-eval.py` 加本地
+   `_judge_messages`（fixture 带 `should_answer`），首轮误判的
+   6 条 REFUSAL_WRONG 重判后归 PASS；
+2. unscoped `rg` 走 `vgi grep`（tantivy-passage BM25）——该索引在
+   新 data-dir 未建且其 tokenizer 对 CJK 分词无效（"云南白药"也
+   0 命中），63/149 题的轨迹里都出现过该错误，模型把工具报错
+   误读成"字面缺席"是 e2e:030/069 两题拒答的直接原因。已改走
+   `vgi rg` 字面扫描（10 篇语料代价可忽略），两题重跑均转 PASS
+   （gold_read=True）。
 
 **对比**：产品 full-149 历史最佳 PASS 141（Wafer DeepSeek
 plan+合成、qwen Worker、web 通道）。wiki 臂在只有文档侧工具的
-条件下拿到 130，差值集中在能力边界题而非语料内检索。
+条件下拿到 132，差值集中在能力边界题而非语料内检索。
 
 ## 独立空间（与缝合怪轨互不干扰）
 
