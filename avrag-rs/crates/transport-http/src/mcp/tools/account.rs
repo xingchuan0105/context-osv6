@@ -2,7 +2,9 @@ use app_bootstrap::AppState;
 use common::{AppError, CreateWorkspaceRequest};
 use serde_json::{Value, json};
 
-use crate::auth_guard::{authorize_account_tool, account_create_permission, account_list_permission};
+use crate::auth_guard::{
+    account_create_permission, account_list_permission, authorize_account_tool,
+};
 use crate::mcp::catalog;
 
 pub(crate) async fn create_workspace(
@@ -25,7 +27,8 @@ pub(crate) async fn create_workspace(
         .unwrap_or_default()
         .trim()
         .to_string();
-    let notebook = state.workspace()
+    let notebook = state
+        .workspace()
         .create_workspace(CreateWorkspaceRequest { name, description })
         .await?;
     Ok(catalog::success_result(

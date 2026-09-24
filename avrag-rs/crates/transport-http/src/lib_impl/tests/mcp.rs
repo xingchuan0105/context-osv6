@@ -3,7 +3,8 @@ use super::support::*;
 #[tokio::test]
 async fn mcp_jsonrpc_initialize_and_tools_list() {
     let state = test_app_state();
-    let notebook = state.workspace()
+    let notebook = state
+        .workspace()
         .create_workspace(CreateWorkspaceRequest {
             name: "MCP Workspace".to_string(),
             description: String::new(),
@@ -54,7 +55,6 @@ async fn mcp_jsonrpc_initialize_and_tools_list() {
     assert!(tool_names.contains(&"workspace.search_query"));
 }
 
-
 #[tokio::test]
 async fn unified_mcp_lists_org_and_workspace_tools() {
     let state = test_app_state();
@@ -88,7 +88,6 @@ async fn unified_mcp_lists_org_and_workspace_tools() {
     assert!(tool_names.contains(&"workspace.share_create_link"));
     assert!(tool_names.contains(&"account.share_quota"));
 }
-
 
 #[tokio::test]
 async fn org_mcp_create_workspace_returns_workspace_id() {
@@ -136,4 +135,3 @@ async fn org_mcp_create_workspace_returns_workspace_id() {
         Some("workspace.create")
     );
 }
-

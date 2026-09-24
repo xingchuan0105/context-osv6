@@ -44,14 +44,9 @@ async fn admin_billing_route_allows_real_admin_with_rls_when_database_available(
         .unwrap();
     let login_resp = app.clone().oneshot(login_req).await.unwrap();
     assert_eq!(login_resp.status(), StatusCode::OK);
-    let login_body = to_bytes(login_resp.into_body(), usize::MAX)
-        .await
-        .unwrap();
+    let login_body = to_bytes(login_resp.into_body(), usize::MAX).await.unwrap();
     let login_payload: serde_json::Value = serde_json::from_slice(&login_body).unwrap();
-    let token = login_payload["data"]["token"]
-        .as_str()
-        .unwrap()
-        .to_string();
+    let token = login_payload["data"]["token"].as_str().unwrap().to_string();
 
     let admin_req = Request::builder()
         .uri("/api/v1/admin/billing")
@@ -66,4 +61,3 @@ async fn admin_billing_route_allows_real_admin_with_rls_when_database_available(
     assert_eq!(admin_payload["error"], serde_json::Value::Null);
     assert!(admin_payload["data"]["active_subscriptions"].is_number());
 }
-

@@ -10,9 +10,7 @@ pub(super) use std::env;
 pub(super) use tower::ServiceExt;
 pub(super) use uuid::Uuid;
 
-pub(super) use super::super::{
-    build_router, issue_jwt, issue_jwt_for_auth_version, verify_jwt,
-};
+pub(super) use super::super::{build_router, issue_jwt, issue_jwt_for_auth_version, verify_jwt};
 pub(super) use crate::middleware;
 
 pub(super) fn test_app_state() -> AppState {
@@ -46,7 +44,9 @@ pub(super) async fn pg_test_app_state() -> Option<AppState> {
     unsafe {
         env::set_var("AVRAG_MIGRATION_ROLE_ONLY", "true");
     }
-    let repo = avrag_storage_pg::BootstrapRepository::connect(&database_url).await.ok()?;
+    let repo = avrag_storage_pg::BootstrapRepository::connect(&database_url)
+        .await
+        .ok()?;
     repo.migrate().await.ok()?;
     // Hermetic tests: a dev `.env` that exports real SMTP credentials would
     // make the password-reset flow attempt a live send and 500 on connect

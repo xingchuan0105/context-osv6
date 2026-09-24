@@ -1,10 +1,10 @@
 //! HTTP integration tests split by product surface (W3).
-mod support;
-mod infra;
 mod auth;
+mod billing;
+mod chat_prefs;
+mod infra;
+mod mcp;
+mod misc;
+mod support;
 mod workspace_docs;
 mod workspace_publish;
-mod chat_prefs;
-mod mcp;
-mod billing;
-mod misc;

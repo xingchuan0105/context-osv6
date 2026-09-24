@@ -1,4 +1,3 @@
-use contracts::auth_runtime::SubjectKind;
 use axum::{
     Json,
     extract::{Extension, Path},
@@ -6,15 +5,16 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use common::{AppError, CreateWorkspaceRequest, UpdateWorkspaceRequest};
+use contracts::auth_runtime::SubjectKind;
 use contracts::workspaces::{WorkspaceListResponse, WorkspaceResponse};
 use uuid::Uuid;
 
 use super::super::{app_error_response, error_response};
-use crate::middleware::RequestState;
 use crate::auth_guard::{
-    authorize_account_tool, authorize_workspace_notebook_str, account_create_permission,
-    account_list_permission, query_permission,
+    account_create_permission, account_list_permission, authorize_account_tool,
+    authorize_workspace_notebook_str, query_permission,
 };
+use crate::middleware::RequestState;
 
 #[utoipa::path(
     get,

@@ -65,8 +65,14 @@ async fn publish_session_rejects_fingerprint_mismatch() {
         .uri("/api/v1/workspaces/publish/sessions")
         .method("POST")
         .header("Content-Type", "application/json")
-        .header(middleware::HEADER_OWNER_USER_ID, "00000000-0000-0000-0000-000000000001")
-        .header(middleware::HEADER_USER_ID, "00000000-0000-0000-0000-000000000002")
+        .header(
+            middleware::HEADER_OWNER_USER_ID,
+            "00000000-0000-0000-0000-000000000001",
+        )
+        .header(
+            middleware::HEADER_USER_ID,
+            "00000000-0000-0000-0000-000000000002",
+        )
         .body(Body::from(session_body(fingerprint, Uuid::from_u128(12))))
         .unwrap();
     let response = app.oneshot(req).await.unwrap();
@@ -84,8 +90,14 @@ async fn publish_session_accepts_matching_fingerprint() {
         .uri("/api/v1/workspaces/publish/sessions")
         .method("POST")
         .header("Content-Type", "application/json")
-        .header(middleware::HEADER_OWNER_USER_ID, "00000000-0000-0000-0000-000000000001")
-        .header(middleware::HEADER_USER_ID, "00000000-0000-0000-0000-000000000002")
+        .header(
+            middleware::HEADER_OWNER_USER_ID,
+            "00000000-0000-0000-0000-000000000001",
+        )
+        .header(
+            middleware::HEADER_USER_ID,
+            "00000000-0000-0000-0000-000000000002",
+        )
         .body(Body::from(session_body(
             default_fingerprint(),
             Uuid::from_u128(13),
@@ -107,8 +119,14 @@ async fn publish_commit_without_data_plane_is_unavailable() {
         .uri("/api/v1/workspaces/publish/sessions")
         .method("POST")
         .header("Content-Type", "application/json")
-        .header(middleware::HEADER_OWNER_USER_ID, "00000000-0000-0000-0000-000000000001")
-        .header(middleware::HEADER_USER_ID, "00000000-0000-0000-0000-000000000002")
+        .header(
+            middleware::HEADER_OWNER_USER_ID,
+            "00000000-0000-0000-0000-000000000001",
+        )
+        .header(
+            middleware::HEADER_USER_ID,
+            "00000000-0000-0000-0000-000000000002",
+        )
         .body(Body::from(session_body(
             default_fingerprint(),
             Uuid::from_u128(14),
@@ -125,8 +143,14 @@ async fn publish_commit_without_data_plane_is_unavailable() {
             "/api/v1/workspaces/publish/sessions/{upload_id}/commit"
         ))
         .method("POST")
-        .header(middleware::HEADER_OWNER_USER_ID, "00000000-0000-0000-0000-000000000001")
-        .header(middleware::HEADER_USER_ID, "00000000-0000-0000-0000-000000000002")
+        .header(
+            middleware::HEADER_OWNER_USER_ID,
+            "00000000-0000-0000-0000-000000000001",
+        )
+        .header(
+            middleware::HEADER_USER_ID,
+            "00000000-0000-0000-0000-000000000002",
+        )
         .body(Body::empty())
         .unwrap();
     let commit_resp = app.clone().oneshot(commit).await.unwrap();
@@ -138,8 +162,14 @@ async fn publish_commit_without_data_plane_is_unavailable() {
             Uuid::from_u128(14)
         ))
         .method("GET")
-        .header(middleware::HEADER_OWNER_USER_ID, "00000000-0000-0000-0000-000000000001")
-        .header(middleware::HEADER_USER_ID, "00000000-0000-0000-0000-000000000002")
+        .header(
+            middleware::HEADER_OWNER_USER_ID,
+            "00000000-0000-0000-0000-000000000001",
+        )
+        .header(
+            middleware::HEADER_USER_ID,
+            "00000000-0000-0000-0000-000000000002",
+        )
         .body(Body::empty())
         .unwrap();
     let status_resp = app.oneshot(status).await.unwrap();
@@ -197,8 +227,14 @@ async fn publish_part_accepts_zstd_content_encoding() {
         .uri("/api/v1/workspaces/publish/sessions")
         .method("POST")
         .header("Content-Type", "application/json")
-        .header(middleware::HEADER_OWNER_USER_ID, "00000000-0000-0000-0000-000000000001")
-        .header(middleware::HEADER_USER_ID, "00000000-0000-0000-0000-000000000002")
+        .header(
+            middleware::HEADER_OWNER_USER_ID,
+            "00000000-0000-0000-0000-000000000001",
+        )
+        .header(
+            middleware::HEADER_USER_ID,
+            "00000000-0000-0000-0000-000000000002",
+        )
         .body(Body::from(session_body(default_fingerprint(), local)))
         .unwrap();
     let create_resp = app.clone().oneshot(create).await.unwrap();
@@ -216,8 +252,14 @@ async fn publish_part_accepts_zstd_content_encoding() {
         .method("PUT")
         .header("Content-Type", "application/json")
         .header("Content-Encoding", "zstd")
-        .header(middleware::HEADER_OWNER_USER_ID, "00000000-0000-0000-0000-000000000001")
-        .header(middleware::HEADER_USER_ID, "00000000-0000-0000-0000-000000000002")
+        .header(
+            middleware::HEADER_OWNER_USER_ID,
+            "00000000-0000-0000-0000-000000000001",
+        )
+        .header(
+            middleware::HEADER_USER_ID,
+            "00000000-0000-0000-0000-000000000002",
+        )
         .body(Body::from(compressed))
         .unwrap();
     let put_resp = app.oneshot(put).await.unwrap();

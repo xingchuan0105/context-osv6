@@ -65,11 +65,8 @@ fn json_payload_response<T: Serialize>(headers: &HeaderMap, payload: &T) -> Resp
 }
 
 fn require_session(state: &app_bootstrap::AppState) -> Result<(), Response> {
-    require_user_session(
-        state.auth(),
-        "publish requires a signed-in user session",
-    )
-    .map_err(app_error_response)
+    require_user_session(state.auth(), "publish requires a signed-in user session")
+        .map_err(app_error_response)
 }
 
 fn content_encoding(headers: &HeaderMap) -> Option<&str> {

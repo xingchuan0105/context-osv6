@@ -66,11 +66,7 @@ pub(crate) async fn auth_register_handler(
     if let Err(error) =
         app_core::validate_published_legal_versions(&terms_version, &privacy_version)
     {
-        return handlers::error_response(
-            StatusCode::BAD_REQUEST,
-            error.code(),
-            error.message(),
-        );
+        return handlers::error_response(StatusCode::BAD_REQUEST, error.code(), error.message());
     }
 
     let ip_address = headers
@@ -102,15 +98,14 @@ pub(crate) async fn auth_register_handler(
         }
     };
 
-    let local_identity = if req.local.unwrap_or(false)
-        && std::env::var("NEXT_PUBLIC_DEV_OWNER_USER_ID").is_ok()
-    {
-        let owner = state.auth().user_id().into_uuid();
-        let user = state.auth().actor_id().map(|a| a.into_uuid());
-        Some((owner, user))
-    } else {
-        None
-    };
+    let local_identity =
+        if req.local.unwrap_or(false) && std::env::var("NEXT_PUBLIC_DEV_OWNER_USER_ID").is_ok() {
+            let owner = state.auth().user_id().into_uuid();
+            let user = state.auth().actor_id().map(|a| a.into_uuid());
+            Some((owner, user))
+        } else {
+            None
+        };
 
     let result = match store
         .register_user(&RegisterUserInput {
@@ -161,7 +156,10 @@ pub(crate) async fn auth_register_handler(
                     );
                 }
             };
-            if let Err(error) = store.change_password(credentials.user_id, &password_hash).await {
+            if let Err(error) = store
+                .change_password(credentials.user_id, &password_hash)
+                .await
+            {
                 warn!(error = %error, "local re-register password reset failed");
                 return handlers::error_response(
                     StatusCode::INTERNAL_SERVER_ERROR,

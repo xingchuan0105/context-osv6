@@ -72,7 +72,7 @@ pub(crate) async fn execute_query_tool(
         language: None,
         format_hint: None,
         attachments: Vec::new(),
-            turnstile_token: None,
+        turnstile_token: None,
     };
     expand_external_workspace_rag_scope(state, &workspace_id_str, &mut req).await?;
     let response = state.conversation().execute(req).await?;
@@ -93,11 +93,13 @@ pub(crate) async fn expand_external_workspace_rag_scope(
         return Ok(());
     }
 
-    state.workspace()
+    state
+        .workspace()
         .get_workspace(workspace_id)
         .await
         .ok_or_else(|| AppError::not_found("workspace_not_found", "workspace not found"))?;
-    let doc_scope = state.workspace()
+    let doc_scope = state
+        .workspace()
         .list_documents(Some(workspace_id), None)
         .await
         .into_iter()

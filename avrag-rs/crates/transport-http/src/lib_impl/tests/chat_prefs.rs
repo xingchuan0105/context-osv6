@@ -48,7 +48,6 @@ async fn agent_preferences_api_can_get_put_and_delete_preferences() {
     assert_eq!(delete_payload["blocked"][0]["id"], "pref-1");
 }
 
-
 #[tokio::test]
 async fn profile_update_roundtrip_when_database_available() {
     let Some(state) = pg_test_app_state().await else {
@@ -106,7 +105,6 @@ async fn profile_update_roundtrip_when_database_available() {
     );
 }
 
-
 #[tokio::test]
 async fn preferences_roundtrip_when_database_available() {
     let Some(state) = pg_test_app_state().await else {
@@ -158,4 +156,3 @@ async fn preferences_roundtrip_when_database_available() {
         Some("hello notes")
     );
 }
-

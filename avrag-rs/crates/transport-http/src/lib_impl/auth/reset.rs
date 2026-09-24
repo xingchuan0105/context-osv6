@@ -70,9 +70,7 @@ fn password_reset_user(email: String, user_id: Uuid) -> AuthUserDto {
     super::profile::empty_auth_user(user_id.to_string(), email, String::new())
 }
 
-pub(crate) async fn auth_runtime_capabilities_handler(
-    State(state): State<AppState>,
-) -> Response {
+pub(crate) async fn auth_runtime_capabilities_handler(State(state): State<AppState>) -> Response {
     let enabled = cfg!(test) || state.password_reset_service().smtp_ready();
     (
         StatusCode::OK,
@@ -156,11 +154,7 @@ pub(crate) async fn auth_send_reset_code_handler(
     let email = match PasswordResetService::normalize_email(&req.email) {
         Ok(email) => email,
         Err(message) => {
-            return handlers::error_response(
-                StatusCode::BAD_REQUEST,
-                "validation_error",
-                message,
-            );
+            return handlers::error_response(StatusCode::BAD_REQUEST, "validation_error", message);
         }
     };
     let Some(store) = state.auth_store() else {
@@ -228,11 +222,7 @@ pub(crate) async fn auth_verify_reset_code_handler(
     let email = match PasswordResetService::normalize_email(&req.email) {
         Ok(email) => email,
         Err(message) => {
-            return handlers::error_response(
-                StatusCode::BAD_REQUEST,
-                "validation_error",
-                message,
-            );
+            return handlers::error_response(StatusCode::BAD_REQUEST, "validation_error", message);
         }
     };
     let Some(store) = state.auth_store() else {

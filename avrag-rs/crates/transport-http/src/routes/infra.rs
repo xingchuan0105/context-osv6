@@ -18,10 +18,14 @@ pub(crate) fn router() -> Router<AppState> {
         // DefaultBodyLimit is tightened (router_core).
         .route(
             "/uploads/{document_id}",
-            put(crate::lib_impl::signed_upload_handler)
-                .layer(tower_http::limit::RequestBodyLimitLayer::new(512 * 1024 * 1024)),
+            put(crate::lib_impl::signed_upload_handler).layer(
+                tower_http::limit::RequestBodyLimitLayer::new(512 * 1024 * 1024),
+            ),
         )
-        .route("/webhooks/{provider}", post(crate::lib_impl::billing_webhook_handler))
+        .route(
+            "/webhooks/{provider}",
+            post(crate::lib_impl::billing_webhook_handler),
+        )
         .route(
             "/webhooks/object-storage",
             post(crate::lib_impl::object_storage_webhook_handler),
@@ -42,4 +46,4 @@ pub(crate) fn router() -> Router<AppState> {
             "/api/public/users/{user_id}/shares",
             get(crate::lib_impl::public_user_shares_handler),
         )
-    }
+}

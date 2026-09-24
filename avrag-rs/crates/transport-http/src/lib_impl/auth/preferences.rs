@@ -79,10 +79,9 @@ pub(crate) async fn auth_update_preferences_handler(
         }
     };
 
-    let next_preferences = match serde_json::to_value(&req)
-        .ok()
-        .and_then(|value| serde_json::from_value::<contracts::preferences::UserPreferences>(value).ok())
-    {
+    let next_preferences = match serde_json::to_value(&req).ok().and_then(|value| {
+        serde_json::from_value::<contracts::preferences::UserPreferences>(value).ok()
+    }) {
         Some(preferences) => preferences,
         None => {
             return handlers::error_response(
@@ -224,7 +223,11 @@ pub(crate) async fn auth_delete_agent_preference_handler(
         return handlers::app_error_response(error);
     }
 
-    match state.prefs().delete_current_agent_preference(&preference_id).await {
+    match state
+        .prefs()
+        .delete_current_agent_preference(&preference_id)
+        .await
+    {
         Ok(Some(agent_memory)) => (StatusCode::OK, Json(agent_memory)).into_response(),
         Ok(None) => handlers::error_response(
             StatusCode::NOT_FOUND,
@@ -259,7 +262,10 @@ fn changed_workspace_drafts(
         .map(|draft| (draft.workspace_id.clone(), draft.notes.clone()))
         .collect::<std::collections::BTreeMap<_, _>>();
 
-    let mut workspace_ids = previous_map.keys().cloned().collect::<std::collections::BTreeSet<_>>();
+    let mut workspace_ids = previous_map
+        .keys()
+        .cloned()
+        .collect::<std::collections::BTreeSet<_>>();
     workspace_ids.extend(next_map.keys().cloned());
 
     workspace_ids

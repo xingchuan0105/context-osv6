@@ -8,8 +8,8 @@ use axum::{
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::middleware::RequestState;
 use crate::handlers;
+use crate::middleware::RequestState;
 
 use super::catalog;
 use super::dispatch;

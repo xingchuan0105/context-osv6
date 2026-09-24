@@ -1,5 +1,3 @@
-
-
 use app_bootstrap::AppState;
 use axum::{
     Json, Router,
@@ -9,9 +7,9 @@ use axum::{
 use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use tower_http::cors::{AllowHeaders, AllowMethods, AllowOrigin, CorsLayer};
 use tower_http::trace::TraceLayer;
-use uuid::Uuid;
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
+use uuid::Uuid;
 
 #[derive(OpenApi)]
 #[openapi(
@@ -284,18 +282,23 @@ pub fn build_router(state: AppState) -> Router {
             state.clone(),
             crate::middleware::request_context_middleware,
         ));
-    let protected_auth = crate::routes::auth::protected_router().route_layer(
-        axum::middleware::from_fn_with_state(state.clone(), crate::middleware::request_context_middleware),
-    );
-    let protected_chat_compat = crate::routes::chat::compat_router().route_layer(
-        axum::middleware::from_fn_with_state(state.clone(), crate::middleware::request_context_middleware),
-    );
+    let protected_auth =
+        crate::routes::auth::protected_router().route_layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::middleware::request_context_middleware,
+        ));
+    let protected_chat_compat =
+        crate::routes::chat::compat_router().route_layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::middleware::request_context_middleware,
+        ));
 
     let protected_dev_upload = Router::new()
         .route(
             "/dev-upload/{document_id}",
-            put(super::infra_handlers::dev_upload_handler)
-                .layer(tower_http::limit::RequestBodyLimitLayer::new(512 * 1024 * 1024)),
+            put(super::infra_handlers::dev_upload_handler).layer(
+                tower_http::limit::RequestBodyLimitLayer::new(512 * 1024 * 1024),
+            ),
         )
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),
@@ -309,12 +312,17 @@ pub fn build_router(state: AppState) -> Router {
         // W2 desktop official-key relay: desktop-token auth lives in the relay
         // route layer (`desktop_token_guard`), NOT the main session middleware.
         .merge(crate::routes::relay::router(&state))
-        .nest("/api/auth", crate::routes::auth::public_router().merge(protected_auth))
+        .nest(
+            "/api/auth",
+            crate::routes::auth::public_router().merge(protected_auth),
+        )
         .nest("/api/v1", protected_api_v1)
         .nest("/api/e2e", crate::routes::e2e::router())
         .merge(protected_chat_compat)
         .with_state(state)
-        .layer(axum::middleware::from_fn(crate::middleware::observability_middleware))
+        .layer(axum::middleware::from_fn(
+            crate::middleware::observability_middleware,
+        ))
         .layer(TraceLayer::new_for_http())
         .layer(build_cors_layer())
         .layer(axum::extract::DefaultBodyLimit::max(64 * 1024 * 1024))
@@ -345,8 +353,14 @@ mod cors_tests {
             .iter()
             .map(|v| String::from_utf8_lossy(v.as_bytes()).into_owned())
             .collect();
-        assert!(encoded.contains(&"http://localhost:3000".to_string()), "{encoded:?}");
-        assert!(encoded.contains(&"https://tauri.localhost".to_string()), "{encoded:?}");
+        assert!(
+            encoded.contains(&"http://localhost:3000".to_string()),
+            "{encoded:?}"
+        );
+        assert!(
+            encoded.contains(&"https://tauri.localhost".to_string()),
+            "{encoded:?}"
+        );
         assert!(!encoded.iter().any(|s| s == "*"), "{encoded:?}");
     }
 

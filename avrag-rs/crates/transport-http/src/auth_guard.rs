@@ -185,9 +185,9 @@ pub(crate) async fn ensure_document_in_workspace(
         .ok_or_else(|| AppError::not_found("document_not_found", "document not found"))?;
     // Session-bound artifacts carry no workspace binding; the API-key surface
     // only reaches workspace documents, so absence is not-found (fail-closed).
-    let document_workspace = document.workspace_id.ok_or_else(|| {
-        AppError::not_found("document_not_found", "document not found")
-    })?;
+    let document_workspace = document
+        .workspace_id
+        .ok_or_else(|| AppError::not_found("document_not_found", "document not found"))?;
     if document_workspace != workspace_id {
         return Err(AppError::forbidden(
             "document_workspace_mismatch",

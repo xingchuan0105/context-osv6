@@ -3,14 +3,16 @@ use super::support::*;
 #[tokio::test]
 async fn workspace_api_key_can_access_its_workspace_sources() {
     let state = test_app_state();
-    let notebook = state.workspace()
+    let notebook = state
+        .workspace()
         .create_workspace(CreateWorkspaceRequest {
             name: "API Key Workspace".to_string(),
             description: String::new(),
         })
         .await
         .expect("notebook should create");
-    let key = state.admin_api()
+    let key = state
+        .admin_api()
         .create_api_key(
             &notebook.id,
             common::CreateApiKeyRequest {
@@ -37,7 +39,6 @@ async fn workspace_api_key_can_access_its_workspace_sources() {
     let payload: serde_json::Value = serde_json::from_slice(&body).unwrap();
     assert!(payload["sources"].is_array());
 }
-
 
 #[tokio::test]
 async fn document_and_share_routes_work_when_database_available() {
@@ -69,7 +70,9 @@ async fn document_and_share_routes_work_when_database_available() {
         .method("POST")
         .header("Content-Type", "application/json")
         .header("Authorization", format!("Bearer {token}"))
-        .body(Body::from(r#"{"name":"Routes Workspace","description":""}"#))
+        .body(Body::from(
+            r#"{"name":"Routes Workspace","description":""}"#,
+        ))
         .unwrap();
     let notebook_resp = app.clone().oneshot(notebook_req).await.unwrap();
     assert_eq!(notebook_resp.status(), StatusCode::CREATED);
@@ -96,8 +99,7 @@ async fn document_and_share_routes_work_when_database_available() {
     let create_doc_body = to_bytes(create_doc_resp.into_body(), usize::MAX)
         .await
         .unwrap();
-    let create_doc_payload: serde_json::Value =
-        serde_json::from_slice(&create_doc_body).unwrap();
+    let create_doc_payload: serde_json::Value = serde_json::from_slice(&create_doc_body).unwrap();
     let document_id = create_doc_payload["document_id"]
         .as_str()
         .unwrap()
@@ -152,7 +154,9 @@ async fn document_and_share_routes_work_when_database_available() {
     assert_eq!(analytics_resp.status(), StatusCode::OK);
 
     let logs_req = Request::builder()
-        .uri(format!("/api/v1/workspaces/{workspace_id}/share/access-logs"))
+        .uri(format!(
+            "/api/v1/workspaces/{workspace_id}/share/access-logs"
+        ))
         .method("GET")
         .header("Authorization", format!("Bearer {token}"))
         .body(Body::empty())
@@ -161,18 +165,19 @@ async fn document_and_share_routes_work_when_database_available() {
     assert_eq!(logs_resp.status(), StatusCode::OK);
 }
 
-
 #[tokio::test]
 async fn signed_upload_handler_accepts_valid_signed_url() {
     let state = test_app_state();
-    let notebook = state.workspace()
+    let notebook = state
+        .workspace()
         .create_workspace(CreateWorkspaceRequest {
             name: "Upload Test".to_string(),
             description: String::new(),
         })
         .await
         .expect("notebook should create");
-    let created = state.workspace()
+    let created = state
+        .workspace()
         .create_document_upload(
             &notebook.id,
             common::CreateDocumentRequest {
@@ -206,11 +211,11 @@ async fn signed_upload_handler_accepts_valid_signed_url() {
     );
 }
 
-
 #[tokio::test]
 async fn create_document_upload_rejects_unsupported_file_type() {
     let state = test_app_state();
-    let notebook = state.workspace()
+    let notebook = state
+        .workspace()
         .create_workspace(CreateWorkspaceRequest {
             name: "Unsupported Upload Test".to_string(),
             description: String::new(),
@@ -242,7 +247,6 @@ async fn create_document_upload_rejects_unsupported_file_type() {
     );
 }
 
-
 #[tokio::test]
 async fn dev_upload_handler_completes_upload_flow() {
     let previous_e2e = env::var("E2E_ENABLED").ok();
@@ -255,14 +259,16 @@ async fn dev_upload_handler_completes_upload_flow() {
     }
 
     let state = test_app_state();
-    let notebook = state.workspace()
+    let notebook = state
+        .workspace()
         .create_workspace(CreateWorkspaceRequest {
             name: "Dev Upload Test".to_string(),
             description: String::new(),
         })
         .await
         .expect("notebook should create");
-    let created = state.workspace()
+    let created = state
+        .workspace()
         .create_document_upload(
             &notebook.id,
             common::CreateDocumentRequest {
@@ -308,7 +314,6 @@ fn restore_env(key: &str, previous: Option<String>) {
     }
 }
 
-
 #[tokio::test]
 async fn shared_workspace_handler_is_not_implemented_no_longer_returns_501() {
     let state = test_app_state();
@@ -345,10 +350,7 @@ async fn public_user_shares_route_is_registered_and_public() {
     let state = test_app_state();
     let app = build_router(state);
     let req = Request::builder()
-        .uri(format!(
-            "/api/public/users/{}/shares",
-            Uuid::new_v4()
-        ))
+        .uri(format!("/api/public/users/{}/shares", Uuid::new_v4()))
         .method("GET")
         .body(Body::empty())
         .unwrap();
@@ -356,4 +358,3 @@ async fn public_user_shares_route_is_registered_and_public() {
     // Route exists and does not require auth; without postgres the store is absent.
     assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
 }
-

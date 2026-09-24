@@ -69,10 +69,7 @@ pub(crate) async fn ready_handler(State(state): State<AppState>) -> Response {
     }
 }
 
-pub(crate) async fn metrics_handler(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> Response {
+pub(crate) async fn metrics_handler(State(state): State<AppState>, headers: HeaderMap) -> Response {
     match metrics_access(
         &headers,
         &std::env::var("NODE_ENV").unwrap_or_default(),
@@ -125,7 +122,11 @@ enum MetricsAccess {
     Unauthorized,
 }
 
-fn metrics_access(headers: &HeaderMap, node_env: &str, metrics_token: Option<&str>) -> MetricsAccess {
+fn metrics_access(
+    headers: &HeaderMap,
+    node_env: &str,
+    metrics_token: Option<&str>,
+) -> MetricsAccess {
     let expected = metrics_token.map(str::trim).filter(|t| !t.is_empty());
     match expected {
         Some(token) => {
@@ -236,14 +237,19 @@ pub(crate) async fn dev_upload_handler(
         Err(error) => return handlers::app_error_response(error),
     };
 
-    if let Err(error) = upload_state.workspace()
+    if let Err(error) = upload_state
+        .workspace()
         .put_uploaded_document(&document_id, body.to_vec())
         .await
     {
         return handlers::app_error_response(error);
     }
 
-    match upload_state.workspace().complete_document_upload(&document_id).await {
+    match upload_state
+        .workspace()
+        .complete_document_upload(&document_id)
+        .await
+    {
         Ok(result) => (StatusCode::OK, Json(result)).into_response(),
         Err(error) => handlers::app_error_response(error),
     }
@@ -255,13 +261,11 @@ pub(crate) async fn signed_upload_handler(
     State(state): State<AppState>,
     body: Bytes,
 ) -> Response {
-    let (upload_state, object_path) = match state
-        .upload_state_for_system_document(&document_id)
-        .await
-    {
-        Ok(value) => value,
-        Err(error) => return handlers::app_error_response(error),
-    };
+    let (upload_state, object_path) =
+        match state.upload_state_for_system_document(&document_id).await {
+            Ok(value) => value,
+            Err(error) => return handlers::app_error_response(error),
+        };
 
     match object_path {
         Some(object_path) => {
@@ -292,7 +296,8 @@ pub(crate) async fn signed_upload_handler(
         ));
     }
 
-    match upload_state.workspace()
+    match upload_state
+        .workspace()
         .put_uploaded_document(&document_id, body.to_vec())
         .await
     {
@@ -486,10 +491,7 @@ pub(crate) async fn object_storage_webhook_handler(
             }
         };
 
-        let (upload_state, _) = match state
-            .upload_state_for_system_document(&document_id)
-            .await
-        {
+        let (upload_state, _) = match state.upload_state_for_system_document(&document_id).await {
             Ok(result) => result,
             Err(error) => {
                 failed += 1;
@@ -498,7 +500,11 @@ pub(crate) async fn object_storage_webhook_handler(
             }
         };
 
-        match upload_state.workspace().complete_document_upload(&document_id).await {
+        match upload_state
+            .workspace()
+            .complete_document_upload(&document_id)
+            .await
+        {
             Ok(_) => {
                 processed += 1;
             }
@@ -544,7 +550,10 @@ mod tests {
     fn metrics_open_outside_production_when_token_unset() {
         let headers = HeaderMap::new();
         assert_eq!(metrics_access(&headers, "test", None), MetricsAccess::Allow);
-        assert_eq!(metrics_access(&headers, "", Some("  ")), MetricsAccess::Allow);
+        assert_eq!(
+            metrics_access(&headers, "", Some("  ")),
+            MetricsAccess::Allow
+        );
     }
 
     #[test]

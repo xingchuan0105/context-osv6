@@ -66,7 +66,10 @@ pub(crate) fn empty_auth_user(id: String, email: String, full_name: String) -> A
     }
 }
 
-fn normalize_optional_text(value: Option<String>, max_len: usize) -> Result<Option<String>, String> {
+fn normalize_optional_text(
+    value: Option<String>,
+    max_len: usize,
+) -> Result<Option<String>, String> {
     let Some(raw) = value else {
         return Ok(None);
     };
@@ -89,10 +92,9 @@ fn is_safe_http_url(value: &str) -> bool {
 pub(crate) async fn auth_logout_handler(
     Extension(RequestState(state)): Extension<RequestState>,
 ) -> Response {
-    if let Err(error) = crate::auth_guard::forbid_api_key(
-        state.auth(),
-        "logout requires a signed-in user session",
-    ) {
+    if let Err(error) =
+        crate::auth_guard::forbid_api_key(state.auth(), "logout requires a signed-in user session")
+    {
         return handlers::app_error_response(error);
     }
     let Some(user_id) = state.auth().actor_id() else {
@@ -139,10 +141,9 @@ pub(crate) async fn auth_logout_handler(
 pub(crate) async fn auth_me_handler(
     Extension(RequestState(state)): Extension<RequestState>,
 ) -> Response {
-    if let Err(error) = crate::auth_guard::forbid_api_key(
-        state.auth(),
-        "profile requires a signed-in user session",
-    ) {
+    if let Err(error) =
+        crate::auth_guard::forbid_api_key(state.auth(), "profile requires a signed-in user session")
+    {
         return handlers::app_error_response(error);
     }
     let Some(user_id) = state.auth().actor_id() else {
@@ -478,11 +479,7 @@ pub(crate) async fn auth_record_legal_acceptance_handler(
     if let Err(error) =
         app_core::validate_published_legal_versions(&req.terms_version, &req.privacy_version)
     {
-        return handlers::error_response(
-            StatusCode::BAD_REQUEST,
-            error.code(),
-            error.message(),
-        );
+        return handlers::error_response(StatusCode::BAD_REQUEST, error.code(), error.message());
     }
 
     let Some(store) = state.auth_store() else {
@@ -611,11 +608,7 @@ pub(crate) async fn auth_upload_profile_media_handler(
         ProfileMediaKind::Banner => MAX_BANNER_BYTES,
     };
     if body.is_empty() {
-        return handlers::error_response(
-            StatusCode::BAD_REQUEST,
-            "validation_error",
-            "empty body",
-        );
+        return handlers::error_response(StatusCode::BAD_REQUEST, "validation_error", "empty body");
     }
     if body.len() > max_bytes {
         return handlers::error_response(
@@ -636,12 +629,7 @@ pub(crate) async fn auth_upload_profile_media_handler(
         );
     };
     let user_uuid = user_id.into_uuid();
-    let object_path = format!(
-        "user-profile/{}/{}.{}",
-        user_uuid,
-        kind.as_str(),
-        ext
-    );
+    let object_path = format!("user-profile/{}/{}.{}", user_uuid, kind.as_str(), ext);
     if let Err(error) = state
         .storage()
         .objects()
@@ -730,13 +718,7 @@ pub(crate) async fn auth_delete_profile_media_handler(
             ProfileMediaKind::Banner => existing.banner_object_path,
         };
         if let Some(path) = path.filter(|p| !p.trim().is_empty()) {
-            if let Err(error) = state
-                .storage()
-                .objects()
-                .object_store
-                .delete(&path)
-                .await
-            {
+            if let Err(error) = state.storage().objects().object_store.delete(&path).await {
                 warn!(error = %error, %path, "failed to delete profile media object");
             }
         }
@@ -787,7 +769,11 @@ pub(crate) async fn public_user_media_handler(
         );
     };
     let Ok(user_uuid) = uuid::Uuid::parse_str(&user_id) else {
-        return handlers::error_response(StatusCode::BAD_REQUEST, "validation_error", "invalid user id");
+        return handlers::error_response(
+            StatusCode::BAD_REQUEST,
+            "validation_error",
+            "invalid user id",
+        );
     };
     let Some(kind) = ProfileMediaKind::parse(&kind) else {
         return handlers::error_response(
@@ -843,10 +829,7 @@ pub(crate) async fn public_user_media_handler(
         StatusCode::OK,
         [
             (axum::http::header::CONTENT_TYPE, content_type),
-            (
-                axum::http::header::CACHE_CONTROL,
-                "public, max-age=3600",
-            ),
+            (axum::http::header::CACHE_CONTROL, "public, max-age=3600"),
         ],
         bytes,
     )
@@ -866,10 +849,7 @@ pub(crate) async fn public_user_shares_handler(
     response
 }
 
-async fn public_user_shares_inner(
-    state: app_bootstrap::AppState,
-    user_id: uuid::Uuid,
-) -> Response {
+async fn public_user_shares_inner(state: app_bootstrap::AppState, user_id: uuid::Uuid) -> Response {
     let Some(store) = state.auth_store() else {
         return handlers::error_response(
             StatusCode::SERVICE_UNAVAILABLE,

@@ -22,4 +22,3 @@ async fn usage_limit_handler_sanitized_errors() {
         response.status()
     );
 }
-

@@ -82,7 +82,10 @@ pub(crate) async fn share_get_settings(
     let workspace_id = workspace_uuid.to_string();
     require_share_workspace(state, &workspace_id).await?;
 
-    let settings = state.share().get_share_settings(workspace_id.clone()).await?;
+    let settings = state
+        .share()
+        .get_share_settings(workspace_id.clone())
+        .await?;
     Ok(catalog::success_result(
         "workspace.share_get_settings",
         Some(&workspace_id),

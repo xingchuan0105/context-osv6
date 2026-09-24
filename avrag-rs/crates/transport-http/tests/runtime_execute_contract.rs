@@ -29,7 +29,10 @@ impl RetrievalReadPort for RecordingPlane {
         &self,
         request: TextDenseSearchRequest,
     ) -> anyhow::Result<Vec<ScoredChunk>> {
-        self.dense_doc_ids.lock().unwrap().push(request.doc_ids.clone());
+        self.dense_doc_ids
+            .lock()
+            .unwrap()
+            .push(request.doc_ids.clone());
         Ok(Vec::new())
     }
 
@@ -223,7 +226,10 @@ async fn post_runtime_execute_scopes_to_auth_workspace() {
                 .method("POST")
                 .uri("/api/v1/runtime/execute")
                 .header(header::CONTENT_TYPE, "application/json")
-                .header(header::AUTHORIZATION, format!("Bearer {}", key.plaintext_key))
+                .header(
+                    header::AUTHORIZATION,
+                    format!("Bearer {}", key.plaintext_key),
+                )
                 .body(Body::from(
                     serde_json::json!({
                         "calls": [

@@ -8,12 +8,12 @@ use common::{AddUrlSourceRequest, CreateDocumentRequest, UpdateDocumentRequest};
 
 use super::chat::ChatSessionsQuery;
 use super::{app_error_response, error_response};
-use crate::middleware::RequestState;
 use crate::auth_guard::{
     authorize_document_access, authorize_document_access_index_or_query,
     authorize_workspace_notebook_str, authorize_workspace_query_optional_notebook,
     index_permission,
 };
+use crate::middleware::RequestState;
 
 pub(crate) async fn list_documents_handler(
     Extension(RequestState(state)): Extension<RequestState>,
@@ -24,7 +24,8 @@ pub(crate) async fn list_documents_handler(
     {
         return app_error_response(error);
     }
-    let documents = state.workspace()
+    let documents = state
+        .workspace()
         .list_documents(params.workspace_id(), None)
         .await;
     (
@@ -44,7 +45,11 @@ pub(crate) async fn create_document_upload_handler(
     {
         return app_error_response(error);
     }
-    match state.workspace().create_document_upload(&workspace_id, req).await {
+    match state
+        .workspace()
+        .create_document_upload(&workspace_id, req)
+        .await
+    {
         Ok(resp) => (StatusCode::CREATED, Json(resp)).into_response(),
         Err(error) => app_error_response(error),
     }
@@ -89,7 +94,8 @@ pub(crate) async fn update_document_handler(
     }
     match state.workspace().update_document(&document_id, req).await {
         Ok(_) => {
-            let document = state.workspace()
+            let document = state
+                .workspace()
                 .list_documents(None, Some(&document_id))
                 .await
                 .into_iter()
@@ -127,7 +133,8 @@ pub(crate) async fn get_document_status_handler(
     if let Err(error) = authorize_document_access_index_or_query(&state, &document_id).await {
         return app_error_response(error);
     }
-    let document = state.workspace()
+    let document = state
+        .workspace()
         .list_documents(None, Some(&document_id))
         .await
         .into_iter()
@@ -175,7 +182,8 @@ pub(crate) async fn get_parsed_preview_handler(
     if let Err(error) = authorize_document_access_index_or_query(&state, &document_id).await {
         return app_error_response(error);
     }
-    match state.workspace()
+    match state
+        .workspace()
         .get_parsed_preview(
             &document_id,
             params.cursor.unwrap_or(0),
@@ -212,7 +220,11 @@ pub(crate) async fn complete_document_upload_handler(
     if let Err(error) = authorize_document_access(&state, &document_id, index_permission()).await {
         return app_error_response(error);
     }
-    match state.workspace().complete_document_upload(&document_id).await {
+    match state
+        .workspace()
+        .complete_document_upload(&document_id)
+        .await
+    {
         Ok(_) => (StatusCode::OK, Json(contracts::auth::EmptyResponse {})).into_response(),
         Err(error) => app_error_response(error),
     }

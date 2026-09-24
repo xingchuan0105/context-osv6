@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use app_bootstrap::AppState;
 use app_core::{
-    ApplyLedgerInput, ApplyLedgerResult, AppConfig, Wallet, WalletLedgerEntry, WalletStorePort,
+    AppConfig, ApplyLedgerInput, ApplyLedgerResult, Wallet, WalletLedgerEntry, WalletStorePort,
 };
 use axum::{
     Json, Router,
@@ -158,7 +158,10 @@ fn mock() -> &'static MockUpstream {
             let runtime = tokio::runtime::Runtime::new().unwrap();
             runtime.block_on(async move {
                 let app = Router::new()
-                    .route("/chat/completions", axum::routing::post(mock_chat_completions))
+                    .route(
+                        "/chat/completions",
+                        axum::routing::post(mock_chat_completions),
+                    )
                     .route("/embeddings", axum::routing::post(mock_embeddings))
                     .route("/rerank", axum::routing::post(mock_rerank))
                     .with_state(calls_clone);
@@ -532,7 +535,10 @@ async fn desktop_token_crud_roundtrip() {
         .await
         .unwrap();
     let body = body_json(response).await;
-    assert_eq!(body["error"]["code"].as_str().unwrap(), "desktop_token_not_found");
+    assert_eq!(
+        body["error"]["code"].as_str().unwrap(),
+        "desktop_token_not_found"
+    );
 }
 
 #[tokio::test(flavor = "current_thread")]
@@ -547,7 +553,11 @@ async fn relay_guard_rejects_missing_garbage_jwt_and_revoked_tokens() {
     // Missing Authorization.
     let response = app
         .clone()
-        .oneshot(json_post("/v1/relay/chat/completions", None, chat_body.clone()))
+        .oneshot(json_post(
+            "/v1/relay/chat/completions",
+            None,
+            chat_body.clone(),
+        ))
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);

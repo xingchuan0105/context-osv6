@@ -127,7 +127,11 @@ pub(crate) async fn revoke_api_key_handler(
     if let Err(error) = ensure_user_workspace_access(&state, &workspace_id).await {
         return app_error_response(error);
     }
-    match state.admin_api().revoke_api_key(&workspace_id, &key_id).await {
+    match state
+        .admin_api()
+        .revoke_api_key(&workspace_id, &key_id)
+        .await
+    {
         Ok(_) => (StatusCode::OK, Json(contracts::auth::EmptyResponse {})).into_response(),
         Err(error) => app_error_response(error),
     }

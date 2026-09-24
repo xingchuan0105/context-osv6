@@ -1,5 +1,4 @@
 use app_bootstrap::AppState;
-use contracts::auth_runtime::{ActorId, AuthContext, UserId, SubjectKind};
 use axum::{
     Json,
     body::{Body, to_bytes},
@@ -8,6 +7,7 @@ use axum::{
     middleware::Next,
     response::{IntoResponse, Response},
 };
+use contracts::auth_runtime::{ActorId, AuthContext, SubjectKind, UserId};
 use serde_json::json;
 use std::{
     collections::HashMap,
@@ -273,12 +273,9 @@ pub(crate) async fn request_context_middleware(
                 }
             }
 
-            let mut auth = AuthContext::new(
-                UserId::from(share.owner_user_id),
-                SubjectKind::User,
-            )
-            .with_workspace_scope(share.workspace_id)
-            .grant("share_chat");
+            let mut auth = AuthContext::new(UserId::from(share.owner_user_id), SubjectKind::User)
+                .with_workspace_scope(share.workspace_id)
+                .grant("share_chat");
             if let Some(v) = visitor {
                 if let Some(actor) = v.actor_id() {
                     auth = auth.with_actor_id(actor);
@@ -431,7 +428,10 @@ async fn share_chat_context_from_request(
             .insert(ShareTurnstileToken(tok.to_string()));
     }
     let token = chat_request.source_token.as_deref()?;
-    let ctx = state.share().resolve_public_share_chat_context(token).await?;
+    let ctx = state
+        .share()
+        .resolve_public_share_chat_context(token)
+        .await?;
     if let Some(workspace_id) = chat_request.workspace_id.as_deref()
         && uuid::Uuid::parse_str(workspace_id).ok()? != ctx.workspace_id
     {
@@ -621,7 +621,7 @@ mod tests {
     use axum::http::HeaderMap;
 
     use super::{
-        extract_client_ip_with_trust, proxy_auth_policy, HEADER_FORWARDED_FOR, HEADER_REAL_IP,
+        HEADER_FORWARDED_FOR, HEADER_REAL_IP, extract_client_ip_with_trust, proxy_auth_policy,
     };
 
     #[test]

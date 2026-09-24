@@ -73,9 +73,7 @@ impl SseEventOrderTracker {
                 return Ok(());
             }
             if event_name != "start" {
-                return Err(format!(
-                    "first SSE event must be start, got {event_name:?}"
-                ));
+                return Err(format!("first SSE event must be start, got {event_name:?}"));
             }
             self.started = true;
             self.names.push(event_name);

@@ -36,7 +36,8 @@ pub(crate) fn router() -> Router<AppState> {
         .route("/sources", get(handlers::list_sources_handler))
         .route(
             "/org/api-keys",
-            get(handlers::list_account_api_keys_handler).post(handlers::create_account_api_key_handler),
+            get(handlers::list_account_api_keys_handler)
+                .post(handlers::create_account_api_key_handler),
         )
         .route(
             "/org/api-keys/{key_id}",
@@ -52,10 +53,7 @@ pub(crate) fn router() -> Router<AppState> {
 fn workspace_scoped_router(prefix: &str) -> Router<AppState> {
     Router::new()
         // User-level share quota (not workspace-scoped).
-        .route(
-            "/share/quota",
-            get(handlers::get_share_quota_handler),
-        )
+        .route("/share/quota", get(handlers::get_share_quota_handler))
         .route(
             "/workspaces/publish/sessions",
             axum::routing::post(handlers::create_publish_session_handler),
@@ -106,7 +104,8 @@ fn workspace_scoped_router(prefix: &str) -> Router<AppState> {
         )
         .route(
             &format!("{prefix}/{{id}}/notes"),
-            get(handlers::list_workspace_notes_handler).post(handlers::create_workspace_note_handler),
+            get(handlers::list_workspace_notes_handler)
+                .post(handlers::create_workspace_note_handler),
         )
         .route(
             &format!("{prefix}/{{id}}/notes/{{note_id}}"),

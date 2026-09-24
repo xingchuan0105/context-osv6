@@ -167,9 +167,7 @@ fn app_error_response<T: serde::Serialize>(error: AppError) -> Response {
     (status, Json(ApiResponse::<T>::err(code, &message))).into_response()
 }
 
-async fn ops_json<T: serde::Serialize>(
-    result: Result<T, AppError>,
-) -> Response {
+async fn ops_json<T: serde::Serialize>(result: Result<T, AppError>) -> Response {
     match result {
         Ok(value) => Json(ApiResponse::ok(value)).into_response(),
         Err(error) => app_error_response::<T>(error),
@@ -268,7 +266,13 @@ async fn block_account(
         Ok(owner_user_id) => owner_user_id,
         Err(response) => return response,
     };
-    ops_json(state.admin_ops().set_account_blocked(owner_user_id, body.blocked).await).await
+    ops_json(
+        state
+            .admin_ops()
+            .set_account_blocked(owner_user_id, body.blocked)
+            .await,
+    )
+    .await
 }
 
 #[derive(Serialize)]

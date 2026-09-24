@@ -40,7 +40,11 @@ pub(crate) async fn mark_notification_read_handler(
     ) {
         return app_error_response(error);
     }
-    match state.admin_api().mark_notification_read(&notification_id).await {
+    match state
+        .admin_api()
+        .mark_notification_read(&notification_id)
+        .await
+    {
         Ok(_) => (StatusCode::OK, Json(contracts::auth::EmptyResponse {})).into_response(),
         Err(error) => app_error_response(error),
     }

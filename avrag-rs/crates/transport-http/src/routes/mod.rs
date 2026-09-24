@@ -6,7 +6,7 @@ pub mod desktop;
 pub mod e2e;
 pub mod infra;
 pub mod license;
+pub mod rag;
 pub mod relay;
 pub mod settings;
 pub mod workspaces;
-pub mod rag;
