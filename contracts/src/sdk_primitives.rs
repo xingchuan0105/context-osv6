@@ -147,6 +147,57 @@ pub const SDK_PRIMITIVES: &[SdkPrimitive] = &[
         py_payload: "{\"pattern\": pattern, \"regex\": regex, \"context\": context, \"max_hits\": max_hits, **({\"doc_ids\": doc_ids} if doc_ids is not None else {})}",
         py_return: "",
     },
+    // ── Jev-wiki facet ops (ADR-0012 spec §3) ─────────────────────────
+    SdkPrimitive {
+        id: "route",
+        capability: SdkCapability::RAG,
+        docstring: "Facet routing: judges which facet labels a document answering this \
+            query would have, then soft-matches scored chunk_facet rows. Returns \
+            {question, query_facets, constraints, pool_size, candidates[{rank, \
+            chunk_id, doc_id, offset, len, score, head}]}. Candidates carry body \
+            coordinates — feed them to read(doc_id, offset, len).",
+        handler: "retrieval_route",
+        py_sig: "self, query, theta=0.5, doc_ids=None, limit=50",
+        py_payload: "{\"query\": query, \"theta\": theta, \"limit\": limit, **({\"doc_ids\": doc_ids} if doc_ids is not None else {})}",
+        py_return: "",
+    },
+    SdkPrimitive {
+        id: "facet",
+        capability: SdkCapability::RAG,
+        docstring: "Facet posting list: chunks whose compiled (axis, label) facet has \
+            p >= theta, p-desc. Axes: subject/domain/form/time/space/relation; labels \
+            are the closed 34-label set. Returns {facet, theta, n_chunks, \
+            chunks[{chunk_id, doc_id, p, offset, len, head}]}.",
+        handler: "retrieval_facet",
+        py_sig: "self, axis, label, theta=0.5, doc_ids=None, limit=100",
+        py_payload: "{\"axis\": axis, \"label\": label, \"theta\": theta, \"limit\": limit, **({\"doc_ids\": doc_ids} if doc_ids is not None else {})}",
+        py_return: "",
+    },
+    SdkPrimitive {
+        id: "read",
+        capability: SdkCapability::RAG,
+        docstring: "Canonical-body verbatim window: reads characters [offset, \
+            offset+len) of a document's normalized markdown body — the same \
+            coordinate system route/facet emit. len=0 reads an auto window. \
+            Returns {doc_id, offset, text, char_len}.",
+        handler: "retrieval_read",
+        py_sig: "self, doc_id, offset, len=0",
+        py_payload: "{\"doc_id\": doc_id, \"offset\": offset, \"len\": len}",
+        py_return: "",
+    },
+    SdkPrimitive {
+        id: "judge",
+        capability: SdkCapability::RAG,
+        docstring: "Sufficiency judgement over collected evidence: one System One \
+            call per target. targets = [{\"doc_id\": id, \"offset\": n?}] or \
+            [{\"text\": excerpt}]; questions = {qid: \"question\"} or {qid: \
+            {\"instructions\": .., \"true\": .., \"false\": ..}}. Returns \
+            {results[{target, answers|error}]}.",
+        handler: "retrieval_judge",
+        py_sig: "self, targets, questions, task=None",
+        py_payload: "{\"targets\": targets, \"questions\": questions, **({\"task\": task} if task is not None else {})}",
+        py_return: "",
+    },
     // ── Search(联网)────────────────────────────────────────────────────
     SdkPrimitive {
         id: "web",

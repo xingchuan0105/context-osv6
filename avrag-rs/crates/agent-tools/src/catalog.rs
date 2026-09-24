@@ -44,6 +44,10 @@ static CATALOG: OnceLock<ToolCatalog> = OnceLock::new();
 /// RAG tool ids (not SkillComponent builtins).
 pub const RAG_TOOL_IDS: &[&str] = &[
     "lexical_retrieval",
+    "route",
+    "facet",
+    "judge",
+    "doc_read",
     "index_lookup",
     "doc_metadata",
     "doc_scan",
@@ -174,6 +178,10 @@ fn infer_risk(id: &str) -> RiskLevel {
 fn rag_tool_metadata(id: &str) -> ToolMetadata {
     let description = match id {
         "lexical_retrieval" => "Lexical / BM25 retrieval over workspace documents",
+        "route" => "Jev facet routing: scored chunk coordinates for a query",
+        "facet" => "Jev facet posting list over compiled chunk facets",
+        "judge" => "Jev sufficiency judgement over evidence excerpts",
+        "doc_read" => "Canonical-body character window (route/facet coordinates)",
         "index_lookup" => "Lookup document index / section lookup",
         "doc_metadata" => "Fetch document metadata",
         "doc_scan" => "Scan document chunks for agent codegen",

@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use avrag_llm::{JevClient, JevError, NoulQuestion, TenantContext, UsageObserver};
+use avrag_rag_core_ports::facet_catalog;
 use avrag_retrieval_data_plane::{
     ChunkFacetWrite, DocumentFacetBatch, FacetJudgment, FacetReuseRow,
 };
@@ -26,108 +27,13 @@ use uuid::Uuid;
 use super::super::processor::PgTaskProcessor;
 use crate::ingestion_guard::ensure_ingestion_side_effects_allowed;
 
-/// Label set + noul templates live in the prompt asset; code parses the
-/// machine-readable table and template block — never hardcodes the wording.
-const FACET_LABELS_MD: &str = include_str!("../../../../../prompts/jev/facet-labels.md");
-
+/// Label set + noul templates live in the prompt asset; the shared catalog
+/// (`rag-core-ports`) parses it once so compile-side and query-side wording
+/// can never drift.
+///
 /// Bounded Jev concurrency: chunks are independent judgments; a large doc
 /// would otherwise exceed the task timeout on a sequential loop.
 const FACET_CONCURRENCY: usize = 4;
-
-#[derive(Debug)]
-struct FacetLabel {
-    axis: String,
-    label: String,
-    description: String,
-}
-
-#[derive(Debug)]
-struct FacetCatalog {
-    instructions_tmpl: String,
-    true_tmpl: String,
-    false_tmpl: String,
-    labels: Vec<FacetLabel>,
-}
-
-/// Parse `prompts/jev/facet-labels.md`: the ````noul-template` fenced block
-/// (`instructions:` / `true:` / `false:` lines) plus the `## Labels` table.
-fn parse_facet_catalog(md: &str) -> Result<FacetCatalog, String> {
-    let mut instructions = None;
-    let mut when_true = None;
-    let mut when_false = None;
-    let mut in_template = false;
-    let mut in_labels = false;
-    let mut labels = Vec::new();
-
-    for line in md.lines() {
-        let line = line.trim_end();
-        if line.trim() == "```noul-template" {
-            in_template = true;
-            continue;
-        }
-        if in_template {
-            if line.trim() == "```" {
-                in_template = false;
-                continue;
-            }
-            if let Some(v) = line.strip_prefix("instructions:") {
-                instructions = Some(v.trim().to_string());
-            } else if let Some(v) = line.strip_prefix("true:") {
-                when_true = Some(v.trim().to_string());
-            } else if let Some(v) = line.strip_prefix("false:") {
-                when_false = Some(v.trim().to_string());
-            }
-            continue;
-        }
-        if line.starts_with("## Labels") {
-            in_labels = true;
-            continue;
-        }
-        if in_labels {
-            let cells: Vec<&str> = line
-                .split('|')
-                .map(str::trim)
-                .filter(|c| !c.is_empty())
-                .collect();
-            if cells.len() == 3
-                && cells[0] != "axis"
-                && !cells[0].chars().all(|c| c == '-')
-            {
-                labels.push(FacetLabel {
-                    axis: cells[0].to_string(),
-                    label: cells[1].to_string(),
-                    description: cells[2].to_string(),
-                });
-            }
-        }
-    }
-
-    Ok(FacetCatalog {
-        instructions_tmpl: instructions.ok_or("facet-labels.md: missing `instructions:` line")?,
-        true_tmpl: when_true.ok_or("facet-labels.md: missing `true:` line")?,
-        false_tmpl: when_false.ok_or("facet-labels.md: missing `false:` line")?,
-        labels,
-    })
-}
-
-/// One `noul` question per label, keyed `"axis:label"` — the System One
-/// `questions` map for a single chunk call.
-fn facet_questions(catalog: &FacetCatalog) -> BTreeMap<String, NoulQuestion> {
-    catalog
-        .labels
-        .iter()
-        .map(|l| {
-            let key = format!("{}:{}", l.axis, l.label);
-            let instructions = catalog
-                .instructions_tmpl
-                .replace("{label}", &l.label)
-                .replace("{description}", &l.description);
-            let when_true = catalog.true_tmpl.replace("{label}", &l.label);
-            let when_false = catalog.false_tmpl.replace("{label}", &l.label);
-            (key, NoulQuestion::new(instructions, when_true, when_false))
-        })
-        .collect()
-}
 
 fn text_sha256(text: &str) -> String {
     format!("{:x}", Sha256::digest(text.as_bytes()))
@@ -236,14 +142,13 @@ pub(crate) async fn stage_compile_facets(
     )
     .await?;
 
-    let catalog = parse_facet_catalog(FACET_LABELS_MD)
-        .map_err(|e| IngestionError::internal(format!("facet catalog: {e}")))?;
-    if catalog.labels.is_empty() {
+    let catalog = facet_catalog();
+    if catalog.labels().is_empty() {
         return Err(IngestionError::internal(
             "facet catalog parsed zero labels from facet-labels.md",
         ));
     }
-    let questions = facet_questions(&catalog);
+    let questions = catalog.facet_questions();
     let question_count = questions.len();
 
     // `prior_facets` was fetched upstream of the index replace (its chunk
@@ -362,41 +267,17 @@ fn collect_judgment(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::BTreeSet;
 
     #[test]
-    fn catalog_parses_closed_six_axis_34_labels() {
-        let catalog = parse_facet_catalog(FACET_LABELS_MD).expect("catalog parses");
-        assert_eq!(catalog.labels.len(), 34);
-        let axes: BTreeSet<&str> = catalog.labels.iter().map(|l| l.axis.as_str()).collect();
-        assert_eq!(
-            axes,
-            ["subject", "domain", "form", "time", "space", "relation"]
-                .into_iter()
-                .collect()
-        );
-        assert!(catalog.instructions_tmpl.contains("{label}"));
-        assert!(catalog.instructions_tmpl.contains("{description}"));
-        assert!(catalog.true_tmpl.contains("{label}"));
-        assert!(catalog.false_tmpl.contains("{label}"));
-    }
-
-    #[test]
-    fn facet_questions_emit_one_noul_per_label() {
-        let catalog = parse_facet_catalog(FACET_LABELS_MD).unwrap();
-        let questions = facet_questions(&catalog);
+    fn shared_catalog_emits_one_noul_per_label() {
+        // Catalog parsing/wording is owned by rag-core-ports tests; this guard
+        // keeps the compile side honest about the 34-label question map.
+        let questions = facet_catalog().facet_questions();
         assert_eq!(questions.len(), 34);
         let q = questions.get("subject:person").expect("person question");
-        assert!(q.instructions.contains("'person'"));
-        assert!(q.instructions.contains("a specific individual person"));
-        assert!(q.instructions.contains("PRIMARY"));
+        assert!(q.instructions.contains("of this passage"));
         let v = serde_json::to_value(q).unwrap();
         assert_eq!(v["type"], "noul");
-        assert_eq!(v["criteria"]["true"], "'person' is central to this passage");
-        assert_eq!(
-            v["criteria"]["false"],
-            "'person' is absent or only incidental"
-        );
     }
 
     #[test]

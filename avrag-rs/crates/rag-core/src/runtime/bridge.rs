@@ -111,10 +111,15 @@ impl RuntimeBridge {
 
     fn extract_query(method: &str, args: &Value) -> Option<String> {
         match method {
-            "lexical" | "web" => args
+            "lexical" | "web" | "route" => args
                 .get("query")
                 .and_then(|v| v.as_str())
                 .map(str::to_owned),
+            "facet" => args
+                .get("axis")
+                .and_then(|v| v.as_str())
+                .zip(args.get("label").and_then(|v| v.as_str()))
+                .map(|(a, l)| format!("{a}:{l}")),
             "fetch" => args.get("url").and_then(|v| v.as_str()).map(str::to_owned),
             _ => None,
         }
@@ -179,17 +184,7 @@ impl RuntimeBridge {
             // grep: line-level locate + exact total_hits (A4: sole line primitive).
             // doc_ids intersect session scope (resolve_doc_ids).
             "grep" => {
-                let caller_doc_ids = args
-                    .get("doc_ids")
-                    .and_then(|v| v.as_array())
-                    .map(|items| {
-                        items
-                            .iter()
-                            .filter_map(|v| v.as_str().map(str::to_owned))
-                            .collect::<Vec<_>>()
-                    })
-                    .unwrap_or_default();
-                let doc_ids = self.resolve_doc_ids(&caller_doc_ids);
+                let doc_ids = self.resolve_doc_ids(&caller_string_array(args, "doc_ids"));
                 if doc_ids.is_empty() {
                     return Err(Self::bridge_error(
                         "invalid_args",
@@ -217,6 +212,119 @@ impl RuntimeBridge {
                     .unwrap_or_default(),
                 })
             }
+            // route: query-side Jev judgement + soft-match over chunk_facet.
+            // doc_ids intersect session scope (fail-closed, like grep).
+            "route" => {
+                let query = args
+                    .get("query")
+                    .and_then(|v| v.as_str())
+                    .ok_or_else(|| Self::bridge_error("invalid_args", "query is required"))?;
+                let doc_ids = self.resolve_doc_ids(&caller_string_array(args, "doc_ids"));
+                if doc_ids.is_empty() {
+                    return Err(Self::bridge_error(
+                        "invalid_args",
+                        "doc_ids is required when doc_scope is empty",
+                    ));
+                }
+                Ok(ToolCall {
+                    tool: "route".to_string(),
+                    version: "1.0".to_string(),
+                    args: serde_json::to_value(contracts::RouteArgs {
+                        query: query.to_string(),
+                        theta: args
+                            .get("theta")
+                            .and_then(|v| v.as_f64())
+                            .unwrap_or(0.5),
+                        limit: args
+                            .get("limit")
+                            .and_then(|v| v.as_u64())
+                            .unwrap_or(50) as u32,
+                        doc_ids,
+                    })
+                    .unwrap_or_default(),
+                })
+            }
+            // facet: posting-list lookup, same scope enforcement.
+            "facet" => {
+                let axis = args
+                    .get("axis")
+                    .and_then(|v| v.as_str())
+                    .ok_or_else(|| Self::bridge_error("invalid_args", "axis is required"))?;
+                let label = args
+                    .get("label")
+                    .and_then(|v| v.as_str())
+                    .ok_or_else(|| Self::bridge_error("invalid_args", "label is required"))?;
+                let doc_ids = self.resolve_doc_ids(&caller_string_array(args, "doc_ids"));
+                if doc_ids.is_empty() {
+                    return Err(Self::bridge_error(
+                        "invalid_args",
+                        "doc_ids is required when doc_scope is empty",
+                    ));
+                }
+                Ok(ToolCall {
+                    tool: "facet".to_string(),
+                    version: "1.0".to_string(),
+                    args: serde_json::to_value(contracts::FacetArgs {
+                        axis: axis.to_string(),
+                        label: label.to_string(),
+                        theta: args
+                            .get("theta")
+                            .and_then(|v| v.as_f64())
+                            .unwrap_or(0.5),
+                        limit: args.get("limit").and_then(|v| v.as_u64()).map(|v| v as u32),
+                        doc_ids,
+                    })
+                    .unwrap_or_default(),
+                })
+            }
+            // read: canonical-body window. Single doc_id — out-of-scope ids are
+            // rejected when the session scope is enforced (same rule the bridge
+            // applies to index_lookup/doc_read_lines).
+            "read" => {
+                let doc_id = args
+                    .get("doc_id")
+                    .and_then(|v| v.as_str())
+                    .ok_or_else(|| Self::bridge_error("invalid_args", "doc_id is required"))?;
+                if !self.doc_scope.is_empty() && !self.doc_scope.iter().any(|d| d == doc_id) {
+                    return Err(Self::bridge_error(
+                        "invalid_args",
+                        "doc_id is outside the session scope",
+                    ));
+                }
+                Ok(ToolCall {
+                    tool: "doc_read".to_string(),
+                    version: "1.0".to_string(),
+                    args: serde_json::to_value(contracts::DocReadArgs {
+                        doc_id: doc_id.to_string(),
+                        offset: args.get("offset").and_then(|v| v.as_u64()).unwrap_or(0),
+                        len: args.get("len").and_then(|v| v.as_u64()).unwrap_or(0),
+                    })
+                    .unwrap_or_default(),
+                })
+            }
+            // judge: sufficiency judgement. Scope = the session doc_scope itself
+            // (host-injected); per-target doc_ids are validated inside the tool.
+            "judge" => Ok(ToolCall {
+                tool: "judge".to_string(),
+                version: "1.0".to_string(),
+                args: serde_json::to_value(contracts::JudgeArgs {
+                    targets: args
+                        .get("targets")
+                        .and_then(|v| v.as_array().cloned())
+                        .unwrap_or_default(),
+                    questions: args
+                        .get("questions")
+                        .and_then(|v| v.as_object().cloned())
+                        .map(|m| m.into_iter().collect())
+                        .unwrap_or_default(),
+                    task: args
+                        .get("task")
+                        .and_then(|v| v.as_str())
+                        .map(str::to_owned),
+                    doc_ids: self.doc_scope.clone(),
+                })
+                .unwrap_or_default(),
+            }),
             // Non-retrieval SaC ports are owned by the composite host (agent-loop).
             "web" | "fetch" | "history" | "user_profile" | "save" | "load"
             | "user_context" | "calculator" | "weather_query" => Err(Self::bridge_error(
@@ -272,9 +380,25 @@ impl RuntimeBridge {
             "web_search" | "web_fetch" | "conversation_history_load" | "user_profile_load" => {
                 data.clone()
             }
+            // Jev-wiki ops return object payloads (coordinates/results), not
+            // chunk lists — pass through verbatim.
+            "route" | "facet" | "doc_read" | "judge" => data.clone(),
             _ => json!({ "chunks": data }),
         }
     }
+}
+
+/// Read a caller-supplied string-array arg (e.g. `doc_ids`); absent → empty.
+fn caller_string_array(args: &Value, field: &str) -> Vec<String> {
+    args.get(field)
+        .and_then(|v| v.as_array())
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|v| v.as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn chunks_with_content_field(data: &Value) -> Value {

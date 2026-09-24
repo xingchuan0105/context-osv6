@@ -1,8 +1,12 @@
 pub mod doc_grep;
 pub mod doc_metadata;
+pub mod doc_read;
 pub mod doc_scan;
+pub mod facet;
 pub mod index_lookup;
+pub mod judge;
 pub mod lexical;
+pub mod route;
 
 use contracts::auth_runtime::AuthContext;
 use avrag_retrieval_data_plane::ScoredChunk;
@@ -14,6 +18,10 @@ use crate::RagRuntime;
 pub async fn dispatch(runtime: &RagRuntime, auth: &AuthContext, call: &ToolCall) -> ToolResult {
     match call.tool.as_str() {
         "lexical_retrieval" => lexical::run(runtime, auth, &call.args).await,
+        "route" => route::run(runtime, auth, &call.args).await,
+        "facet" => facet::run(runtime, auth, &call.args).await,
+        "judge" => judge::run(runtime, auth, &call.args).await,
+        "doc_read" => doc_read::run(runtime, auth, &call.args).await,
         "index_lookup" => index_lookup::run(runtime, auth, &call.args).await,
         "doc_metadata" => doc_metadata::run(runtime, auth, &call.args).await,
         "doc_scan" => doc_scan::run(runtime, auth, &call.args).await,

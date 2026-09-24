@@ -2,6 +2,7 @@ use async_trait::async_trait;
 
 pub mod chat_persistence;
 pub mod embedding;
+pub mod jev;
 pub mod llm_types;
 pub mod memory_cache;
 pub mod port_rows;
@@ -14,6 +15,7 @@ pub use embedding::{
     EmbeddingPort, MultiModalEmbeddingInput, MultiModalRerankDocument, PlannerPort, RerankPort,
     RerankResult,
 };
+pub use jev::{facet_catalog, JevError, JevPort, JevResponse, NoulCriteria, NoulQuestion};
 pub use llm_types::{LlmUsage, SynthesisOutput};
 pub use memory_cache::MemoryCache;
 pub use port_rows::{

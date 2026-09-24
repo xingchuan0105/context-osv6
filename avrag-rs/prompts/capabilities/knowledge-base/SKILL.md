@@ -26,11 +26,17 @@ version: "7.0"
 |------|------|-------------|
 | 词面 | `await client.lexical(query)` | BM25 关键词检索；多主张/多实体宜拆多次并行，勿整句单一种子；同义改写可能 0 命中 |
 | 行级 | `await client.grep(pattern, doc_ids=None, regex=False, context=0, max_hits=50)` | 行定位/计数；pattern 字面匹配优先，字面 0 命中且含正则元字符（`|` `.*` 等）时宿主自动按正则重试一次，`matched_by` 标注实际语义；`total_hits`=命中**行**数，`chunks[]`=命中行所属 chunk 全文 |
+| 分面路由 | `await client.route(query, theta=0.5, doc_ids=None, limit=50)` | 查询侧六轴分面判定 + 软匹配打分；返回 `candidates[{rank, chunk_id, doc_id, offset, len, score, head}]`——**坐标不是正文**，正文走 `read` |
+| 分面清单 | `await client.facet(axis, label, theta=0.5, doc_ids=None, limit=100)` | 已知 `(axis,label)` 的 posting list；六轴 subject/domain/form/time/space/relation、34 标签闭集 |
+| 段读 | `await client.read(doc_id, offset, len=0)` | canonical body 字符窗；直接消费 route/facet 的 `(offset,len)` 坐标，`len=0` 自动窗口；证据只认这里与 grep 的逐字回传 |
+| 充分性判定 | `await client.judge(targets, questions, task=None)` | 每个 target 一次判定；targets=`[{"doc_id":..,"offset":..?}]` 或 `[{"text":..}]`，questions=`{qid: 问句}` 或 `{qid: {"instructions":..,"true":..,"false":..}}`；单点失败回 `{target,error}` 不拖垮整批 |
 | 跨块 | `await client.save(path, data)` / `await client.load(path)` | 仅相对路径 |
 
-无 `top_k`；无 `client.dense` / `client.graph` / `client.struct_*` / `client.doc_summary`（已退役）。换面检索 = 换 query 措辞（术语/同义/缩略）与换 `grep` pattern；实体拆分与并行形态见 **strategies**。
+无 `top_k`；无 `client.dense` / `client.graph` / `client.struct_*` / `client.doc_summary`（已退役）。换面检索 = 换 query 措辞（术语/同义/缩略）、换 `grep` pattern、换 `facet` 轴标签；实体拆分与并行形态见 **strategies**。
 
-**返回形状：** `lexical` → list[dict]（`chunk_id`/`content`/`doc_id`/`score`/`alias`）；`grep` → `{total_hits, matched_by, hits[], chunks[], truncated}`。
+**返回形状：** `lexical` → list[dict]（`chunk_id`/`content`/`doc_id`/`score`/`alias`）；`grep` → `{total_hits, matched_by, hits[], chunks[], truncated}`；`route` → `{query, qfacets, pool_size, candidates[]}`；`facet` → `{facet, theta, n_chunks, chunks[]}`；`read` → `{doc_id, offset, char_len, total_chars, text}`；`judge` → `{results[{target, answers|error}], usage}`。
+
+分面流转常见形态：`route(query)` 拿段坐标 → `read(doc_id, offset, len)` 取逐字段落 → `judge` 对已读段落做充分性判定。
 
 空结果 / 截断 / 失败对照表、回传块格式：见 **api-detail**（首轮或沙箱错误后披露；也可 `{"skill_request":["knowledge-base/api-detail"]}`）。
 

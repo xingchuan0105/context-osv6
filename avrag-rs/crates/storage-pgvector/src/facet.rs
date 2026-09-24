@@ -1,6 +1,10 @@
-use crate::PgvectorDataPlane;
-use avrag_retrieval_data_plane::{DocumentFacetBatch, FacetReuseRow};
-use contracts::auth_runtime::UserId;
+use crate::{PgvectorDataPlane, owner_uuid};
+use avrag_retrieval_data_plane::{
+    BodyWindow, BodyWindowChunk, DocumentFacetBatch, FacetChunkRow, FacetLabelCount,
+    FacetPosting, FacetReuseRow,
+};
+use contracts::auth_runtime::{AuthContext, UserId};
+use uuid::Uuid;
 
 impl PgvectorDataPlane {
     /// Replace a document's facet rows in one tenant-scoped transaction:
@@ -110,5 +114,219 @@ impl PgvectorDataPlane {
                 },
             )
             .collect())
+    }
+
+    // ── Read side (route/facet ops, spec §3) ──────────────────────────────
+
+    /// Posting list: chunks with (axis, label) p ≥ theta in scope, p-desc.
+    /// `head` is the chunk-text prefix for candidate display.
+    pub(crate) async fn facet_postings_impl(
+        &self,
+        auth: &AuthContext,
+        axis: &str,
+        label: &str,
+        theta: f64,
+        doc_ids: &[Uuid],
+        limit: usize,
+    ) -> anyhow::Result<Vec<FacetPosting>> {
+        if doc_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let owner = owner_uuid(auth);
+        let rows = sqlx::query_as::<
+            _,
+            (Uuid, Uuid, f32, Option<i64>, Option<i64>, Option<String>),
+        >(
+            r#"
+            SELECT f.chunk_id, f.doc_id, f.p, f.body_offset, f.body_len,
+                   LEFT(c.text, 160) AS head
+            FROM chunk_facet f
+            JOIN rag_text_chunks c ON c.chunk_id = f.chunk_id
+            WHERE f.owner_user_id = $1
+              AND f.doc_id = ANY($2)
+              AND f.axis = $3
+              AND f.label = $4
+              AND f.p >= $5
+            ORDER BY f.p DESC
+            LIMIT $6
+            "#,
+        )
+        .bind(owner)
+        .bind(doc_ids)
+        .bind(axis)
+        .bind(label)
+        .bind(theta as f32)
+        .bind(limit as i64)
+        .fetch_all(&mut *self.tenant_tx(owner).await?)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(
+                |(chunk_id, doc_id, p, body_offset, body_len, head)| FacetPosting {
+                    chunk_id,
+                    doc_id,
+                    p,
+                    body_offset,
+                    body_len,
+                    head,
+                },
+            )
+            .collect())
+    }
+
+    /// Route substrate: chunk_facet rows for the fired (axis, label) set —
+    /// `labels` as parallel (axis, label) arrays unnested as join pairs.
+    pub(crate) async fn facet_chunk_rows_impl(
+        &self,
+        auth: &AuthContext,
+        labels: &[(String, String)],
+        theta: f64,
+        doc_ids: &[Uuid],
+    ) -> anyhow::Result<Vec<FacetChunkRow>> {
+        if doc_ids.is_empty() || labels.is_empty() {
+            return Ok(Vec::new());
+        }
+        let owner = owner_uuid(auth);
+        let axes: Vec<&str> = labels.iter().map(|(a, _)| a.as_str()).collect();
+        let labs: Vec<&str> = labels.iter().map(|(_, l)| l.as_str()).collect();
+        let rows = sqlx::query_as::<
+            _,
+            (
+                Uuid,
+                Uuid,
+                String,
+                String,
+                f32,
+                Option<i64>,
+                Option<i64>,
+                Option<String>,
+            ),
+        >(
+            r#"
+            SELECT f.chunk_id, f.doc_id, f.axis, f.label, f.p,
+                   f.body_offset, f.body_len, LEFT(c.text, 160) AS head
+            FROM chunk_facet f
+            JOIN rag_text_chunks c ON c.chunk_id = f.chunk_id
+            JOIN UNNEST($4::text[], $5::text[]) AS u(ax, lab)
+              ON f.axis = u.ax AND f.label = u.lab
+            WHERE f.owner_user_id = $1
+              AND f.doc_id = ANY($2)
+              AND f.p >= $3
+            "#,
+        )
+        .bind(owner)
+        .bind(doc_ids)
+        .bind(theta as f32)
+        .bind(&axes)
+        .bind(&labs)
+        .fetch_all(&mut *self.tenant_tx(owner).await?)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(
+                |(chunk_id, doc_id, axis, label, p, body_offset, body_len, head)| {
+                    FacetChunkRow {
+                        chunk_id,
+                        doc_id,
+                        axis,
+                        label,
+                        p,
+                        body_offset,
+                        body_len,
+                        head,
+                    }
+                },
+            )
+            .collect())
+    }
+
+    /// Per-label document frequency at theta — idf denominators for route
+    /// scoring. Numerator comes from `count_text_chunks` over the same scope.
+    pub(crate) async fn facet_label_counts_impl(
+        &self,
+        auth: &AuthContext,
+        theta: f64,
+        doc_ids: &[Uuid],
+    ) -> anyhow::Result<Vec<FacetLabelCount>> {
+        if doc_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let owner = owner_uuid(auth);
+        let rows = sqlx::query_as::<_, (String, String, i64)>(
+            r#"
+            SELECT axis, label, COUNT(*)::bigint AS n
+            FROM chunk_facet
+            WHERE owner_user_id = $1
+              AND doc_id = ANY($2)
+              AND p >= $3
+            GROUP BY axis, label
+            "#,
+        )
+        .bind(owner)
+        .bind(doc_ids)
+        .bind(theta as f32)
+        .fetch_all(&mut *self.tenant_tx(owner).await?)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|(axis, label, n)| FacetLabelCount { axis, label, n })
+            .collect())
+    }
+
+    /// Canonical-body window for `doc_read`: chunks covering
+    /// `[offset, offset+len)` ordered by `body_offset`, plus total body length
+    /// (max `body_offset + body_len`, i.e. the joined body's char count).
+    pub(crate) async fn body_window_impl(
+        &self,
+        auth: &AuthContext,
+        doc_id: Uuid,
+        offset: i64,
+        len: i64,
+    ) -> anyhow::Result<BodyWindow> {
+        let owner = owner_uuid(auth);
+        let mut tx = self.tenant_tx(owner).await?;
+        let (total,): (i64,) = sqlx::query_as(
+            r#"
+            SELECT COALESCE(MAX(body_offset + body_len), 0)::bigint
+            FROM rag_text_chunks
+            WHERE owner_user_id = $1 AND doc_id = $2 AND body_offset IS NOT NULL
+            "#,
+        )
+        .bind(owner)
+        .bind(doc_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        let rows = sqlx::query_as::<_, (Uuid, i64, i64, String)>(
+            r#"
+            SELECT chunk_id, body_offset, body_len, text
+            FROM rag_text_chunks
+            WHERE owner_user_id = $1
+              AND doc_id = $2
+              AND body_offset IS NOT NULL
+              AND body_len IS NOT NULL
+              AND body_offset < $4
+              AND body_offset + body_len > $3
+            ORDER BY body_offset
+            "#,
+        )
+        .bind(owner)
+        .bind(doc_id)
+        .bind(offset)
+        .bind(offset + len)
+        .fetch_all(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(BodyWindow {
+            total_chars: total,
+            chunks: rows
+                .into_iter()
+                .map(|(chunk_id, body_offset, body_len, text)| BodyWindowChunk {
+                    chunk_id,
+                    body_offset,
+                    body_len,
+                    text,
+                })
+                .collect(),
+        })
     }
 }

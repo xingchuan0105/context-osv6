@@ -149,6 +149,73 @@ pub struct DocReadLinesArgs {
     pub end: u32,
 }
 
+fn default_theta() -> f64 {
+    0.5
+}
+
+fn default_route_limit() -> u32 {
+    50
+}
+
+/// route: Jev-wiki facet routing — query-side six-axis noul judgement, then
+/// soft-match scoring (Σ qprob·chunk_p·idf) over `chunk_facet`. Candidates are
+/// chunk coordinates ({chunk_id, doc_id, offset, len, head, rank}) that
+/// `doc_read` consumes directly (ADR-0012 spec §3.1).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RouteArgs {
+    pub query: String,
+    #[serde(default = "default_theta")]
+    pub theta: f64,
+    #[serde(default = "default_route_limit")]
+    pub limit: u32,
+    /// Document IDs narrowing the candidate pool; empty = session/org scope.
+    #[serde(default)]
+    pub doc_ids: Vec<String>,
+}
+
+/// facet: posting list — chunks whose `chunk_facet` row for (axis, label)
+/// has p ≥ theta, ordered by p desc (spec §3.2).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FacetArgs {
+    pub axis: String,
+    pub label: String,
+    #[serde(default = "default_theta")]
+    pub theta: f64,
+    #[serde(default)]
+    pub limit: Option<u32>,
+    #[serde(default)]
+    pub doc_ids: Vec<String>,
+}
+
+/// judge: sufficiency judgement — one Jev call per resolved target excerpt
+/// (spec §3.4). Targets are `{doc_id, offset?}` or `{text}`; questions map
+/// question-id → noul wording (string or `{instructions, true, false}`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JudgeArgs {
+    pub targets: Vec<serde_json::Value>,
+    pub questions: std::collections::HashMap<String, serde_json::Value>,
+    #[serde(default)]
+    pub task: Option<String>,
+    /// Resolved scope (host-injected); targets outside it are dropped.
+    #[serde(default)]
+    pub doc_ids: Vec<String>,
+}
+
+/// doc_read: canonical-body character window — consumes the (offset, len)
+/// coordinates emitted by route/facet (spec §3.3). `len=0` → auto window.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DocReadArgs {
+    pub doc_id: String,
+    #[serde(default)]
+    pub offset: u64,
+    #[serde(default)]
+    pub len: u64,
+}
+
 /// Tolerate singular `doc_id` (string or array) as an alias for `doc_ids`.
 /// Models frequently emit the singular form; strict `deny_unknown_fields`
 /// rejection burns a whole retrieval retry (2026-07-18 incident).

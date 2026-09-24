@@ -10,9 +10,10 @@ mod search;
 
 use async_trait::async_trait;
 use avrag_retrieval_data_plane::{
-    Bm25SearchOutput, Bm25SearchRequest, DocumentExportMeta, DocumentFacetBatch,
-    DocumentIndexBatch, DocumentIndexExport, ExportDocumentRequest, FacetReuseRow,
-    IndexWriteReport, RetrievalDataPlane, RetrievalExportPort, RetrievalReadPort, ScoredChunk,
+    Bm25SearchOutput, Bm25SearchRequest, BodyWindow, DocumentExportMeta, DocumentFacetBatch,
+    DocumentIndexBatch, DocumentIndexExport, ExportDocumentRequest, FacetChunkRow,
+    FacetLabelCount, FacetPosting, FacetReuseRow, IndexWriteReport, RetrievalDataPlane,
+    RetrievalExportPort, RetrievalReadPort, ScoredChunk,
 };
 use contracts::auth_runtime::AuthContext;
 use sqlx::PgPool;
@@ -72,6 +73,48 @@ impl RetrievalReadPort for PgvectorDataPlane {
         doc_ids: &[Uuid],
     ) -> anyhow::Result<Vec<ScoredChunk>> {
         self.list_text_chunks_impl(auth, doc_ids).await
+    }
+
+    async fn facet_postings(
+        &self,
+        auth: &AuthContext,
+        axis: &str,
+        label: &str,
+        theta: f64,
+        doc_ids: &[Uuid],
+        limit: usize,
+    ) -> anyhow::Result<Vec<FacetPosting>> {
+        self.facet_postings_impl(auth, axis, label, theta, doc_ids, limit)
+            .await
+    }
+
+    async fn facet_chunk_rows(
+        &self,
+        auth: &AuthContext,
+        labels: &[(String, String)],
+        theta: f64,
+        doc_ids: &[Uuid],
+    ) -> anyhow::Result<Vec<FacetChunkRow>> {
+        self.facet_chunk_rows_impl(auth, labels, theta, doc_ids).await
+    }
+
+    async fn facet_label_counts(
+        &self,
+        auth: &AuthContext,
+        theta: f64,
+        doc_ids: &[Uuid],
+    ) -> anyhow::Result<Vec<FacetLabelCount>> {
+        self.facet_label_counts_impl(auth, theta, doc_ids).await
+    }
+
+    async fn body_window(
+        &self,
+        auth: &AuthContext,
+        doc_id: Uuid,
+        offset: i64,
+        len: i64,
+    ) -> anyhow::Result<BodyWindow> {
+        self.body_window_impl(auth, doc_id, offset, len).await
     }
 }
 

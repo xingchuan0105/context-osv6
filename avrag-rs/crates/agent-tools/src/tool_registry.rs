@@ -79,6 +79,10 @@ pub static CODEGEN_SDK_METHOD_NAMES: std::sync::LazyLock<Vec<&'static str>> =
 /// but **LLM function-calling must not execute them**.
 pub const SAC_SUPERSEDED_NATIVE_TOOLS: &[&str] = &[
     "lexical_retrieval",
+    "route",
+    "facet",
+    "judge",
+    "doc_read",
     "index_lookup",
     "doc_metadata",
     "doc_scan",

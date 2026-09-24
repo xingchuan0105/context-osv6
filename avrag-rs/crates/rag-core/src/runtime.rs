@@ -45,6 +45,12 @@ impl RagRuntime {
         self.config.chat_persistence.clone()
     }
 
+    /// Jev System One port for route/judge ops (ADR-0012); `None` when the
+    /// runtime was built without a Jev client.
+    pub fn jev(&self) -> Option<Arc<dyn avrag_rag_core_ports::JevPort>> {
+        self.config.jev.clone()
+    }
+
     /// Count indexed text (body) chunks for a doc scope, for dynamic rough-recall sizing.
     pub async fn count_text_chunks(
         &self,

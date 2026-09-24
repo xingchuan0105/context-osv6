@@ -12,76 +12,19 @@
 use crate::route::completion_http_client;
 use crate::usage_observer::{ChatUsageRecord, TenantContext, UsageObserver};
 use crate::ModelProviderConfig;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::sync::Arc;
+
+// Wire types + port trait live in `avrag-rag-core-ports` so runtime ops
+// (rag-core) can depend on them without pulling in this crate.
+pub use avrag_rag_core_ports::jev::{JevError, JevResponse, NoulCriteria, NoulQuestion};
 
 /// Browser UA required by the upstream edge — a bare client UA gets
 /// Cloudflare 1010 (jevwiki lesson; applies through the relay too since nginx
 /// forwards client headers verbatim).
 const BROWSER_UA: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 \
      (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
-
-/// One `noul` question sent to System One.
-#[derive(Debug, Clone, Serialize)]
-pub struct NoulQuestion {
-    #[serde(rename = "type")]
-    pub kind: &'static str,
-    pub instructions: String,
-    pub criteria: NoulCriteria,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct NoulCriteria {
-    #[serde(rename = "true")]
-    pub when_true: String,
-    #[serde(rename = "false")]
-    pub when_false: String,
-}
-
-impl NoulQuestion {
-    pub fn new(
-        instructions: impl Into<String>,
-        when_true: impl Into<String>,
-        when_false: impl Into<String>,
-    ) -> Self {
-        Self {
-            kind: "noul",
-            instructions: instructions.into(),
-            criteria: NoulCriteria {
-                when_true: when_true.into(),
-                when_false: when_false.into(),
-            },
-        }
-    }
-}
-
-/// Parsed System One response: per-question `noul` probabilities + token usage.
-#[derive(Debug, Clone)]
-pub struct JevResponse {
-    pub model: String,
-    /// `question_id -> noul probability`, covering every asked question.
-    pub answers: BTreeMap<String, f64>,
-    pub input_tokens: u32,
-    pub output_tokens: u32,
-}
-
-/// Jev failure classes, split by retry semantics: `Transient` may succeed on
-/// retry (transport, timeout, 429/5xx, malformed body); `Rejected` is terminal
-/// (auth, 4xx).
-#[derive(Debug, thiserror::Error)]
-pub enum JevError {
-    #[error("jev transient: {0}")]
-    Transient(String),
-    #[error("jev rejected: {0}")]
-    Rejected(String),
-}
-
-impl JevError {
-    pub fn is_terminal(&self) -> bool {
-        matches!(self, Self::Rejected(_))
-    }
-}
 
 #[derive(Clone)]
 pub struct JevClient {

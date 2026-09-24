@@ -208,6 +208,61 @@ pub struct FacetReuseRow {
     pub p: f32,
 }
 
+// ── Facet read side (route/facet ops, ADR-0012 §3) ─────────────────────────
+
+/// Posting-list row for the `facet` op: one chunk whose (axis, label)
+/// judgment clears theta, ordered by p desc.
+#[derive(Debug, Clone)]
+pub struct FacetPosting {
+    pub chunk_id: Uuid,
+    pub doc_id: Uuid,
+    pub p: f32,
+    pub body_offset: Option<i64>,
+    pub body_len: Option<i64>,
+    /// Chunk head (first ~160 chars) for candidate display.
+    pub head: Option<String>,
+}
+
+/// Raw facet row feeding route soft-match scoring: every fired (axis, label)
+/// with p ≥ theta per candidate chunk, plus body coordinates.
+#[derive(Debug, Clone)]
+pub struct FacetChunkRow {
+    pub chunk_id: Uuid,
+    pub doc_id: Uuid,
+    pub axis: String,
+    pub label: String,
+    pub p: f32,
+    pub body_offset: Option<i64>,
+    pub body_len: Option<i64>,
+    pub head: Option<String>,
+}
+
+/// df(label) — chunks with p ≥ theta in scope; idf denominator for route
+/// scoring. Numerator is `count_text_chunks` over the same scope.
+#[derive(Debug, Clone)]
+pub struct FacetLabelCount {
+    pub axis: String,
+    pub label: String,
+    pub n: i64,
+}
+
+/// One body-covering chunk for canonical `read`: text occupying
+/// `[body_offset, body_offset + body_len)` of the normalized markdown body.
+#[derive(Debug, Clone)]
+pub struct BodyWindowChunk {
+    pub chunk_id: Uuid,
+    pub body_offset: i64,
+    pub body_len: i64,
+    pub text: String,
+}
+
+/// Covering chunks for a body window plus the body's total character length.
+#[derive(Debug, Clone, Default)]
+pub struct BodyWindow {
+    pub total_chars: i64,
+    pub chunks: Vec<BodyWindowChunk>,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct IndexWriteReport {
     pub text_chunk_count: usize,
@@ -322,6 +377,56 @@ pub trait RetrievalReadPort: Send + Sync {
         _doc_ids: &[Uuid],
     ) -> anyhow::Result<Vec<ScoredChunk>> {
         Ok(Vec::new())
+    }
+
+    /// Posting list for the `facet` op: chunks whose (axis, label) judgment
+    /// has p ≥ theta in scope, p-desc, capped at `limit`. `doc_ids` empty =
+    /// empty result (scope is always an explicit doc set, like the siblings).
+    async fn facet_postings(
+        &self,
+        _auth: &AuthContext,
+        _axis: &str,
+        _label: &str,
+        _theta: f64,
+        _doc_ids: &[Uuid],
+        _limit: usize,
+    ) -> anyhow::Result<Vec<FacetPosting>> {
+        Ok(Vec::new())
+    }
+
+    /// Route scoring substrate: `chunk_facet` rows for the fired
+    /// (axis, label) set with p ≥ theta in scope, joined to body coordinates.
+    async fn facet_chunk_rows(
+        &self,
+        _auth: &AuthContext,
+        _labels: &[(String, String)],
+        _theta: f64,
+        _doc_ids: &[Uuid],
+    ) -> anyhow::Result<Vec<FacetChunkRow>> {
+        Ok(Vec::new())
+    }
+
+    /// Per-label document frequency (chunk count with p ≥ theta) in scope —
+    /// idf denominators for route soft-match scoring.
+    async fn facet_label_counts(
+        &self,
+        _auth: &AuthContext,
+        _theta: f64,
+        _doc_ids: &[Uuid],
+    ) -> anyhow::Result<Vec<FacetLabelCount>> {
+        Ok(Vec::new())
+    }
+
+    /// Canonical-body window for `doc_read`: chunks covering
+    /// `[offset, offset+len)` ordered by `body_offset`, plus total body length.
+    async fn body_window(
+        &self,
+        _auth: &AuthContext,
+        _doc_id: Uuid,
+        _offset: i64,
+        _len: i64,
+    ) -> anyhow::Result<BodyWindow> {
+        Ok(BodyWindow::default())
     }
 }
 

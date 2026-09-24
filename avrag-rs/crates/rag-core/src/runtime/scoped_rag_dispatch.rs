@@ -7,15 +7,18 @@ use serde_json::Value;
 /// Map each RAG tool to the JSON arg field that carries its document scope.
 ///
 /// `lexical_retrieval` uses an array field named `doc_scope`. Doc-centric tools
-/// (`doc_metadata`/`doc_scan`/`doc_grep`) use an array field named `doc_ids`. All
-/// of these arg structs use `#[serde(deny_unknown_fields)]`, so the scope must be
-/// injected under the exact field the downstream tool expects. `index_lookup` and
-/// `doc_read_lines` carry a single `doc_id` string and are handled by the codegen
+/// (`doc_metadata`/`doc_scan`/`doc_grep`/`route`/`facet`/`judge`) use an array
+/// field named `doc_ids`. All of these arg structs use
+/// `#[serde(deny_unknown_fields)]`, so the scope must be injected under the
+/// exact field the downstream tool expects. `index_lookup`, `doc_read_lines`,
+/// and `doc_read` carry a single `doc_id` string and are handled by the codegen
 /// bridge instead.
 fn scope_field_for_tool(tool: &str) -> Option<&'static str> {
     match tool {
         "lexical_retrieval" => Some("doc_scope"),
-        "doc_metadata" | "doc_scan" | "doc_grep" => Some("doc_ids"),
+        "doc_metadata" | "doc_scan" | "doc_grep" | "route" | "facet" | "judge" => {
+            Some("doc_ids")
+        }
         _ => None,
     }
 }
@@ -110,6 +113,9 @@ fn empty_scope_result(tool: &str) -> ToolResult {
         "lexical_retrieval" => serde_json::json!({ "chunks": [] }),
         "doc_metadata" => serde_json::json!([]),
         "doc_grep" => serde_json::json!({ "hits": [], "total_hits": 0 }),
+        "route" => serde_json::json!({ "candidates": [], "pool_size": 0 }),
+        "facet" => serde_json::json!({ "chunks": [], "n_chunks": 0 }),
+        "judge" => serde_json::json!({ "results": [] }),
         _ => serde_json::json!({}),
     };
     ToolResult {
@@ -225,6 +231,9 @@ mod tests {
             "doc_metadata",
             "doc_scan",
             "doc_grep",
+            "route",
+            "facet",
+            "judge",
         ];
         let scope = vec!["enforced-1".to_string()];
         for tool in tools {

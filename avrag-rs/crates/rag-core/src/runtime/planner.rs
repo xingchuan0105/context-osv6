@@ -168,6 +168,7 @@ pub(super) fn build_item_trace_with_total(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::runtime::TOTAL_CANDIDATE_BUDGET;
     use contracts::chat::{ChatRequest, RagPlan, RagPlanItem};
 
     fn make_request(query: &str) -> ChatRequest {

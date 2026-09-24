@@ -417,11 +417,24 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
     };
 
     let rag_runtime = if let (Some(plane), Some(pg_repo)) = (retrieval_plane, pg.as_ref()) {
+        // Jev ops (route/judge) ride the same relay config as ingestion facet
+        // compile; unconfigured → ops answer "jev not configured" at call time.
+        let jev_port: Option<Arc<dyn avrag_rag_core_ports::JevPort>> = config
+            .jev
+            .to_llm_config()
+            .and_then(|c| avrag_llm::JevClient::new(&c))
+            .map(|client| {
+                Arc::new(RuntimeJevPort {
+                    client,
+                    observer: usage_observer.clone(),
+                }) as Arc<dyn avrag_rag_core_ports::JevPort>
+            });
         let rag_config = RagConfig::new_for_data_plane(Some(
             Arc::new(avrag_storage_pg::PgContentStore::new(pg_repo.clone()))
                 as Arc<dyn common::ContentStore>,
         ))
-        .with_chat_persistence(chat_persistence.clone());
+        .with_chat_persistence(chat_persistence.clone())
+        .with_jev(jev_port);
         Some(Arc::new(RagRuntime::with_data_plane(rag_config, plane)))
     } else {
         None
@@ -645,6 +658,34 @@ mod app_state_test_support {
             self.orchestrator.set_rag_runtime(rag_runtime);
             self.chat.orchestrator = self.orchestrator.clone();
         }
+    }
+}
+
+/// Runtime `JevPort` adapter: wraps the concrete `JevClient` and attaches
+/// per-call tenant attribution (owner = auth user) plus the calling op's
+/// feature/stage metering (`jev_route` / `jev_judge` → `BillableFeature::Jev`).
+struct RuntimeJevPort {
+    client: avrag_llm::JevClient,
+    observer: Option<Arc<dyn avrag_llm::UsageObserver>>,
+}
+
+#[async_trait::async_trait]
+impl avrag_rag_core_ports::JevPort for RuntimeJevPort {
+    async fn evaluate(
+        &self,
+        auth: &AuthContext,
+        feature: &str,
+        stage: &str,
+        state: serde_json::Value,
+        questions: &std::collections::BTreeMap<String, avrag_rag_core_ports::NoulQuestion>,
+    ) -> Result<avrag_rag_core_ports::JevResponse, avrag_rag_core_ports::JevError> {
+        let mut client = self.client.clone().with_feature(feature).with_stage(stage);
+        if let Some(obs) = &self.observer {
+            let uid = *auth.user_id().uuid();
+            client =
+                client.with_observer(obs.clone(), avrag_llm::TenantContext::new(uid, uid));
+        }
+        client.evaluate(state, questions).await
     }
 }
 

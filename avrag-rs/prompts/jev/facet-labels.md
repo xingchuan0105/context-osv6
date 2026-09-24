@@ -25,6 +25,21 @@ Every request carries the same state shape:
 | `text` | chunk body text (verbatim) |
 | `part` | `passage {seq} of {total} from the document` |
 
+## Route template
+
+Query-side judgement uses **expected-answer** wording — it asks what the
+answering document looks like, not what a passage is about:
+
+```noul-route-template
+instructions: Is '{label}' ({description}) a PRIMARY characteristic of the document that would answer this question?
+true: central to the answering document
+false: absent or incidental to it
+scheme: The labels form a closed six-axis facet scheme covering the whole corpus; judge each label independently — an axis may legitimately have no label.
+```
+
+Route requests carry a different state shape: `question` (the user's
+retrieval query) and `scheme` (the fixed scheme line above).
+
 ## Labels
 
 | axis | label | description |

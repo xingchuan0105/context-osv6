@@ -147,6 +147,10 @@ fn action_tool_aliases(action: &str) -> &[&'static str] {
         // 检索原语：runtime 桥接按能力命名，别名表覆盖主要形态。
         "lexical" => &["lexical_retrieval", "lexical"],
         "grep" => &["doc_grep", "grep"],
+        "route" => &["route"],
+        "facet" => &["facet"],
+        "judge" => &["judge"],
+        "read" => &["doc_read", "read"],
         _ => &[],
     }
 }

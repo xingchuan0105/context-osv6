@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use avrag_rag_core_ports::ChatPersistencePort;
+use avrag_rag_core_ports::{ChatPersistencePort, JevPort};
 
 use crate::ports::ContentStore;
 
@@ -11,6 +11,9 @@ pub struct RagConfig {
     pub content_store: Option<Arc<dyn ContentStore>>,
     /// Chat/session persistence for agent tools when not wired directly on the loop.
     pub chat_persistence: Option<Arc<dyn ChatPersistencePort>>,
+    /// Jev System One access for `route`/`judge` ops (ADR-0012). Absent →
+    /// those ops answer "jev not configured"; facet/read stay available.
+    pub jev: Option<Arc<dyn JevPort>>,
 }
 
 impl RagConfig {
@@ -18,6 +21,7 @@ impl RagConfig {
         Self {
             content_store,
             chat_persistence: None,
+            jev: None,
         }
     }
 
@@ -26,6 +30,11 @@ impl RagConfig {
         chat_persistence: Option<Arc<dyn ChatPersistencePort>>,
     ) -> Self {
         self.chat_persistence = chat_persistence;
+        self
+    }
+
+    pub fn with_jev(mut self, jev: Option<Arc<dyn JevPort>>) -> Self {
+        self.jev = jev;
         self
     }
 }

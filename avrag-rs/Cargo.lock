@@ -929,6 +929,7 @@ dependencies = [
  "ingestion-types",
  "serde",
  "serde_json",
+ "thiserror 2.0.18",
  "tokio",
  "uuid",
 ]
@@ -1045,6 +1046,7 @@ dependencies = [
  "avrag-billing",
  "avrag-cache-redis",
  "avrag-llm",
+ "avrag-rag-core-ports",
  "avrag-retrieval-data-plane",
  "avrag-storage-pg",
  "avrag-storage-pgvector",
