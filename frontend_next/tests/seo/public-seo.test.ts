@@ -221,6 +221,15 @@ describe("实体 JSON-LD（Phase E E1.1）", () => {
     expect(org.name).toBe("ContextLM");
     expect(org.sameAs).toContain("https://blog.contextlm.top/");
   });
+
+  it("站群共享 Organization / Person @id，publisher 与 author 引用同一节点", () => {
+    const org = organizationJsonLd();
+    const app = softwareApplicationJsonLd();
+    expect(org["@id"]).toBe("https://contextlm.top/#org");
+    expect(websiteJsonLd().publisher["@id"]).toBe(org["@id"]);
+    expect(app.publisher["@id"]).toBe(org["@id"]);
+    expect(app.author["@id"]).toBe(org.founder["@id"]);
+  });
 });
 
 describe("app 壳页索引边界（Phase E E1.2-B）", () => {

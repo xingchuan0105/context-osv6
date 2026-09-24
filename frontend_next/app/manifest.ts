@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Context OS",
     short_name: "Context OS",
-    description: "Second-brain workspace for organizing, distributing, and querying knowledge with AI.",
+    description: "可本地部署的个人 AI 知识库：文档入库即问答，答案引用到原文。ContextLM 旗下产品。",
     start_url: "/",
     display: "standalone",
     background_color: "#FFFFFF",

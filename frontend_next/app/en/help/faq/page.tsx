@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 
 import { FaqPage } from "@/components/help/faq-page";
 
-export const dynamic = "force-static";
-
 export const metadata: Metadata = {
   title: "Context OS FAQ: MCP access, BYOK, share slots & pricing",
   description:

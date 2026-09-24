@@ -3,6 +3,8 @@
  * 挂载点：(marketing)/(open) layout、zh 首页（app/page.tsx）、en 面（app/en/layout.tsx）。
  * locale 决定 inLanguage 与文案（Phase E E1.1：此前 en 面误挂 zh-CN 稿）。
  */
+import { FOUNDER_ID, orgRef } from "./organization-jsonld";
+
 export type JsonLdLocale = "zh" | "en";
 
 const COPY: Record<
@@ -36,13 +38,10 @@ export function softwareApplicationJsonLd(locale: JsonLdLocale = "zh") {
     url: "https://app.contextlm.top/",
     inLanguage: copy.inLanguage,
     description: copy.description,
-    publisher: {
-      "@type": "Organization",
-      name: "ContextLM",
-      url: "https://contextlm.top/",
-    },
+    publisher: orgRef,
     author: {
       "@type": "Person",
+      "@id": FOUNDER_ID,
       name: copy.authorName,
       url: "https://contextlm.top/#studio",
     },

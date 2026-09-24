@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 
 import { AgentApiPage } from "@/components/help/agent-api-page";
 
-export const dynamic = "force-static";
-
 export const metadata: Metadata = {
   title: "Agent API access docs",
   description:

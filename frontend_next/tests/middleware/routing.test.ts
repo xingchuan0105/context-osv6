@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveMiddlewareAction } from "../../lib/middleware-routing";
+import { localeForPath, resolveMiddlewareAction } from "../../lib/middleware-routing";
+
+describe("localeForPath", () => {
+  it("maps only the /en surface to en", () => {
+    expect(localeForPath("/en")).toBe("en");
+    expect(localeForPath("/en/help/faq")).toBe("en");
+    expect(localeForPath("/")).toBeNull();
+    expect(localeForPath("/enterprise")).toBeNull();
+    expect(localeForPath("/help/faq")).toBeNull();
+  });
+});
 
 describe("resolveMiddlewareAction", () => {
   it("applies PRD compatibility redirects", () => {

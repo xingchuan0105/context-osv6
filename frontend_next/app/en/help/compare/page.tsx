@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 
 import { ComparePage } from "@/components/help/compare-page";
 
-export const dynamic = "force-static";
-
 export const metadata: Metadata = {
   title: "AI knowledge base comparison",
   description:

@@ -131,7 +131,7 @@ export function MetadataPreviewCard(): ReactElement {
               maxWidth: "860px",
             }}
           >
-            Organize and distribute knowledge with AI
+            A locally deployable personal AI knowledge base
           </div>
         </div>
       </div>
@@ -152,7 +152,7 @@ export function MetadataPreviewCard(): ReactElement {
             color: "#5a5852",
           }}
         >
-          Second-brain workspace for collecting content, writing notes, sharing context, and querying knowledge through AI.
+          Docs in, cited answers out. Connect Cursor, Claude Desktop and other agents via MCP / API.
         </div>
         <div
           style={{
@@ -173,7 +173,7 @@ export function MetadataPreviewCard(): ReactElement {
               background: "#f54e00",
             }}
           />
-          Second-brain workspace for organizing, distributing, and querying knowledge
+          Context OS by ContextLM · app.contextlm.top
         </div>
       </div>
     </div>

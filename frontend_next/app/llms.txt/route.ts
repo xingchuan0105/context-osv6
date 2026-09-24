@@ -20,7 +20,7 @@ const LLMS_TXT = `# Context OS by ContextLM
 - [选型对比](https://app.contextlm.top/help/compare)：Context OS 与笔记内置 AI、第二大脑、通用 RAG 套件的中立对比。
 - [定价与充值](https://app.contextlm.top/pricing)：会员档位（Free / Plus / Pro）与余额充值、BYOK。
 - [桌面客户端（免费）](https://app.contextlm.top/desktop)：Windows 客户端，数据留在本机，支持 MCP / CLI。
-- [品牌官网](https://www.contextlm.top)：ContextLM 品牌与创作者空间。
+- [品牌官网](https://contextlm.top)：ContextLM 品牌与创作者空间。
 
 ## English pages
 

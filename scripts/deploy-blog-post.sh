@@ -167,4 +167,10 @@ echo "=== 4. Verifying Live Post ==="
 sleep 4
 HTTP_CODE="$("${SSH[@]}" curl -sS -o /dev/null -w "%{http_code}" "https://blog.contextlm.top/${SLUG}/" || true)"
 echo "Live URL test: https://blog.contextlm.top/${SLUG}/ (HTTP ${HTTP_CODE})"
+
+# 门户「最新文章」在构建时读取博客 RSS；发文后重建门户（REFRESH_PORTAL=0 跳过）
+if [[ "${REFRESH_PORTAL:-1}" == "1" ]]; then
+  echo "=== 5. Refreshing portal latest posts ==="
+  bash "$ROOT/scripts/deploy-public-sites.sh" landing
+fi
 echo "Publishing complete!"

@@ -38,6 +38,11 @@ function resolveCompatibilityRedirect(pathname: string): string | null {
   return null;
 }
 
+/** 路径前缀决定的页面语言：/en 面由根 layout 输出 `<html lang="en">`（不依赖 cookie）。 */
+export function localeForPath(pathname: string): "en" | null {
+  return pathname === "/en" || pathname.startsWith("/en/") ? "en" : null;
+}
+
 export function resolveMiddlewareAction(
   pathname: string,
   _hasAuthSessionHint: boolean,

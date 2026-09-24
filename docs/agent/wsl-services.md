@@ -58,6 +58,7 @@ All connection endpoints are pre-configured in `avrag-rs/.env` (`MILVUS_URL`, `D
 
 - Credentials live in `avrag-rs/.env`: **`VPS_MAIN_HOST` / `VPS_MAIN_USER` / `VPS_MAIN_PASSWORD` only.** Read from there; never ask the user, never paste values into docs or chat.
 - Publish via `scripts/deploy-frontend.sh`, `scripts/deploy-backend.sh`, `scripts/deploy-public-sites.sh`, `scripts/publish-desktop-release.sh`; status via `scripts/deploy-status.sh`.
+- Blog (Ghost): posts via `scripts/deploy-blog-post.sh` (also rebuilds the portal's latest-posts list); theme (`~/context-os-theme`) and site/author SEO settings via `scripts/deploy-blog-seo.sh` (`DRY_RUN=1` shows the theme diff and current values). ELO and Sparklist deploy from their own repos (`~/ELO-everything/deploy/deploy.sh`, `~/forum-niche-weekly/scripts/deploy-vps.sh`).
 - Alignment plan: [`docs/engineering/LOCAL_VPS_ALIGNMENT_PLAN_2026-07-14.md`](../engineering/LOCAL_VPS_ALIGNMENT_PLAN_2026-07-14.md).
 - When deploying, always verify service health on the VPS before reporting success.
 - **Fleet: main only.** One cloud host runs backend + frontend (+ public sites / desktop static as published). The former **qdrant** VPS is **cancelled** (no `VPS_QDRANT_*`). Retrieval is not a second VPS — use local/SaaS `RETRIEVAL_BACKEND` (`pgvector` or `milvus`). IPs are intentionally not repeated here — read `VPS_MAIN_HOST` from `.env` when a script or runbook needs it.

@@ -28,13 +28,16 @@ const siteUrl =
   process.env.NEXT_PUBLIC_APP_ORIGIN?.trim() ||
   "https://app.contextlm.top";
 
+const SITE_DESCRIPTION =
+  "可本地部署的个人 AI 知识库：文档入库即问答，答案引用到原文；支持 MCP / API 接入外接 Agent。ContextLM 旗下产品。";
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     default: "Context OS",
     template: "%s · Context OS",
   },
-  description: "Second-brain workspace for organizing, distributing, and querying knowledge with AI.",
+  description: SITE_DESCRIPTION,
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
     shortcut: "/icon.svg",
@@ -43,8 +46,9 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   openGraph: {
     title: "Context OS",
-    description: "Second-brain workspace for organizing, distributing, and querying knowledge with AI.",
+    description: SITE_DESCRIPTION,
     siteName: "Context OS",
+    locale: "zh_CN",
     images: [
       {
         url: "/opengraph-image",
@@ -57,7 +61,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Context OS",
-    description: "Second-brain workspace for organizing, distributing, and querying knowledge with AI.",
+    description: SITE_DESCRIPTION,
     images: ["/twitter-image"],
   },
 };

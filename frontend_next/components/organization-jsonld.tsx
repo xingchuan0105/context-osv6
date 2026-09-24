@@ -5,13 +5,22 @@
  */
 import type { JsonLdLocale } from "./software-application-jsonld";
 
+/** 站群共享实体 @id：门户、博客、卫星站引用同一节点，便于实体合并。 */
+export const ORG_ID = "https://contextlm.top/#org";
+export const FOUNDER_ID = "https://contextlm.top/#xingchuan";
+
+export const orgRef = { "@type": "Organization", "@id": ORG_ID, name: "ContextLM", url: "https://contextlm.top/" };
+
 export function organizationJsonLd() {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": ORG_ID,
     name: "ContextLM",
     alternateName: "Context OS",
     url: "https://contextlm.top/",
+    logo: "https://contextlm.top/icon.svg",
+    founder: { "@type": "Person", "@id": FOUNDER_ID, name: "邢川", alternateName: "Xing Chuan" },
     sameAs: [
       "https://github.com/xingchuan0105",
       "https://x.com/cHuaNXiNg105",
@@ -28,11 +37,7 @@ export function websiteJsonLd(locale: JsonLdLocale = "zh") {
     name: "Context OS",
     url: "https://app.contextlm.top/",
     inLanguage: locale === "zh" ? "zh-CN" : "en",
-    publisher: {
-      "@type": "Organization",
-      name: "ContextLM",
-      url: "https://contextlm.top/",
-    },
+    publisher: orgRef,
   };
 }
 

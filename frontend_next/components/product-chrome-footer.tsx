@@ -16,7 +16,7 @@ export function brandHomeHref(): string {
     return process.env.NEXT_PUBLIC_BRAND_HOME_URL.trim();
   }
   // Public marketing site (see docs/engineering visual multi-site plan).
-  return "https://www.contextlm.top";
+  return "https://contextlm.top";
 }
 
 /** Footer link order (surface-specific; hrefs/labels from nav-config). */

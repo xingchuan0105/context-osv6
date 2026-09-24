@@ -1,7 +1,28 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { OrganizationJsonLd } from "../../components/organization-jsonld";
 import { SoftwareApplicationJsonLd } from "../../components/software-application-jsonld";
+
+const EN_DESCRIPTION =
+  "Context OS by ContextLM: a locally deployable personal AI knowledge base — docs in, cited answers out, external agents via MCP / API.";
+
+export const metadata: Metadata = {
+  description: EN_DESCRIPTION,
+  openGraph: {
+    title: "Context OS",
+    description: EN_DESCRIPTION,
+    siteName: "Context OS",
+    locale: "en_US",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Context OS" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Context OS",
+    description: EN_DESCRIPTION,
+    images: ["/twitter-image"],
+  },
+};
 
 /**
  * /en/* 公开面统一挂 en 实体标注（Phase E E1.1）：

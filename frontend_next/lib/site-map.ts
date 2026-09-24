@@ -38,7 +38,7 @@ export function getHubOrigin(): string {
   if (typeof process !== "undefined" && process.env.NEXT_PUBLIC_BRAND_HOME_URL?.trim()) {
     return trimSlash(process.env.NEXT_PUBLIC_BRAND_HOME_URL.trim());
   }
-  return "https://www.contextlm.top";
+  return "https://contextlm.top";
 }
 
 /** Public app origin (SaaS + marketing paths + releases). */
