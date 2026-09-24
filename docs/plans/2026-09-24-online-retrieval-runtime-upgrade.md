@@ -92,7 +92,7 @@
 | W3 | 运行时置换：route/facet/judge ops 落地；dense/vgrag/graph/graph_augment/struct_query/doc_summary/docwiki 删除；EvidencePack/citation 改吃段坐标+逐字引文 | 会话内 RAG 问答端到端可用；引用可回跳原文段 |
 | W4 | 会话 DAG：搜索节点（route+rg+read+台账）→ 归纳分析节点 → 下一阶段文档节点（落库为 workspace 文档） | 一轮 DAG 产出文档且该文档可被 route 命中 |
 | W5 | 计费收敛：`BillableFeature` → {Jev, Llm}；map_feature 重映射；用量展示两项 | 计费测试绿；老 feature 标签无残留路径 |
-| W6 | 线下 MCP：jev 接入 tools（route/judge/llm 转发）+ 平台 Jev 端点（contextlm key 鉴权→钱包扣费→换官方 key→relay）+ BYOK 官方 key 直连路径；subtex 废案组件处置（§5） | MCP contract 测试绿；contextlm key 调用产生 jev 计费流水，BYOK 调用不经平台 |
+| W6 | 线下 MCP：jev 接入 tools（route/judge/llm 转发）+ 平台 Jev 端点（规格 §6.1 P0：contextlm key 鉴权→钱包扣费→换官方 key→relay；按 key 计费/调用/并发队列/会话区隔；`llm_usage_events + api_key_id`）+ BYOK 官方 key 直连路径；subtex 废案组件处置（§5） | MCP contract 测试绿；contextlm key 调用产生按 key 归属的 jev 流水（A9），BYOK 调用不经平台 |
 | W7 | 服务与迁移：Milvus/pgvector 退役与部署面更新；存量文档处置（重索引或懒重建）；ADR-0012（本范式）+ ADR-0011/0010 修订 + docs/README 更新 | migration 测试；`docs/agent/wsl-services.md` 一致 |
 
 横切约束：

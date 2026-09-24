@@ -156,6 +156,15 @@ route/facet/rg/read  →  llm 综合（claims+台账）→  stage_document 落�
   - **TypeSafe 官方 key（BYOK）**：本地直连 `api.typesafe.ai`，平台不经手、不计费；
   - **contextlm 账户 key**（注册生成、可充值）：MCP 调用打向平台 Jev 端点，服务端验 key → 扣钱包 → 换平台官方 key → 经 loopback relay 出官方。**contextlm 只中转 Jev 这一项**，不提供其他 LLM 的中转接入。
 
+### 6.1 平台 Jev 端点：按 key 区分（P0）
+
+平台 Jev 端点对 contextlm key 必须实现四维区分；复用现有件，缺口见括号。
+
+- **鉴权**：`Authorization: Bearer <contextlm key>` → `validate_workspace_api_key` 产 `AuthContext{owner_user_id, actor_id=key_id, rate_limit_rpm, permissions}`。TypeSafe 官方 key 格式（`apikey_*`）在本端点一律拒绝——官方 key 只配 BYOK 直连用途，平台不承认其为账户凭据。
+- **计费**：流水与扣款归属 key 的 `owner_user_id` 钱包；`llm_usage_events` 增 `api_key_id` 列（actor 维度），同账户多 key 的用量可分 key 核算；`credential_source` 对该端点恒为 `official`（平台 key 出口）。
+- **并发与队列**：每 key 在途并发帽（默认 2，可按 key 配置）+ 有界等待队列（超时上限）→ 队满或超时回 `429 + Retry-After`；另设全局上游并发帽护住 TypeSafe 侧。RPM 窗口沿用 `rate_limit_rpm`（Redis fixed-window 已有）。
+- **会话区隔**：隔离边界 = key → `owner_user_id`——MCP 会话上下文、usage 流水 `session_id`/`api_key_id` 归属、可访问资源（workspace 作用域）均以 key 为边。不同 key 间无共享会话状态；同账户不同 key 共享钱包但流水按 `api_key_id` 可拆。Jev 转发本身无跨调用服务端状态。
+
 ## 7. 分享、入库与线下 MCP
 
 - **分享触发 = 入库触发**：上传文档 → §2 管线 → `ready`（含分面编译）→ 可分享。分享链接的公开问答走同一运行期 ops（workspace 作用域换成 share 作用域），jev/llm 流水记分享宿主账户。
@@ -174,6 +183,7 @@ route/facet/rg/read  →  llm 综合（claims+台账）→  stage_document 落�
 | A6 | DAG 一轮 | stage_document 落库并经 §2 管线后可被 route 命中 | 会话 DAG 集成测试 |
 | A7 | 质量门 | E2E-149 golden set 在新运行时 ≥132/149，附 gold_read→PASS 分解（llm-wiki 旧产物基线） | E2E 评测（长任务，需批准） |
 | A8 | 计费 | facet/route/judge 调用产生 jev 流水；归纳/作答产生 llm 流水；无第三类 feature 残留 | app-billing 测试 |
+| A9 | 按 key 区分（P0） | contextlm key 调平台 Jev 端点：流水带 `api_key_id` 归属 owner 钱包；官方 `apikey_*` key 被拒；并发帽内 N+1 调排队、溢出 429+Retry-After；key A 的会话/资源对 key B 不可见 | transport-http 契约测试 + app-billing 测试 |
 
 ## 9. Worked example — workspace 内三篇文档
 
