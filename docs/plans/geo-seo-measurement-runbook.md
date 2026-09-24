@@ -31,7 +31,7 @@ cd /home/chuan/GEOHub
   --output runs/contextlm-measure
 ```
 
-验收：`measurement-report.json` 生成；记录「是否提到品牌 / 是否引用本站 URI / 引用位置」。
+验收：`visibility-report.json` 生成（逐步操作与记录表见 [`2026-09-24-search-platform-onboarding-runbook.md`](./2026-09-24-search-platform-onboarding-runbook.md) §4）；记录「是否提到品牌 / 是否引用本站 URI / 引用位置」。
 
 ### 判读（不设排名 KPI）
 

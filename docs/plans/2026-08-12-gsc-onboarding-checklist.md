@@ -3,6 +3,7 @@
 **日期**: 2026-08-12  
 **状态**: 操作手册（需人工在 GSC 控制台完成；本仓库不代替 Google 账号操作）  
 **关联**: GEO/SEO 方案 D1 · `docs/plans/2026-08-11-contextlm-geo-seo-optimization-plan.md` §16–§17  
+**2026-09-24 更新**: www→apex 301 与 http→https 已上线；站群七站的网域资源、sitemap、Bing 导入、百度抓取诊断与 AI 观测改按 [`2026-09-24-search-platform-onboarding-runbook.md`](./2026-09-24-search-platform-onboarding-runbook.md) 执行，本文「双 200 / 未 301」等描述已过时。  
 
 **非目标**：提高排名保证、改生产代码、代你登录 Google。
 

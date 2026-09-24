@@ -4,6 +4,7 @@
 **状态**: 操作手册（需人工在百度账号完成；本仓库不代替登录）  
 **官方入口**: https://ziyuan.baidu.com/  
 **关联**: GEO 方案 · GSC 清单 `2026-08-12-gsc-onboarding-checklist.md`  
+**2026-09-24 更新**: www→apex 301 与 http→https 已上线；站群七站的网域资源、sitemap、Bing 导入、百度抓取诊断与 AI 观测改按 [`2026-09-24-search-platform-onboarding-runbook.md`](./2026-09-24-search-platform-onboarding-runbook.md) 执行，本文「双 200 / 未 301」等描述已过时。  
 
 **非目标**：保证收录/排名；改生产后端；代替 ICP 备案。
 

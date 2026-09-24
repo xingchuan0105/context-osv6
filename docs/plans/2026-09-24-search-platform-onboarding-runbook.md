@@ -1,0 +1,206 @@
+# 站群搜索平台接入与 AI 引用观测手册（2026-09-24）
+
+**状态**: 操作手册 + 记录表（人工在各平台控制台完成；本仓库不代替账号登录）
+**范围**: `contextlm.top` 站群七个公开主机：apex、app、blog、sparklist、whyimright、elo、canju
+**前置**: 2026-09-24 已部署 SEO 修复（http apex/www → https apex、各站 canonical/OG/sitemap、实体 `@id`），见 `git log` `fbd311949`
+**上游**: [GSC 清单](./2026-08-12-gsc-onboarding-checklist.md) · [百度清单](./2026-08-12-baidu-ziyuan-checklist.md) · [测量 runbook](./geo-seo-measurement-runbook.md)
+
+**非目标**: 排名或引用率承诺；把 verification token、账号信息写进 git。
+
+执行顺序：① GSC → ② Bing（依赖 ① 导入）→ ③ 百度 → ④ AI 引用观测。①②③ 互不阻塞 ④。
+
+---
+
+## 1. Google Search Console：网域资源 + 全站 sitemap
+
+### 1.1 为什么要网域资源
+
+2026-08-12 的接入只覆盖 apex 与 app。网域资源（`sc-domain:contextlm.top`）一次验证覆盖所有子域，报表里可以同时看到 blog、elo 等卫星站的收录，也能在同一资源里提交所有子域的 sitemap。
+
+### 1.2 添加与验证
+
+1. 打开 https://search.google.com/search-console → 左上资源下拉 → **添加资源**。
+2. 若列表里已有 `contextlm.top`（网域图标，无 `https://`），说明已是网域资源，跳到 1.3。
+3. 选左侧 **网域**，输入 `contextlm.top`（不带协议和路径）→ 继续。
+4. 复制 Google 给出的 TXT 值（`google-site-verification=…`）。
+5. Cloudflare → `contextlm.top` → **DNS → Records → Add record**：Type `TXT`，Name `@`，Content 粘贴整段值，TTL Auto → Save。已有旧的 `google-site-verification` 记录时保留，不要覆盖。
+6. 本机自检（出现该字符串即生效，通常 1–30 分钟）：
+
+   ```bash
+   dig TXT contextlm.top @1.1.1.1 +short | grep google-site-verification
+   ```
+
+7. 回 GSC 点 **验证**。旧的网址前缀资源（`https://contextlm.top/`、`https://app.contextlm.top/`）保留，不影响网域资源。
+
+### 1.3 提交 sitemap（全部在网域资源内）
+
+左侧 **索引编制 → 站点地图** → 「添加新的站点地图」框里逐条粘贴完整 URL → 提交：
+
+| # | Sitemap | 形态 | 预期「已发现的网址」 |
+|---|---|---|---|
+| 1 | `https://contextlm.top/sitemap.xml` | urlset（含 hreflang） | 2（`/`、`/en`） |
+| 2 | `https://app.contextlm.top/sitemap.xml` | urlset | 30（随发版变化） |
+| 3 | `https://blog.contextlm.top/sitemap.xml` | Ghost 索引文件 | 子图自动展开（posts ≈43） |
+| 4 | `https://sparklist.contextlm.top/sitemap.xml` | urlset | 15 |
+| 5 | `https://elo.contextlm.top/sitemap.xml` | urlset | 6（不含 `/app`） |
+| 6 | `https://whyimright.contextlm.top/sitemap.xml` | urlset | 1 |
+| 7 | `https://canju.contextlm.top/sitemap.xml` | urlset | 1 |
+
+状态为「成功」即可；「无法获取」时先在浏览器确认该 URL 返回 200 的 XML，再点该行重新提交。
+
+### 1.4 网址检查（每条执行「测试实际网址」→「请求编入索引」）
+
+优先检查本轮修复涉及的页面，不要批量狂点（每日配额有限）：
+
+1. `https://contextlm.top/` — 确认 Google 选择的 canonical 为 apex
+2. `https://contextlm.top/en` — 新增英文页
+3. `https://blog.contextlm.top/` — 确认 `lang`、作者与发布者已更新
+4. `https://elo.contextlm.top/help/elo` — canonical 已从首页改为自指
+5. `https://app.contextlm.top/en` — `lang="en"`
+6. `http://contextlm.top/` — 「网址检查」应显示「网页会自动重定向」，目标为 `https://contextlm.top/`
+
+每条看三项：可抓取；用户声明的 canonical 与 Google 选择的一致；抓取到的 HTML 含正文 H1。
+
+### 1.5 之后看什么
+
+- 1–3 天：站点地图状态「成功」。
+- 2–4 周：**网页 → 编入索引** 里 `blog.` / `elo.` 页面出现；「重复网页，Google 选择的规范网页与用户指定的不同」应逐步清零（旧的 http apex → blog 合并需重新抓取）。
+- 4 周后：按 `geo-seo-briefs/gsc-directory-baseline-template.md` 填首份目录分组基线。
+
+---
+
+## 2. Bing Webmaster：从 GSC 导入
+
+1. 打开 https://www.bing.com/webmasters ，用与 GSC 相同的 Google 账号登录（或 Microsoft 账号后再关联 Google）。
+2. **My Sites / 我的站点** → **Import**（从 Google Search Console 导入）→ Continue → Google 授权页点 **允许**（只读：站点列表与 sitemap，不导入分析数据）。
+3. 勾选 `contextlm.top`（网域资源）及列出的其它属性 → **Import**。导入的站点自动完成验证；已提交到 GSC 的 sitemap 一并导入，之后 Bing 定期同步 GSC 新增的 sitemap。
+4. 进入站点 → **Sitemaps**：核对 1.3 的七条是否都在；缺哪条就点 **Submit sitemap** 手动补。
+5. **URL Inspection**：对 `https://contextlm.top/` 与 `https://blog.contextlm.top/` 各检查一次。
+6. 首批数据约 48 小时后生成。
+
+若导入列表里没有网域资源：点 **Add site** 手动添加 `https://contextlm.top`，验证方式选 **DNS TXT/CNAME**（Cloudflare 写入 Bing 给出的记录），再按第 4 步提交 sitemap。
+
+---
+
+## 3. 百度搜索资源平台：抓取诊断
+
+### 3.1 前置：站点验证状态
+
+打开 https://ziyuan.baidu.com/site/index ，确认 `https://contextlm.top` 显示已验证。未验证时：验证文件 `https://contextlm.top/baidu_verify_codeva-FzCesrSAvK.html` 已在线（200），在该站点的验证页选 **文件验证 → 完成验证** 即可。百度站点按协议区分；本站只以 `https://contextlm.top` 为站点，不要另加 http 站点。
+
+### 3.2 抓取诊断（修复后的复核）
+
+`http://contextlm.top/` 此前被跳到博客主机，现已 301 到 `https://contextlm.top/`。百度蜘蛛会跟随 301；复核在 https 站点内进行：
+
+1. 站点管理 → 选 `https://contextlm.top` → 左侧 **数据统计 → 抓取诊断**（直达：https://ziyuan.baidu.com/crawltools ）。
+2. 抓取类型选 **PC**，路径留空（即首页）→ **抓取**。再以 **移动** 类型各抓一次。
+3. 输入 `en` 再抓一次（即 `https://contextlm.top/en`）。
+4. 每条结果点开 **查看**，核对：
+   - 抓取状态「成功」，HTTP 200；
+   - 下载的 HTML 含 `<html lang="zh-CN">`（`/en` 为 `lang="en"`）、`<link rel="canonical" href="https://contextlm.top"…>` 与首页 H1；
+   - IP 为当前服务器出口（Cloudflare 边缘 IP 亦正常）。
+5. 若提示「抓取失败 / DNS 失败 / 连接超时」：该工具每站每周 70 次，隔 10 分钟重试一次；仍失败时到 **数据统计 → 抓取异常** 查看原因，常见为 Cloudflare 对百度蜘蛛挑战，需在 Cloudflare → Security → WAF 为 `Baiduspider` 放行。
+
+### 3.3 sitemap 与手动提交
+
+**资源提交 → 普通收录 → sitemap**：确认 `https://contextlm.top/sitemap.xml` 在列表中；不在则添加，选中后点 **更新所选** 让百度重新抓取新版本（本轮新增 `/en`）。**手动提交** 框贴：
+
+```
+https://contextlm.top/
+https://contextlm.top/en
+```
+
+`app.contextlm.top` 若已验证，同样在其站点内对首页做一次抓取诊断。blog 等卫星站如需覆盖百度，需各自添加站点并验证；Ghost 的 sitemap 是索引文件，百度对索引文件支持差，提交子图 `https://blog.contextlm.top/sitemap-posts.xml`。
+
+---
+
+## 4. AI 引用观测（D2，ChatGPT / Perplexity × 固定三问）
+
+### 4.1 固定口径
+
+| query_id | 意图 | 问题（原样粘贴，不改字） |
+|---|---|---|
+| q1 | brand | Context OS 是什么？ |
+| q2 | category | 个人 AI 知识库怎么选？ |
+| q3 | compare | Context OS 和 Notion AI 有什么区别？ |
+
+- 平台：ChatGPT（engine `openai`）、Perplexity（engine `perplexity`）。共 6 条记录。
+- 会话：浏览器 **无痕窗口**，不登录；ChatGPT 若强制登录，用无个性化记忆的账号并在记录里把 `session_policy` 写为 `authenticated-approved-session`。
+- 每个问题开 **新会话**，只问一次，不追问、不重新生成。
+- 英文面另有 `observation-bundle-2026-09-en.json`（What is Context OS? 等三问），流程相同，可同日一并录制。
+
+### 4.2 录制步骤（每条）
+
+1. 打开 https://chatgpt.com （或 https://www.perplexity.ai ）无痕窗口，新会话。
+2. 粘贴问题 → 等回答完整生成。
+3. 记下模型名：ChatGPT 看界面模型选择器（未登录显示的默认模型名）；Perplexity 看回答顶部或设置中的模型（默认记 `perplexity-default`）。
+4. 复制回答全文（ChatGPT 回答下方复制按钮；Perplexity 回答下方 Copy）。
+5. 按出现顺序记下每条引用来源的完整 URL：ChatGPT 为回答内来源角标 / 底部「来源」；Perplexity 为顶部 Sources 卡片。
+6. 按 4.3 格式追加到 `docs/plans/geo-seo-briefs/observation-bundle-2026-09.json` 的 `observations` 数组。
+
+### 4.3 单条记录格式
+
+```json
+{
+  "observation_id": "2026-09-openai-q1",
+  "engine": "openai",
+  "model": "<界面显示的模型名>",
+  "query_id": "q1",
+  "query_text": "Context OS 是什么？",
+  "answer_text": "<回答全文>",
+  "citations": [
+    { "uri": "https://example.com/source-1", "position": 1 }
+  ],
+  "observed_at": "2026-09-25T10:00:00+08:00",
+  "locale": "zh-CN",
+  "session_policy": "anonymous-clean-session",
+  "panel_version": "panel-v1",
+  "collection_method": "manual_export",
+  "timepoint": "baseline",
+  "repetition": 1
+}
+```
+
+- `observation_id` 规则：`YYYY-MM-<engine>-<query_id>`。
+- `citations` 无引用时写 `[]`；`position` 从 1 起按出现顺序编号。
+- `answer_text` 中的换行保留为 `\n`；双引号转义为 `\"`（直接粘到编辑器的 JSON 字符串里通常会自动处理）。
+- 不记录账号、邮箱或会话链接。
+
+### 4.4 生成测量报告
+
+6 条录完后：
+
+```bash
+cd /home/chuan/GEOHub
+.venv/bin/geo-seo-hub measure \
+  --input /home/chuan/context-osv6/docs/plans/geo-seo-briefs/observation-bundle-2026-09.json \
+  --output runs/contextlm-measure-2026-09
+```
+
+命令输出 `"status": "completed"` 与 `warning_count` 即成功；报告在 `runs/contextlm-measure-2026-09/<run-id>/visibility-report.json`（另有 `quality-report.json`）。JSON 字段有误时命令会报出具体字段，按提示修正后重跑。
+
+### 4.5 判读（不设 KPI，只记趋势）
+
+- 是否提到品牌：回答里出现 Context OS / ContextLM 且指本产品（不是同名的 SJTU ContextLM 论文或 FUTO 输入法模型）。
+- 是否引用本站：`citations` 含 `*.contextlm.top`。
+- 连续两个月 q1 未提及本产品 → 回看 `https://app.contextlm.top/` 与 `/help/faq` 的回答就绪度（`geo-seo-hub diagnose`）。
+
+---
+
+## 5. 记录表（完成后回填，不写 token）
+
+| 日期 | 项 | 结果 | 备注 |
+|---|---|---|---|
+|  | GSC 网域资源 `sc-domain:contextlm.top` 验证 | ☐ 成功 |  |
+|  | GSC sitemap 1–7 提交 | ☐ 7/7 成功 | 失败项： |
+|  | GSC 网址检查 1–6 | ☐ 完成 | canonical 不一致项： |
+|  | Bing 从 GSC 导入 | ☐ 完成 | 导入站点数： |
+|  | Bing sitemap 核对 | ☐ 7/7 |  |
+|  | 百度 `https://contextlm.top` 验证 | ☐ 已验证 |  |
+|  | 百度抓取诊断 首页 PC / 移动 / `/en` | ☐ 成功 | HTTP 码与 lang： |
+|  | 百度 sitemap 更新 + 手动提交 | ☐ 完成 |  |
+|  | AI 观测 zh 6 条 | ☐ 录完 | measure run_id： |
+|  | AI 观测 en 6 条（可选） | ☐ 录完 | measure run_id： |
+|  | 品牌提及 / 引用本站 | openai q1–q3：　perplexity q1–q3： |  |
+
+下次复查：GSC 编入索引与重复网页报告在 2026-10 中旬；AI 观测每月一次，沿用同一 `panel-v1` 三问。
