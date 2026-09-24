@@ -253,13 +253,13 @@ cd /home/chuan/GEOHub
 
 | 日期 | 项 | 结果 | 备注 |
 |---|---|---|---|
-|  | GSC 网域资源 `sc-domain:contextlm.top` 验证 | ☐ 成功 |  |
-|  | GSC sitemap 1–7 提交 | ☐ 7/7 成功 | 失败项： |
-|  | GSC 网址检查 1–6 | ☐ 完成 | canonical 不一致项： |
-|  | Bing 从 GSC 导入 | ☐ 完成 | 导入站点数： |
+| 2026-09-24 | GSC 网域资源 `sc-domain:contextlm.top` 验证 | ☑ 成功 | 按用户反馈 |
+| 2026-09-24 | GSC sitemap 1–7 提交 | ☑ 7/7 成功 | 按用户反馈 |
+| 2026-09-24 | GSC 网址检查 1–6 | ☑ 完成 | 按用户反馈 |
+| — | Bing 从 GSC 导入 | — 不需要 | 已走 API 完成 sitemap 与 URL 提交，站点已验证 |
 | 2026-09-24 | Bing sitemap 提交（API） | ☑ 7/7 Success | 复查全部成功；blog UrlCount 4 为索引文件内子 sitemap 数 |
 | 2026-09-24 | Bing URL 提交（API） | ☑ 5 条 | 配额余 995/日 |
-|  | 百度 `https://contextlm.top` 验证 | ☐ 已验证 |  |
+| 2026-09-24 | 百度 `https://contextlm.top` 验证 | ☑ 已验证 | 抓取诊断与推送准入密钥均可用，反推已验证 |
 | 2026-09-24 | 百度抓取诊断 首页 PC / 移动 / `/en` | ☐ 成功 | 首次 PC：DNS无法解析IP（百度侧），已报错待重抓，见 §3.2.1 |
 | 2026-09-24 | 百度 sitemap 更新 + 手动提交 | ☐ 完成 | API 推送 apex 2 条成功（§3.3.1）；sitemap 入口未开通（权限门槛），由 robots.txt `Sitemap:` 声明兜底；手动提交框待控制台操作 |
 |  | AI 观测 zh 6 条 | ☐ 录完 | measure run_id： |
