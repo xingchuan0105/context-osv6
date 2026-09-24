@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Publish the Ghost theme and SEO/entity settings for blog.contextlm.top.
 # Theme source: $BLOG_THEME_DIR (default $HOME/context-os-theme) → active theme dir on VPS.
+# Only templates (*.hbs, partials/) and the OG image sync; stylesheets and brand assets ship separately.
 # Settings/author: ghost.db (container stopped, DB backed up first), same pattern as deploy-blog-post.sh.
 # Usage:
 #   bash scripts/deploy-blog-seo.sh            # theme + settings
@@ -19,7 +20,9 @@ DRY_RUN="${DRY_RUN:-0}"
 [[ -f "$THEME_DIR/default.hbs" ]] || { echo "theme missing: $THEME_DIR" >&2; exit 1; }
 
 SSH=(sshpass -p "$VPS_MAIN_PASSWORD" ssh -o StrictHostKeyChecking=no "${VPS_MAIN_USER}@${VPS_MAIN_HOST}")
-RSYNC=(sshpass -p "$VPS_MAIN_PASSWORD" rsync -rlptz --itemize-changes -e "ssh -o StrictHostKeyChecking=no")
+RSYNC=(sshpass -p "$VPS_MAIN_PASSWORD" rsync -rlptz --itemize-changes -e "ssh -o StrictHostKeyChecking=no"
+  --include='*.hbs' --include='partials/***' --include='assets/' --include='assets/images/'
+  --include='assets/images/og.png' --exclude='*')
 DB=/data/ghost/content/data/ghost.db
 
 ACTIVE="$("${SSH[@]}" "python3 -c \"import sqlite3;print(sqlite3.connect('$DB').execute(\\\"select value from settings where key='active_theme'\\\").fetchone()[0])\"")"
@@ -28,7 +31,7 @@ REMOTE_THEME="/data/ghost/content/themes/$ACTIVE"
 echo "=== active theme: $ACTIVE ($REMOTE_THEME)"
 
 echo "=== theme diff (local → remote)"
-"${RSYNC[@]}" -n --exclude node_modules --exclude .git "$THEME_DIR/" "${VPS_MAIN_USER}@${VPS_MAIN_HOST}:$REMOTE_THEME/"
+"${RSYNC[@]}" -n "$THEME_DIR/" "${VPS_MAIN_USER}@${VPS_MAIN_HOST}:$REMOTE_THEME/"
 
 if [[ "$DRY_RUN" == "1" ]]; then
   "${SSH[@]}" "python3 -c \"import sqlite3;c=sqlite3.connect('$DB');print(c.execute(\\\"select key,value from settings where key in ('title','description','locale','twitter','og_image','twitter_image','cover_image')\\\").fetchall());print(c.execute(\\\"select slug,name,website,twitter from users\\\").fetchall())\""
@@ -36,7 +39,7 @@ if [[ "$DRY_RUN" == "1" ]]; then
 fi
 
 echo "=== sync theme"
-"${RSYNC[@]}" --exclude node_modules --exclude .git "$THEME_DIR/" "${VPS_MAIN_USER}@${VPS_MAIN_HOST}:$REMOTE_THEME/"
+"${RSYNC[@]}" "$THEME_DIR/" "${VPS_MAIN_USER}@${VPS_MAIN_HOST}:$REMOTE_THEME/"
 
 echo "=== settings + author"
 "${SSH[@]}" python3 - << 'PYREMOTE'
