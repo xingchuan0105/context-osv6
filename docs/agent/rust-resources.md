@@ -15,7 +15,7 @@ Status: extracted from AGENTS/CLAUDE for progressive disclosure. AGENTS.md links
 ## Avoid OOM / disk thrash
 
 * Cap compile jobs: `avrag-rs/.cargo/config.toml` has `[build] jobs = 2`. Override with `CARGO_BUILD_JOBS=N` or gitignored `local-machine.toml`.
-* Prefer sccache for cross-tree reuse (`rustc-wrapper`), not hard-shared `target/`.
+* Cross-tree reuse runs through **mbx** (mr-boxington, installed 2026-09-17): cargo shim at `~/.local/share/mbx/bin` wraps plain `cargo`; shared store `~/.cache/mbx` (10 GiB budget, auto-GC); per-checkout `target/` is a managed symlink — use `mbx clean`, never `rm -rf`. Non-login agents/scripts call `mbx <cmd>` or prepend the shim dir to PATH. Still do not hard-share a `target/` dir across trees.
 * Do not stack concurrent full `cargo test` / `cargo build` against the same tree.
 * Hygiene: `bash scripts/rust-disk-hygiene.sh check` (then prune carefully). Shared cache after deactivate is optional to delete.
 

@@ -28,6 +28,7 @@ dist/desktop-release/
 # =====================
 .env
 .env*.local
+.env.bak*
 !.env.example
 
 # =====================
@@ -89,6 +90,9 @@ e2e_output/
 # code-review-graph generated artifacts (SQLite graph db)
 .code-review-graph/
 
+# tgrep trigram index (local regex search; rebuild with `tgrep index .`)
+.tgrep/
+
 # Root-level design scrap duplicates (canonical upstream is design-md/)
 /DESIGN-cursor.md
 /login-light.png
@@ -135,3 +139,9 @@ desktop/src-tauri/binaries/
 
 # local secrets (never commit)
 **/.secrets/
+
+# Local tool config (commandcode taste dir)
+.commandcode/
+
+# Published-article artifacts (local publish receipts; source of truth is the CMS)
+docs/articles/

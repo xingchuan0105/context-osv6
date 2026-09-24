@@ -7,11 +7,16 @@ Within repo guidance: explicit user instructions > design principles > repo/doma
 
 ## Design principles
 
-- **No backward compatibility tax.** Remove obsolete paths instead of adding compatibility layers, fallbacks, or migrations. Keep deletion within the requested change.
-- **Simplest that fully works.** Avoid speculative abstractions, configuration, and indirection; choose a durable architecture, not a stopgap intended for replacement.
+- **No backward compatibility tax.** Remove obsolete paths instead of adding compatibility layers, fallbacks, deprecated shims, or dual-write logic. Keep deletion within the requested change. External contracts (stable `/api/*`, migrations, published interfaces) are obligations assessed per contract — not a reason to keep old internals.
+- **Simplest that fully works.** Avoid speculative abstractions, configuration, and indirection; introduce an abstraction at the second real use case, not the first. Choose a durable architecture, not a stopgap intended for replacement.
 - **Layered growth.** Start with a working end-to-end slice, verify it, then add capabilities. Do not replace a working product with unfinished complexity.
-- **Modular separation.** Keep concerns separate and interfaces focused.
-- **Reuse before building.** Check existing dependencies, their documentation and types first; prefer proven libraries when they reduce overall complexity or improve reliability.
+- **Modular separation with clean boundaries.** Keep concerns separate and interfaces focused. Protocol, domain, persistence, and view models do not leak into each other: validate and convert at boundaries, and do not share mutable state across layers.
+- **Reuse before building.** Check existing dependencies, their documentation and types first; do not assume a library lacks a capability. Prefer proven libraries when they reduce overall complexity or improve reliability. Do not abstract merely because code looks similar — justified duplication beats premature abstraction.
+- **Secure and isolated by default.** Design every feature for the multi-user scope (`user_id` / `workspace_id`); apply least privilege; treat external input as untrusted; keep secrets out of code, logs, and responses.
+- **Design for concurrency and failure.** Reason about idempotency, races, transaction boundaries, timeout/cancel/retry, backpressure, and resource release. Do not mask problems with unbounded retries, swallowed errors, or hidden shared state.
+- **Complete user-facing flows.** Frontend changes control render cost and async concurrency; every user flow covers loading, empty, error, retry, and feedback states.
+- **Observable and reversible changes.** Each change should be testable in behavior, observable at runtime, diagnosable on failure, and carry a rollback path. Errors and logs keep diagnostic context without leaking secrets.
+- **Leave context for maintainers.** Record non-obvious decisions, compatibility constraints, known defects, and removal conditions where the next reader will find them; no context-free TODOs — link debt to a trackable task; significant decisions go to an ADR.
 
 ## Working agreement
 
@@ -42,6 +47,8 @@ Within repo guidance: explicit user instructions > design principles > repo/doma
 - Assume existing services are running; investigate when the task or a failure requires it. Do not blindly run `docker-compose up` or stop/prune `avrag-test-pg-*` containers.
 - Deploy product code only through `scripts/deploy-*.sh` and the formal release scripts in [operations](docs/agent/wsl-services.md); never ad-hoc ssh/scp. Cloud host: `VPS_MAIN_*` only; do not use or reintroduce `VPS_QDRANT_*`.
 - WSL Rust builds use `jobs=2`; do not stack concurrent full Cargo builds/tests.
+- Cargo is wrapped by **mbx** (mr-boxington): `~/.local/share/mbx/bin` precedes `~/.cargo/bin` on PATH, so plain `cargo build/test/clippy` uses the shared build cache. Agents and scripts that do not load a login shell must call `mbx <cargo-cmd>` directly or prepend that directory to PATH.
+- `target/` is a managed symlink into the shared store `~/.cache/mbx` (10 GiB budget, automatic GC). Do not `rm -rf target/`; use `mbx clean`. Preview reclamation with `mbx gc --dry-run`; diagnose a build with `mbx explain --last`. First build of a tree is cold; equivalent compilations hit across checkouts and worktrees.
 
 ## Task routing
 
