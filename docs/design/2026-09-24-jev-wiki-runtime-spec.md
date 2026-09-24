@@ -149,10 +149,18 @@ route/facet/rg/read  →  llm 综合（claims+台账）→  stage_document 落�
 
 钱包 hold/debit、Creem/Alipay 充值、用量流水结构不变；`map_feature` 把旧标签（search/rag/chat/summary/…）全量重映射到两项，无第三桶。
 
+**付费面按入口分两轨**（2026-09-24 拍板）：
+
+- **线上产品**：对话维度扣费——会话内发生的 LLM 与 Jev 调用统一从宿主钱包扣，与上表映射一致。
+- **线下 MCP**：`jev` 接入可配置两种 API key 二选一——
+  - **TypeSafe 官方 key（BYOK）**：本地直连 `api.typesafe.ai`，平台不经手、不计费；
+  - **contextlm 账户 key**（注册生成、可充值）：MCP 调用打向平台 Jev 端点，服务端验 key → 扣钱包 → 换平台官方 key → 经 loopback relay 出官方。**contextlm 只中转 Jev 这一项**，不提供其他 LLM 的中转接入。
+
 ## 7. 分享、入库与线下 MCP
 
 - **分享触发 = 入库触发**：上传文档 → §2 管线 → `ready`（含分面编译）→ 可分享。分享链接的公开问答走同一运行期 ops（workspace 作用域换成 share 作用域），jev/llm 流水记分享宿主账户。
-- **线下 MCP = Jev 接入层**：暴露 route/judge 判定 ops 与 llm 转发，经账户凭据鉴权计入两项流水；不复制本规格的数据面（不建本地第二语料/分面库），本地调用转发线上运行时。
+- **线下 MCP = Jev 接入层**：暴露 route/judge 判定 ops 与 llm 转发；不复制本规格的数据面（不建本地第二语料/分面库），本地调用转发线上运行时。凭据双轨见 §6：官方 key 直连不计费；contextlm key 经平台端点鉴权扣钱包。
+- **Jev 出口**：服务端到 `api.typesafe.ai` 的统一出口是 VPS loopback nginx relay（`deploy/nginx/jev-relay.conf`，127.0.0.1:8091，不持 key、透传 Authorization）。平台官方 key 只存在于 `/etc/avrag-rs/avrag.env`，由服务端在转发时注入；contextlm key 永不直连官方。
 
 ## 8. 验收锚点
 

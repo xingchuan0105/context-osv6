@@ -55,7 +55,7 @@
 ### 2.4 MCP 面（`transport-http/src/mcp/`）
 
 现有：account / ingest / query / share / subtex（本机 opt-in `AVRAG_SUBTEX=1`）。升级后：
-- **线下 MCP = Jev 接入层**：本机部署的 MCP 暴露 jev 能力（route/judge 判定 ops 与 llm 转发），调用经账户凭据计入 jev/llm 两项；subtex 目录插件线已判为废案（§1-7），其 MCP plumbing（gateway/dispatch/工具注册）可复用为线下 MCP 的壳，检索范式不延续。
+- **线下 MCP = Jev 接入层**：本机部署的 MCP 暴露 jev 能力（route/judge 判定 ops 与 llm 转发）。凭据双轨（规格 §6）：TypeSafe 官方 key = BYOK 本地直连不计费；contextlm 账户 key = 打平台 Jev 端点，验 key → 扣钱包 → 换官方 key → relay 出官方（contextlm 只中转 Jev，不接其他 LLM）。subtex 目录插件线已判为废案（§1-7），其 MCP plumbing（gateway/dispatch/工具注册）可复用为线下 MCP 的壳，检索范式不延续。
 - 线上 MCP（workspace.*）随新运行时同步换底。
 
 ### 2.5 商业模式（ADR-0010 修订点）
@@ -92,7 +92,7 @@
 | W3 | 运行时置换：route/facet/judge ops 落地；dense/vgrag/graph/graph_augment/struct_query/doc_summary/docwiki 删除；EvidencePack/citation 改吃段坐标+逐字引文 | 会话内 RAG 问答端到端可用；引用可回跳原文段 |
 | W4 | 会话 DAG：搜索节点（route+rg+read+台账）→ 归纳分析节点 → 下一阶段文档节点（落库为 workspace 文档） | 一轮 DAG 产出文档且该文档可被 route 命中 |
 | W5 | 计费收敛：`BillableFeature` → {Jev, Llm}；map_feature 重映射；用量展示两项 | 计费测试绿；老 feature 标签无残留路径 |
-| W6 | 线下 MCP：jev 接入 tools（route/judge/llm 转发）+ 计费路径（账户凭据）；subtex 废案组件处置（§5） | MCP contract 测试绿；本机调用 jev 工具产生 jev 计费流水 |
+| W6 | 线下 MCP：jev 接入 tools（route/judge/llm 转发）+ 平台 Jev 端点（contextlm key 鉴权→钱包扣费→换官方 key→relay）+ BYOK 官方 key 直连路径；subtex 废案组件处置（§5） | MCP contract 测试绿；contextlm key 调用产生 jev 计费流水，BYOK 调用不经平台 |
 | W7 | 服务与迁移：Milvus/pgvector 退役与部署面更新；存量文档处置（重索引或懒重建）；ADR-0012（本范式）+ ADR-0011/0010 修订 + docs/README 更新 | migration 测试；`docs/agent/wsl-services.md` 一致 |
 
 横切约束：
