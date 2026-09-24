@@ -70,6 +70,7 @@ impl ReActLoop {
                     &state.retrieval_aliases,
                     &state.evidence.seen_chunk_aliases,
                     &state.evidence.seen_chunk_bodies,
+                    &state.evidence.ledger,
                     &state.session_fs,
                     &state.sdk_allowed,
                     &state.knockout,
@@ -374,6 +375,9 @@ impl ReActLoop {
         seen_chunk_bodies: &Arc<
             std::sync::Mutex<std::collections::HashMap<String, String>>,
         >,
+        evidence_ledger: &Arc<
+            std::sync::Mutex<avrag_rag_core::runtime::evidence::EvidenceLedger>,
+        >,
         session_fs: &Arc<super::session_fs::SessionFs>,
         sdk_allowed: &Arc<std::collections::HashSet<String>>,
         knockout: &crate::helpers::SharedKnockout,
@@ -417,6 +421,7 @@ impl ReActLoop {
                     Arc::clone(retrieval_aliases),
                     Arc::clone(seen_chunk_aliases),
                     Arc::clone(seen_chunk_bodies),
+                    Arc::clone(evidence_ledger),
                     session_id,
                     Arc::clone(session_fs),
                     meta_str("client_ip"),

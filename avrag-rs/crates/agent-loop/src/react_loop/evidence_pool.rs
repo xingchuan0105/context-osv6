@@ -23,6 +23,9 @@ pub struct EvidencePool {
     pub seen_chunk_bodies: Arc<Mutex<HashMap<String, String>>>,
     /// Aliases already reported in prior-round model-visible summaries.
     pub seen_retrieval_aliases: Arc<Mutex<HashSet<String>>>,
+    /// §3.5 evidence ledger (eid registry + verbatim-checked notes) —
+    /// shared into every codegen block's RuntimeBridge.
+    pub ledger: Arc<std::sync::Mutex<avrag_rag_core::runtime::evidence::EvidenceLedger>>,
     pub claim_notes: Vec<ClaimNoteLine>,
 }
 
@@ -32,6 +35,9 @@ impl EvidencePool {
             seen_chunk_aliases: Arc::new(Mutex::new(HashMap::new())),
             seen_chunk_bodies: Arc::new(Mutex::new(HashMap::new())),
             seen_retrieval_aliases: Arc::new(Mutex::new(HashSet::new())),
+            ledger: Arc::new(std::sync::Mutex::new(
+                avrag_rag_core::runtime::evidence::EvidenceLedger::default(),
+            )),
             claim_notes: Vec::new(),
         }
     }

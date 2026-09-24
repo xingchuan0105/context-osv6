@@ -198,6 +198,42 @@ pub const SDK_PRIMITIVES: &[SdkPrimitive] = &[
         py_payload: "{\"targets\": targets, \"questions\": questions, **({\"task\": task} if task is not None else {})}",
         py_return: "",
     },
+    // ── Evidence ledger (ADR-0012 spec §3.5) — run-scoped citation state ──
+    SdkPrimitive {
+        id: "ledger",
+        capability: SdkCapability::RAG,
+        docstring: "Evidence ledger: every route/facet/grep/read output auto-registers \
+            an entry stamped eN in its result — eid/op/args/doc_ids/excerpt, plus \
+            all recorded notes. Consult it before citing when unsure of provenance.",
+        handler: "retrieval_ledger",
+        py_sig: "self",
+        py_payload: "{}",
+        py_return: "",
+    },
+    SdkPrimitive {
+        id: "note",
+        capability: SdkCapability::RAG,
+        docstring: "Register an entry's verbatim text as support for a constraint: \
+            eid is stamped in each evidence tool's output (eN field); quote must be \
+            a verbatim excerpt of that entry's content (>=20 chars, whitespace-folded \
+            match — never paraphrase from memory). Returns ok nN.",
+        handler: "retrieval_note",
+        py_sig: "self, eid, quote, supports=\"\"",
+        py_payload: "{\"eid\": eid, \"quote\": quote, \"supports\": supports}",
+        py_return: "",
+    },
+    SdkPrimitive {
+        id: "answer",
+        capability: SdkCapability::RAG,
+        docstring: "Delivery gate: conclusion + claims; every claim must carry \
+            note_ids (registered notes) or evidence[{eid, quote}] (inline verbatim \
+            check, auto-registers on pass). Passing claims are then delivered by \
+            you to the user. Zero-claim conclusions are allowed for blind spots.",
+        handler: "retrieval_answer",
+        py_sig: "self, conclusion, claims",
+        py_payload: "{\"conclusion\": conclusion, \"claims\": claims}",
+        py_return: "",
+    },
     // ── Search(联网)────────────────────────────────────────────────────
     SdkPrimitive {
         id: "web",

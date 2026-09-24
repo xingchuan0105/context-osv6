@@ -41,6 +41,9 @@ pub struct RuntimeBridge {
     /// Optional evidence knockout (e.g. agent-loop `KnockoutState`).
     /// Runs after alias/visibility; strips suppressed chunks before Python print.
     knockout_apply: Option<Arc<dyn Fn(&mut Value) + Send + Sync>>,
+    /// Evidence ledger (ADR-0012 §3.5): run-scoped, shared across the worker
+    /// run's codegen blocks like `seen_chunk_aliases`.
+    evidence: Arc<Mutex<super::evidence::EvidenceLedger>>,
 }
 
 impl RuntimeBridge {
@@ -55,7 +58,18 @@ impl RuntimeBridge {
             seen_chunk_aliases: Arc::new(Mutex::new(std::collections::HashMap::new())),
             seen_chunk_bodies: Arc::new(Mutex::new(std::collections::HashMap::new())),
             knockout_apply: None,
+            evidence: Arc::new(Mutex::new(super::evidence::EvidenceLedger::default())),
         }
+    }
+
+    /// Share the run's evidence ledger across codegen blocks (agent-loop
+    /// `EvidencePool` owns the Arc).
+    pub fn with_evidence_ledger(
+        mut self,
+        ledger: Arc<Mutex<super::evidence::EvidenceLedger>>,
+    ) -> Self {
+        self.evidence = ledger;
+        self
     }
 
     /// K2: share one alias counter across the worker run's blocks.
@@ -388,6 +402,32 @@ impl RuntimeBridge {
     }
 }
 
+/// doc_ids of a ledger entry: top-level `doc_id` (read) plus every `doc_id`
+/// in candidates/chunks/hits rows — deduped, order-preserved.
+fn evidence_doc_ids(data: &Value) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut push = |v: &Value| {
+        if let Some(s) = v.as_str()
+            && !out.iter().any(|d| d == s)
+        {
+            out.push(s.to_string());
+        }
+    };
+    if let Some(d) = data.get("doc_id") {
+        push(d);
+    }
+    for key in ["candidates", "chunks", "hits", "results"] {
+        if let Some(rows) = data.get(key).and_then(|v| v.as_array()) {
+            for row in rows {
+                if let Some(d) = row.get("doc_id") {
+                    push(d);
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Read a caller-supplied string-array arg (e.g. `doc_ids`); absent → empty.
 fn caller_string_array(args: &Value, field: &str) -> Vec<String> {
     args.get(field)
@@ -427,6 +467,35 @@ impl HostBridge for RuntimeBridge {
     async fn call(&self, method: &str, args: Value) -> Value {
         let started = std::time::Instant::now();
         let canonical = method;
+
+        // Evidence-ledger ops (ADR-0012 §3.5): run-local state, no data-plane
+        // dispatch. `note`/`answer` apply the verbatim gate; `ledger` renders.
+        match canonical {
+            "ledger" | "note" | "answer" => {
+                let mut ledger = self.evidence.lock().unwrap_or_else(|e| e.into_inner());
+                return match canonical {
+                    "ledger" => json!({ "ledger": ledger.render_ledger() }),
+                    "note" => {
+                        let eid = args.get("eid").and_then(|v| v.as_str()).unwrap_or("");
+                        let quote = args.get("quote").and_then(|v| v.as_str()).unwrap_or("");
+                        let supports =
+                            args.get("supports").and_then(|v| v.as_str()).unwrap_or("");
+                        let out = ledger.note(eid, quote, supports);
+                        if out.starts_with("error") {
+                            json!({ "error": out })
+                        } else {
+                            json!({ "result": out })
+                        }
+                    }
+                    _ => match ledger.answer(&args) {
+                        Ok(text) => json!({ "answer": text }),
+                        Err(e) => json!({ "error": e }),
+                    },
+                };
+            }
+            _ => {}
+        }
+
         let tool_call = match self.method_to_tool_call(method, &args) {
             Ok(call) => call,
             Err(err) => return err,
@@ -447,6 +516,20 @@ impl HostBridge for RuntimeBridge {
                 result: result.clone(),
             });
         let mut data = Self::tool_result_to_bridge_data(&result);
+
+        // §3.5: evidence-producing ops auto-register a ledger entry stamped
+        // `eN` on the result the sandbox sees — note() quotes fold-match
+        // against this serialized content.
+        const EVIDENCE_METHODS: &[&str] = &["route", "facet", "grep", "read"];
+        if EVIDENCE_METHODS.contains(&canonical)
+            && matches!(result.status, contracts::ToolStatus::Ok)
+        {
+            let mut ledger = self.evidence.lock().unwrap_or_else(|e| e.into_inner());
+            let doc_ids = evidence_doc_ids(&data);
+            let content = serde_json::to_string(&data).unwrap_or_default();
+            let eid = ledger.register(canonical, &args, doc_ids, content);
+            data["eid"] = json!(eid);
+        }
 
         // K2: inject retrieval-log alias (`#1 #2 …`) into chunk lists the sandbox sees.
         const ALIASED_METHODS: &[&str] = &["lexical", "grep"];
@@ -842,5 +925,69 @@ print(json.dumps(chunks))
         // Only one *new* alias assignment per worker (second a-call reseens).
         assert_eq!(counter_a.load(std::sync::atomic::Ordering::Relaxed), 1);
         assert_eq!(counter_b.load(std::sync::atomic::Ordering::Relaxed), 1);
+    }
+
+    // ---- §3.5: evidence ledger ----------------------------------------------
+
+    #[tokio::test]
+    async fn evidence_ops_stamp_eid_and_note_roundtrips() {
+        let runtime = make_runtime();
+        let doc_scope = vec!["00000000-0000-0000-0000-000000000010".to_string()];
+        let bridge = RuntimeBridge::new(runtime, make_auth(), doc_scope);
+
+        let g1 = bridge.call("grep", json!({"pattern": "scan"})).await;
+        let g2 = bridge.call("grep", json!({"pattern": "scan"})).await;
+        assert_eq!(g1["eid"], "e1", "{g1}");
+        assert_eq!(g2["eid"], "e2", "{g2}");
+        // Non-evidence ops carry no eid.
+        let l1 = bridge.call("lexical", json!({"query": "q"})).await;
+        assert!(l1.get("eid").is_none(), "{l1}");
+
+        // note: verbatim ≥20-char fragment of the entry content passes.
+        let ok = bridge
+            .call(
+                "note",
+                json!({
+                    "eid": "e1",
+                    "quote": "00000000-0000-0000-0000-000000000010",
+                    "supports": "doc identity",
+                }),
+            )
+            .await;
+        assert_eq!(ok["result"], "ok n1", "{ok}");
+
+        // note: non-verbatim quote rejected (A4).
+        let bad = bridge
+            .call(
+                "note",
+                json!({"eid": "e1", "quote": "paraphrased evidence that never appeared"}),
+            )
+            .await;
+        assert!(bad["error"].as_str().unwrap().contains("verbatim"), "{bad}");
+
+        // answer: claim on registered note passes; dangling claim rejected.
+        let pass = bridge
+            .call(
+                "answer",
+                json!({
+                    "conclusion": "scan hit lives in doc 010",
+                    "claims": [{"text": "doc id observed", "note_ids": ["n1"]}],
+                }),
+            )
+            .await;
+        assert!(pass["answer"].as_str().unwrap().contains("n1"), "{pass}");
+        let rej = bridge
+            .call(
+                "answer",
+                json!({"conclusion": "c", "claims": [{"text": "unsupported"}]}),
+            )
+            .await;
+        assert!(rej["error"].as_str().unwrap().contains("note_ids"), "{rej}");
+
+        // ledger renders registered entries + notes.
+        let led = bridge.call("ledger", json!({})).await;
+        let text = led["ledger"].as_str().unwrap();
+        assert!(text.contains("e1"), "{text}");
+        assert!(text.contains("n1"), "{text}");
     }
 }

@@ -148,6 +148,9 @@ impl LoopRuntimeDeps {
         alias_counter: Arc<AtomicU64>,
         seen_chunk_aliases: Arc<std::sync::Mutex<std::collections::HashMap<String, String>>>,
         seen_chunk_bodies: Arc<std::sync::Mutex<std::collections::HashMap<String, String>>>,
+        evidence_ledger: Arc<
+            std::sync::Mutex<avrag_rag_core::runtime::evidence::EvidenceLedger>,
+        >,
         session_id: Option<uuid::Uuid>,
         session_fs: Arc<super::session_fs::SessionFs>,
         client_ip: Option<String>,
@@ -176,7 +179,8 @@ impl LoopRuntimeDeps {
             )
             .with_alias_counter(Arc::clone(&alias_counter))
             .with_seen_chunk_aliases(Arc::clone(&seen_chunk_aliases))
-            .with_seen_chunk_bodies(Arc::clone(&seen_chunk_bodies));
+            .with_seen_chunk_bodies(Arc::clone(&seen_chunk_bodies))
+            .with_evidence_ledger(Arc::clone(&evidence_ledger));
             if let Some(ko) = knockout.clone() {
                 bridge = bridge.with_knockout_apply(Arc::new(move |data: &mut serde_json::Value| {
                     if let Ok(mut g) = ko.lock() {

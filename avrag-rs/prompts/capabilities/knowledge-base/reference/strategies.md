@@ -56,7 +56,7 @@ Claim checklist (copy and tick against returns):
 - **取证据段落** → `read(doc_id, offset, len)`；route/facet 坐标直接传入，引用以逐字回传为准。
 - **元数据 Date/Status** → 中英双词并行探测。
 - **同一主张上** `lexical` 命中的精确数字与 `grep` 行级计数并存时，行级/精确字面侧通常是更硬的回传支撑。
-- **证据** → 收入 pack 的条目指向本轮 observation / alias；本通道不写用户终答。
+- **证据** → 取证四法（route/facet/grep/read）回传带 `eid`；`note(eid, quote)` 登记支撑时 quote 取该条目**逐字片段**（≥20 字符）；交付前 `answer` 闸校验每条 claim 挂 note；收入 pack 的条目同时指向本轮 observation / alias；本通道不写用户终答。
 - **多轮工作集** → 检索后输出 `KEEP: #n,#m`（支撑当前主张的命中）；宿主优先注入工作集并折叠更早轮正文（协议见 skill「KEEP」）。
 - **多口径 / 干扰** → 各口径 alias 都收入 evidence / KEEP；不依赖 chunk 可见面敲除。
 
