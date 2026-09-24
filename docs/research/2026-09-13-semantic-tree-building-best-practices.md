@@ -107,7 +107,7 @@
 
 ## 8. 案例：zvec-grep（zg）——把排序检索挂进宿主循环的参考实现
 
-[zvec-grep](https://github.com/zvec-ai/zvec-grep)（Apache 2.0，Node ≥22，由 zvec 向量库驱动）是"本地优先统一检索层"：ripgrep + BM25/FTS + 向量检索收在一个入口里。
+[zvec-grep](https://github.com/zvec-ai/zvec-grep)（Apache 2.0，Node ≥22，由 zvec 向量库驱动）是"本地优先统一检索层"：ripgrep + BM25/FTS + 向量检索收在一个入口里。技术栈：**zvec 核心为 C++**（CMake/clang、C API，官方绑定 Python/Node/Go/Rust/Dart），**zg 本体为 TypeScript/Node**；重活（向量/FTS/ripgrep）都在原生代码里，Node 只是编排与界面。
 
 **怎么做**
 - 工作区索引存 `<root>/.zvec-grep/`（`manifest.json`/`files.zvec`/`index.zvec`），默认本地 embedding（如 potion-retrieval-32m；BrowseComp 基准里用 **qwen3.7-text-embedding**），支持增量更新与 freshness 报告；文件发现沿用 ripgrep 的 glob/type/ignore 语义，结构感知抽取（代码符号、Markdown 章节）。

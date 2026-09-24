@@ -19,6 +19,9 @@ Paper: Kushnir et al., *Design Docs Are All You Need*, arXiv:2609.05364. A user-
 | SAC 臂类型化三操作协议（locate/traverse/verify + op 校验 + harness 台账） | [sac](sac.md) |
 | 语料画像资产 + 编译 + `vgi atlas-*` 导航 | [atlas](atlas.md) |
 | 画像导航臂：todo 生命周期 + 上下文敲除 + 检索日志 | [atlas-loop](atlas-loop.md) |
+| 实验综合归因与设计要点（作废/降级结论的统一处置） | [design-lessons](design-lessons.md) |
+| 缝合怪臂：focus 大入口编译管线 + vgi×atlas 融合召回（embedding 轨） | [fused-arm](fused-arm.md) |
+| LLM-Wiki：无向量编译索引轨（实体页/主题页/源记录 + 双向链接） | [llm-wiki](llm-wiki.md) |
 | Tree, lexical engine, tools, sandbox, cloud | [deferred](deferred.md) |
 | Agent misreads | [log](log.md) |
 
