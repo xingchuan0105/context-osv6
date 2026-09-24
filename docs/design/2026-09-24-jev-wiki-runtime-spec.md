@@ -1,0 +1,188 @@
+# Jev-Wiki 线上检索运行时 — 产品规格
+
+日期：2026-09-24。状态：待评审（W0 冻结对象）。上游：`docs/plans/2026-09-24-online-retrieval-runtime-upgrade.md`（决策记录与波次）；范式来源与评测实测：`docs/vgi/llm-wiki.md`（本文件是其产品化规格，评测轨细节不重复）。
+
+本规格定义产品侧唯一检索范式：编译期 Jev 分面 + 词法索引；运行期 route/facet/rg/read/judge 导航 + 证据台账；会话 DAG（搜索 → 归纳 → 下一阶段文档）。embedding / summary / triplet / struct_tables 不在本规格内（删除面见升级计划 §5）。
+
+## 1. 术语与边界
+
+- **判定单元 = chunk**：一切分面归属、路由命中、证据引用都落在段级 chunk 上，文档是聚合视图不是判定单位。
+- **规范正文（canonical body）**：文档经转换管线产出的 markdown 正文，是 chunk 切分、`read` 回读、引文校验的唯一坐标系。PaddleOCR 产出同样归入该坐标系。
+- **唯一知识容器 = workspace**：分面、词法、证据全部按 `owner_user_id` + `workspace_id` 作用域隔离；无第二知识容器。
+- 非目标：wiki 页面物化（`d:`/`x:`/`f:` 页与 links 表是评测轨导航面，产品 v1 不物化——`facet` op 直接返回 posting list，源记录 = 既有 document 详情）、实体页、自由文本标签、第二判定供应。
+
+## 2. 编译管线（入库路径）
+
+```
+上传/分享/ DAG 产物落库
+        │
+        ▼  转换（保留现有，零范式改动）
+parse（markitdown / liteparse / anydoc / office-parser / PaddleOCR）
+        → DocumentIr → 规范正文 markdown
+        │
+        ▼  切分（确定性，零模型）
+chunk：段落归并 + 符号断句，≤2400 字符/块；
+        每块记 body_span = (offset, len) ——规范正文的字符坐标
+        │
+        ├─► 词法索引：rag_text_chunks.text + search_vector（BM25，现有）
+        │
+        └─► Jev 分面编译：每 chunk 1 调 Jev（34 条 noul 打包）
+            → chunk_facet 全分布（不落阈）→ doc_facet = MAX 派生聚合
+```
+
+### 2.1 chunk（确定性切分）
+
+- 判定输入 = 规范正文 markdown。规则与评测轨一致：空行切块 → 贪心归并 ≤2400 字符 → 超限块内寻界（最后换行 → 最后句读符号 `。！？!?；;` → 2400 硬切）→ 去首尾空白。
+- 每 chunk 必须携带 `body_span = (offset, len)`：**规范正文的字符坐标**，`read` 与引文校验的唯一依据。`source_locator`（page/bbox/paragraph_index 等）保留为 UI 回跳的格式附加信息，不承担定位语义。
+- 确定性要求：同一 body 永远切出同一批 (seq, offset, len)。文档重解析（parse_run 变更）时按 span 对齐复用既有 chunk_facet 行（内容未变的段不重判）。
+
+### 2.2 facet（Jev 分面编译）
+
+- 判定语义：每轴每标签一条 noul ——「`<label>` 是否为该段的 PRIMARY characteristic（中心特征而非顺带提及）」；轴内标签独立为真（多选合法），轴空集 = 该分面不适用（合法空槽，非失败）。
+- 判定输入 = {doc title, chunk 原文, part=seq/n}。无任何前置抽取；编译期唯一模型调用是 Jev。
+- 存储：`chunk_facet` 存 34 行原始概率全分布（不落阈）；`doc_facet` = 按 doc 取 `MAX(p)` 的派生聚合，供文档详情与 facet 概览展示，非独立判定产物。
+- 失败策略：编译失败/欠费不阻断文档就绪——文档以 `lexical_ready` + `facet_state=degraded` 就绪（见 §5 readiness）。重试走批任务，不做请求内重试。
+
+**六轴标签集（闭集，规格锁定，34 标签）**：
+
+| axis | 通用问题 | 标签集 |
+|---|---|---|
+| subject | 段落中心是什么实体形态 | person · organization · place · work · event |
+| domain | 属于哪个知识域 | politics · sports · arts · science · history · business · health · media · religion |
+| form | 文本是什么体裁 | narrative · record · commentary · news · reference · guide |
+| time | 时间结构 | point · span · series · lifespan |
+| space | 地理适用范围 | local · regional · national · international · global |
+| relation | 主导关系形态 | enumeration · comparison · lineage · transaction · contest |
+
+标签文案与 noul 题面是 LLM-facing 资产，落 `avrag-rs/prompts/jev/facet-labels.md`（新增）；代码只读闭集定义。
+
+### 2.3 Schema（PG，`storage-pgvector` 演进）
+
+```sql
+facet_labels(axis TEXT, label TEXT, PRIMARY KEY (axis, label));  -- 34 行闭集
+
+chunk_facet(
+    chunk_id      UUID NOT NULL REFERENCES rag_text_chunks(chunk_id),
+    owner_user_id UUID NOT NULL,
+    workspace_id  UUID,
+    axis          TEXT NOT NULL,
+    label         TEXT NOT NULL,
+    p             REAL NOT NULL,
+    parse_run_id  UUID NOT NULL,          -- span 对齐复用的判定键
+    PRIMARY KEY (chunk_id, axis, label)
+);
+CREATE INDEX chunk_facet_posting
+    ON chunk_facet (owner_user_id, workspace_id, axis, label, p DESC);
+
+doc_facet(                                   -- chunk_facet 的 MAX 派生
+    doc_id UUID NOT NULL, owner_user_id UUID NOT NULL, workspace_id UUID,
+    axis TEXT NOT NULL, label TEXT NOT NULL, p REAL NOT NULL,
+    PRIMARY KEY (doc_id, axis, label)
+);
+```
+
+- `rag_text_chunks` 增列 `body_offset BIGINT`、`body_len BIGINT`（替代 char-span 缺位；`source_locator` 照旧）。`text_dense` 列与 HNSW 索引、以及 `rag_kg_*`/`rag_graph_passages`/`rag_multimodal_chunks.multimodal_dense` 随升级计划 §5 删除——本规格不包含它们。
+- `documents` readiness 增 `facet_state`（见 §5）。
+
+## 3. 运行期 ops（检索工具面）
+
+工具面映射：新增 `route`、`facet`、`judge`；`rg`/`read` 复用 `doc_grep`/`doc_scan` 实现面；`lexical`（BM25）为独立词法通道。dense/vgrag/graph/struct_query/doc_summary/docwiki 全部删除（升级计划 §2.2）。
+
+### 3.1 `route(query, theta=0.5, limit=50)` — 分面路由
+
+1. query 打同构六轴判定（1 调 Jev/题），措辞为 **expected-answer**：判「能回答此问题的段落长什么样」，不是「这段文字关于什么」。
+2. **软匹配非硬交集**：`score(chunk) = Σ_axis Σ_label qprob·chunk_p·idf(label)`；`idf` 分母为作用域内 chunk 总数。硬交集禁止——编译侧与查询侧对边际标签判定不可能逐点一致，每多一条硬约束多一个误杀面（评测轨实测教训）。
+3. 候选池 = 作用域（workspace/doc_scope）内 ≥1 个 θ 命中标签的 chunk；按 score 降序返回 `{chunk_id, doc_id, offset, len, head, rank}`，扁平区段加深 `limit` 再翻。
+
+### 3.2 `facet(axis, label, theta=0.5)` — posting list
+
+返回作用域内该标签 p≥θ 的成员（doc+chunk 级，按 p 降序）。θ 是查询期旋钮（评测轨全量工作点 0.7；物化视图用 0.5），不落库。
+
+### 3.3 `rg(pattern, doc_ids?)` / `read(doc_id, offset, len)` — 原文兜底
+
+- `rg`：规范正文的字面/正则扫描；带 `doc_ids` 在 route 候选区内逐篇核验是标准用法；无 doc_ids 的全域扫描限量返回并声明截断。
+- `read`：按 `body_span` 直取段原文，返回逐字文本 + 出处（doc_id、offset/len、`source_locator` 的 page/bbox 供 UI 回跳）。
+
+### 3.4 `judge(targets, questions)` — sufficiency 判定
+
+对已收集证据（台账条目）判定「证据齐不齐」：充分 → 收口作答；不足 → 返回缺口方向（哪条约束无证据），驱动下一轮检索。判据是证据覆盖不是相关度排序。
+
+### 3.5 证据台账（citation 层的产品契约）
+
+- 每次 route/facet/rg/read 输出自动登记 `{eid, op, params, doc_id, chunk_id, span}`，eid 盖在每条工具输出首行。
+- `note(eid, quote)`：quote 必须是该 eid 原文的**逐字片段**（空白折叠比对），机械校验拒绝非逐字——挡住记忆冒充证据。
+- `answer(conclusion, claims)`：每条 claim 挂 note_ids 或内联 `{eid, quote}`；产品 citation 对象 = note 行的持久化投影（chunk_id + span + quote）。
+- 协议条款：**sufficiency-before-efficiency**——召回相不施加成本压力，证据集齐后才谈效率；**信任编译结构**——分面是语料的穷尽坐标系（轴可空缺即合法），候选集即完整答案域，证据充分时直接作答，不对全语料过度核查。
+
+## 4. 会话运行时 DAG
+
+```
+搜索节点                归纳分析节点              下一阶段文档节点
+route/facet/rg/read  →  llm 综合（claims+台账）→  stage_document 落库
+台账登记 + judge 门        │                        │
+        └── 缺口回喂 ──────┘                        ▼
+                                          走 §2 管线 → 可检索/可分享
+```
+
+- **搜索节点**：route 起手，facet 收窄，rg/read 取证据入台账，judge 判充分性；不足则带缺口回喂（有轮次/deadline 上限，超时按已有证据进归纳）。
+- **归纳分析节点**：llm 调用（记 llm 项），输入 = 台账 + claims，输出结构化分析稿。
+- **下一阶段文档节点**：分析稿落库为 workspace 文档（普通 document + `origin=dag_stage` 元数据标记），经 §2 管线切分编译——成为可检索、可分享的普通文档。DAG 产物与用户上传文档同权。
+- DAG 与既有 Lead+Workers 会话的边界见 §8 开放问题；本规格只锁定 DAG 节点的输入输出契约。
+
+## 5. Readiness 语义
+
+| 状态 | 含义 |
+|---|---|
+| `processing` | 管线进行中 |
+| `lexical_ready` | 切块 + 词法索引完成，可被 rg/read/lexical 命中；分面未编译 |
+| `facet_ready` | `chunk_facet` 编译完成，route/facet 可用 |
+| `failed` | 转换失败（parse 层），不重试 |
+
+`facet_state ∈ {pending, compiled, degraded, failed}`：`degraded` = Jev 失败/欠费后以仅词法将就绪（§2.2）；`pending` = 编译排队中。readiness 对外如实声明——facet 工具在 `degraded` 文档上返回明确的就绪声明而非静默空集。
+
+## 6. 计费映射（`BillableFeature` → {Jev, Llm}）
+
+| 调用 | 计费项 |
+|---|---|
+| facet 编译（每 chunk 1 调）、route 判定（每题 1 调）、judge sufficiency | **jev** |
+| 归纳分析、文档生成、会话作答、其余模型调用 | **llm** |
+
+钱包 hold/debit、Creem/Alipay 充值、用量流水结构不变；`map_feature` 把旧标签（search/rag/chat/summary/…）全量重映射到两项，无第三桶。
+
+## 7. 分享、入库与线下 MCP
+
+- **分享触发 = 入库触发**：上传文档 → §2 管线 → `facet_ready`（或 `degraded`）→ 可分享。分享链接的公开问答走同一运行期 ops（workspace 作用域换成 share 作用域），jev/llm 流水记分享宿主账户。
+- **线下 MCP = Jev 接入层**：暴露 route/judge 判定 ops 与 llm 转发，经账户凭据鉴权计入两项流水；不复制本规格的数据面（不建本地第二语料/分面库），本地调用转发线上运行时。
+
+## 8. 验收锚点
+
+| # | Input | Expected | Enforced by |
+|---|---|---|---|
+| A1 | 同一规范正文两次切分 | 相同 (seq, offset, len) 序列；每块 ≤2400 字符、块界在段落/符号边界 | worker chunk 单测 |
+| A2 | facet 编译 1 chunk | `chunk_facet` 恰 34 行原始 p；`doc_facet` 为 MAX 派生；空轴不写行但轴空集合法 | worker facet 单测 |
+| A3 | route 命中 | 返回 `{chunk_id, doc_id, offset, len, head, rank}`；`read` 按 span 回读与原文逐字一致 | rag-core 契约测试 |
+| A4 | `note(eid, quote)` | quote 非该 eid 原文逐字片段（空白折叠比对）→ 校验拒绝 | citation 契约测试 |
+| A5 | Jev 编译失败 | 文档 `lexical_ready` + `facet_state=degraded`；facet op 返回就绪声明；jev 不计费 | worker 降级测试 |
+| A6 | DAG 一轮 | stage_document 落库并经 §2 管线后可被 route 命中 | 会话 DAG 集成测试 |
+| A7 | 质量门 | E2E-149 golden set 在新运行时 ≥132/149，附 gold_read→PASS 分解（llm-wiki 旧产物基线） | E2E 评测（长任务，需批准） |
+| A8 | 计费 | facet/route/judge 调用产生 jev 流水；归纳/作答产生 llm 流水；无第三类 feature 残留 | app-billing 测试 |
+
+## 9. Worked example — workspace 内三篇文档
+
+    文档 A：「Oliver Mtukudzi 生平」人物稿（workspace W，doc_id=dA）
+    文档 B：「2020 Portuguese Grand Prix」赛果页（doc_id=dB）
+    文档 C：论坛帖，正文顺带提及 Oliver Mtukudzi（doc_id=dC）
+
+- 切分：A → chunks {dA:0 (offset=0,len=1820), dA:1 (offset=1820,len=940)}；body_span 切片是正文连续非空覆盖。
+- 假定编译判定（p 为原始分布）：dA:0 → subject:{person:.9,event:.1}, domain:{arts:.8}, form:{reference:.7}, time:{lifespan:.8}；dB:0 → {event:.95, sports:.9, reference:.7, point:.85, contest:.8}；dC:0 → {person:.6, arts:.5, commentary:.8}。`chunk_facet` 各存 34 行全分布；`doc_facet(dA)` 取各块 MAX。
+- `route("津巴布韦音乐家的生平")`：expected-answer 判定点亮 {subject:person, domain:arts, form:reference|narrative, time:lifespan} → 软匹配排序 dA:0 居首 → `read(dA, 0, 1820)` 取段 → `note(e1, "…逐字引文…")` 登记 → judge 判充分 → 归纳作答，citation 回跳 (dA, offset 0)。
+- `facet(domain, arts, 0.5)` 在 W 作用域返回成员 {dA:0, dC:0, …}（dB 不在域内）；`rg("Mtukudzi", [dA,dC])` 在候选区做名称级锁定。
+- C 篇分面弱（仅 person:.6）但 rg 兜底仍能名称级命中——wiki 是增益层，rg 是合法兜底。
+
+## 10. 开放问题（随实现拍板，不阻塞 W0 冻结）
+
+1. DAG 与 Lead+Workers 的关系：取代覆盖度裁决，还是新 agent_type 并存（升级计划 §6-4）。
+2. 存量文档迁移：一次性 reindex 批任务（倾向）vs 懒重建（升级计划 §6-5）。
+3. stage_document 的 UI/分享语义细节（类型标记已锁定，展示形态待定）。
+4. Jev 供应配额不足时的降级口径：`degraded` 仅词法（倾向），不引入弱判定供应。
+5. ADR-0010 分享名额/邀请码语义在两项计费下的最终叙述。

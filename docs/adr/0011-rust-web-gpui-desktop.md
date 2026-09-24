@@ -2,6 +2,8 @@
 
 ## Status
 
+**Partially superseded 2026-09-24**（ADR-0012）：**桌面段整体失效**——Windows 客户端与全平台 GPUI 线取消（`desktop/`、`desktop_gpui/`、Windows E2E/sandbox 终止，未提交成果已丢弃）。**在线段继续有效**：Leptos 网页 chat 为产品主入口，W5 切流与删 `frontend_next` 按 09-05 执行队列推进。下文 §3/§5 桌面轨内容仅作历史记录。
+
 **Accepted** — 2026-09-04 业主口头拍板（在线 Rust；桌面 Windows / macOS / Linux 均 GPUI）。
 
 **Amended 2026-09-04（晚，业主澄清；编排见 [`plans/2026-09-04-rust-web-first-gpui-parity-roadmap.md`](../plans/2026-09-04-rust-web-first-gpui-parity-roadmap.md)）：**

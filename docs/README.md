@@ -8,17 +8,18 @@
 - **Agent-lane 现行：Lead + RAG/Web Workers**（显式 `capabilities[]`；Workers 只回 EvidencePack；Lead 合成与覆盖度裁决；无独立 verify 环；host 结构 re-brief≤1；每通道 1 Brief）。设计：`plans/2026-08-11-lead-rag-web-workers-design.md`（W0–W4 + 审查收尾已进 `agent-loop`）
 - **SaC SDK** 下沉为 **RAG Worker** 短程执行引擎（dense/lexical/grep 等仍走沙箱）；2026-07-30 单 agent A2「无 worker」在 agent-lane **被本设计取代**
 - **Product Apps + AppState 组合根**：T1–T8 法则生效。见根 `../AGENTS.md` + `agent/product-apps.md`
-- **Workspace 是云端工作台线唯一可复用、可管理、可分享的持久知识容器**；Conversation 可直接归用户且 `workspace_id` 为空；无 org（T7/T8）。**Agent 插件线（Subtex）以项目目录为唯一主本**、索引派生无副本——见 `plans/2026-09-06-directory-plugin-prd.md`
+- **Workspace 是唯一可复用、可管理、可分享的持久知识容器**；Conversation 可直接归用户且 `workspace_id` 为空；无 org（T7/T8）。（Subtex 目录插件线 2026-09-24 判废案，PRD 仅作历史）
 - **计费**：B2C 用户级；渠道 **Creem + Alipay**（Stripe 已移除）；**现行商业模式见 ADR-0010**（可分享 Workspace 名额 + 代购储值）；旧 token 滚动套餐 / 桌面买断见已取代 ADR-0004
 - **检索桥**：沙箱↔宿主 fd 管道 RPC（`adr/0009-retrieval-bridge.md`）
 - **代码情报工具**：code-review-graph（graphify 已退役，`agent/code-review-graph.md`）
-- **在线 / 桌面 UI 目标态（2026-09-04）**：在线 Leptos + Axum；桌面 Windows / macOS / Linux 均为 GPUI。见 `adr/0011-rust-web-gpui-desktop.md`（晚间修订：在线优先、GPUI 全量对等）。现网仍是 Next + Tauri WebView，直到对等后删除。下一棒入口：`plans/2026-09-04-rust-web-first-gpui-parity-roadmap.md`。
+- **UI 目标态（2026-09-24 修订）**：在线 Leptos + Axum（chat-first 网页为唯一产品面）；桌面线全部取消（Windows/GPUI 终止，ADR-0011 桌面段失效）。现网仍是 Next，W5 切流后删 `frontend_next`。
 
 ## 当前权威文档（living references）
 
 | 文档 | 内容 |
 |---|---|
-| `plans/2026-09-06-directory-plugin-prd.md` | **产品方向 PRD：Subtex（桌面 Agent 目录插件层）**（A 线：桌面 Agent 定向强化 API 服务；与 B 线工作台并行发展，ADR-0010 保留；T7 已修订容纳「目录主本」；无注册表——绑定隐含于约定文件+索引仓；M1 闭环 F1–F5） |
+| `design/2026-09-24-jev-wiki-runtime-spec.md` | **检索运行时产品规格**（W0 冻结对象：编译管线 / chunk_facet schema / route·facet·rg·read·judge / 证据台账 / DAG / readiness / 计费映射 / 锚点 A1–A8） |
+| ~~`plans/2026-09-06-directory-plugin-prd.md`~~ | Subtex 目录插件 PRD（2026-09-24 判废案，仅作历史记录） |
 | `../AGENTS.md` | 仓库法则（优先级、prompt 规则、T1–T8、验证默认） |
 | `agent/product-apps.md` | T1–T8 / workspace / org 完整条文 |
 | `agent/code-review-graph.md` | code-review-graph 查询与更新规则 |
@@ -30,9 +31,10 @@
 | `engineering/TEST_PYRAMID_DEDUP_MAP.md` | 测试去重原则与标准语料约定 |
 | `engineering/PROFILE_MEMORY_SCOPE_CHAT_SEARCH.md` | 产品决策：profile memory 仅 Chat+Search |
 | `engineering/DEEPSEEK_STYLE_USAGE_BILLING_DESIGN_2026-07-13.md` | 旧 token 套餐用量语义（frozen）；**主商品已由 ADR-0010 翻转**，事件/计量可复用为钱包流水 |
-| `adr/0010-share-service-business-model.md` | **现行商业模式**：可分享 Workspace 订阅、代购×1.5、邀请码、本地 Publish 上云 |
-| `adr/0011-rust-web-gpui-desktop.md` | **在线 Leptos + 桌面全平台 GPUI**（取代 Tauri CSR 共用 UI；Gate 0 只观察） |
-| `plans/2026-09-04-rust-web-first-gpui-parity-roadmap.md` | **现行下一棒 / 路线图**：审核结论（完成度 / BUG / drift / gap）+ 轨道 W（在线 Leptos，优先）+ 轨道 D（`desktop-core` 抽库 → GPUI 全量对等） |
+| `adr/0010-share-service-business-model.md` | **现行商业模式**（可分享 Workspace、代购、邀请码；计费项叙述待按 ADR-0012 修订为 jev+llm 两项） |
+| `adr/0011-rust-web-gpui-desktop.md` | **部分取代**（ADR-0012）：桌面段失效（客户端取消）；在线 Leptos 段继续有效 |
+| `adr/0012-jev-wiki-retrieval-runtime.md` | **检索运行时范式**：Jev-wiki 唯一主线（无 embedding/summary/triplet/struct_tables；jev+llm 两项计费；会话 DAG） |
+| ~~`plans/2026-09-04-rust-web-first-gpui-parity-roadmap.md`~~ | 路线图（轨道 D 桌面已取消；轨道 W 网页部分并入 09-05 执行队列） |
 | `design/STYLE_BASELINE.md` | 现行视觉基线（Slate × Indigo，Canonical） |
 | `design/PRODUCT_IA.md` | **登录后产品信息架构 v2 · Chat-first**（Jobs / Sitemap / Canonical / Shell；改导航前必读） |
 | `design/PRODUCT_IA_AUDIT.md` | 产品 IA 审计（Path A 历史基线 + Chat-first v2 增补） |
@@ -63,6 +65,8 @@
 
 ## 待评审设计
 
+（仓库树系列于 2026-09-24 整体作废：Windows 客户端取消 + embedding 范式被 jev-wiki 取代；下列文档保留为历史记录）
+
 - [仓库树产品 PRD v0.3](plans/2026-09-10-repository-tree-prd-v0.3.md) — 规则归档、原文树和 chunk 续读；Windows 原生、在线 embedding；先行原型已运行，正式能力待验收。
 - [仓库树开发计划](plans/2026-09-10-repository-tree-development-plan.md) — W0–W8 首发、W9/P1 与 W10/P2；按用户要求先交付独立原型，正式 W0/V0 尚未关闭。
 - [仓库树原型交付记录](plans/2026-09-10-repository-tree-prototype.md) — Windows 独立工程、启动入口、真实实现和验证证据、后续范围。
@@ -74,17 +78,19 @@
 
 ## 进行中的计划
 
-- `plans/2026-09-07-subtex-m2-m3-dev-plan.md` — **Subtex M2/M3 切片**：F6 收件箱确认制 + F7 耗材 millicredit 账本（不进 Agent 会话、不接 B 线钱包）
-- `plans/2026-09-06-subtex-m1-dev-plan.md` — **Subtex M1 开发计划**：W0–W5 已开发；上游 PRD `plans/2026-09-06-directory-plugin-prd.md`
+- `plans/2026-09-24-online-retrieval-runtime-upgrade.md` — **线上检索运行时范式升级**（Jev-wiki 置换 embedding/summary/triplet/struct_tables；ingestion 只保留转换+词法+分面编译；计费收敛 jev+llm；会话 DAG；Windows 客户端取消）；产品规格 `design/2026-09-24-jev-wiki-runtime-spec.md`
+- `vgi/README.md` — **VGI-RAG 设计文档 DAG**（docs 为源、代码再生）。过程：`vgi/AGENTS.md`。**2026-09-24 用户裁定：VGI 属检索范式探索废案，jev-wiki 范式进产品；本 DAG 不再推进，文档保留为规格与实测记录**
+- ~~`plans/2026-09-07-subtex-m2-m3-dev-plan.md`~~ — **Subtex M2/M3 切片**（2026-09-24 裁定：Subtex 属检索范式探索废案，计划终止）
+- ~~`plans/2026-09-06-subtex-m1-dev-plan.md`~~ — **Subtex M1 开发计划**（同上终止；上游 PRD `plans/2026-09-06-directory-plugin-prd.md` 同判废案）
 
-- `plans/2026-09-05-development-execution-plan.md` — **当前执行队列**：收尾未提交 W2.4/W2.5 → W1 验收 → 完整 Chat-first → 在线路由迁移 → GPUI 对等；细化下方 09-04 路线图，明确验证证据、工时估计，以及 Web 切流与最终删除 Next 的依赖。
-- `plans/2026-09-04-rust-web-first-gpui-parity-roadmap.md` — **在线 Rust 优先 + 桌面 GPUI 全量对等路线图**（Step 0 删 Tauri CSR 死路径 → W1/W2 在线 Chat-first → D0 `desktop-core` 抽库 → D1–D6 GPUI）；GPUI 第一刀交接 `plans/2026-09-04-rust-web-gpui-desktop-handoff.md` 转历史
+- `plans/2026-09-05-development-execution-plan.md` — **当前执行队列**（2026-09-24 起部分失效：GPUI/桌面对等线已取消；chat-first/Leptos 网页与 W5 切流、X 删 Next 继续）
+- ~~`plans/2026-09-04-rust-web-first-gpui-parity-roadmap.md`~~ — 在线 Rust + 桌面 GPUI 路线图（2026-09-24 起轨道 D 取消：Windows 客户端不做；轨道 W 的网页部分并入 09-05 执行队列继续）
+- ~~`plans/2026-08-13-windows-desktop-client-e2e-journey-design.md`~~ — Windows 桌面客户端 E2E（2026-09-24 随客户端取消终止）
 - `plans/2026-08-18-security-remediation-plan.md` — **AI 产品安全修补**（W0–W5 代码在工作区；P2-14 延期）
 - `plans/2026-08-18-security-review-fixes.md` — **W0–W5 审查修复**（F1–F3 已落地；`--lib` 已过）
-- `plans/2026-08-13-windows-desktop-client-e2e-journey-design.md` — **Windows 桌面客户端打包本机 E2E**（默认套件 shell+ingest；全量旅程锁在产品对齐后；L0 / Windows Playwright+独立 config / L2；`llm-config.json` vs `user_provider_secrets`）。PR-3 交接见 [`plans/2026-08-14-windows-desktop-client-e2e-pr3-handoff.md`](plans/2026-08-14-windows-desktop-client-e2e-pr3-handoff.md)；**产品对齐（PR-4/PR-5）+ 真机验收交接**见 [`plans/2026-08-14-windows-desktop-client-acceptance-handoff.md`](plans/2026-08-14-windows-desktop-client-acceptance-handoff.md)
-- `plans/2026-08-15-windows-sandbox-bridge-port-handoff.md` — **Windows 沙箱 bridge 移植交接**（TCP transport + Job Object；修正 08-14 交接 §4 的 knockout 误诊——真根因是 `#[cfg(not(unix))]` 存根；Linux 18 绿 + Windows bridge interop 绿；剩非 bridge execute 发现、Python 捆绑、D-rag-full 重跑）
+- ~~`plans/2026-08-15-windows-sandbox-bridge-port-handoff.md`~~ — Windows 沙箱 bridge 移植（2026-09-24 随客户端取消终止）
 - `plans/2026-08-02-architecture-deepening-plan.md` — 架构深化 5 波（C1 doc-scope / C2 profile memory / C3 Alipay / C4 llm / C5 citations 等）
-- `../avrag-rs/docs/plans/2026-08-06-ingestion-window-session-ps-merge.md` — **ingestion 原文均切窗口会话 + PS 合一 + triplet 同链 + SaC 去 doc_profile**（主干已接线；需 migration 0075 + 探针）
+- ~~`../avrag-rs/docs/plans/2026-08-06-ingestion-window-session-ps-merge.md`~~ — ingestion 窗口会话 + PS/triplet 合链（2026-09-24 起作废：PS/triplet 随新范式整体删除，migration 0075 不执行）
 - `../avrag-rs/docs/plans/2026-08-06-rerank-style-sticky-and-querycard-calc.md` — **Rerank style 粘连 + P-calc-ok + 外推/截断/天气/元数据提示**（2026-08-06 **已落地**）
 
 ## ADR 决策记录
@@ -96,7 +102,8 @@
 | `adr/0003-router-policy-removal-and-auto-mode-subagents.md` | RouterPolicy 移除 | **部分取代**：删除决定有效；orchestrator+subagents 前瞻方向已被 SaC 单 agent 取代（文首有横幅） |
 | `adr/0004-desktop-hybrid-business-model.md` | （文内题 "ADR 0003"）桌面混合商业模式 | **已被 ADR-0010 取代**（客户端买断 + SaaS token） |
 | `adr/0010-share-service-business-model.md` | 分享服务商业模式 | **现行** Accepted（2026-08-05） |
-| `adr/0011-rust-web-gpui-desktop.md` | 在线 Rust 前端 + 桌面全平台 GPUI | **现行** Accepted（2026-09-04） |
+| `adr/0011-rust-web-gpui-desktop.md` | 在线 Rust 前端 + 桌面全平台 GPUI | **部分取代**（ADR-0012，2026-09-24）：桌面段失效、在线段现行 |
+| `adr/0012-jev-wiki-retrieval-runtime.md` | 检索运行时 = Jev-Wiki 范式 | **现行** Accepted（2026-09-24） |
 | `adr/0005-llm-provider-protocol-architecture.md` | （文内题 "ADR 0004"）LLM 四轴协议架构 | **现行**，Accepted（已实施） |
 | `adr/0006-product-architecture-decisions-post-tn.md` | TN 后 13 条产品/架构裁决 | **现行**，最常被引用的决策文档 |
 | `adr/0006-execute-plan-removal-inventory.md` | execute-plan 删除清单 | 已完成快照 |
@@ -113,6 +120,8 @@
 
 ## 已被取代（文首有 SUPERSEDED 横幅，仅作历史记录）
 
+- VGI-RAG zg 对齐设计（被 `vgi/` DAG 取代，2026-09-14）：
+  - `plans/2026-09-13-vgi-rag-rust-zg-aligned-design.md`
 - Chat-first 定稿取代 Workspace 内「快聊」tab 提案（2026-09-02）：
   - `plans/2026-08-31-workspace-quickchat-tab-design.md`
   - `plans/mockups/2026-08-31-workspace-quickchat-tab.html`
