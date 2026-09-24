@@ -3,7 +3,6 @@ use contracts::chat::{ChatRequest, RagPlan, RagPlanItem};
 use contracts::{LexicalRetrievalArgs, ToolResult, ToolStatus, ToolTrace};
 use serde_json::json;
 
-use super::graph_augment::{self, GraphAugmentConfig};
 use crate::RagRuntime;
 
 pub async fn run(runtime: &RagRuntime, auth: &AuthContext, args: &serde_json::Value) -> ToolResult {
@@ -39,7 +38,6 @@ pub async fn run(runtime: &RagRuntime, auth: &AuthContext, args: &serde_json::Va
             turnstile_token: None,
     };
 
-    let terms_for_augment = args.terms.clone();
     let terms_for_hint = args.terms.clone();
     let rag_plan = RagPlan {
         plan_version: "rag-item-v2".to_string(),
@@ -55,41 +53,12 @@ pub async fn run(runtime: &RagRuntime, auth: &AuthContext, args: &serde_json::Va
     };
 
     let started = std::time::Instant::now();
-    let cfg = GraphAugmentConfig::resolve();
-    let augment_fut = async {
-        if cfg.enabled {
-            graph_augment::graph_augment_from_terms(
-                runtime,
-                auth,
-                &terms_for_augment,
-                &args.doc_scope,
-                &cfg,
-            )
-            .await
-        } else {
-            Vec::new()
-        }
-    };
-
-    let (bm25_result, graph_context) = tokio::join!(
-        runtime.retrieve_bm25_stage(&request, auth, &rag_plan),
-        augment_fut
-    );
+    let bm25_result = runtime.retrieve_bm25_stage(&request, auth, &rag_plan).await;
 
     match bm25_result {
         Ok((lists, degrade_trace)) => {
             let mut chunks: Vec<crate::ScoredChunk> =
                 lists.into_iter().flat_map(|list| list.chunks).collect();
-            // Preserve pure BM25 list for block-level three-way L-eval (dense∪bm25∪graph).
-            let bm25_json: Vec<_> = chunks.iter().map(super::scored_chunk_to_json).collect();
-            // Local lexical L-eval (bm25∪graph) so single-tool prints still see fused evidence.
-            let graph_in_rrf = if cfg.l_eval_rrf && !graph_context.is_empty() {
-                let (fused, n_g) = graph_augment::l_eval_rrf_fuse(chunks, &graph_context, 60);
-                chunks = fused;
-                n_g
-            } else {
-                0
-            };
             let scores: Vec<f32> = chunks.iter().map(|c| c.score).collect();
             let adaptive = super::super::adaptive_k::adaptive_k(&scores);
             let longlist = chunks.clone();
@@ -101,16 +70,11 @@ pub async fn run(runtime: &RagRuntime, auth: &AuthContext, args: &serde_json::Va
                 longlist,
             )
             .await;
-            let graph_in_top15 = chunks
-                .iter()
-                .take(15)
-                .filter(|c| c.source == "graph")
-                .count();
 
             let chunk_json: Vec<_> = chunks.iter().map(super::scored_chunk_to_json).collect();
             // K1: always the object shape — carries the adaptive-k decision +
-            // coaching hint; graph_context rides as before. Extractors
-            // (store/progress/eval/observed-ids) tolerate both shapes.
+            // coaching hint. Extractors (store/progress/eval/observed-ids)
+            // tolerate both shapes.
             let mut data = json!({
                 "chunks": chunk_json,
                 "adaptive_k": adaptive.k,
@@ -118,12 +82,6 @@ pub async fn run(runtime: &RagRuntime, auth: &AuthContext, args: &serde_json::Va
                 "request_query": query,
                 "request_terms": terms_for_hint,
             });
-            if cfg.l_eval_rrf {
-                data["l_eval_rrf"] = json!(true);
-                data["bm25_chunks"] = json!(bm25_json);
-                data["graph_chunk_in_rrf"] = json!(graph_in_rrf);
-                data["graph_chunk_in_top15"] = json!(graph_in_top15);
-            }
             if chunks.is_empty() {
                 // 2026-07-29: 0 命中数据 hint——AND 语义下哪个词杀死了查询是
                 // 服务端可确定的事实（按词命中数），直接给数据而非建议。
@@ -132,10 +90,6 @@ pub async fn run(runtime: &RagRuntime, auth: &AuthContext, args: &serde_json::Va
                 data["retrieval_hint"] = json!(hint);
             } else if let Some(hint) = super::super::adaptive_k::hint_text(&adaptive) {
                 data["retrieval_hint"] = json!(hint);
-            }
-            if !graph_context.is_empty() {
-                data["graph_context"] = json!(graph_context);
-                data["graph_context_len"] = json!(graph_context.len());
             }
             ToolResult {
                 tool: "lexical_retrieval".to_string(),

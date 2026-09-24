@@ -72,11 +72,9 @@ pub use share::{
     SharedShareInfo, SharedSource,
 };
 pub use tool_call::{
-    normalize_doc_id_alias, DenseRetrievalArgs, DenseRetrievalModality, DocChunksArgs,
-    DocGrepArgs, DocMetadataArgs, DocReadLinesArgs, DocSummaryArgs,
-    GraphRetrievalArgs, IndexLookupArgs, LexicalRetrievalArgs, MergeConfig,
-    NextStep, RetrievalPlannerOutput, RuntimeExecuteRequest, RuntimeExecuteResponse,
-    StructCatalogArgs, StructQueryArgs, ToolCall, ToolSpec,
+    normalize_doc_id_alias, DocChunksArgs, DocGrepArgs, DocMetadataArgs, DocReadLinesArgs,
+    IndexLookupArgs, LexicalRetrievalArgs, MergeConfig, NextStep, RetrievalPlannerOutput,
+    RuntimeExecuteRequest, RuntimeExecuteResponse, ToolCall, ToolSpec,
 };
 pub use usage_limit::{
     UsageLimitPolicy, UsageLimitResponse, UsageScope, UsageWindow, UsageWindows,

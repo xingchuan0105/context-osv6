@@ -384,7 +384,7 @@ mod tests {
     #[test]
     fn sticky_when_no_keep_line() {
         let mut ews = EwsState::new();
-        let tr = vec![ok_chunk("dense_retrieval", "c1", "#1", "body one long enough")];
+        let tr = vec![ok_chunk("lexical_retrieval", "c1", "#1", "body one long enough")];
         ews.apply_from_model_text("KEEP: #1\n", &tr, |_| None);
         assert_eq!(ews.active().len(), 1);
         ews.apply_from_model_text("just code, no keep\n", &tr, |_| None);
@@ -396,8 +396,8 @@ mod tests {
     fn replace_active_on_new_keep() {
         let mut ews = EwsState::new();
         let tr = vec![
-            ok_chunk("dense_retrieval", "c1", "#1", "alpha text here for snip"),
-            ok_chunk("dense_retrieval", "c2", "#2", "beta text here for snip"),
+            ok_chunk("lexical_retrieval", "c1", "#1", "alpha text here for snip"),
+            ok_chunk("lexical_retrieval", "c2", "#2", "beta text here for snip"),
         ];
         // alias order is stream order: first chunk #1, second #2
         ews.apply_from_model_text("KEEP: #1\n", &tr, |_| None);
@@ -413,8 +413,8 @@ mod tests {
         let a = "a ".repeat(20);
         let b = "b ".repeat(20);
         let tr = vec![
-            ok_chunk("dense_retrieval", "c1", "#1", &a),
-            ok_chunk("dense_retrieval", "c2", "#2", &b),
+            ok_chunk("lexical_retrieval", "c1", "#1", &a),
+            ok_chunk("lexical_retrieval", "c2", "#2", &b),
         ];
         ews.apply_from_model_text("KEEP: #1, #2\n", &tr, |_| None);
         assert_eq!(ews.active().len(), 2);
@@ -443,7 +443,7 @@ mod tests {
     #[test]
     fn note_reread_updates_obs() {
         let mut ews = EwsState::new();
-        let tr = vec![ok_chunk("dense_retrieval", "c1", "#1", "body one long enough")];
+        let tr = vec![ok_chunk("lexical_retrieval", "c1", "#1", "body one long enough")];
         ews.apply_from_model_text("KEEP: #1\n", &tr, |_| None);
         assert_eq!(ews.observability_snapshot().reread_injections, 0);
         ews.note_reread_injected();

@@ -434,9 +434,9 @@ mod tests {
             None,
         );
         assert!(
-            ctx.system_content.contains("client.dense")
-                || ctx.system_content.contains("dense(query)"),
-            "knowledge-base skill should document dense retrieval"
+            ctx.system_content.contains("client.lexical")
+                || ctx.system_content.contains("lexical(query)"),
+            "knowledge-base skill should document lexical retrieval"
         );
         assert!(!ctx.system_content.contains("rag-codegen-guide"));
         assert!(ctx.system_content.contains("Retrieval query: test"));
@@ -497,8 +497,8 @@ mod tests {
             None,
         );
         assert!(
-            ctx.system_content.contains("client.dense")
-                || ctx.system_content.contains("dense(query)"),
+            ctx.system_content.contains("client.lexical")
+                || ctx.system_content.contains("lexical(query)"),
             "iteration 1 must still include SaC SDK signatures: {}",
             &ctx.system_content[..ctx.system_content.len().min(400)]
         );
@@ -640,8 +640,8 @@ mod tests {
         );
         // L0 method table should not be re-injected on synthesis assembly.
         assert!(
-            !ctx.system_content.contains("await client.dense")
-                && !ctx.system_content.contains("struct_catalog"),
+            !ctx.system_content.contains("await client.lexical")
+                && !ctx.system_content.contains("total_hits"),
             "synthesis must not carry full KB method table: {}",
             &ctx.system_content[..ctx.system_content.len().min(600)]
         );

@@ -24,24 +24,15 @@ use crate::product_e2e::{
 };
 
 const RETRIEVAL_TOOLS: &[&str] = &[
-    "dense_retrieval",
+    "lexical_retrieval",
     "index_lookup",
-        "doc_summary",
+    "doc_grep",
+    "doc_read_lines",
 ];
 const BUNDLED_INGEST_TIMEOUT: Duration = Duration::from_secs(300);
 const STAGING_INGEST_TIMEOUT: Duration = Duration::from_secs(1200);
 
-/// P4 fast profile: 20 pages default, no VLM side-effects, no page-raster OCR shortcut.
-fn apply_p4_pdf_ingestion_profile() {
-    let max_pages = std::env::var("E2E_PDF_MAX_PAGES").unwrap_or_else(|_| "20".to_string());
-    unsafe {
-        std::env::set_var("INGESTION_PDF_MAX_PAGES", &max_pages);
-        std::env::set_var("INGESTION_TRIPLET_ENABLED", "0");
-        std::env::set_var("INGESTION_VLM_TRIPLET_ENABLED", "0");
-        std::env::set_var("INGESTION_VLM_SUMMARY_ENABLED", "0");
-        std::env::set_var("INGESTION_PAGE_RASTER_WITH_OCR", "0");
-    }
-}
+
 
 fn bundled_pdf_path() -> std::path::PathBuf {
     setup::fixture_path("phase0-mini.pdf").expect("phase0-mini.pdf fixture")
@@ -118,7 +109,6 @@ async fn ingest_pdf_with_routing_asserts(
 #[ignore = "requires real LLM + embedding; run with --ignored --test-threads=1"]
 async fn real_llm_rag_bundled_pdf_corpus_query() {
     super::require_nightly_suite();
-    apply_p4_pdf_ingestion_profile();
     assert!(
         bundled_pdf_path().is_file(),
         "missing bundled fixture phase0-mini.pdf"
@@ -171,7 +161,6 @@ async fn real_llm_rag_bundled_pdf_corpus_query() {
 #[ignore = "requires real LLM + embedding; run with --ignored --test-threads=1"]
 async fn real_llm_rag_multidoc_pdf_and_txt() {
     super::require_nightly_suite();
-    apply_p4_pdf_ingestion_profile();
     let pdf_path = bundled_pdf_path();
     assert!(pdf_path.is_file(), "missing phase0-mini.pdf");
 
@@ -245,7 +234,6 @@ async fn real_llm_rag_multidoc_pdf_and_txt() {
 #[ignore = "requires E2E_LLM_REAL_STAGING_PDF + real Paddle; manual staging only"]
 async fn real_llm_rag_staging_local_book_pdf() {
     super::require_nightly_suite();
-    apply_p4_pdf_ingestion_profile();
     let Some(path) = staging_pdf_path() else {
         eprintln!(
             "SKIP: real_llm_rag_staging_local_book_pdf (set E2E_LLM_REAL_STAGING_PDF to an existing PDF)"

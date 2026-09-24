@@ -1,17 +1,12 @@
-//! PR-6 Step A: `ProductionRagEvaluator` — REAL `RagRuntime` (planner / RRF / re-rank with
-//! real embeddings) against the golden set's RAG subset, via the product_e2e chat flow.
+//! PR-6 Step A: `ProductionRagEvaluator` — REAL `RagRuntime` (lexical retrieval)
+//! against the golden set's RAG subset, via the product_e2e chat flow.
 //!
 //! Production-grade counterpart to `tests/rag_quality/src/bin/quality_runner.rs` (the smoke
-//! evaluator). The smoke runner uses single-pass flat-cosine over the product_e2e MOCK
-//! embedding server, which returns IDENTICAL vectors (`mock_embedding_server.rs`:
-//! "All vectors identical so dense retrieval always returns high similarity") — so its
-//! "recall" is noise, not the product. This evaluator instead drives
-//! `TestContext::new_with_real_llm()` — real DashScope `text-embedding-v4` for retrieval +
-//! a real chat LLM for synthesis — so `ChatResponse.tool_results` carry the chunks the real
-//! `RagRuntime` returned after planning + hybrid retrieval + re-rank. Recall@15 is scored
-//! against that **retrieval layer** (`extract_retrieved_chunks`), decoupled from the
-//! synthesizer's citation selection (`ChatResponse.citations`), which is what a blocking
-//! release gate must measure.
+//! evaluator). This evaluator drives `TestContext::new_with_real_llm()` — a real chat LLM
+//! for synthesis — so `ChatResponse.tool_results` carry the chunks the real `RagRuntime`
+//! returned after lexical retrieval. Recall@15 is scored against that **retrieval layer**
+//! (`extract_retrieved_chunks`), decoupled from the synthesizer's citation selection
+//! (`ChatResponse.citations`), which is what a blocking release gate must measure.
 //!
 //! The answer's `[[N]]` citation markup (from `materialize_answer_markup`) is rewritten to
 //! `[citation:N]` so `EvaluationMetrics::extract_citation_indices` (regex `\[citation:(\d)\]`)
@@ -25,8 +20,8 @@
 //! borrowing `&TestContext` cannot be `Send`). We reuse `EvaluationMetrics` directly — the
 //! metrics are the valuable part; the harness is just a loop wrapper that we inline here.
 //!
-//! `#[ignore]` because it incurs real LLM/embedding API cost + is non-deterministic.
-//! Run locally (Milvus + PG up, `avrag-rs/.env` has real `AGENT_LLM_*` + `EMBEDDING_*`):
+//! `#[ignore]` because it incurs real LLM API cost + is non-deterministic.
+//! Run locally (PG up, `avrag-rs/.env` has real `AGENT_LLM_*`):
 //! ```bash
 //! E2E_MODE=nightly cargo test -p app --test product_e2e rag_quality_prod \
 //!   --features product-e2e -- --ignored --test-threads=1 --nocapture
@@ -468,7 +463,7 @@ mod loop_observability_tests {
     fn extracts_exit_reason_query_card_and_rounds() {
         let general = serde_json::json!({
             "exit_reason": "evidence_missing_continue",
-            "query_card": { "question_type": "rag_fact", "required_actions": ["dense"] },
+            "query_card": { "question_type": "rag_fact", "required_actions": ["lexical"] },
             "loop_rounds": {
                 "iterations": 2,
                 "total_tool_calls": 3,
@@ -502,7 +497,7 @@ mod loop_observability_tests {
         assert_eq!(obs.exit_reason.as_deref(), Some("evidence_missing_continue"));
         let card = obs.query_card.expect("query_card parsed");
         assert_eq!(card.question_type, "rag_fact");
-        assert_eq!(card.required_actions, vec!["dense".to_string()]);
+        assert_eq!(card.required_actions, vec!["lexical".to_string()]);
         let rounds = obs.loop_rounds.expect("loop_rounds parsed");
         assert_eq!(rounds.iterations, 2);
         assert_eq!(rounds.total_tool_calls, 3);
@@ -589,7 +584,7 @@ mod loop_observability_tests {
     fn compact_tool_trace_captures_request_vgrag_and_error() {
         let long_err = "x".repeat(600);
         let r = contracts::ToolResult {
-            tool: "dense_retrieval".to_string(),
+            tool: "lexical_retrieval".to_string(),
             version: "1.0".to_string(),
             status: contracts::ToolStatus::Ok,
             data: Some(serde_json::json!({
@@ -605,7 +600,7 @@ mod loop_observability_tests {
             trace: None,
         };
         let v = compact_tool_trace_entry(&r);
-        assert_eq!(v["tool"], "dense_retrieval");
+        assert_eq!(v["tool"], "lexical_retrieval");
         assert_eq!(v["request"], "实体甲");
         assert_eq!(v["vgrag_graph_n"], 3);
         assert_eq!(v["retrieval_path"], "vgrag");
@@ -2040,9 +2035,6 @@ async fn realistic_corpus_full_eval() {
     // - every later run reuses the cache by default (E2E_FORCE_INGEST=1 to
     //   force a fresh ingest);
     // - E2E_START_AT=N → resume at question N (fail-fast iteration loop).
-    unsafe {
-        std::env::set_var("E2E_PRESERVE_MILVUS_ON_DROP", "1");
-    }
     let infra = super::super::test_context::PersistentSmokeInfra {
         postgres_url: super::super::setup::resolve_persistent_smoke_postgres_url().await,
         object_store_path: std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

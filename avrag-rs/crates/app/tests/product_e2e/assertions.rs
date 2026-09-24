@@ -259,14 +259,14 @@ pub fn assert_distinct_tool_count(resp: &ChatResponse, min: usize) {
     );
 }
 
-/// Assert codegen bridge captured a successful `dense_retrieval` tool result.
-pub fn assert_codegen_bridge_dense_retrieval(resp: &ChatResponse) {
+/// Assert codegen bridge captured a successful `lexical_retrieval` tool result.
+pub fn assert_codegen_bridge_lexical_retrieval(resp: &ChatResponse) {
     let has_dense = resp.tool_results.iter().any(|result| {
-        result.tool == "dense_retrieval" && result.status == contracts::chat::ToolStatus::Ok
+        result.tool == "lexical_retrieval" && result.status == contracts::chat::ToolStatus::Ok
     });
     assert!(
         has_dense,
-        "expected dense_retrieval from codegen bridge in tool_results, got: {:?}",
+        "expected lexical_retrieval from codegen bridge in tool_results, got: {:?}",
         resp.tool_results
             .iter()
             .map(|r| (&r.tool, &r.status))

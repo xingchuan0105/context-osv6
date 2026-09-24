@@ -11,18 +11,14 @@ use contracts::{ToolResult, ToolStatus};
 
 /// Tools whose chunk lists participate in the `#1 #2 …` alias namespace.
 ///
-/// SaC sandbox injects aliases only for dense / lexical / grep (bridge method
+/// SaC sandbox injects aliases only for lexical / grep (bridge method
 /// names). Host tool_result names below are the capture tags for those paths
-/// plus index/grep/read_lines. `graph_retrieval` is intentionally **not**
-/// listed: force-augment telemetry side-cars use that tool id and must not
-/// enter the SELECTED alias stream (see `codegen_bridge` / citations).
+/// plus index/read_lines.
 pub(crate) const ALIASED_TOOLS: &[&str] = &[
-    "dense_retrieval",
     "lexical_retrieval",
     "index_lookup",
     "doc_grep",
     "doc_read_lines",
-    "struct_query",
 ];
 
 /// Parse `SELECTED:` / `SELECTED：` / `选择:` / `选择：` lines into alias
@@ -78,8 +74,8 @@ pub fn alias_chunk_ids_in_order(tool_results: &[ToolResult]) -> Vec<String> {
         let Some(data) = tr.data.as_ref() else {
             continue;
         };
-        // struct_query carries `chunks` (table-level evidence md) like other
-        // aliased tools; dense/lexical/grep carry a chunk list too.
+        // Aliased tools carry the hit list either as a top-level array or
+        // under `chunks` (lexical wraps chunks with retrieval metadata).
         let list = data
             .as_array()
             .or_else(|| data.get("chunks").and_then(|v| v.as_array()));
@@ -253,7 +249,7 @@ mod tests {
     fn resolve_aliases_in_order() {
         let results = vec![
             tr(
-                "dense_retrieval",
+                "lexical_retrieval",
                 serde_json::json!({"chunks": [
                     {"chunk_id": "c1", "text": "a"},
                     {"chunk_id": "c2", "text": "b"},
@@ -271,30 +267,11 @@ mod tests {
     }
 
     #[test]
-    fn struct_query_chunks_join_alias_namespace() {
-        // struct_query returns `chunks` (table-level evidence md) like dense/grep;
-        // bridge aliases it (ALIASED_METHODS), host replays in tool-result order.
-        let results = vec![
-            tr(
-                "dense_retrieval",
-                serde_json::json!({"chunks": [{"chunk_id": "c1"}]}),
-            ),
-            tr(
-                "struct_query",
-                serde_json::json!({
-                    "columns": ["阶段", "cnt"],
-                    "rows": [["验证", "59"], ["发布", "30"]],
-                    "chunks": [{"chunk_id": "c4", "text": "| 阶段 | cnt |\n| 验证 | 59 |"}],
-                }),
-            ),
-        ];
-        assert_eq!(
-            resolve_selected_chunk_ids("SELECTED: #2", &results),
-            vec!["c4".to_string()]
-        );
-        // Non-aliased struct_catalog must not enter the namespace.
+    fn unlisted_tools_do_not_join_alias_namespace() {
+        // Only ALIASED_TOOLS feed the #n namespace; other result shapes are
+        // skipped even when they carry arrays.
         let with_catalog = vec![tr(
-            "struct_catalog",
+            "doc_metadata",
             serde_json::json!({"relations": [{"table_name": "t0"}]}),
         )];
         assert!(alias_chunk_ids_in_order(&with_catalog).is_empty());
@@ -303,7 +280,7 @@ mod tests {
     #[test]
     fn filter_markers_append_without_duplicating() {
         let results = vec![tr(
-            "dense_retrieval",
+            "lexical_retrieval",
             serde_json::json!([{"chunk_id": "c1", "text": "t"}]),
         )];
         let ans = "答案正文\nSELECTED: #1";
@@ -319,7 +296,7 @@ mod tests {
     #[test]
     fn materialize_rewrites_paren_aliases_and_strips_selected() {
         let results = vec![tr(
-            "dense_retrieval",
+            "lexical_retrieval",
             serde_json::json!({"chunks": [
                 {"chunk_id": "c1", "text": "a"},
                 {"chunk_id": "c2", "text": "b"},

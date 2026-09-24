@@ -1,14 +1,8 @@
-pub mod dense;
 pub mod doc_grep;
 pub mod doc_metadata;
 pub mod doc_scan;
-pub mod doc_summary;
-pub mod graph;
-pub mod graph_augment;
 pub mod index_lookup;
 pub mod lexical;
-pub mod struct_query;
-pub mod vgrag;
 
 use contracts::auth_runtime::AuthContext;
 use avrag_retrieval_data_plane::ScoredChunk;
@@ -19,17 +13,12 @@ use crate::RagRuntime;
 /// Dispatch a single ToolCall to its pipeline.
 pub async fn dispatch(runtime: &RagRuntime, auth: &AuthContext, call: &ToolCall) -> ToolResult {
     match call.tool.as_str() {
-        "dense_retrieval" => dense::run(runtime, auth, &call.args).await,
         "lexical_retrieval" => lexical::run(runtime, auth, &call.args).await,
-        "graph_retrieval" => graph::run(runtime, auth, &call.args).await,
         "index_lookup" => index_lookup::run(runtime, auth, &call.args).await,
-        "doc_summary" => doc_summary::run(runtime, auth, &call.args).await,
         "doc_metadata" => doc_metadata::run(runtime, auth, &call.args).await,
         "doc_scan" => doc_scan::run(runtime, auth, &call.args).await,
         "doc_grep" => doc_grep::run_grep(runtime, auth, &call.args).await,
         "doc_read_lines" => doc_grep::run_read_lines(runtime, auth, &call.args).await,
-        "struct_catalog" => struct_query::run_catalog(runtime, auth, &call.args).await,
-        "struct_query" => struct_query::run_query(runtime, auth, &call.args).await,
         other => ToolResult {
             tool: other.to_string(),
             version: call.version.clone(),

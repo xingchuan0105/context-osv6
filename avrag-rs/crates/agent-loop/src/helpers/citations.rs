@@ -12,16 +12,6 @@ pub fn build_citations_from_tool_results(tool_results: &[ToolResult]) -> Vec<Cit
         if result.status != ToolStatus::Ok {
             continue;
         }
-        // Skip force-augment telemetry: graph_context is structural, not cite-primary chunks.
-        if result.tool == "graph_retrieval"
-            && result
-                .trace
-                .as_ref()
-                .and_then(|t| t.degrade_reason.as_deref())
-                == Some("graph_augment")
-        {
-            continue;
-        }
         let Some(items) = result.data.as_ref().and_then(tool_result_chunk_items) else {
             continue;
         };
@@ -283,7 +273,7 @@ mod tests {
     #[test]
     fn test_build_citations_dedupes_by_chunk_id() {
         let results = vec![tr(
-            "dense",
+            "lexical_retrieval",
             ToolStatus::Ok,
             Some(serde_json::json!([
                 {"chunk_id": "c1", "doc_id": "d1", "text": "text1", "score": 0.8},
@@ -317,12 +307,12 @@ mod tests {
             "content: {content}"
         );
         // 非 grep 工具不受影响
-        let dense = vec![tr(
-            "dense_retrieval",
+        let lex = vec![tr(
+            "lexical_retrieval",
             ToolStatus::Ok,
             Some(serde_json::json!([{"chunk_id": "c2", "text": "x"}])),
         )];
-        let c2 = build_citations_from_tool_results(&dense);
+        let c2 = build_citations_from_tool_results(&lex);
         assert_eq!(c2[0].content.as_deref(), Some("x"));
     }
 
@@ -338,7 +328,7 @@ mod tests {
             preview: Some("preview".to_string()),
             content: Some("content".to_string()),
             score: 1.0,
-            layer: Some("dense_retrieval".to_string()),
+            layer: Some("lexical_retrieval".to_string()),
             chunk_type: Some("text".to_string()),
             asset_id: None,
             caption: None,
@@ -481,7 +471,7 @@ mod tests {
     fn mixed_rag_and_search_keeps_search_observation_indices() {
         let results = vec![
             tr(
-                "dense_retrieval",
+                "lexical_retrieval",
                 ToolStatus::Ok,
                 Some(serde_json::json!([
                     {"chunk_id": "c1", "doc_id": "d1", "text": "t", "score": 0.9}

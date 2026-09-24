@@ -1,110 +1,7 @@
-use anyhow::Result;
-use avrag_rag_core_ports::LlmUsage;
-use contracts::chat::{
-    ChatRequest, DegradeReason, DegradeTraceItem, RagPlan, RagPlanItem, RagTraceItem,
-};
+use contracts::chat::{ChatRequest, RagPlanItem, RagTraceItem};
 use uuid::Uuid;
 
-use crate::context::SessionContext;
-
 use super::FINAL_RERANK_BUDGET;
-use super::RagRuntime;
-use super::TOTAL_CANDIDATE_BUDGET;
-
-fn default_rag_plan(query: &str) -> RagPlan {
-    let mut items = vec![RagPlanItem {
-        priority: 0.8,
-        query: Some(query.to_string()),
-        bm25_terms: None,
-        summary: None,
-    }];
-    if let Some(filename_query) = extract_filename_query_hint(query) {
-        let terms = filename_query
-            .split_whitespace()
-            .map(ToOwned::to_owned)
-            .collect::<Vec<_>>();
-        if !terms.is_empty() {
-            items.push(RagPlanItem {
-                priority: 0.2,
-                query: None,
-                bm25_terms: Some(terms),
-                summary: None,
-            });
-        }
-    }
-
-    RagPlan {
-        plan_version: "rag-item-v2".to_string(),
-        plan_confidence: 0.5,
-        clarify_needed: false,
-        clarify_message: String::new(),
-        items,
-    }
-}
-
-fn extract_filename_query_hint(query: &str) -> Option<String> {
-    query
-        .split_whitespace()
-        .map(|token| {
-            token.trim_matches(|ch: char| {
-                ch.is_ascii_punctuation() && ch != '.' && ch != '-' && ch != '_'
-            })
-        })
-        .find(|token| token.contains('.') && token.chars().any(|ch| ch.is_ascii_alphanumeric()))
-        .map(|token| {
-            token
-                .chars()
-                .map(|ch| if ch.is_ascii_alphanumeric() { ch } else { ' ' })
-                .collect::<String>()
-                .split_whitespace()
-                .collect::<Vec<_>>()
-                .join(" ")
-        })
-        .filter(|value| !value.is_empty())
-}
-
-fn normalize_summary_payload(summary: Option<String>) -> Option<String> {
-    match summary.as_deref().map(str::trim) {
-        Some("all") => Some("all".to_string()),
-        Some("related") => Some("related".to_string()),
-        _ => None,
-    }
-}
-
-pub(super) fn normalize_rag_plan(plan: &mut RagPlan, query: &str) {
-    if plan.items.is_empty() && !plan.clarify_needed {
-        plan.items = default_rag_plan(query).items;
-    }
-
-    for item in &mut plan.items {
-        item.summary = normalize_summary_payload(item.summary.take());
-
-        let has_query = item
-            .query
-            .as_deref()
-            .is_some_and(|value| !value.trim().is_empty());
-        let has_bm25 = item
-            .bm25_terms
-            .as_ref()
-            .is_some_and(|terms| !terms.is_empty());
-        let has_summary = item.summary.is_some();
-        let payload_count =
-            usize::from(has_query) + usize::from(has_bm25) + usize::from(has_summary);
-
-        if payload_count == 0 {
-            item.query = Some(query.to_string());
-        } else if payload_count > 1 {
-            if has_query {
-                item.bm25_terms = None;
-                item.summary = None;
-            } else if has_bm25 {
-                item.summary = None;
-            }
-        }
-
-        item.priority = item.priority.clamp(0.0, 1.0);
-    }
-}
 
 pub(super) fn item_payload_kind(item: &RagPlanItem) -> &'static str {
     if item
@@ -141,18 +38,6 @@ pub(super) fn effective_item_query(item: &RagPlanItem, default_query: &str) -> S
             .join(" ");
     }
     default_query.to_string()
-}
-
-pub(super) fn rag_summary_mode(plan: &RagPlan) -> String {
-    plan.items
-        .iter()
-        .find_map(|item| {
-            item.summary
-                .as_deref()
-                .filter(|value| matches!(*value, "all" | "related"))
-                .map(str::to_string)
-        })
-        .unwrap_or_else(|| "none".to_string())
 }
 
 pub(super) fn allocate_item_candidate_budgets_with_total(
@@ -228,7 +113,7 @@ pub(super) fn allocate_item_candidate_budgets_with_total(
 
 #[cfg(test)]
 pub(super) fn allocate_item_candidate_budgets(items: &[RagPlanItem]) -> Vec<usize> {
-    allocate_item_candidate_budgets_with_total(items, TOTAL_CANDIDATE_BUDGET)
+    allocate_item_candidate_budgets_with_total(items, super::TOTAL_CANDIDATE_BUDGET)
 }
 
 pub(super) fn request_doc_ids(request: &ChatRequest) -> Option<Vec<Uuid>> {
@@ -241,13 +126,9 @@ pub(super) fn request_doc_ids(request: &ChatRequest) -> Option<Vec<Uuid>> {
     })
 }
 
-pub(super) fn build_item_trace(request: &ChatRequest, rag_plan: &RagPlan) -> Vec<RagTraceItem> {
-    build_item_trace_with_total(request, rag_plan, TOTAL_CANDIDATE_BUDGET)
-}
-
 pub(super) fn build_item_trace_with_total(
     request: &ChatRequest,
-    rag_plan: &RagPlan,
+    rag_plan: &contracts::chat::RagPlan,
     total_candidate_budget: usize,
 ) -> Vec<RagTraceItem> {
     let candidate_budgets =
@@ -275,11 +156,7 @@ pub(super) fn build_item_trace_with_total(
                 } else {
                     0
                 },
-                dense_k: if payload_kind == "query" {
-                    recall_budget
-                } else {
-                    0
-                },
+                dense_k: 0,
                 rerank_budget: total_candidate_budget.min(FINAL_RERANK_BUDGET),
                 source_count: 0,
                 source_ids: Vec::new(),
@@ -288,74 +165,125 @@ pub(super) fn build_item_trace_with_total(
         .collect()
 }
 
-pub(super) fn planner_session_context(session_context: Option<&SessionContext>) -> Option<String> {
-    let session_context = session_context?;
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use contracts::chat::{ChatRequest, RagPlan, RagPlanItem};
 
-    let mut parts = Vec::new();
-
-    let recent_messages = session_context
-        .messages
-        .iter()
-        .rev()
-        .take(8)
-        .collect::<Vec<_>>()
-        .into_iter()
-        .rev()
-        .map(|message| format!("{}: {}", message.role, message.content.trim()))
-        .collect::<Vec<_>>();
-    if !recent_messages.is_empty() {
-        parts.push(format!("Recent messages:\n{}", recent_messages.join("\n")));
-    }
-
-    (!parts.is_empty()).then(|| parts.join("\n\n"))
-}
-
-impl RagRuntime {
-    /// Build a default `RagPlan` (and optional LLM plan when a planner is configured).
-    ///
-    /// Product chat plans through the Main Agent and enters RAG via ToolCall
-    /// dispatch; this remains for direct runtime tests and older surfaces.
-    pub async fn plan(
-        &self,
-        request: &ChatRequest,
-        session_context: Option<&SessionContext>,
-        docscope_metadata: Option<&common::DocScopeMetadata>,
-        degrade_trace: &mut Vec<DegradeTraceItem>,
-    ) -> Result<(RagPlan, Option<LlmUsage>)> {
-        let query = request.query.as_str();
-        let planner_context = planner_session_context(session_context);
-        let mut rag_plan = default_rag_plan(query);
-        let mut planner_usage: Option<LlmUsage> = None;
-
-        if let Some(planner) = &self.config.planner {
-            match planner
-                .plan_with_usage(query, planner_context.as_deref(), docscope_metadata)
-                .await
-            {
-                Ok((plan, usage)) => {
-                    rag_plan = plan;
-                    planner_usage = Some(usage);
-                }
-                Err(_error) => {
-                    degrade_trace.push(DegradeTraceItem {
-                        stage: "planner".to_string(),
-                        reason: DegradeReason::PlannerFailed,
-                        impact: "Using default retrieval".to_string(),
-                    });
-                }
-            }
+    fn make_request(query: &str) -> ChatRequest {
+        ChatRequest {
+            query: query.to_string(),
+            workspace_id: None,
+            session_id: None,
+            agent_type: "rag".to_string(),
+            capabilities: None,
+            client_context: None,
+            client_ip: None,
+            source_type: None,
+            source_token: None,
+            doc_scope: Vec::new(),
+            messages: Vec::new(),
+            stream: false,
+            debug: false,
+            language: None,
+            format_hint: None,
+            attachments: Vec::new(),
+            turnstile_token: None,
         }
-
-        normalize_rag_plan(&mut rag_plan, query);
-        Ok((rag_plan, planner_usage))
     }
 
-    pub fn normalize_plan(
-        &self,
-        request: &ChatRequest,
-        rag_plan: &mut RagPlan,
-    ) -> Vec<RagTraceItem> {
-        normalize_rag_plan(rag_plan, &request.query);
-        build_item_trace(request, rag_plan)
+    #[test]
+    fn candidate_budget_allocation_sums_to_total_budget() {
+        let items = vec![
+            RagPlanItem {
+                priority: 0.7,
+                query: Some("alpha".to_string()),
+                bm25_terms: None,
+                summary: None,
+            },
+            RagPlanItem {
+                priority: 0.2,
+                query: None,
+                bm25_terms: Some(vec!["beta".to_string()]),
+                summary: None,
+            },
+            RagPlanItem {
+                priority: 0.1,
+                query: None,
+                bm25_terms: None,
+                summary: Some("related".to_string()),
+            },
+        ];
+
+        let budgets = allocate_item_candidate_budgets(&items);
+
+        assert_eq!(budgets.len(), 3);
+        assert_eq!(budgets[2], 0);
+        assert_eq!(budgets[0] + budgets[1], TOTAL_CANDIDATE_BUDGET);
+        assert!(budgets[0] > budgets[1]);
+    }
+
+    #[test]
+    fn candidate_budget_allocation_falls_back_to_even_split_for_zero_weights() {
+        let items = vec![
+            RagPlanItem {
+                priority: 0.0,
+                query: Some("alpha".to_string()),
+                bm25_terms: None,
+                summary: None,
+            },
+            RagPlanItem {
+                priority: 0.0,
+                query: None,
+                bm25_terms: Some(vec!["beta".to_string()]),
+                summary: None,
+            },
+        ];
+
+        let budgets = allocate_item_candidate_budgets(&items);
+
+        assert_eq!(budgets[0] + budgets[1], TOTAL_CANDIDATE_BUDGET);
+        assert!((budgets[0] as isize - budgets[1] as isize).abs() <= 1);
+    }
+
+    #[test]
+    fn build_item_trace_reflects_bm25_and_summary_payloads() {
+        let request = make_request("fallback query");
+        let plan = RagPlan {
+            plan_version: "rag-item-v2".to_string(),
+            plan_confidence: 0.9,
+            clarify_needed: false,
+            clarify_message: String::new(),
+            items: vec![
+                RagPlanItem {
+                    priority: 0.7,
+                    query: None,
+                    bm25_terms: Some(vec!["atlas".to_string(), "rollback".to_string()]),
+                    summary: None,
+                },
+                RagPlanItem {
+                    priority: 0.1,
+                    query: None,
+                    bm25_terms: None,
+                    summary: Some("related".to_string()),
+                },
+            ],
+        };
+
+        let trace = build_item_trace_with_total(&request, &plan, TOTAL_CANDIDATE_BUDGET);
+
+        assert_eq!(trace.len(), 2);
+        assert_eq!(trace[0].payload_kind, "bm25_terms");
+        assert_eq!(
+            trace[0].bm25_terms,
+            vec!["atlas".to_string(), "rollback".to_string()]
+        );
+        assert!(trace[0].bm25_k > 0);
+        assert_eq!(trace[0].dense_k, 0);
+
+        assert_eq!(trace[1].payload_kind, "summary");
+        assert_eq!(trace[1].summary.as_deref(), Some("related"));
+        assert_eq!(trace[1].recall_budget, 0);
+        assert_eq!(trace[1].bm25_k, 0);
     }
 }

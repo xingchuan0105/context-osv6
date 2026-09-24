@@ -14,7 +14,7 @@ use super::claim_notes::{self, ClaimNoteLine};
 use super::deps::BridgeCallObs;
 
 /// Methods whose Ok payloads feed the claim board / retrieval summary.
-pub const RETRIEVAL_INTAKE_METHODS: &[&str] = &["dense", "lexical", "grep", "web", "fetch"];
+pub const RETRIEVAL_INTAKE_METHODS: &[&str] = &["lexical", "grep", "web", "fetch"];
 
 /// Run-owned durable evidence memory (Messenger host side).
 #[derive(Clone)]

@@ -170,7 +170,7 @@ mod tests {
         log.push(RunEventKind::ToolCall {
             wave: 0,
             channel: "rag".into(),
-            tool: "dense_retrieval".into(),
+            tool: "lexical_retrieval".into(),
             ok: true,
             elapsed_ms: Some(12),
             preview: String::new(),

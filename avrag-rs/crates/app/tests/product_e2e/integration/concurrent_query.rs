@@ -46,8 +46,8 @@ async fn concurrent_rag_queries_are_safe_on_codegen_bridge() {
     let chat1: ChatResponse = http1.into_business().unwrap();
     let chat2: ChatResponse = http2.into_business().unwrap();
 
-    assert_codegen_bridge_dense_retrieval(&chat1);
-    assert_codegen_bridge_dense_retrieval(&chat2);
+    assert_codegen_bridge_lexical_retrieval(&chat1);
+    assert_codegen_bridge_lexical_retrieval(&chat2);
     assert_has_citations(&chat1);
     assert_has_citations(&chat2);
     assert_answer_substantive(&chat1, 30);
@@ -57,7 +57,7 @@ async fn concurrent_rag_queries_are_safe_on_codegen_bridge() {
     assert_citation_doc_id(&chat2, &upload.document_id);
 
     // Mock LLM synthesis is query-agnostic; this case validates concurrent safety of the
-    // codegen → dense_search bridge rather than answer/chunk differentiation.
+    // codegen → lexical bridge rather than answer/chunk differentiation.
 }
 
 /// Real-LLM gate for citation-chunk independence under concurrent RAG queries.

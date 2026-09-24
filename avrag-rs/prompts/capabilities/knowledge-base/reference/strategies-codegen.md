@@ -3,11 +3,11 @@
 按需加载：`{"skill_request": ["knowledge-base/strategies-codegen"]}`。  
 方法签名以 **knowledge-base** skill 为准；失败形态见本轮 `[sandbox_error]`。
 
-本文件只谈 **其余写码噪声**（依赖链、print 占窗）。最小 dense 可执行形态（FS-C1）已在 **knowledge-base skill** 常驻。检索策略（entity-first / 表 / grounding）在对应 spoke。
+本文件只谈 **其余写码噪声**（依赖链、print 占窗）。最小 lexical 可执行形态（FS-C1）已在 **knowledge-base skill** 常驻。检索策略（拆分并行 / grounding）在对应 spoke。
 
 ## 写码形态（观察）
 
-- 独立子查询可用 `asyncio.gather`；有前后依赖的链（先 catalog 再 query）串行更稳。
+- 独立子查询可用 `asyncio.gather`；有前后依赖的链（先拿 `doc_id` 再 `grep`）串行更稳。
 - 回传消费侧：打印 **短摘要 / id / 计数** 比整段 chunk 正文更不易挤爆窗口；大段 dump 时后续轮上下文常被噪声占满。
 
 下列 few-shot 使用**与评测语料无关的虚构域**，只说明形态。
@@ -16,9 +16,9 @@
 
 ### FS-C2 — 依赖链不硬 gather
 
-**情境**：要查虚构表「季度出货」里某 SKU 行数。  
-**观察**：先 `await client.struct_catalog()`（或等价 catalog 面）得到表 id，再 `await client.struct_query(...)`；两步串行。  
-**读出**：catalog 未回 Ok 前并行 query，常得到空/错参；依赖边满足后再 query，total_hits 才有计数语义。
+**情境**：要定位虚构厂区手册里某注册号行。  
+**观察**：doc_id 来自 docscope 注入或上一轮回传；拿到后再 `await client.grep("注册号", doc_ids=[doc_id])`；两步串行。  
+**读出**：`doc_ids` 未知时并行 grep 只能全库盲扫；依赖边满足后再调，命中行才有定位语义。
 
 ## Gotchas
 

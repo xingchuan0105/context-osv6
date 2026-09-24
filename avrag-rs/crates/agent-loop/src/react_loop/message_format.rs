@@ -192,7 +192,7 @@ mod tests {
     #[test]
     fn assistant_tool_calls_use_openai_format() {
         let calls = vec![contracts::ToolCall {
-            tool: "dense_retrieval".to_string(),
+            tool: "lexical_retrieval".to_string(),
             version: "1".to_string(),
             args: serde_json::json!({"query": "rust"}),
         }];
@@ -212,7 +212,7 @@ mod tests {
         assert_eq!(arr.len(), 1);
         assert_eq!(arr[0]["id"], "call_0");
         assert_eq!(arr[0]["type"], "function");
-        assert_eq!(arr[0]["function"]["name"], "dense_retrieval");
+        assert_eq!(arr[0]["function"]["name"], "lexical_retrieval");
         assert_eq!(
             arr[0]["function"]["arguments"].as_str().unwrap(),
             r#"{"query":"rust"}"#
@@ -276,7 +276,7 @@ mod tests {
     fn tool_message_trims_oversized_data() {
         use super::build_tool_message;
         let result = contracts::ToolResult {
-            tool: "dense_retrieval".to_string(),
+            tool: "lexical_retrieval".to_string(),
             version: "1".to_string(),
             status: contracts::ToolStatus::Ok,
             data: Some(serde_json::json!({
@@ -286,7 +286,7 @@ mod tests {
             })),
             trace: None,
         };
-        let msg = build_tool_message("call_0", "dense_retrieval", &result);
+        let msg = build_tool_message("call_0", "lexical_retrieval", &result);
         assert!(
             msg.content.len() < 40_000,
             "data should be trimmed, got {}",
@@ -294,7 +294,7 @@ mod tests {
         );
         // Still valid JSON inside the message content.
         let parsed: serde_json::Value = serde_json::from_str(&msg.content).unwrap();
-        assert_eq!(parsed["tool"], "dense_retrieval");
+        assert_eq!(parsed["tool"], "lexical_retrieval");
         let chunks = parsed["data"]["chunks"].as_array().unwrap();
         assert!(chunks.len() < 100);
     }

@@ -1,10 +1,7 @@
-//! Share Q&A cache (ADR-0010 §9): exact match + embedding cosine semantic match.
+//! Share Q&A cache (ADR-0010 §9): exact normalized-query match only.
 //!
 //! - **Exact:** normalized whitespace/case query hash. Optional `CachePort` L1
 //!   (process `MemoryCache` at bootstrap) plus a process-local map.
-//! - **Semantic:** cosine similarity on dense query embeddings when provided
-//!   (from RagRuntime embedding client). Threshold default 0.90.
-//!   Stays process-local: a miss costs one LLM call.
 //!
 //! Process-local layers are TTL-bounded. Near-zero platform cost on cache hit.
 
@@ -40,14 +37,11 @@ pub struct CachedShareAnswer {
 #[derive(Clone)]
 struct Entry {
     payload: CachedShareAnswer,
-    embedding: Option<Vec<f32>>,
     expires_at: Instant,
 }
 
-/// Per share_token → list of recent answers (exact map is global by key).
+/// Exact match map keyed by sha256(share_token, normalized query).
 static EXACT: LazyLock<Mutex<HashMap<String, Entry>>> =
-    LazyLock::new(|| Mutex::new(HashMap::new()));
-static BY_TOKEN: LazyLock<Mutex<HashMap<String, Vec<String>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
 fn ttl_secs() -> u64 {
@@ -60,20 +54,6 @@ fn ttl_secs() -> u64 {
 fn enabled() -> bool {
     !matches!(
         std::env::var("SHARE_QA_CACHE_DISABLED").as_deref(),
-        Ok("1") | Ok("true") | Ok("yes")
-    )
-}
-
-fn semantic_threshold() -> f32 {
-    std::env::var("SHARE_QA_SEMANTIC_THRESHOLD")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(0.90)
-}
-
-fn semantic_enabled() -> bool {
-    !matches!(
-        std::env::var("SHARE_QA_SEMANTIC_DISABLED").as_deref(),
         Ok("1") | Ok("true") | Ok("yes")
     )
 }
@@ -94,24 +74,6 @@ fn exact_key(share_token: &str, query_norm: &str) -> String {
     format!("{:x}", h.finalize())
 }
 
-fn cosine(a: &[f32], b: &[f32]) -> f32 {
-    if a.is_empty() || b.is_empty() || a.len() != b.len() {
-        return 0.0;
-    }
-    let mut dot = 0.0f32;
-    let mut na = 0.0f32;
-    let mut nb = 0.0f32;
-    for i in 0..a.len() {
-        dot += a[i] * b[i];
-        na += a[i] * a[i];
-        nb += b[i] * b[i];
-    }
-    if na <= 0.0 || nb <= 0.0 {
-        return 0.0;
-    }
-    dot / (na.sqrt() * nb.sqrt())
-}
-
 fn decode_cached(raw: &str) -> CachedShareAnswer {
     match serde_json::from_str::<CachedShareAnswer>(raw) {
         Ok(parsed) if !parsed.answer.is_empty() => parsed,
@@ -126,19 +88,14 @@ fn encode_cached(payload: &CachedShareAnswer) -> String {
     serde_json::to_string(payload).unwrap_or_else(|_| payload.answer.clone())
 }
 
-/// Lookup: exact first, then semantic cosine against same share_token entries.
-pub async fn lookup(
-    share_token: &str,
-    query: &str,
-    query_embedding: Option<&[f32]>,
-) -> Option<CachedShareAnswer> {
+/// Lookup an exact normalized-query match for this share token.
+pub async fn lookup(share_token: &str, query: &str) -> Option<CachedShareAnswer> {
     if !enabled() || share_token.trim().is_empty() || query.trim().is_empty() {
         return None;
     }
     let qn = normalize_query(query);
     let key = exact_key(share_token, &qn);
     let now = Instant::now();
-    let thr = semantic_threshold();
 
     // Optional CachePort L1 (process MemoryCache at bootstrap).
     if let Some(cache) = shared_exact() {
@@ -159,49 +116,15 @@ pub async fn lookup(
             exact.retain(|_, e| e.expires_at > now);
         }
     }
-
-    if !semantic_enabled() {
-        return None;
-    }
-    let Some(q_emb) = query_embedding.filter(|e| !e.is_empty()) else {
-        return None;
-    };
-
-    let keys: Vec<String> = {
-        let by = BY_TOKEN.lock().ok()?;
-        by.get(share_token.trim()).cloned().unwrap_or_default()
-    };
-    let mut best: Option<(f32, CachedShareAnswer)> = None;
-    {
-        let exact = EXACT.lock().ok()?;
-        for k in keys {
-            let Some(entry) = exact.get(&k) else {
-                continue;
-            };
-            if entry.expires_at <= now {
-                continue;
-            }
-            let Some(ref emb) = entry.embedding else {
-                continue;
-            };
-            let sim = cosine(q_emb, emb);
-            if sim >= thr {
-                if best.as_ref().map(|(s, _)| sim > *s).unwrap_or(true) {
-                    best = Some((sim, entry.payload.clone()));
-                }
-            }
-        }
-    }
-    best.map(|(_, payload)| payload)
+    None
 }
 
-/// Store answer with optional embedding for semantic reuse.
+/// Store an answer under the exact normalized-query key.
 pub async fn store(
     share_token: &str,
     query: &str,
     answer: &str,
     citations: &[Citation],
-    embedding: Option<Vec<f32>>,
 ) {
     if !enabled() || share_token.trim().is_empty() || query.trim().is_empty() {
         return;
@@ -225,22 +148,10 @@ pub async fn store(
     }
     let entry = Entry {
         payload,
-        embedding,
         expires_at: Instant::now() + ttl,
     };
     if let Ok(mut exact) = EXACT.lock() {
-        exact.insert(key.clone(), entry);
-    }
-    if let Ok(mut by) = BY_TOKEN.lock() {
-        let list = by.entry(share_token.trim().to_string()).or_default();
-        if !list.iter().any(|k| k == &key) {
-            list.push(key);
-        }
-        // Cap per-token list.
-        if list.len() > 256 {
-            let drain = list.len() - 256;
-            list.drain(0..drain);
-        }
+        exact.insert(key, entry);
     }
 }
 
@@ -250,17 +161,17 @@ mod tests {
 
     #[tokio::test]
     async fn exact_roundtrip() {
-        store("tok-a", "What is X?", "answer-x", &[], None).await;
-        let hit = lookup("tok-a", "What is X?", None).await;
+        store("tok-a", "What is X?", "answer-x", &[]).await;
+        let hit = lookup("tok-a", "What is X?").await;
         assert_eq!(hit.as_ref().map(|h| h.answer.as_str()), Some("answer-x"));
         assert_eq!(
-            lookup("tok-a", "what  is   x?", None)
+            lookup("tok-a", "what  is   x?")
                 .await
                 .as_ref()
                 .map(|h| h.answer.as_str()),
             Some("answer-x")
         );
-        assert!(lookup("tok-b", "What is X?", None).await.is_none());
+        assert!(lookup("tok-b", "What is X?").await.is_none());
     }
 
     #[tokio::test]
@@ -285,33 +196,11 @@ mod tests {
             source_locator: None,
             parse_run_id: None,
         }];
-        store("tok-cite", "What is X?", "answer [[cite:chunk-1]]", &citations, None).await;
-        let hit = lookup("tok-cite", "What is X?", None).await.expect("cached");
+        store("tok-cite", "What is X?", "answer [[cite:chunk-1]]", &citations).await;
+        let hit = lookup("tok-cite", "What is X?").await.expect("cached");
         assert_eq!(hit.answer, "answer [[cite:chunk-1]]");
         assert_eq!(hit.citations.len(), 1);
         assert_eq!(hit.citations[0].chunk_id.as_deref(), Some("chunk-1"));
         assert_eq!(hit.citations[0].content.as_deref(), Some("chunk body"));
-    }
-
-    #[tokio::test]
-    async fn semantic_cosine_hit() {
-        let emb_a = vec![1.0, 0.0, 0.0];
-        let emb_b = vec![0.99, 0.1, 0.0]; // high cosine with emb_a
-        store(
-            "tok-s",
-            "how tall is the tower?",
-            "Eiffel is 330m",
-            &[],
-            Some(emb_a),
-        )
-        .await;
-        let hit = lookup("tok-s", "tower height?", Some(&emb_b)).await;
-        assert_eq!(hit.as_ref().map(|h| h.answer.as_str()), Some("Eiffel is 330m"));
-    }
-
-    #[test]
-    fn cosine_identical_is_one() {
-        let v = vec![0.5, 0.5, 0.0];
-        assert!((cosine(&v, &v) - 1.0).abs() < 1e-5);
     }
 }

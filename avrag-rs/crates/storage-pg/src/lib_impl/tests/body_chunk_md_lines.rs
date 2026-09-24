@@ -76,7 +76,7 @@ async fn list_body_chunk_md_line_ranges_filters_and_parses_when_database_availab
     assert!(ids.contains(&stored[0].chunk_id));
     assert!(ids.contains(&stored[1].chunk_id));
 
-    // table_evidence 即使带 block_metadata 行号也不进列表（chunk_type='body' 过滤）。
+    // 非 body chunk 即使带 block_metadata 行号也不进列表（chunk_type='body' 过滤）。
     {
         let mut tx = repo.raw().begin().await.unwrap();
         sqlx::query("select set_config('app.current_user', $1, true)")
@@ -86,7 +86,7 @@ async fn list_body_chunk_md_line_ranges_filters_and_parses_when_database_availab
             .unwrap();
         sqlx::query(
             "insert into chunks (owner_user_id, document_id, chunk_type, content, metadata)
-             values ($1, $2, 'table_evidence', 'evidence', $3)",
+             values ($1, $2, 'non_body', 'evidence', $3)",
         )
         .bind(owner_uuid)
         .bind(document_id)
@@ -103,7 +103,7 @@ async fn list_body_chunk_md_line_ranges_filters_and_parses_when_database_availab
         .list_body_chunk_md_line_ranges(&ctx, document_id)
         .await
         .unwrap();
-    assert_eq!(rows.len(), 2, "table_evidence 须被排除");
+    assert_eq!(rows.len(), 2, "非 body chunk 须被排除");
 
     // 未知 document → 空（非错误）。
     let rows = repo

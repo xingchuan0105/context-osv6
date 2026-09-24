@@ -227,7 +227,7 @@ mod tests {
 
     fn ok_tr() -> ToolResult {
         ToolResult {
-            tool: "dense".into(),
+            tool: "lexical".into(),
             version: "1.0".into(),
             status: ToolStatus::Ok,
             data: Some(serde_json::json!({})),

@@ -743,8 +743,8 @@ mod tests {
         );
         assert!(!budget_exhausted_final_turn_no_attempt().is_empty());
         assert!(!budget_exhausted_final_turn_tokens_no_attempt().is_empty());
-        assert!(required_action_missing("dense", false).contains("尚未出现"));
-        assert!(required_action_missing("dense", true).contains("Status=Ok") || required_action_missing("dense", true).contains("成功回传"));
+        assert!(required_action_missing("lexical", false).contains("尚未出现"));
+        assert!(required_action_missing("lexical", true).contains("Status=Ok") || required_action_missing("lexical", true).contains("成功回传"));
         assert!(selected_protocol_nudge().contains("[selected_protocol]"));
         assert!(coverage_gotcha().contains("[coverage_gotcha]"));
         assert!(!coverage_gotcha().contains("[coverage_gotcha_synth]"));

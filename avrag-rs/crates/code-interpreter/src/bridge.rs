@@ -285,7 +285,7 @@ mod shared {
     pub(super) fn bridge_pump_runtime() -> &'static tokio::runtime::Runtime {
         static RUNTIME: OnceLock<tokio::runtime::Runtime> = OnceLock::new();
         RUNTIME.get_or_init(|| {
-            // Multi-thread: doc_summary/doc_metadata use tokio::join! for parallel PG
+            // Multi-thread: doc_metadata uses tokio::join! for parallel PG
             // reads; a current-thread runtime can stall when the shared pool is busy.
             tokio::runtime::Builder::new_multi_thread()
                 .worker_threads(2)
@@ -1013,23 +1013,24 @@ mod bridge_shim_tests {
                 "user_context",
                 "calculator",
                 "weather_query",
-                "dense",
                 "lexical",
                 "grep",
-                "doc_summary",
-                "struct_catalog",
-                "struct_query",
                 "web",
                 "fetch",
             ]
         );
-        // Removed anchors: no graph / graph_search / chunk_fetch / read_lines / aggregators.
+        // Removed anchors: no dense/graph/struct/doc_summary/read_lines/aggregators.
         for banned in [
+            "dense",
             "graph",
             "graph_search",
             "chunk_fetch",
             "read_lines",
             "doc_scan",
+            "doc_summary",
+            "doc_profile",
+            "struct_catalog",
+            "struct_query",
             "rerank",
             "count",
             "dedupe",

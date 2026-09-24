@@ -19,21 +19,11 @@ fn phase0_mini_fixture_path() -> std::path::PathBuf {
     setup::fixture_path("phase0-mini.pdf").expect("phase0-mini.pdf fixture")
 }
 
-fn apply_pdf_ingestion_profile() {
-    unsafe {
-        std::env::set_var("INGESTION_PDF_MAX_PAGES", "8");
-        std::env::set_var("INGESTION_TRIPLET_ENABLED", "0");
-        std::env::set_var("INGESTION_VLM_TRIPLET_ENABLED", "0");
-        std::env::set_var("INGESTION_VLM_SUMMARY_ENABLED", "0");
-        std::env::set_var("INGESTION_PAGE_RASTER_WITH_OCR", "0");
-    }
-}
 
 #[tokio::test]
 #[ignore = "requires real LLM + embedding; run with --ignored --test-threads=1"]
 async fn real_llm_rag_after_markitdown_pdf_ingest_returns_citation() {
     super::require_nightly_suite();
-    apply_pdf_ingestion_profile();
     assert!(
         phase0_mini_fixture_path().is_file(),
         "missing bundled fixture phase0-mini.pdf"

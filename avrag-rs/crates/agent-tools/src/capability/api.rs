@@ -287,11 +287,11 @@ mod tests {
             "web_search must not be LLM-disclosed"
         );
         assert!(
-            !allowed.contains("dense_retrieval"),
-            "dense_retrieval is host-internal, not LLM-disclosed"
+            !allowed.contains("lexical_retrieval"),
+            "lexical_retrieval is host-internal, not LLM-disclosed"
         );
         assert!(!resp.tools.iter().any(|t| t.id == "web_search"));
-        assert!(!resp.tools.iter().any(|t| t.id == "dense_retrieval"));
+        assert!(!resp.tools.iter().any(|t| t.id == "lexical_retrieval"));
         assert_eq!(
             resp.modes["search"].tool_pool,
             load_mode_tool_pool("search")

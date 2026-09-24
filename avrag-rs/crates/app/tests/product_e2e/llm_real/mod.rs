@@ -933,7 +933,6 @@ pub(crate) fn require_real_llm_config() {
 /// Degrade items that are **not** product failures on happy paths.
 ///
 /// - `doc_scan`: data-plane scan (not a citation source); tolerated by impact label.
-/// - multimodal embedding empty: known soft degrade when no MM content.
 /// - `web_fetch` ToolUnavailable: optional enricher; Brave snippet search can still succeed.
 pub(crate) fn non_blocking_degrade(
     item: &crate::product_e2e::DegradeTraceItem,
@@ -946,11 +945,7 @@ pub(crate) fn non_blocking_degrade(
         return matches!(&item.reason, DegradeReason::ToolUnavailable)
             || item.impact.contains("web_fetch unavailable");
     }
-    item.stage == "dense_retrieval"
-        && matches!(
-            &item.reason,
-            DegradeReason::Other(msg) if msg.contains("multimodal embedding input is empty")
-        )
+    false
 }
 
 /// True when every degrade item is non-blocking (search/rag soft paths).
@@ -968,7 +963,6 @@ pub mod pdf_corpus;
 pub mod pdf_rag_e2e;
 pub mod multihop_cross_doc_probe;
 pub mod rag_quality_prod;
-pub mod markitdown_reingest;
 pub mod rag_real;
 pub mod search_real;
 

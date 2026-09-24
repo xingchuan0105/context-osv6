@@ -41,9 +41,7 @@ impl ProgressPhase {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProgressKind {
     Understand,
-    RetrieveSemantic,
     RetrieveKeyword,
-    RetrieveGraph,
     RetrieveDoc,
     SearchWeb,
     FetchUrl,
@@ -63,9 +61,7 @@ impl ProgressKind {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Understand => "understand",
-            Self::RetrieveSemantic => "retrieve_semantic",
             Self::RetrieveKeyword => "retrieve_keyword",
-            Self::RetrieveGraph => "retrieve_graph",
             Self::RetrieveDoc => "retrieve_doc",
             Self::SearchWeb => "search_web",
             Self::FetchUrl => "fetch_url",
@@ -279,15 +275,11 @@ pub fn truncate_chars(s: &str, max: usize) -> String {
 /// Map bridge SDK method → kind + product label.
 pub fn bridge_method_progress(method: &str) -> Option<(ProgressKind, &'static str)> {
     match method {
-        "dense" | "dense_search" => Some((ProgressKind::RetrieveSemantic, "语义检索")),
         "lexical" | "lexical_search" => Some((ProgressKind::RetrieveKeyword, "关键词检索")),
         "grep" => Some((ProgressKind::RetrieveDoc, "行级检索")),
         "web" => Some((ProgressKind::SearchWeb, "网页搜索")),
         "fetch" => Some((ProgressKind::FetchUrl, "读取网页")),
-        "doc_summary" => Some((ProgressKind::RetrieveDoc, "查看文档档案")),
         "history" | "user_profile" => Some((ProgressKind::Memory, "回忆相关上下文")),
-        // Removed SaC methods — keep labels only if old telemetry still streams.
-        "graph_search" => Some((ProgressKind::RetrieveGraph, "关系检索")),
         "doc_scan" | "doc_chunks" | "chunk_fetch" | "read_lines" => {
             Some((ProgressKind::RetrieveDoc, "文档读取"))
         }
@@ -386,8 +378,8 @@ mod tests {
     #[test]
     fn zero_hits_emits_i18n_key_and_raw_query() {
         let fact = WorkFact::retrieval_finished(
-            ProgressKind::RetrieveSemantic,
-            "semantic",
+            ProgressKind::RetrieveKeyword,
+            "keyword",
             "数字化转型 观点",
             0,
             &[],
@@ -402,8 +394,8 @@ mod tests {
         else {
             panic!("expected activity");
         };
-        assert_eq!(message, "progress.retrieve_semantic.empty");
-        assert_eq!(stage, "act:retrieve_semantic");
+        assert_eq!(message, "progress.retrieve_keyword.empty");
+        assert_eq!(stage, "act:retrieve_keyword");
         assert_eq!(detail.as_deref(), Some("数字化转型 观点"));
         assert!(counts.is_empty());
     }
@@ -411,8 +403,8 @@ mod tests {
     #[test]
     fn positive_hits_include_count_and_done_key() {
         let fact = WorkFact::retrieval_finished(
-            ProgressKind::RetrieveSemantic,
-            "semantic",
+            ProgressKind::RetrieveKeyword,
+            "keyword",
             "q",
             12,
             &["立项报告.docx".into()],
@@ -426,7 +418,7 @@ mod tests {
         else {
             panic!("expected activity");
         };
-        assert_eq!(message, "progress.retrieve_semantic.done");
+        assert_eq!(message, "progress.retrieve_keyword.done");
         assert_eq!(counts.get("hits"), Some(&12));
         assert_eq!(sources_preview.len(), 1);
     }

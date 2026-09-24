@@ -353,7 +353,7 @@ async fn rejects_codegen_sdk_method_as_native_tool_call() {
     let mut response = fake_llm_response("");
     response.tool_calls = Some(vec![
         contracts::ToolCall {
-            tool: "dense".to_string(),
+            tool: "lexical".to_string(),
             version: "1".to_string(),
             args: serde_json::json!({"query": "doc_scope"}),
         },
@@ -408,7 +408,7 @@ async fn rejects_codegen_sdk_method_as_native_tool_call() {
             .messages
             .iter()
             .any(|m| m.content.contains("native_tools_closed")
-                || m.content.contains("client.dense")
+                || m.content.contains("client.lexical")
                 || m.content.contains("await client.")),
         "state messages should carry rejection: {:?}",
         state
@@ -431,79 +431,43 @@ async fn codegen_without_print_leaves_model_observation_empty_but_bridge_has_chu
 
     #[async_trait::async_trait]
     impl avrag_retrieval_data_plane::RetrievalReadPort for StubDataPlane {
-        async fn search_text_dense(
-            &self,
-            _request: avrag_retrieval_data_plane::TextDenseSearchRequest,
-        ) -> anyhow::Result<Vec<avrag_retrieval_data_plane::ScoredChunk>> {
-            Ok(vec![avrag_retrieval_data_plane::ScoredChunk {
-                chunk_id: self.chunk_id,
-                doc_id: self.doc_id,
-                content: "bridge hit".to_string(),
-                score: 0.95,
-                source: "stub".to_string(),
-                page: Some(1),
-                chunk_type: "text".to_string(),
-                asset_id: None,
-                caption: None,
-                image_path: None,
-                parser_backend: None,
-                source_locator: None,
-                parse_run_id: None,
-                cursor: None,
-                member_chunk_ids: vec![],
-            }])
-        }
-
         async fn search_bm25(
             &self,
             _request: avrag_retrieval_data_plane::Bm25SearchRequest,
         ) -> anyhow::Result<avrag_retrieval_data_plane::Bm25SearchOutput> {
             Ok(avrag_retrieval_data_plane::Bm25SearchOutput {
-                chunks: vec![],
+                chunks: vec![avrag_retrieval_data_plane::ScoredChunk {
+                    chunk_id: self.chunk_id,
+                    doc_id: self.doc_id,
+                    content: "bridge hit".to_string(),
+                    score: 0.95,
+                    source: "stub".to_string(),
+                    page: Some(1),
+                    chunk_type: "text".to_string(),
+                    asset_id: None,
+                    caption: None,
+                    image_path: None,
+                    parser_backend: None,
+                    source_locator: None,
+                    parse_run_id: None,
+                    cursor: None,
+                    member_chunk_ids: vec![],
+                }],
                 trace: avrag_retrieval_data_plane::Bm25SearchTrace {
                     backend: "stub".to_string(),
-                    raw_hit_count: 0,
-                    hydrated_hit_count: 0,
+                    raw_hit_count: 1,
+                    hydrated_hit_count: 1,
                     fallback_reason: None,
                 },
             })
         }
-
-        async fn search_multimodal(
-            &self,
-            _request: avrag_retrieval_data_plane::MultimodalSearchRequest,
-        ) -> anyhow::Result<Vec<avrag_retrieval_data_plane::ScoredChunk>> {
-            Ok(vec![])
-        }
-
-        async fn search_graph(
-            &self,
-            _request: avrag_retrieval_data_plane::GraphSearchRequest,
-        ) -> anyhow::Result<avrag_retrieval_data_plane::GraphSearchOutput> {
-            Ok(avrag_retrieval_data_plane::GraphSearchOutput {
-                relation_paths: vec![],
-                supporting_chunks: vec![],
-            })
-        }
     }
 
-    let embedding = Arc::new(avrag_llm::EmbeddingClient::new(ModelProviderConfig {
-        base_url: "http://localhost:9999".to_string(),
-        api_key: "test".to_string(),
-        model: "test-model".to_string(),
-        timeout_ms: 5000,
-        api_style: None,
-        dimensions: None,
-        enable_thinking: None,
-        enable_cache: None,
-        rpm_limit: None,
-        tpm_limit: None,
-    }));
     let chunk_id = Uuid::from_u128(1);
     let doc_id = Uuid::parse_str("00000000-0000-0000-0000-000000000010").unwrap();
     let data_plane: Arc<dyn avrag_retrieval_data_plane::RetrievalReadPort> =
         Arc::new(StubDataPlane { chunk_id, doc_id });
-    let config = avrag_rag_core::RagConfig::new_for_data_plane(embedding, None);
+    let config = avrag_rag_core::RagConfig::new_for_data_plane(None);
     let runtime = Arc::new(RagRuntime::with_data_plane(config, data_plane));
 
     let loop_ = test_loop().with_rag_runtime(Some(runtime));
@@ -515,7 +479,7 @@ async fn codegen_without_print_leaves_model_observation_empty_but_bridge_has_chu
     request.doc_scope = vec![doc_id.to_string()];
 
     let response = fake_llm_response(
-        r#"<code language="python">chunks = await client.dense(query="antifragility")</code>"#,
+        r#"<code language="python">chunks = await client.lexical(query="antifragility")</code>"#,
     );
 
     let _outcome = loop_
@@ -549,8 +513,8 @@ async fn codegen_without_print_leaves_model_observation_empty_but_bridge_has_chu
         state
             .tool_results
             .iter()
-            .any(|r| r.tool == "dense_retrieval" && r.status == contracts::ToolStatus::Ok),
-        "bridge side-channel should record dense_retrieval Ok even when stdout empty; tool_results: {:?}",
+            .any(|r| r.tool == "lexical_retrieval" && r.status == contracts::ToolStatus::Ok),
+        "bridge side-channel should record lexical_retrieval Ok even when stdout empty; tool_results: {:?}",
         state.tool_results
     );
 }
@@ -846,13 +810,13 @@ async fn evidence_gate_blocks_direct_answer_with_zero_ok_returns() {
 }
 
 #[tokio::test]
-async fn evidence_gate_zero_hit_after_empty_dense_uses_attempted_copy() {
+async fn evidence_gate_zero_hit_after_empty_lexical_uses_attempted_copy() {
     let loop_ = test_loop();
     let mode = rag_mode_with_primitives();
     let mut state = empty_state();
-    // Ok dense with empty payload = call attempted, zero answer-grade hits.
+    // Ok lexical with empty payload = call attempted, zero answer-grade hits.
     state.tool_results = vec![contracts::ToolResult {
-        tool: "dense_retrieval".into(),
+        tool: "lexical_retrieval".into(),
         version: "1".into(),
         status: contracts::ToolStatus::Ok,
         data: Some(serde_json::json!([])),
@@ -896,7 +860,7 @@ async fn evidence_gate_zero_hit_after_empty_dense_uses_attempted_copy() {
     );
     assert!(
         !obs.content.contains("检索调用尚未发生"),
-        "must not use no-client copy when dense was attempted: {}",
+        "must not use no-client copy when lexical was attempted: {}",
         obs.content
     );
 }
@@ -1139,10 +1103,10 @@ async fn dual_card_requires_web_before_handoff() {
         .iter()
         .map(|s| s.to_string())
         .collect();
-    // Model only listed dense; validate injects web.
+    // Model only listed lexical; validate injects web.
     let raw = crate::react_loop::query_card::QueryCard {
         question_type: crate::react_loop::query_card::QuestionType::RagFact,
-        required_actions: vec!["dense".to_string()],
+        required_actions: vec!["lexical".to_string()],
     };
     let mut state = empty_state();
     state.query_card = Some(raw.validate(&mode));
@@ -1153,9 +1117,9 @@ async fn dual_card_requires_web_before_handoff() {
         .required_actions
         .contains(&"web".to_string()));
 
-    // Dense ok alone is not enough.
+    // Lexical ok alone is not enough.
     state.tool_results.push(contracts::ToolResult {
-        tool: "dense_retrieval".into(),
+        tool: "lexical_retrieval".into(),
         version: "1".into(),
         status: contracts::ToolStatus::Ok,
         data: Some(serde_json::json!({"chunks": []})),
@@ -1273,7 +1237,7 @@ fn worker_mode() -> super::super::config::ModeConfig {
 
 fn ok_chunk_tool_result(chunk_id: &str) -> contracts::ToolResult {
     contracts::ToolResult {
-        tool: "dense_retrieval".to_string(),
+        tool: "lexical_retrieval".to_string(),
         version: "1.0".to_string(),
         status: contracts::ToolStatus::Ok,
         data: Some(serde_json::json!([

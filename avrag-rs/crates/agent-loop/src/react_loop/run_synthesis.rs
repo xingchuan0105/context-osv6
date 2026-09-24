@@ -519,7 +519,7 @@ mod tests {
     fn budget_exhaustion_with_retrieval_attempt_uses_standard_c5() {
         let history = vec![ChatMessage::user("question")];
         let results = vec![ToolResult {
-            tool: "dense_retrieval".into(),
+            tool: "lexical_retrieval".into(),
             version: "1".into(),
             status: contracts::ToolStatus::Ok,
             data: Some(serde_json::json!([{"chunk_id": "c1", "text": "body"}])),
@@ -535,7 +535,7 @@ mod tests {
     #[test]
     fn selected_protocol_appends_when_aliases_exist() {
         let results = vec![ToolResult {
-            tool: "dense_retrieval".into(),
+            tool: "lexical_retrieval".into(),
             version: "1".into(),
             status: contracts::ToolStatus::Ok,
             data: Some(serde_json::json!([{"chunk_id": "c1", "content": "x"}])),
@@ -572,7 +572,7 @@ mod tests {
         let history = vec![ChatMessage::user("question")];
         let results = vec![
             ToolResult {
-                tool: "dense_retrieval".into(),
+                tool: "lexical_retrieval".into(),
                 version: "1".into(),
                 status: contracts::ToolStatus::Ok,
                 data: Some(serde_json::json!([{"chunk_id": "c1", "text": "background"}])),
@@ -593,7 +593,7 @@ mod tests {
         assert!(last.contains("total_count=12"), "{last}");
         assert!(last.contains("原始结果") || last.contains("观察"), "{last}");
         // Picks the LAST Ok result, not an earlier one.
-        assert!(!last.contains("dense_retrieval"), "{last}");
+        assert!(!last.contains("lexical_retrieval"), "{last}");
     }
 
     #[test]
@@ -608,7 +608,7 @@ mod tests {
                 trace: None,
             },
             ToolResult {
-                tool: "dense_retrieval".into(),
+                tool: "lexical_retrieval".into(),
                 version: "1".into(),
                 status: contracts::ToolStatus::Error,
                 data: Some(serde_json::json!({"error": "boom"})),
@@ -634,7 +634,7 @@ mod tests {
     fn evidence_reread_appends_when_ews_active() {
         let mut ews = crate::helpers::EwsState::new();
         let tr = vec![ToolResult {
-            tool: "dense_retrieval".into(),
+            tool: "lexical_retrieval".into(),
             version: "1".into(),
             status: contracts::ToolStatus::Ok,
             data: Some(serde_json::json!([{

@@ -2,7 +2,7 @@ use contracts::AnswerContextChunk;
 use contracts::chat::SourceRef;
 use contracts::{ToolResult, ToolStatus};
 
-/// Chunk list from a tool result: raw array **or** `{ "chunks": [...] }` (lexical+graph_context).
+/// Chunk list from a tool result: raw array **or** `{ "chunks": [...] }` (lexical payload shape).
 pub(crate) fn tool_result_chunk_items(data: &serde_json::Value) -> Option<&Vec<serde_json::Value>> {
     if let Some(arr) = data.as_array() {
         return Some(arr);
@@ -169,7 +169,7 @@ mod tests {
     fn test_extract_chunks_with_scores_filters_ok_and_array() {
         let results = vec![
             tr(
-                "dense",
+                "lexical",
                 ToolStatus::Ok,
                 Some(serde_json::json!([
                     {"chunk_id": "c1", "text": "hello", "score": 0.9}

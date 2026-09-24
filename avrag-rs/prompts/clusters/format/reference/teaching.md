@@ -29,7 +29,7 @@
 - 五段纯讲授无互动（chat）
 - 连续三问像考试
 - async RAG 模式假装等用户回复
-- 一次倾倒 7 步_dense 内容
+- 一次倾倒 7 步检索内容
 - 强行把证据扭成步骤叙事
 
 ## 与 framework-extraction

@@ -309,7 +309,7 @@ mod tests {
     #[test]
     fn sanitize_tool_result_data_processes_text_fields() {
         let mut result = contracts::ToolResult {
-            tool: "dense_retrieval".to_string(),
+            tool: "lexical_retrieval".to_string(),
             version: "1.0".to_string(),
             status: contracts::ToolStatus::Ok,
             data: Some(serde_json::json!([

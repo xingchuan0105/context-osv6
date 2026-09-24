@@ -357,7 +357,7 @@ mod tests {
             .map(|id| json!({"chunk_id": id, "content": format!("body-{id}")}))
             .collect();
         ToolResult {
-            tool: "dense_retrieval".into(),
+            tool: "lexical_retrieval".into(),
             version: "1".into(),
             status: ToolStatus::Ok,
             data: Some(json!({"chunks": chunks})),

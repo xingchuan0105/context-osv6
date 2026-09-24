@@ -152,7 +152,7 @@ impl ReActLoop {
                 /*rebrief*/ false,
                 // Dead on wave 0 (is_rebrief=false); the re-brief block below
                 // recomputes the tool from actual wave-0 usage.
-                "dense_retrieval",
+                "lexical_retrieval",
                 alias_offset,
             )
             .await;
@@ -666,7 +666,7 @@ impl ReActLoop {
     }
 
     /// One facet: nested SacCodegen retrieve (rag-only SDK, max_steps) →
-    /// EvidencePack. Host assembles pack from ToolResults (no dense rewire).
+    /// EvidencePack. Host assembles pack from ToolResults (no host rewire).
     /// Returns (outcome, nested LLM usage for product budget telemetry).
     #[allow(clippy::too_many_arguments)]
     async fn run_rag_facet_sac(
@@ -756,14 +756,14 @@ impl ReActLoop {
         ))
         .await;
 
-        // No host dense rewire on SaC fail/empty (design §13.3): assemble pack from
-        // whatever ToolResults the worker left; gaps surface to Lead.
+        // No host retrieval rewire on SaC fail/empty (design §13.3): assemble
+        // pack from whatever ToolResults the worker left; gaps surface to Lead.
         let nested_usage = match &nested {
             Ok((_, _, _, _, u, _)) => u.clone(),
             Err(e) => {
                 tracing::warn!(
                     error = %e,
-                    "rag short SaC failed; host assembles pack from available tool results (no dense rewire)"
+                    "rag short SaC failed; host assembles pack from available tool results (no retrieval rewire)"
                 );
                 LlmUsage::zeroed()
             }
@@ -1024,7 +1024,7 @@ impl ReActLoop {
             },
         };
 
-        let evidence = evidence_from_dense_tool(&tool_result, alias_offset);
+        let evidence = evidence_from_retrieval_tool(&tool_result, alias_offset);
         let n = evidence.len();
         let tool_ok = count_tool_ok(std::slice::from_ref(&tool_result));
 
@@ -1274,7 +1274,6 @@ fn merge_or_push_pack(packs: &mut Vec<EvidencePack>, new_pack: EvidencePack) -> 
 /// Ok-call counts per rag retrieval tool family across the waves so far.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct PriorToolStats {
-    dense: usize,
     lexical: usize,
     grep: usize,
 }
@@ -1287,7 +1286,6 @@ fn prior_tool_stats(tool_results: &[ToolResult]) -> PriorToolStats {
             continue;
         }
         match tr.tool.as_str() {
-            "dense_retrieval" => s.dense += 1,
             "lexical_retrieval" => s.lexical += 1,
             "doc_grep" => s.grep += 1,
             _ => {}
@@ -1298,26 +1296,21 @@ fn prior_tool_stats(tool_results: &[ToolResult]) -> PriorToolStats {
 
 impl PriorToolStats {
     fn render(&self) -> String {
-        format!(
-            "dense {} 次、lexical {} 次、grep {} 次",
-            self.dense, self.lexical, self.grep
-        )
+        format!("lexical {} 次、grep {} 次", self.lexical, self.grep)
     }
 }
 
 /// Structural tool choice for the host re-brief leaf: first **unused** tool in
-/// preference order (dense covers natural-language sentences best, lexical
-/// exact terms, grep literal patterns); dense when all were tried. Pure
-/// function of host-known usage facts — no semantic judgment.
+/// preference order (lexical covers query terms, grep literal patterns);
+/// lexical when both were tried. Pure function of host-known usage facts — no
+/// semantic judgment.
 fn rebrief_tool_choice(stats: PriorToolStats) -> &'static str {
-    if stats.dense == 0 {
-        "dense_retrieval"
-    } else if stats.lexical == 0 {
+    if stats.lexical == 0 {
         "lexical_retrieval"
     } else if stats.grep == 0 {
         "doc_grep"
     } else {
-        "dense_retrieval"
+        "lexical_retrieval"
     }
 }
 
@@ -1615,7 +1608,7 @@ fn evidence_from_tool_results(trs: &[ToolResult], start_alias: usize) -> Vec<Evi
     evidence
 }
 
-fn evidence_from_dense_tool(tr: &ToolResult, start_alias: usize) -> Vec<EvidenceItem> {
+fn evidence_from_retrieval_tool(tr: &ToolResult, start_alias: usize) -> Vec<EvidenceItem> {
     evidence_from_tool_results(std::slice::from_ref(tr), start_alias)
 }
 
@@ -1897,36 +1890,25 @@ mod tests {
                 trace: None,
             }
         }
-        // 全未用 → dense
-        assert_eq!(rebrief_tool_choice(prior_tool_stats(&[])), "dense_retrieval");
-        // lexical 已用且空 → dense（q14 死路场景：不再复读 lexical）
+        // 全未用 → lexical
+        assert_eq!(rebrief_tool_choice(prior_tool_stats(&[])), "lexical_retrieval");
+        // lexical 已用且空 → grep（死路场景：不再复读 lexical）
         assert_eq!(
             rebrief_tool_choice(prior_tool_stats(&[ok("lexical_retrieval"), ok("lexical_retrieval")])),
-            "dense_retrieval"
-        );
-        // dense 已用 → lexical
-        assert_eq!(
-            rebrief_tool_choice(prior_tool_stats(&[ok("dense_retrieval")])),
-            "lexical_retrieval"
-        );
-        // dense+lexical 已用 → grep
-        assert_eq!(
-            rebrief_tool_choice(prior_tool_stats(&[ok("dense_retrieval"), ok("lexical_retrieval")])),
             "doc_grep"
         );
-        // 全用过 → dense
+        // 全用过 → lexical
         assert_eq!(
             rebrief_tool_choice(prior_tool_stats(&[
-                ok("dense_retrieval"),
                 ok("lexical_retrieval"),
                 ok("doc_grep"),
             ])),
-            "dense_retrieval"
+            "lexical_retrieval"
         );
         // Error 不计入「已用」
-        let mut err = ok("dense_retrieval");
+        let mut err = ok("lexical_retrieval");
         err.status = ToolStatus::Error;
-        assert_eq!(rebrief_tool_choice(prior_tool_stats(&[err])), "dense_retrieval");
+        assert_eq!(rebrief_tool_choice(prior_tool_stats(&[err])), "lexical_retrieval");
     }
 
     #[test]
@@ -1961,7 +1943,7 @@ mod tests {
     #[test]
     fn evidence_alias_numbering_matches_delivery_replay() {
         let tr = ToolResult {
-            tool: "dense_retrieval".into(),
+            tool: "lexical_retrieval".into(),
             version: "1.0".into(),
             status: ToolStatus::Ok,
             data: Some(json!({"chunks": [
@@ -1983,7 +1965,7 @@ mod tests {
         );
         // Wave continuity: a re-brief wave starts after the 3 consumed numbers.
         let tr2 = ToolResult {
-            tool: "dense_retrieval".into(),
+            tool: "lexical_retrieval".into(),
             version: "1.0".into(),
             status: ToolStatus::Ok,
             data: Some(json!({"chunks": [{"chunk_id": "c4", "text": "delta"}]})),

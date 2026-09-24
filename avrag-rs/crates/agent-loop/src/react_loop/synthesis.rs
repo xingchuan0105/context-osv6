@@ -924,11 +924,11 @@ mod tests {
     fn synthesis_replay_deduplicates_identical_tool_results() {
         let results = vec![
             tool_result(
-                "dense_retrieval",
+                "lexical_retrieval",
                 serde_json::json!({"query": "q", "chunks": [1, 2]}),
             ),
             tool_result(
-                "dense_retrieval",
+                "lexical_retrieval",
                 serde_json::json!({"query": "q", "chunks": [1, 2]}),
             ),
             tool_result("web_search", serde_json::json!({"query": "w"})),
@@ -942,10 +942,10 @@ mod tests {
         let big_payload = serde_json::json!({"text": "x".repeat(40_000)});
         let results = vec![
             tool_result(
-                "dense_retrieval",
+                "lexical_retrieval",
                 serde_json::json!({"query": "old", "data": "y".repeat(40_000)}),
             ),
-            tool_result("dense_retrieval", big_payload.clone()),
+            tool_result("lexical_retrieval", big_payload.clone()),
         ];
         let trimmed = trim_tool_results_for_synthesis(&results);
         // Newest result is kept (reversed order); total stays under budget.

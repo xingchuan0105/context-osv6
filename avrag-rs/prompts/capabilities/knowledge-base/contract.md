@@ -15,7 +15,7 @@ applicable_strategies: [rag]
 | 机制 | 角色 |
 |------|------|
 | **Lead** | 拆解 Brief、合成 grounded 终答 |
-| **RAG Worker** | dense / lexical / grep 等短程检索 → EvidencePack |
+| **RAG Worker** | lexical / grep 短程检索 → EvidencePack |
 | **docscope** | 文档清单/画像（拿 doc_id）；非检索方法表全文 |
 | **沙箱 client.*** | 仅 Worker 短程 SaC 使用；签名见 knowledge-base skill |
 

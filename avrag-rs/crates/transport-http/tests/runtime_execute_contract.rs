@@ -3,8 +3,7 @@ use app_core::AppConfig;
 use async_trait::async_trait;
 use avrag_rag_core::{RagRuntime, test_doubles::test_rag_config};
 use avrag_retrieval_data_plane::{
-    Bm25SearchOutput, Bm25SearchRequest, Bm25SearchTrace, MultimodalSearchRequest,
-    RetrievalReadPort, ScoredChunk, TextDenseSearchRequest,
+    Bm25SearchOutput, Bm25SearchRequest, Bm25SearchTrace, RetrievalReadPort,
 };
 use axum::{
     body::{Body, to_bytes},
@@ -20,23 +19,16 @@ use uuid::Uuid;
 
 #[derive(Clone, Default)]
 struct RecordingPlane {
-    dense_doc_ids: Arc<Mutex<Vec<Option<Vec<Uuid>>>>>,
+    bm25_doc_ids: Arc<Mutex<Vec<Option<Vec<Uuid>>>>>,
 }
 
 #[async_trait]
 impl RetrievalReadPort for RecordingPlane {
-    async fn search_text_dense(
-        &self,
-        request: TextDenseSearchRequest,
-    ) -> anyhow::Result<Vec<ScoredChunk>> {
-        self.dense_doc_ids
+    async fn search_bm25(&self, request: Bm25SearchRequest) -> anyhow::Result<Bm25SearchOutput> {
+        self.bm25_doc_ids
             .lock()
             .unwrap()
             .push(request.doc_ids.clone());
-        Ok(Vec::new())
-    }
-
-    async fn search_bm25(&self, _request: Bm25SearchRequest) -> anyhow::Result<Bm25SearchOutput> {
         Ok(Bm25SearchOutput {
             chunks: Vec::new(),
             trace: Bm25SearchTrace {
@@ -46,13 +38,6 @@ impl RetrievalReadPort for RecordingPlane {
                 fallback_reason: None,
             },
         })
-    }
-
-    async fn search_multimodal(
-        &self,
-        _request: MultimodalSearchRequest,
-    ) -> anyhow::Result<Vec<ScoredChunk>> {
-        Ok(Vec::new())
     }
 }
 
@@ -68,7 +53,7 @@ async fn post_runtime_execute_requires_auth_context() {
                 .body(Body::from(
                     serde_json::json!({
                         "calls": [
-                            { "tool": "dense_retrieval", "version": "1.0", "args": { "queries": ["hello"] } }
+                            { "tool": "lexical_retrieval", "version": "1.0", "args": { "terms": ["hello"] } }
                         ]
                     })
                     .to_string(),
@@ -119,7 +104,7 @@ async fn post_runtime_execute_fails_closed_without_runtime() {
                 .body(Body::from(
                     serde_json::json!({
                         "calls": [
-                            { "tool": "dense_retrieval", "version": "1.0", "args": { "queries": ["hello"] } }
+                            { "tool": "lexical_retrieval", "version": "1.0", "args": { "terms": ["hello"] } }
                         ]
                     })
                     .to_string(),
@@ -234,10 +219,10 @@ async fn post_runtime_execute_scopes_to_auth_workspace() {
                     serde_json::json!({
                         "calls": [
                             {
-                                "tool": "dense_retrieval",
+                                "tool": "lexical_retrieval",
                                 "version": "1.0",
                                 "args": {
-                                    "queries": ["hello"],
+                                    "terms": ["hello"],
                                     "doc_scope": [
                                         out_of_scope_doc_uuid.to_string(),
                                         in_scope_doc_uuid.to_string()
@@ -259,6 +244,6 @@ async fn post_runtime_execute_scopes_to_auth_workspace() {
     assert_eq!(payload["results"][0]["status"], "ok");
 
     // The out-of-workspace doc was narrowed away by the scoped dispatch.
-    let captured = plane.dense_doc_ids.lock().unwrap().clone();
+    let captured = plane.bm25_doc_ids.lock().unwrap().clone();
     assert_eq!(captured, vec![Some(vec![in_scope_doc_uuid])]);
 }

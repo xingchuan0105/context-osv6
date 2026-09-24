@@ -17,7 +17,7 @@ impl SdkCapability {
     pub const BASE: Self = Self(1);
     /// 知识库检索(rag capability)。
     pub const RAG: Self = Self(2);
-    /// 联网(search capability; only web/fetch — no corpus dense).
+    /// 联网(search capability; only web/fetch — no corpus retrieval).
     pub const SEARCH: Self = Self(4);
     /// Historical alias for RAG|SEARCH bit-union (prefer RAG / SEARCH separately).
     pub const RAG_SEARCH: Self = Self(2 | 4);
@@ -123,21 +123,9 @@ pub const SDK_PRIMITIVES: &[SdkPrimitive] = &[
     },
     // ── Rag(知识库检索)─────────────────────────────────────────────────
     SdkPrimitive {
-        id: "dense",
-        // RAG only: VGRAG graph expand is host-side inside this method.
-        // Search-only must not see dense (no mixed search/corpus surface).
-        capability: SdkCapability::RAG,
-        docstring: "Semantic retrieval over the workspace knowledge base (host may expand via entity graph / VGRAG and return a fused chunk list). \
-            topk is fixed by the host — only pass query. Not available in search-only capability.",
-        handler: "retrieval_dense",
-        py_sig: "self, query",
-        py_payload: "{\"query\": query}",
-        py_return: "[\"chunks\"]",
-    },
-    SdkPrimitive {
         id: "lexical",
         capability: SdkCapability::RAG,
-        docstring: "BM25/keyword retrieval. Returns a chunk list (no graph side-car in product default).",
+        docstring: "BM25/keyword retrieval. Returns a chunk list.",
         handler: "retrieval_lexical",
         py_sig: "self, query",
         py_payload: "{\"query\": query}",
@@ -157,36 +145,6 @@ pub const SDK_PRIMITIVES: &[SdkPrimitive] = &[
         handler: "retrieval_grep",
         py_sig: "self, pattern, doc_ids=None, regex=False, context=0, max_hits=50",
         py_payload: "{\"pattern\": pattern, \"regex\": regex, \"context\": context, \"max_hits\": max_hits, **({\"doc_ids\": doc_ids} if doc_ids is not None else {})}",
-        py_return: "",
-    },
-    SdkPrimitive {
-        id: "doc_summary",
-        capability: SdkCapability::RAG,
-        docstring: "Document archive: metadata + summary + section tree with overviews \
-            (not verbatim evidence). Replaces the former doc_profile + doc_summary split.",
-        handler: "retrieval_doc_summary",
-        py_sig: "self, doc_ids=None",
-        py_payload: "{**({\"doc_ids\": doc_ids} if doc_ids is not None else {})}",
-        py_return: "[\"chunks\"]",
-    },
-    SdkPrimitive {
-        id: "struct_catalog",
-        capability: SdkCapability::RAG,
-        docstring: "List table relations in per-doc DuckDB struct stores (name/headers/n_rows/\
-            sample_rows/caption/unit/confidence). Empty relations = no struct store (「无表格」).",
-        handler: "struct_catalog",
-        py_sig: "self, doc_ids=None",
-        py_payload: "{\"doc_ids\": doc_ids} if doc_ids is not None else {}",
-        py_return: "",
-    },
-    SdkPrimitive {
-        id: "struct_query",
-        capability: SdkCapability::RAG,
-        docstring: "Run one restricted SELECT against the struct store. COUNT/filter/order are \
-            engine-exact. Returns {ok, columns, rows, row_count, evidence} or {ok:false, error}.",
-        handler: "struct_query",
-        py_sig: "self, sql, doc_ids=None",
-        py_payload: "{\"sql\": sql, **({\"doc_ids\": doc_ids} if doc_ids is not None else {})}",
         py_return: "",
     },
     // ── Search(联网)────────────────────────────────────────────────────
@@ -216,7 +174,7 @@ pub fn primitive(id: &str) -> Option<&'static SdkPrimitive> {
 }
 
 /// 按 capability 收集 id（原语 `capability` 位包含查询 cap）。
-/// 例：`ids_for(RAG)` 含 dense；`ids_for(SEARCH)` 仅 web/fetch。
+/// 例：`ids_for(RAG)` 含 lexical/grep；`ids_for(SEARCH)` 仅 web/fetch。
 pub fn ids_for(cap: SdkCapability) -> Vec<&'static str> {
     SDK_PRIMITIVES
         .iter()
@@ -246,10 +204,8 @@ mod tests {
         let rag = ids_for(SdkCapability::RAG);
         let search = ids_for(SdkCapability::SEARCH);
         assert!(base.contains(&"save") && base.contains(&"user_context"));
-        assert!(rag.contains(&"dense") && rag.contains(&"struct_query"));
+        assert!(rag.contains(&"lexical") && rag.contains(&"grep"));
         assert!(search.contains(&"web") && search.contains(&"fetch"));
-        // dense is RAG-only (VGRAG fused inside dense); search must not mount it.
-        assert!(!search.contains(&"dense"));
         // Base 原语不进入检索面;rag 检索原语不进入 search 面
         for b in &base {
             assert!(!rag.contains(b) && !search.contains(b), "{b} 不应属于检索面");

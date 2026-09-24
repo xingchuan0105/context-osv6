@@ -394,7 +394,7 @@ mod tests {
             },
             AgentEvent::DebugTrace {
                 kind: "retrieval".to_string(),
-                payload: serde_json::json!({"channel": "dense"}),
+                payload: serde_json::json!({"channel": "lexical"}),
             },
             AgentEvent::Citations { citations: vec![] },
             AgentEvent::Usage {
@@ -435,7 +435,7 @@ mod tests {
             },
             AgentEvent::PlanDecision {
                 selected_tools: vec![contracts::ToolCall {
-                    tool: "dense_retrieval".to_string(),
+                    tool: "lexical_retrieval".to_string(),
                     version: "1.0".to_string(),
                     args: serde_json::json!({"query": "test"}),
                 }],

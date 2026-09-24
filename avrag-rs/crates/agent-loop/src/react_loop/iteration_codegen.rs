@@ -504,7 +504,7 @@ impl ReActLoop {
 
 /// K1: per-round retrieval summary (「本轮检索 N 次，共返回 M 条」) plus the
 /// adaptive-k coaching hints carried on the captured calls' data
-/// (`retrieval_hint` set by dense/lexical tools). Model-visible suffix of
+/// (`retrieval_hint` set by lexical/grep tools). Model-visible suffix of
 /// the codegen observation; empty when no retrieval happened this round.
 ///
 /// **Pure format** (no claim board mutation). Durable Intake runs earlier via
@@ -822,7 +822,7 @@ mod tests {
         assert!(obs.contains("[sandbox_error]"), "{obs}");
         // Observational: lists available client methods (not "please use").
         assert!(
-            obs.contains("dense") && obs.contains("lexical") && obs.contains("grep"),
+            obs.contains("lexical") && obs.contains("grep"),
             "{obs}"
         );
         assert!(
@@ -857,16 +857,17 @@ mod tests {
 
     #[test]
     fn codegen_sdk_method_names_are_detected_as_fake_native_tools() {
-        assert!(is_codegen_sdk_method_as_native_tool("dense"));
+        assert!(is_codegen_sdk_method_as_native_tool("dense")); // defunct method stays rejected
+        assert!(is_codegen_sdk_method_as_native_tool("lexical"));
         assert!(is_codegen_sdk_method_as_native_tool("web"));
         assert!(is_codegen_sdk_method_as_native_tool("doc_scan"));
         assert!(is_codegen_sdk_method_as_native_tool("doc_chunks"));
-        assert!(!is_codegen_sdk_method_as_native_tool("dense_retrieval"));
+        assert!(!is_codegen_sdk_method_as_native_tool("lexical_retrieval"));
         assert!(!is_codegen_sdk_method_as_native_tool("web_search"));
         let r = reject_native_tool_surface("dense");
         assert_eq!(r.status, contracts::ToolStatus::Error);
         let hint = r.data.as_ref().unwrap()["hint"].as_str().unwrap();
-        assert!(hint.contains("client.dense") || hint.contains("await client.dense"));
+        assert!(hint.contains("client.lexical") || hint.contains("await client.lexical"));
         assert!(hint.contains("<code"));
     }
 
@@ -997,7 +998,7 @@ mod tests {
 
     fn ok_bridge_result() -> ToolResult {
         ToolResult {
-            tool: "dense_retrieval".to_string(),
+            tool: "lexical_retrieval".to_string(),
             version: "1.0".to_string(),
             status: contracts::ToolStatus::Ok,
             data: Some(serde_json::json!([{"chunk_id": "c1", "text": "alpha beta"}])),
@@ -1013,7 +1014,7 @@ mod tests {
         state.consecutive_sandbox_errors = 1;
         ReActLoop::record_bridge_evidence(&mut state, "", vec![ok_bridge_result()]);
         assert_eq!(state.tool_results.len(), 1);
-        assert_eq!(state.tool_results[0].tool, "dense_retrieval");
+        assert_eq!(state.tool_results[0].tool, "lexical_retrieval");
         // The error path must NOT reset the consecutive-error counter (that
         // reset stays exclusive to record_codegen_success).
         assert_eq!(state.consecutive_sandbox_errors, 1);
@@ -1077,7 +1078,7 @@ mod tests {
     fn retrieval_callouts_render_summary_and_hints() {
         let calls = vec![
             bridge_call(
-                "dense",
+                "lexical",
                 "q1",
                 contracts::ToolStatus::Ok,
                 serde_json::json!({
@@ -1128,9 +1129,9 @@ mod tests {
         let seen: std::sync::Mutex<std::collections::HashSet<String>> =
             std::sync::Mutex::new(std::collections::HashSet::new());
         assert!(retrieval_callouts(&[], &seen).is_empty());
-        // A non-retrieval method (doc_summary) produces no summary line.
+        // A non-retrieval method (doc_metadata) produces no summary line.
         let calls = vec![bridge_call(
-            "doc_summary",
+            "doc_metadata",
             "",
             contracts::ToolStatus::Ok,
             serde_json::json!({"chunks": [{"chunk_id": "c1"}]}),
@@ -1141,7 +1142,7 @@ mod tests {
     #[test]
     fn evidence_pool_intake_accumulates_claim_notes_from_expanded() {
         let calls = vec![bridge_call(
-            "dense",
+            "lexical",
             "q",
             contracts::ToolStatus::Ok,
             serde_json::json!({

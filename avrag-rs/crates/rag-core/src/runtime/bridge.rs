@@ -5,10 +5,7 @@ use std::sync::{Arc, Mutex};
 use async_trait::async_trait;
 use avrag_code_interpreter::HostBridge;
 use contracts::auth_runtime::AuthContext;
-use contracts::{
-    DenseRetrievalArgs, DenseRetrievalModality, DocSummaryArgs,
-    LexicalRetrievalArgs, ToolCall, ToolResult, ToolStatus,
-};
+use contracts::{LexicalRetrievalArgs, ToolCall, ToolResult, ToolStatus};
 use serde_json::{Value, json};
 use tracing::info;
 
@@ -114,7 +111,7 @@ impl RuntimeBridge {
 
     fn extract_query(method: &str, args: &Value) -> Option<String> {
         match method {
-            "dense" | "lexical" | "web" => args
+            "lexical" | "web" => args
                 .get("query")
                 .and_then(|v| v.as_str())
                 .map(str::to_owned),
@@ -157,24 +154,6 @@ impl RuntimeBridge {
         // Host-fixed top_k (A4): SDK never exposes top_k; contracts default is 10.
         const HOST_TOP_K: usize = 10;
         match method {
-            "dense" => {
-                let query = args
-                    .get("query")
-                    .and_then(|v| v.as_str())
-                    .ok_or_else(|| Self::bridge_error("invalid_args", "query is required"))?;
-                Ok(ToolCall {
-                    tool: "dense_retrieval".to_string(),
-                    version: "1.0".to_string(),
-                    args: serde_json::to_value(DenseRetrievalArgs {
-                        queries: vec![query.to_string()],
-                        query: None,
-                        modality: DenseRetrievalModality::Both,
-                        top_k: HOST_TOP_K,
-                        doc_scope: self.doc_scope.clone(),
-                    })
-                    .unwrap_or_default(),
-                })
-            }
             "lexical" => {
                 let query = args
                     .get("query")
@@ -195,31 +174,6 @@ impl RuntimeBridge {
                         doc_scope: self.doc_scope.clone(),
                     })
                     .unwrap_or_default(),
-                })
-            }
-            // `client.graph` removed from SaC surface: graph expand is inside dense (VGRAG).
-            "doc_summary" => {
-                let caller_doc_ids = args
-                    .get("doc_ids")
-                    .and_then(|v| v.as_array())
-                    .map(|items| {
-                        items
-                            .iter()
-                            .filter_map(|v| v.as_str().map(str::to_owned))
-                            .collect::<Vec<_>>()
-                    })
-                    .unwrap_or_default();
-                let doc_ids = self.resolve_doc_ids(&caller_doc_ids);
-                if doc_ids.is_empty() {
-                    return Err(Self::bridge_error(
-                        "invalid_args",
-                        "doc_ids is required when doc_scope is empty",
-                    ));
-                }
-                Ok(ToolCall {
-                    tool: "doc_summary".to_string(),
-                    version: "2.0".to_string(),
-                    args: serde_json::to_value(DocSummaryArgs { doc_ids }).unwrap_or_default(),
                 })
             }
             // grep: line-level locate + exact total_hits (A4: sole line primitive).
@@ -263,63 +217,6 @@ impl RuntimeBridge {
                     .unwrap_or_default(),
                 })
             }
-            // struct_catalog / struct_query: per-doc DuckDB 表格存储(2026-07-31 计划)。
-            // doc_ids 与 grep 同款 scope 交叉。
-            "struct_catalog" => {
-                let caller_doc_ids = args
-                    .get("doc_ids")
-                    .and_then(|v| v.as_array())
-                    .map(|items| {
-                        items
-                            .iter()
-                            .filter_map(|v| v.as_str().map(str::to_owned))
-                            .collect::<Vec<_>>()
-                    })
-                    .unwrap_or_default();
-                let doc_ids = self.resolve_doc_ids(&caller_doc_ids);
-                if doc_ids.is_empty() {
-                    return Err(Self::bridge_error(
-                        "invalid_args",
-                        "doc_ids is required when doc_scope is empty",
-                    ));
-                }
-                Ok(ToolCall {
-                    tool: "struct_catalog".to_string(),
-                    version: "1.0".to_string(),
-                    args: serde_json::to_value(contracts::StructCatalogArgs { doc_ids })
-                        .unwrap_or_default(),
-                })
-            }
-            "struct_query" => {
-                let caller_doc_ids = args
-                    .get("doc_ids")
-                    .and_then(|v| v.as_array())
-                    .map(|items| {
-                        items
-                            .iter()
-                            .filter_map(|v| v.as_str().map(str::to_owned))
-                            .collect::<Vec<_>>()
-                    })
-                    .unwrap_or_default();
-                let doc_ids = self.resolve_doc_ids(&caller_doc_ids);
-                if doc_ids.is_empty() {
-                    return Err(Self::bridge_error(
-                        "invalid_args",
-                        "doc_ids is required when doc_scope is empty",
-                    ));
-                }
-                let sql = args
-                    .get("sql")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or_default()
-                    .to_string();
-                Ok(ToolCall {
-                    tool: "struct_query".to_string(),
-                    version: "1.0".to_string(),
-                    args: serde_json::to_value(contracts::StructQueryArgs { sql, doc_ids })
-                        .unwrap_or_default(),
-                })
-            }
             // Non-retrieval SaC ports are owned by the composite host (agent-loop).
             "web" | "fetch" | "history" | "user_profile" | "save" | "load"
             | "user_context" | "calculator" | "weather_query" => Err(Self::bridge_error(
@@ -352,7 +249,7 @@ impl RuntimeBridge {
         };
 
         match result.tool.as_str() {
-            "dense_retrieval" | "index_lookup" => {
+            "index_lookup" => {
                 // K1: native results are now object-shaped ({chunks, hint…})
                 // — the sandbox only ever sees the chunk list.
                 let inner = data.get("chunks").unwrap_or(data);
@@ -360,28 +257,18 @@ impl RuntimeBridge {
             }
             // grep: full payload (total_hits / line hits) — do not strip to list.
             "doc_grep" => data.clone(),
-            // struct_*: full payload (relations / rows+evidence) — 同 grep 不削形。
-            "struct_catalog" | "struct_query" => data.clone(),
-            // lexical may already be `{ chunks, graph_context }` (A5: graph bound to lexical).
             "lexical_retrieval" => {
                 if let Some(obj) = data.as_object() {
                     if obj.contains_key("chunks") {
-                        let mut out = json!({
+                        return json!({
                             "chunks": chunks_with_content_field(
                                 obj.get("chunks").unwrap_or(&Value::Null)
                             )
                         });
-                        if let Some(gc) = obj.get("graph_context") {
-                            out.as_object_mut()
-                                .expect("object")
-                                .insert("graph_context".to_string(), gc.clone());
-                        }
-                        return out;
                     }
                 }
                 json!({ "chunks": chunks_with_content_field(data) })
             }
-            "doc_summary" => json!({ "chunks": data }),
             "web_search" | "web_fetch" | "conversation_history_load" | "user_profile_load" => {
                 data.clone()
             }
@@ -421,8 +308,6 @@ impl HostBridge for RuntimeBridge {
             Err(err) => return err,
         };
 
-        // Lexical force-augment runs inside lexical_retrieval (A5). dense never
-        // gets graph_context. Bridge only surfaces + telemetry-splits.
         let result = tools::dispatch(&self.runtime, &self.auth, &tool_call).await;
 
         self.captured_results
@@ -440,9 +325,7 @@ impl HostBridge for RuntimeBridge {
         let mut data = Self::tool_result_to_bridge_data(&result);
 
         // K2: inject retrieval-log alias (`#1 #2 …`) into chunk lists the sandbox sees.
-        // struct_query's `chunks` carrier is the table-level evidence md (query
-        // result set rendered), so it joins the same alias namespace.
-        const ALIASED_METHODS: &[&str] = &["dense", "lexical", "grep", "struct_query"];
+        const ALIASED_METHODS: &[&str] = &["lexical", "grep"];
         if ALIASED_METHODS.contains(&canonical)
             && let Some(items) = data.get_mut("chunks").and_then(|v| v.as_array_mut())
         {
@@ -501,30 +384,6 @@ impl HostBridge for RuntimeBridge {
             }
         }
 
-        // Telemetry: non-empty graph_context → side-car degrade_reason=graph_augment.
-        let graph_context_count = if canonical == "lexical" {
-            let gc = data
-                .get("graph_context")
-                .and_then(|v| v.as_array())
-                .cloned()
-                .unwrap_or_default();
-            if !gc.is_empty() {
-                let elapsed = started.elapsed().as_millis() as u64;
-                let telemetry = tools::graph_augment::telemetry_tool_result(&gc, elapsed);
-                self.captured_results
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .push(telemetry);
-            }
-            gc.len()
-        } else {
-            if canonical == "dense" {
-                if let Some(obj) = data.as_object_mut() {
-                    obj.remove("graph_context");
-                }
-            }
-            0
-        };
         // Evidence knockout (optional): strip suppressed chunks before Python print.
         // Counters live in the agent-loop ledger; do not re-count when aligning captures.
         if let Some(apply) = &self.knockout_apply {
@@ -542,7 +401,6 @@ impl HostBridge for RuntimeBridge {
             bridge_tool = %tool_call.tool,
             bridge_elapsed_ms = started.elapsed().as_millis() as u64,
             bridge_chunk_count = chunk_count,
-            bridge_graph_context_count = graph_context_count,
             "sandbox retrieval bridge call"
         );
 
@@ -555,9 +413,7 @@ mod tests {
     use super::*;
     use async_trait::async_trait;
     use avrag_retrieval_data_plane::{
-        Bm25SearchOutput, Bm25SearchRequest, Bm25SearchTrace, GraphSearchOutput,
-        GraphSearchRequest, MultimodalSearchRequest, RelationPathCandidate, ScoredChunk,
-        TextDenseSearchRequest,
+        Bm25SearchOutput, Bm25SearchRequest, Bm25SearchTrace, ScoredChunk,
     };
     use contracts::auth_runtime::{SubjectKind, UserId};
     use uuid::Uuid;
@@ -565,58 +421,36 @@ mod tests {
     struct StubDataPlane {
         chunk_id: uuid::Uuid,
         doc_id: uuid::Uuid,
-        /// When true, search_graph returns a fixed DRC→DRO relation for seed tests.
-        graph_edge: bool,
+    }
+
+    fn stub_chunk(content: &str, chunk_id: Uuid, doc_id: Uuid) -> ScoredChunk {
+        ScoredChunk {
+            chunk_id,
+            doc_id,
+            content: content.to_string(),
+            score: 0.95,
+            source: "stub".to_string(),
+            page: Some(1),
+            chunk_type: "text".to_string(),
+            asset_id: None,
+            caption: None,
+            image_path: None,
+            parser_backend: None,
+            source_locator: None,
+            parse_run_id: None,
+            cursor: None,
+            member_chunk_ids: vec![],
+        }
     }
 
     #[async_trait]
     impl avrag_retrieval_data_plane::RetrievalReadPort for StubDataPlane {
-        async fn search_text_dense(
-            &self,
-            _request: TextDenseSearchRequest,
-        ) -> anyhow::Result<Vec<ScoredChunk>> {
-            Ok(vec![ScoredChunk {
-                chunk_id: self.chunk_id,
-                doc_id: self.doc_id,
-                content: "bridge hit".to_string(),
-                score: 0.95,
-                source: "stub".to_string(),
-                page: Some(1),
-                chunk_type: "text".to_string(),
-                asset_id: None,
-                caption: None,
-                image_path: None,
-                parser_backend: None,
-                source_locator: None,
-                parse_run_id: None,
-            cursor: None,
-            member_chunk_ids: vec![],
-            }])
-        }
-
         async fn search_bm25(
             &self,
             _request: Bm25SearchRequest,
         ) -> anyhow::Result<Bm25SearchOutput> {
-            let chunk = ScoredChunk {
-                chunk_id: self.chunk_id,
-                doc_id: self.doc_id,
-                content: "bridge hit".to_string(),
-                score: 0.95,
-                source: "stub".to_string(),
-                page: Some(1),
-                chunk_type: "text".to_string(),
-                asset_id: None,
-                caption: None,
-                image_path: None,
-                parser_backend: None,
-                source_locator: None,
-                parse_run_id: None,
-            cursor: None,
-            member_chunk_ids: vec![],
-            };
             Ok(Bm25SearchOutput {
-                chunks: vec![chunk],
+                chunks: vec![stub_chunk("bridge hit", self.chunk_id, self.doc_id)],
                 trace: Bm25SearchTrace {
                     backend: "stub".to_string(),
                     raw_hit_count: 1,
@@ -626,60 +460,12 @@ mod tests {
             })
         }
 
-        async fn search_multimodal(
+        async fn count_text_chunks(
             &self,
-            _request: MultimodalSearchRequest,
-        ) -> anyhow::Result<Vec<ScoredChunk>> {
-            Ok(Vec::new())
-        }
-
-        async fn search_graph(
-            &self,
-            request: GraphSearchRequest,
-        ) -> anyhow::Result<GraphSearchOutput> {
-            if !self.graph_edge {
-                return Ok(GraphSearchOutput {
-                    relation_paths: Vec::<RelationPathCandidate>::new(),
-                    supporting_chunks: Vec::new(),
-                });
-            }
-            // Only seed when caller asked for DRC/DRO style entities (terms path).
-            let has_seed = request
-                .entity_names
-                .iter()
-                .chain(request.query_entities.iter())
-                .any(|n| n.eq_ignore_ascii_case("DRC") || n.eq_ignore_ascii_case("DRO"));
-            if !has_seed {
-                return Ok(GraphSearchOutput::default());
-            }
-            let rel_id = Uuid::from_u128(42);
-            Ok(GraphSearchOutput {
-                relation_paths: vec![RelationPathCandidate {
-                    subject: "DRC".to_string(),
-                    predicate: "maps_to".to_string(),
-                    object: "DRO".to_string(),
-                    score: 0.85,
-                    supporting_chunk_ids: vec![rel_id],
-                    doc_id: self.doc_id,
-                }],
-                supporting_chunks: vec![ScoredChunk {
-                    chunk_id: rel_id,
-                    doc_id: self.doc_id,
-                    content: "DRC maps_to DRO in catalog".to_string(),
-                    score: 0.85,
-                    source: "stub_graph".to_string(),
-                    page: None,
-                    chunk_type: "graph_relation".to_string(),
-                    asset_id: None,
-                    caption: None,
-                    image_path: None,
-                    parser_backend: None,
-                    source_locator: None,
-                    parse_run_id: None,
-            cursor: None,
-            member_chunk_ids: vec![],
-                }],
-            })
+            _auth: &AuthContext,
+            _doc_ids: &[Uuid],
+        ) -> anyhow::Result<usize> {
+            Ok(1)
         }
 
         async fn list_text_chunks(
@@ -690,40 +476,16 @@ mod tests {
             if !doc_ids.contains(&self.doc_id) {
                 return Ok(Vec::new());
             }
-            Ok(vec![ScoredChunk {
-                chunk_id: self.chunk_id,
-                doc_id: self.doc_id,
-                content: "scan hit".to_string(),
-                score: 0.0,
-                source: "stub".to_string(),
-                page: Some(1),
-                chunk_type: "text".to_string(),
-                asset_id: None,
-                caption: None,
-                image_path: None,
-                parser_backend: None,
-                source_locator: None,
-                parse_run_id: None,
-            cursor: None,
-            member_chunk_ids: vec![],
-            }])
+            Ok(vec![stub_chunk("scan hit", self.chunk_id, self.doc_id)])
         }
     }
 
     fn make_runtime() -> Arc<RagRuntime> {
-        make_runtime_with_graph(false)
-    }
-
-    fn make_runtime_with_graph(graph_edge: bool) -> Arc<RagRuntime> {
         let config = crate::test_doubles::test_rag_config();
         let chunk_id = Uuid::from_u128(1);
         let doc_id = Uuid::parse_str("00000000-0000-0000-0000-000000000010").unwrap();
         let data_plane: Arc<dyn avrag_retrieval_data_plane::RetrievalReadPort> =
-            Arc::new(StubDataPlane {
-                chunk_id,
-                doc_id,
-                graph_edge,
-            });
+            Arc::new(StubDataPlane { chunk_id, doc_id });
         Arc::new(RagRuntime::with_data_plane(config, data_plane))
     }
 
@@ -741,10 +503,19 @@ mod tests {
                 "host retrieval method {m} missing from shim: {shim:?}"
             );
         }
-        // A4/A5: removed from SaC surface.
-        for banned in ["graph_search", "chunk_fetch", "read_lines", "doc_scan"] {
-            assert!(!host.contains(&banned));
-            assert!(!shim.contains(&banned));
+        // Retired retrieval paradigms must not resurface on either side.
+        for banned in [
+            "dense",
+            "graph_search",
+            "chunk_fetch",
+            "read_lines",
+            "doc_scan",
+            "doc_summary",
+            "struct_catalog",
+            "struct_query",
+        ] {
+            assert!(!host.contains(&banned), "{banned} still on host");
+            assert!(!shim.contains(&banned), "{banned} still on shim");
         }
         // Web/memory/fs live on the composite SacHostBridge (agent-loop).
         for extra in ["web", "fetch", "history", "user_profile", "save", "load"] {
@@ -757,12 +528,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn runtime_bridge_dense_returns_chunks_with_content() {
+    async fn runtime_bridge_lexical_returns_chunks_with_content() {
         let runtime = make_runtime();
         let doc_scope = vec!["00000000-0000-0000-0000-000000000010".to_string()];
         let bridge = RuntimeBridge::new(runtime, make_auth(), doc_scope);
         let data = bridge
-            .call("dense", json!({"query": "antifragility"}))
+            .call("lexical", json!({"query": "antifragility"}))
             .await;
         let chunks = data["chunks"].as_array().expect("chunks array");
         assert_eq!(chunks.len(), 1);
@@ -774,13 +545,13 @@ mod tests {
     }
 
     #[test]
-    fn dense_ignores_caller_top_k() {
+    fn lexical_ignores_caller_top_k() {
         let runtime = make_runtime();
         let bridge = RuntimeBridge::new(runtime, make_auth(), vec![]);
         let call = bridge
-            .method_to_tool_call("dense", &json!({"query": "x", "top_k": 99}))
+            .method_to_tool_call("lexical", &json!({"query": "x", "top_k": 99}))
             .expect("tool call");
-        let args: DenseRetrievalArgs = serde_json::from_value(call.args).unwrap();
+        let args: LexicalRetrievalArgs = serde_json::from_value(call.args).unwrap();
         assert_eq!(args.top_k, 10, "host fixes top_k; SDK must not control it");
     }
 
@@ -804,7 +575,15 @@ mod tests {
     fn removed_methods_are_unknown() {
         let runtime = make_runtime();
         let bridge = RuntimeBridge::new(runtime, make_auth(), vec![]);
-        for method in ["graph_search", "chunk_fetch", "read_lines"] {
+        for method in [
+            "dense",
+            "doc_summary",
+            "struct_catalog",
+            "struct_query",
+            "graph_search",
+            "chunk_fetch",
+            "read_lines",
+        ] {
             let err = bridge
                 .method_to_tool_call(method, &json!({"query": "x", "chunk_id": "c"}))
                 .expect_err("removed method");
@@ -818,14 +597,14 @@ mod tests {
         let forced_scope = vec!["00000000-0000-0000-0000-000000000099".to_string()];
         let bridge = RuntimeBridge::new(runtime, make_auth(), forced_scope.clone());
         let call = bridge
-            .method_to_tool_call("dense", &json!({"query": "x"}))
+            .method_to_tool_call("lexical", &json!({"query": "x"}))
             .expect("tool call");
-        let args: DenseRetrievalArgs = serde_json::from_value(call.args).unwrap();
+        let args: LexicalRetrievalArgs = serde_json::from_value(call.args).unwrap();
         assert_eq!(args.doc_scope, forced_scope);
     }
 
     #[test]
-    fn doc_summary_caller_doc_ids_outside_scope_narrowed_to_scope() {
+    fn grep_caller_doc_ids_outside_scope_narrowed_to_scope() {
         // The codegen sandbox requests a doc id outside the session scope; the bridge
         // must not honor the request. With fail-closed intersection semantics the
         // resolved doc set is empty, so the doc-centric tool rejects the call rather
@@ -835,38 +614,22 @@ mod tests {
         let bridge = RuntimeBridge::new(runtime, make_auth(), scope.clone());
         let err = bridge
             .method_to_tool_call(
-                "doc_summary",
-                &json!({"doc_ids": ["00000000-0000-0000-0000-000000000099"]}),
+                "grep",
+                &json!({"pattern": "x", "doc_ids": ["00000000-0000-0000-0000-000000000099"]}),
             )
             .expect_err("out-of-scope caller must fail closed");
         assert_eq!(err["error"]["code"], "invalid_args");
     }
 
     #[test]
-    fn doc_summary_caller_doc_ids_in_scope_preserved() {
-        // An in-scope caller doc id survives the intersection.
+    fn grep_empty_caller_uses_full_scope() {
         let runtime = make_runtime();
         let scope = vec!["00000000-0000-0000-0000-000000000010".to_string()];
         let bridge = RuntimeBridge::new(runtime, make_auth(), scope.clone());
         let call = bridge
-            .method_to_tool_call(
-                "doc_summary",
-                &json!({"doc_ids": ["00000000-0000-0000-0000-000000000010"]}),
-            )
+            .method_to_tool_call("grep", &json!({"pattern": "x"}))
             .expect("tool call");
-        let args: DocSummaryArgs = serde_json::from_value(call.args).unwrap();
-        assert_eq!(args.doc_ids, scope);
-    }
-
-    #[test]
-    fn doc_summary_empty_caller_uses_full_scope() {
-        let runtime = make_runtime();
-        let scope = vec!["00000000-0000-0000-0000-000000000010".to_string()];
-        let bridge = RuntimeBridge::new(runtime, make_auth(), scope.clone());
-        let call = bridge
-            .method_to_tool_call("doc_summary", &json!({}))
-            .expect("tool call");
-        let args: DocSummaryArgs = serde_json::from_value(call.args).unwrap();
+        let args: contracts::DocGrepArgs = serde_json::from_value(call.args).unwrap();
         assert_eq!(args.doc_ids, scope);
     }
 
@@ -880,7 +643,7 @@ mod tests {
         ));
         let interpreter = avrag_code_interpreter::CodeInterpreter::new().with_timeout(10);
         let code = r#"
-chunks = await client.dense(query="antifragility")
+chunks = await client.lexical(query="antifragility")
 import json
 print(json.dumps(chunks))
 "#;
@@ -898,104 +661,6 @@ print(json.dumps(chunks))
         );
     }
 
-    /// A1: lexical_search with augment on may return graph_context.
-    #[tokio::test]
-    async fn lexical_search_graph_augment_attaches_graph_context() {
-        let _serial = tools::graph_augment::TEST_CONFIG_SERIAL
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        tools::graph_augment::install_test_config(tools::graph_augment::GraphAugmentConfig {
-            enabled: true,
-            ..Default::default()
-        });
-
-        let runtime = make_runtime_with_graph(true);
-        let doc_scope = vec!["00000000-0000-0000-0000-000000000010".to_string()];
-        let bridge = RuntimeBridge::new(runtime, make_auth(), doc_scope);
-        let data = bridge.call("lexical", json!({"query": "DRC DRO"})).await;
-
-        tools::graph_augment::clear_test_config();
-
-        assert!(
-            data.get("chunks").and_then(|c| c.as_array()).is_some(),
-            "chunks present: {data}"
-        );
-        let gc = data
-            .get("graph_context")
-            .and_then(|c| c.as_array())
-            .expect("graph_context array");
-        assert!(!gc.is_empty(), "expected non-empty graph_context: {data}");
-        assert_eq!(gc[0]["subject"], "DRC");
-        assert_eq!(gc[0]["object"], "DRO");
-        assert_eq!(gc[0]["expansion_hop_limit"], 1);
-        let evidence = gc[0]["evidence_chunks"]
-            .as_array()
-            .expect("evidence_chunks");
-        assert!(!evidence.is_empty());
-        assert_eq!(evidence[0]["kept_reason"], "top1");
-
-        // P2: non-empty augment may emit telemetry graph_retrieval with degrade_reason=graph_augment.
-        let captured = bridge.take_captured_results();
-        assert_eq!(captured[0].tool, "lexical_retrieval");
-        assert!(
-            tools::graph_augment::graph_augment_hit(&captured),
-            "expected graph_augment telemetry: {captured:?}"
-        );
-        assert!(
-            !tools::graph_augment::graph_explicit_called(&captured),
-            "augment must not count as explicit graph call: {captured:?}"
-        );
-    }
-
-    /// A5: dense never attaches graph_context from augment.
-    #[tokio::test]
-    async fn dense_never_gets_graph_augment_sidecar() {
-        let _serial = tools::graph_augment::TEST_CONFIG_SERIAL
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        tools::graph_augment::install_test_config(tools::graph_augment::GraphAugmentConfig {
-            enabled: true,
-            ..Default::default()
-        });
-
-        let runtime = make_runtime_with_graph(true);
-        let doc_scope = vec!["00000000-0000-0000-0000-000000000010".to_string()];
-        let bridge = RuntimeBridge::new(runtime, make_auth(), doc_scope);
-        let data = bridge.call("dense", json!({"query": "DRC DRO"})).await;
-
-        tools::graph_augment::clear_test_config();
-
-        assert!(data.get("chunks").is_some());
-        assert!(
-            data.get("graph_context").is_none(),
-            "dense must not get graph_context: {data}"
-        );
-    }
-
-    #[tokio::test]
-    async fn lexical_graph_augment_off_has_no_graph_context_key() {
-        let _serial = tools::graph_augment::TEST_CONFIG_SERIAL
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        tools::graph_augment::install_test_config(tools::graph_augment::GraphAugmentConfig {
-            enabled: false,
-            ..Default::default()
-        });
-
-        let runtime = make_runtime_with_graph(true);
-        let doc_scope = vec!["00000000-0000-0000-0000-000000000010".to_string()];
-        let bridge = RuntimeBridge::new(runtime, make_auth(), doc_scope);
-        let data = bridge.call("lexical", json!({"query": "DRC DRO"})).await;
-
-        tools::graph_augment::clear_test_config();
-
-        assert!(data.get("chunks").is_some());
-        assert!(
-            data.get("graph_context").is_none(),
-            "switch off must not attach graph_context: {data}"
-        );
-    }
-
     // ---- K2: retrieval-log alias injection ----------------------------------
 
     #[tokio::test]
@@ -1006,29 +671,25 @@ print(json.dumps(chunks))
         let doc_scope = vec!["00000000-0000-0000-0000-000000000010".to_string()];
         let bridge = RuntimeBridge::new(runtime, make_auth(), doc_scope);
 
-        let d1 = bridge
-            .call("dense", json!({"query": "antifragility"}))
+        let l1 = bridge
+            .call("lexical", json!({"query": "antifragility"}))
             .await;
-        let d2 = bridge.call("dense", json!({"query": "again"})).await;
-        let d3 = bridge.call("lexical", json!({"query": "third"})).await;
+        let l2 = bridge.call("lexical", json!({"query": "again"})).await;
+        let l3 = bridge.call("lexical", json!({"query": "third"})).await;
 
         let alias_of = |data: &Value| data["chunks"][0]["alias"].as_str().unwrap().to_string();
-        assert_eq!(alias_of(&d1), "#1");
+        assert_eq!(alias_of(&l1), "#1");
         assert_eq!(
-            alias_of(&d2),
+            alias_of(&l2),
             "#1",
             "same stub chunk_id reseens first alias"
         );
         assert!(
-            d2["chunks"][0].get("reseen").is_some(),
-            "second dense should mark reseen: {}",
-            d2
+            l2["chunks"][0].get("reseen").is_some(),
+            "second lexical should mark reseen: {}",
+            l2
         );
-        assert_eq!(
-            alias_of(&d3),
-            "#1",
-            "lexical same stub chunk shares reseen alias"
-        );
+        assert_eq!(alias_of(&l3), "#1", "third lexical shares reseen alias");
     }
 
     #[tokio::test]
@@ -1042,13 +703,14 @@ print(json.dumps(chunks))
         let worker_b = RuntimeBridge::new(runtime, make_auth(), doc_scope)
             .with_alias_counter(Arc::clone(&counter_b));
 
-        let a1 = worker_a.call("dense", json!({"query": "q"})).await;
-        let a2 = worker_a.call("dense", json!({"query": "q"})).await;
-        let b1 = worker_b.call("dense", json!({"query": "q"})).await;
+        let a1 = worker_a.call("lexical", json!({"query": "q"})).await;
+        let a2 = worker_a.call("lexical", json!({"query": "q"})).await;
+        let b1 = worker_b.call("lexical", json!({"query": "q"})).await;
 
         assert_eq!(a1["chunks"][0]["alias"], "#1");
         assert_eq!(
-            a2["chunks"][0]["alias"], "#1",
+            a2["chunks"][0]["alias"],
+            "#1",
             "reseen keeps first alias within worker"
         );
         assert!(a2["chunks"][0].get("reseen").is_some());

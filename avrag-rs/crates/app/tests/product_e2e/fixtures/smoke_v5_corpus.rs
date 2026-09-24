@@ -310,15 +310,6 @@ async fn cold_smoke_v5_fixture() -> SmokeV5CorpusFixture {
         std::env::set_var("AVRAG_INGESTION_QUEUE_GROUP", "e2e-smoke");
     }
     preflight::assert_no_external_workers();
-    if std::env::var("RAG_QUALITY_SMOKE_TRIPLET_ENABLED")
-        .ok()
-        .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-    {
-        unsafe {
-            std::env::set_var("INGESTION_TRIPLET_ENABLED", "1");
-        }
-        eprintln!("[smoke_v5] RAG_QUALITY_SMOKE_TRIPLET_ENABLED=1 — graph triplet extraction enabled for ingest");
-    }
     let infra = persistent_infra().await;
     preflight::assert_smoke_database_isolated(&infra.postgres_url);
     eprintln!(

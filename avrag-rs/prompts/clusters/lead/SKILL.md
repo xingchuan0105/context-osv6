@@ -34,7 +34,7 @@ version: "2.5"
     "base_tool": "base_tools 时必填：weather | calculator | user_context",
     "base_tool_arg": "base_tools 时必填：weather=地点、calculator=算术表达式、user_context=空",
     "facets": [{"id": "f1", "objective": "单侧自包含子目标（多侧题拆侧，仅 rag 生效，≤4）"}],
-    "tool_preference": "可选：优先 dense+lexical / 优先 grep 等（高层次）",
+    "tool_preference": "可选：优先 lexical / 优先 grep 等（高层次）",
     "queries": ["web 可选 1-5 条"],
     "max_steps": 4,
     "success_criteria": "完成判据"

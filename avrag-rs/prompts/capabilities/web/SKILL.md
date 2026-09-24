@@ -45,7 +45,7 @@ print(en)
 |------|------|------|------|
 | 网页搜索 | `await client.web(query)` | 事实/新闻；可并行多条 query | 单语 query 易漏另一语种 |
 | 打开页面 | `await client.fetch(url)` | 自动读页未覆盖时 | 未 fetch 且 snippet 空则全文未知 |
-| 知识库（若开通） | `await client.dense(query)` 等 | 对照本地文档 | 与网页证据分源引用 |
+| 知识库（若开通） | `await client.lexical(query)` 等 | 对照本地文档 | 与网页证据分源引用 |
 | 跨块存储 | `await client.save` / `load` | 相对路径 | 新进程不保留变量 |
 
 ## 来源质量与覆盖

@@ -21,7 +21,7 @@ pub use app_state::{
 pub use adapters::{
     PgBillingStoreAdapter, PgProviderSecretStoreAdapter, PgReferralStoreAdapter,
     PgUsageLimitStoreAdapter, PgWalletStoreAdapter, RedisFixedWindowRateLimiter,
-    RedisRateLimitBackend, build_embed_rate_gate, build_rate_limit_backend,
+    RedisRateLimitBackend, build_rate_limit_backend,
 };
 
 use adapters::{
@@ -45,15 +45,14 @@ use avrag_rag_core::{RagConfig, RagRuntime, RetrievalDataPlane};
 use avrag_retrieval_data_plane::RetrievalExportPort;
 use avrag_search::SearchExecutor;
 use avrag_storage_pg::{BootstrapRepository, ObjectStoreHandle, PgAppRepository, TenantPgPool};
-use avrag_storage_pgvector::{PgvectorConfig, PgvectorDataPlane};
+use avrag_storage_pgvector::PgvectorDataPlane;
 use contracts::auth_runtime::AuthContext;
 use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
 use tokio::sync::RwLock;
 
 pub use config_helpers::{
     auth_context_from_config, build_object_store, build_unified_agent_service,
-    build_unified_agent_service_with_secrets, embedding_client_from_secret, make_embedding_client,
-    make_llm_client, make_planner, make_reranker, reranker_from_secret, resolve_bootstrap_secret,
+    build_unified_agent_service_with_secrets, make_llm_client,
 };
 
 pub use services::{
@@ -333,20 +332,9 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
         Arc::new(ChatMemory::new(messages, profile))
     });
     // Chat-path caches stay in-process. Redis is the HTTP rate-limit + ingest
-    // lock store — not one round trip per embed/retrieve/search inside a query.
+    // lock store — not one round trip per retrieve/search inside a query.
     let cache_store: Option<Arc<dyn avrag_rag_core_ports::CachePort>> =
         Some(Arc::new(avrag_rag_core_ports::MemoryCache::new()));
-    let embed_rate_gate = {
-        let (fallback_rpm, fallback_tpm) = config
-            .embedding
-            .to_llm_config()
-            .map(|c| (c.effective_rpm_limit(), c.effective_tpm_limit()))
-            .unwrap_or((60, 1_000_000));
-        Some(build_embed_rate_gate(
-            &config.redis.url,
-            avrag_llm::EmbeddingBudget::from_env(fallback_rpm, fallback_tpm),
-        ))
-    };
     app_chat::share_cache::init_shared_cache(cache_store.clone());
     app_chat::chat_private::init_funds_notify_cache(cache_store.clone());
     let search_executor = Some(Arc::new({
@@ -381,23 +369,6 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
             }
             Arc::new(observer) as Arc<dyn avrag_llm::UsageObserver>
         });
-    // Embeddings use bootstrap org/user (system-ish); chat agent rebinds tenant per request.
-    let embedding_tenant = {
-        let auth = auth_context_from_config(&config);
-        avrag_llm::TenantContext {
-            owner_user_id: auth.user_id().into_uuid(),
-            user_id: auth
-                .actor_id()
-                .map(|a| a.into_uuid())
-                .unwrap_or_else(uuid::Uuid::nil),
-            credential_source: avrag_llm::CredentialSource::Official,
-
-        }
-    };
-    let embedding_observer = usage_observer
-        .as_ref()
-        .map(|obs| (obs.clone(), embedding_tenant.clone()));
-
     let quota_manager =
         billing_store
             .as_ref()
@@ -426,20 +397,6 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
                 }
             }
         });
-    let bootstrap_owner = auth.user_id().into_uuid();
-    let embedding_secret = resolve_bootstrap_secret(
-        &provider_secrets,
-        bootstrap_owner,
-        app_core::ProviderSecretPurpose::Embedding,
-    )
-    .await;
-    let rerank_secret = resolve_bootstrap_secret(
-        &provider_secrets,
-        bootstrap_owner,
-        app_core::ProviderSecretPurpose::Rerank,
-    )
-    .await;
-
     let mut retrieval_data_plane: Option<Arc<dyn RetrievalDataPlane>> = None;
     let mut retrieval_export: Option<Arc<dyn RetrievalExportPort>> = None;
 
@@ -447,10 +404,7 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
     // writes are text chunks only; Jev facet compilation rides on top in W2).
     let retrieval_plane = if config.enable_rag {
         if let Some(pg_repo) = pg.as_ref() {
-            let plane = Arc::new(PgvectorDataPlane::new(
-                pg_repo.raw().clone(),
-                PgvectorConfig::default(),
-            ));
+            let plane = Arc::new(PgvectorDataPlane::new(pg_repo.raw().clone()));
             plane.ensure_schema().await?;
             retrieval_data_plane = Some(plane.clone() as Arc<dyn RetrievalDataPlane>);
             retrieval_export = Some(plane.clone() as Arc<dyn RetrievalExportPort>);
@@ -463,73 +417,12 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
     };
 
     let rag_runtime = if let (Some(plane), Some(pg_repo)) = (retrieval_plane, pg.as_ref()) {
-        let embedding = make_embedding_client(
-            &config.embedding,
-            cache_store.clone(),
-            embedding_observer.clone(),
-            embed_rate_gate.clone(),
-        )
-        .or_else(|| {
-            embedding_client_from_secret(
-                embedding_secret.as_ref(),
-                cache_store.clone(),
-                embedding_observer.clone(),
-                embed_rate_gate.clone(),
-            )
-        });
-
-        match embedding {
-            Some(embedding) => {
-                let mm_embedding = make_embedding_client(
-                    &config.mm_embedding,
-                    cache_store.clone(),
-                    embedding_observer.clone(),
-                    embed_rate_gate.clone(),
-                );
-                let planner = make_planner(&config.agent_llm, cache_store.clone());
-                let reranker = make_reranker(&config.rerank)
-                    .or_else(|| reranker_from_secret(rerank_secret.as_ref()));
-                let mm_reranker = make_reranker(&config.mm_rerank);
-
-                let attach_rag_components = |mut rag_config: RagConfig| {
-                    if let Some(p) = planner.clone() {
-                        rag_config = rag_config
-                            .with_planner(p as Arc<dyn avrag_rag_core_ports::PlannerPort>);
-                    }
-                    if let Some(mm) = mm_embedding.clone() {
-                        rag_config = rag_config
-                            .with_mm_embedding(mm as Arc<dyn avrag_rag_core_ports::EmbeddingPort>);
-                    }
-                    if let Some(r) = reranker.clone() {
-                        rag_config = rag_config
-                            .with_reranker(r as Arc<dyn avrag_rag_core_ports::RerankPort>);
-                    }
-                    if let Some(mm_r) = mm_reranker.clone() {
-                        rag_config = rag_config
-                            .with_mm_reranker(mm_r as Arc<dyn avrag_rag_core_ports::RerankPort>);
-                    }
-                    if let Some(cache) = cache_store.clone() {
-                        rag_config = rag_config.with_cache(cache);
-                    }
-                    rag_config.with_chat_persistence(chat_persistence.clone())
-                };
-
-                let rag_config = attach_rag_components(RagConfig::new_for_data_plane(
-                    embedding as Arc<dyn avrag_rag_core_ports::EmbeddingPort>,
-                    Some(
-                        Arc::new(avrag_storage_pg::PgContentStore::new(pg_repo.clone()))
-                            as Arc<dyn common::ContentStore>,
-                    ),
-                ));
-                Some(Arc::new(RagRuntime::with_data_plane(rag_config, plane)))
-            }
-            None => {
-                tracing::warn!(
-                    "enable_rag=true but no embedding client (platform or BYOK secret); RAG unavailable"
-                );
-                None
-            }
-        }
+        let rag_config = RagConfig::new_for_data_plane(Some(
+            Arc::new(avrag_storage_pg::PgContentStore::new(pg_repo.clone()))
+                as Arc<dyn common::ContentStore>,
+        ))
+        .with_chat_persistence(chat_persistence.clone());
+        Some(Arc::new(RagRuntime::with_data_plane(rag_config, plane)))
     } else {
         None
     };

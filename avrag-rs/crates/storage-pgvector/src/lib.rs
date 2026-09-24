@@ -1,13 +1,10 @@
 //! Postgres retrieval data plane over `rag_*` tables (migrations/0060+).
 //!
-//! Write path is lexical-only (text chunks; ADR-0012) — dense/graph/multimodal
-//! read paths remain until the W3 runtime replacement. Public contracts match
+//! Lexical-only (ADR-0012): text chunks + Jev facets. Public contracts match
 //! `avrag-retrieval-data-plane` so worker / RagRuntime stay backend-agnostic.
 
-mod config;
 mod export;
 mod facet;
-mod graph;
 mod index;
 mod search;
 
@@ -15,37 +12,24 @@ use async_trait::async_trait;
 use avrag_retrieval_data_plane::{
     Bm25SearchOutput, Bm25SearchRequest, DocumentExportMeta, DocumentFacetBatch,
     DocumentIndexBatch, DocumentIndexExport, ExportDocumentRequest, FacetReuseRow,
-    GraphSearchOutput, GraphSearchRequest, IndexWriteReport, MultimodalSearchRequest,
-    RetrievalDataPlane, RetrievalExportPort, RetrievalReadPort, ScoredChunk,
-    TextDenseSearchRequest,
+    IndexWriteReport, RetrievalDataPlane, RetrievalExportPort, RetrievalReadPort, ScoredChunk,
 };
 use contracts::auth_runtime::AuthContext;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-pub use config::PgvectorConfig;
-
-/// Storage **channel_proxy** for graph-derived rows (same as storage-milvus).
-/// Not evidence relevance — lexical graph-augment uses terms + TOP1 score-gap instead.
-pub(crate) const GRAPH_CHUNK_SCORE: f32 = 0.85;
-
 #[derive(Clone)]
 pub struct PgvectorDataPlane {
     pool: PgPool,
-    config: PgvectorConfig,
 }
 
 impl PgvectorDataPlane {
-    pub fn new(pool: PgPool, config: PgvectorConfig) -> Self {
-        Self { pool, config }
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
     }
 
     pub fn pool(&self) -> &PgPool {
         &self.pool
-    }
-
-    pub fn config(&self) -> &PgvectorConfig {
-        &self.config
     }
 
     /// Forced-RLS tenant context for every rag_* statement. Migrations
@@ -70,26 +54,8 @@ impl PgvectorDataPlane {
 
 #[async_trait]
 impl RetrievalReadPort for PgvectorDataPlane {
-    async fn search_text_dense(
-        &self,
-        request: TextDenseSearchRequest,
-    ) -> anyhow::Result<Vec<ScoredChunk>> {
-        self.search_text_dense_impl(request).await
-    }
-
     async fn search_bm25(&self, request: Bm25SearchRequest) -> anyhow::Result<Bm25SearchOutput> {
         self.search_bm25_impl(request).await
-    }
-
-    async fn search_multimodal(
-        &self,
-        request: MultimodalSearchRequest,
-    ) -> anyhow::Result<Vec<ScoredChunk>> {
-        self.search_multimodal_impl(request).await
-    }
-
-    async fn search_graph(&self, request: GraphSearchRequest) -> anyhow::Result<GraphSearchOutput> {
-        self.search_graph_impl(request).await
     }
 
     async fn count_text_chunks(
@@ -113,21 +79,8 @@ impl RetrievalReadPort for PgvectorDataPlane {
 impl RetrievalDataPlane for PgvectorDataPlane {
     async fn ensure_schema(&self) -> anyhow::Result<()> {
         // DDL lives in sqlx migrations (0060_rag_pgvector). Verify extension + tables.
-        let ext: Option<(String,)> =
-            sqlx::query_as("SELECT extname FROM pg_extension WHERE extname = 'vector'")
-                .fetch_optional(&self.pool)
-                .await?;
-        if ext.is_none() {
-            anyhow::bail!(
-                "pgvector extension not installed; run migrations (CREATE EXTENSION vector) as a superuser"
-            );
-        }
         for table in [
             "rag_text_chunks",
-            "rag_multimodal_chunks",
-            "rag_kg_entities",
-            "rag_kg_relations",
-            "rag_graph_passages",
             "facet_labels",
             "chunk_facet",
             "doc_facet",
@@ -144,12 +97,6 @@ impl RetrievalDataPlane for PgvectorDataPlane {
             if !exists.0 {
                 anyhow::bail!("missing table {table}; run AVRAG_RUN_MIGRATIONS / migrate");
             }
-        }
-        if let Some(ef) = self.config.hnsw_ef_search {
-            // Best-effort session tune for ANN recall.
-            let _ = sqlx::query(&format!("SET hnsw.ef_search = {ef}"))
-                .execute(&self.pool)
-                .await;
         }
         Ok(())
     }

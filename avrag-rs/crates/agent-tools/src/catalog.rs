@@ -43,14 +43,12 @@ static CATALOG: OnceLock<ToolCatalog> = OnceLock::new();
 
 /// RAG tool ids (not SkillComponent builtins).
 pub const RAG_TOOL_IDS: &[&str] = &[
-    "dense_retrieval",
     "lexical_retrieval",
-    "graph_retrieval",
     "index_lookup",
-    "doc_summary",
     "doc_metadata",
-    "doc_profile",
     "doc_scan",
+    "doc_grep",
+    "doc_read_lines",
 ];
 
 impl ToolCatalog {
@@ -175,14 +173,12 @@ fn infer_risk(id: &str) -> RiskLevel {
 
 fn rag_tool_metadata(id: &str) -> ToolMetadata {
     let description = match id {
-        "dense_retrieval" => "Dense vector retrieval over notebook documents",
-        "lexical_retrieval" => "Lexical / BM25 retrieval over notebook documents",
-        "graph_retrieval" => "Graph relation retrieval over notebook documents",
+        "lexical_retrieval" => "Lexical / BM25 retrieval over workspace documents",
         "index_lookup" => "Lookup document index / section lookup",
-        "doc_summary" => "Fetch document summary",
         "doc_metadata" => "Fetch document metadata",
-        "doc_profile" => "Fetch document profile",
         "doc_scan" => "Scan document chunks for agent codegen",
+        "doc_grep" => "Line-level literal/regex locate inside documents",
+        "doc_read_lines" => "Read a line range from a document",
         _ => "RAG runtime tool",
     };
     ToolMetadata {
@@ -211,9 +207,9 @@ mod tests {
         let cat = ToolCatalog::standard_cached();
         assert!(cat.get("calculator").is_some());
         assert!(cat.get("web_search").is_some());
-        assert!(cat.get("dense_retrieval").is_some());
+        assert!(cat.get("lexical_retrieval").is_some());
         assert!(cat.is_skill("calculator"));
-        assert!(cat.is_rag("dense_retrieval"));
+        assert!(cat.is_rag("lexical_retrieval"));
         assert!(!cat.is_rag("calculator"));
         assert!(cat.len() >= RAG_TOOL_IDS.len() + 5);
     }

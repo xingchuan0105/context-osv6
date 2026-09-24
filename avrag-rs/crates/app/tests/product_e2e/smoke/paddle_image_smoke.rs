@@ -10,19 +10,10 @@ fn paddle_contract_png_path() -> std::path::PathBuf {
     setup::fixture_path("paddle-contract.png").expect("paddle-contract.png fixture")
 }
 
-fn apply_paddle_image_profile() {
-    unsafe {
-        std::env::set_var("INGESTION_TRIPLET_ENABLED", "0");
-        std::env::set_var("INGESTION_VLM_TRIPLET_ENABLED", "0");
-        std::env::set_var("INGESTION_VLM_SUMMARY_ENABLED", "0");
-        std::env::set_var("INGESTION_PAGE_RASTER_WITH_OCR", "0");
-    }
-}
 
 #[tokio::test]
 async fn paddle_ocr_image_ingest_smoke() {
     super::require_smoke_suite();
-    apply_paddle_image_profile();
     assert!(
         paddle_contract_png_path().is_file(),
         "missing bundled fixture paddle-contract.png"

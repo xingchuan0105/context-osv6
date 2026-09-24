@@ -4,7 +4,7 @@ use avrag_retrieval_data_plane::RetrievalDataPlane;
 use avrag_storage_pg::{
     DocumentCleanupTask, ObjectStoreHandle, ObjectStoreHeadError, S3ObjectStore,
 };
-use avrag_storage_pgvector::{PgvectorConfig, PgvectorDataPlane};
+use avrag_storage_pgvector::PgvectorDataPlane;
 use contracts::auth_runtime::{ActorId, AuthContext, SubjectKind, UserId};
 use ingestion::IngestionTask;
 use sqlx::PgPool;
@@ -152,7 +152,7 @@ pub(crate) async fn build_worker_retrieval_data_plane(
     let pool = pool.ok_or_else(|| {
         anyhow::anyhow!("lexical retrieval data plane requires DATABASE_URL / PgPool")
     })?;
-    let plane = Arc::new(PgvectorDataPlane::new(pool.clone(), PgvectorConfig::default()));
+    let plane = Arc::new(PgvectorDataPlane::new(pool.clone()));
     plane.ensure_schema().await?;
     Ok(Some(plane))
 }

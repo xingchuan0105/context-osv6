@@ -184,7 +184,7 @@ fn check_insufficient_has_retrieval(
         "E105",
         Some("coverage".to_string()),
         "声明 coverage=insufficient（查无），但本轮循环零检索调用",
-        "先执行至少一次检索（dense/lexical/graph/doc_scan），再决定是否查无——零检索调用的查无不接受",
+        "先执行至少一次检索（lexical/grep/doc_scan），再决定是否查无——零检索调用的查无不接受",
     ));
 }
 

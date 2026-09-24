@@ -19,9 +19,10 @@ use crate::product_e2e::{
 };
 
 const RETRIEVAL_TOOLS: &[&str] = &[
-    "dense_retrieval",
+    "lexical_retrieval",
     "index_lookup",
-        "doc_summary",
+    "doc_grep",
+    "doc_read_lines",
 ];
 
 /// P0: Basic RAG document Q&A returns a substantive answer with at least
@@ -60,7 +61,7 @@ async fn real_llm_rag_document_qa_returns_citation() {
         blocking
     );
 
-    // 6. RAG retrieval is codegen/SDK-only (no native dense_retrieval tool_call).
+    // 6. RAG retrieval is codegen/SDK-only (no native lexical_retrieval tool_call).
     // Evidence quality is covered by citation assertions above.
 
     // 7. Persist artifact for audit even on pass.

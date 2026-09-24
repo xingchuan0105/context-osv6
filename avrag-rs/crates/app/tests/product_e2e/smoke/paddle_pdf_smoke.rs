@@ -11,21 +11,11 @@ fn black_swan_pdf_path() -> String {
     })
 }
 
-fn apply_paddle_smoke_profile() {
-    unsafe {
-        std::env::set_var("INGESTION_PDF_MAX_PAGES", "20");
-        std::env::set_var("INGESTION_TRIPLET_ENABLED", "0");
-        std::env::set_var("INGESTION_VLM_TRIPLET_ENABLED", "0");
-        std::env::set_var("INGESTION_VLM_SUMMARY_ENABLED", "0");
-        std::env::set_var("INGESTION_PAGE_RASTER_WITH_OCR", "0");
-    }
-}
 
 #[tokio::test]
 #[ignore = "requires Black Swan PDF + real Paddle Jobs; manual staging — ./scripts/run-staging-ingest-e2e.sh"]
 async fn black_swan_paddle_pdf_smoke() {
     super::require_smoke_suite();
-    apply_paddle_smoke_profile();
     let path = black_swan_pdf_path();
     assert!(
         Path::new(&path).is_file(),

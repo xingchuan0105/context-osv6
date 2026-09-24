@@ -73,7 +73,7 @@ print("WEATHER_RESULT:", weather)
         // q086 observed failure: pasted `<retrieve_cluster_index>` shell
         // (reworded inner description) instead of prose.
         assert!(contains_host_observation_shell(
-            "<retrieve_cluster_index>\n- **knowledge-base**: Use dense/lexical/grep to locate the IPD\ndocument…\n</retrieve_cluster_index>"
+            "<retrieve_cluster_index>\n- **knowledge-base**: Use lexical/grep to locate the IPD\ndocument…\n</retrieve_cluster_index>"
         ));
         assert!(contains_host_observation_shell("<synthesis_skill_index>"));
         // Plain prose must never trip the format check.
@@ -256,7 +256,7 @@ print("WEATHER_RESULT:", weather)
     fn lifts_rag_prose_with_cite_markers() {
         let mode = legacy_rag_mode();
         let tool_results = vec![contracts::ToolResult {
-            tool: "dense_retrieval".to_string(),
+            tool: "lexical_retrieval".to_string(),
             version: "1".to_string(),
             status: contracts::ToolStatus::Ok,
             data: Some(serde_json::json!({"chunks": [{"chunk_id": "abc"}]})),
@@ -287,7 +287,7 @@ print("WEATHER_RESULT:", weather)
     fn extract_partial_fallback_strips_invalid_citations() {
         let mode = legacy_rag_mode();
         let tool_results = vec![contracts::ToolResult {
-            tool: "dense_retrieval".to_string(),
+            tool: "lexical_retrieval".to_string(),
             version: "1".to_string(),
             status: contracts::ToolStatus::Ok,
             data: Some(serde_json::json!({"chunks": [{"chunk_id": "good"}]})),
@@ -375,7 +375,7 @@ print("WEATHER_RESULT:", weather)
     fn resolve_sanitizes_unknown_cites_instead_of_failing() {
         let mode = legacy_rag_mode();
         let tool_results = vec![contracts::ToolResult {
-            tool: "dense_retrieval".to_string(),
+            tool: "lexical_retrieval".to_string(),
             version: "1".to_string(),
             status: contracts::ToolStatus::Ok,
             data: Some(serde_json::json!({"chunks": [{"chunk_id": "good"}]})),
@@ -395,7 +395,7 @@ print("WEATHER_RESULT:", weather)
     fn analytical_weiti_phrase_does_not_abort_partial_salvage() {
         let mode = legacy_rag_mode();
         let tool_results = vec![contracts::ToolResult {
-            tool: "dense_retrieval".to_string(),
+            tool: "lexical_retrieval".to_string(),
             version: "1".to_string(),
             status: contracts::ToolStatus::Ok,
             data: Some(serde_json::json!({"chunks": []})),
@@ -413,7 +413,7 @@ print("WEATHER_RESULT:", weather)
     fn extract_partial_fallback_returns_insufficient_zh_when_text_empty_after_strip() {
         let mode = legacy_rag_mode();
         let tool_results = vec![contracts::ToolResult {
-            tool: "dense_retrieval".to_string(),
+            tool: "lexical_retrieval".to_string(),
             version: "1".to_string(),
             status: contracts::ToolStatus::Ok,
             data: Some(serde_json::json!({"chunks": [{"chunk_id": "good"}]})),
@@ -436,7 +436,7 @@ print("WEATHER_RESULT:", weather)
     fn extract_partial_fallback_prefers_latest_candidate() {
         let mode = legacy_rag_mode();
         let tool_results = vec![contracts::ToolResult {
-            tool: "dense_retrieval".to_string(),
+            tool: "lexical_retrieval".to_string(),
             version: "1".to_string(),
             status: contracts::ToolStatus::Ok,
             data: Some(serde_json::json!({"chunks": [{"chunk_id": "a"}]})),

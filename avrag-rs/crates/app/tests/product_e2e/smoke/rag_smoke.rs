@@ -1,7 +1,7 @@
 //! P0-2: Document Q&A returns structured citation.
 //!
 //! Bridge coverage: this smoke uses [`TestContext::chat_without_mock_chunk_pin`] so
-//! citations must come from real sandbox `dense_search` output, not mock-synthesis pin.
+//! citations must come from real sandbox `lexical` output, not mock-synthesis pin.
 //! End-to-end bridge plumbing is also covered by `interpreter_hits_runtime_bridge_end_to_end`
 //! in `rag-core`.
 
@@ -62,7 +62,7 @@ async fn rag_document_qa_returns_citation() {
         "codegen happy path should not degrade: {:?}",
         resp.degrade_trace
     );
-    assert_codegen_bridge_dense_retrieval(&resp);
+    assert_codegen_bridge_lexical_retrieval(&resp);
     assert_has_citations(&resp);
     assert_citations_use_document_chunks(&resp, &document_chunk_ids);
     assert_citation_doc_id(&resp, &upload.document_id);

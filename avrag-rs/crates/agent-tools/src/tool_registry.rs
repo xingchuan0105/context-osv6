@@ -61,11 +61,15 @@ pub static CODEGEN_SDK_METHOD_NAMES: std::sync::LazyLock<Vec<&'static str>> =
         );
         names.extend_from_slice(&[
             // Defunct pre-registry method names / rejected leftovers.
+            "dense",
             "graph_search",
             "chunk_fetch",
             "doc_chunks",
             "doc_scan",
+            "doc_summary",
             "read_lines",
+            "struct_catalog",
+            "struct_query",
         ]);
         names
     });
@@ -74,13 +78,9 @@ pub static CODEGEN_SDK_METHOD_NAMES: std::sync::LazyLock<Vec<&'static str>> =
 /// them for host-internal fallback via `dispatch_rag_fallback` / SearchProvider,
 /// but **LLM function-calling must not execute them**.
 pub const SAC_SUPERSEDED_NATIVE_TOOLS: &[&str] = &[
-    "dense_retrieval",
     "lexical_retrieval",
-    "graph_retrieval",
     "index_lookup",
-    "doc_summary",
     "doc_metadata",
-    "doc_profile",
     "doc_scan",
     "doc_grep",
     "doc_read_lines",
@@ -354,7 +354,7 @@ mod tests {
 
     #[test]
     fn rag_tool_classification() {
-        assert!(is_rag_tool("dense_retrieval"));
+        assert!(is_rag_tool("lexical_retrieval"));
         assert!(is_rag_tool("doc_scan"));
         assert!(!is_rag_tool("calculator"));
         assert!(!is_rag_tool("web_search"));
@@ -362,15 +362,15 @@ mod tests {
 
     #[test]
     fn codegen_sdk_method_names_rejected_as_native() {
-        assert!(is_codegen_sdk_method_as_native_tool("dense"));
+        assert!(is_codegen_sdk_method_as_native_tool("dense")); // defunct method stays rejected
+        assert!(is_codegen_sdk_method_as_native_tool("struct_query")); // defunct method stays rejected
         assert!(is_codegen_sdk_method_as_native_tool("lexical"));
         assert!(is_codegen_sdk_method_as_native_tool("web"));
         assert!(is_codegen_sdk_method_as_native_tool("fetch"));
         assert!(is_codegen_sdk_method_as_native_tool("grep"));
         assert!(is_codegen_sdk_method_as_native_tool("read_lines")); // still reject if invented
-        assert!(!is_codegen_sdk_method_as_native_tool("dense_retrieval"));
-        assert!(!is_codegen_sdk_method_as_native_tool("dense_search")); // legacy alias gone
-        assert!(is_sac_superseded_native_tool("dense_retrieval"));
+        assert!(!is_codegen_sdk_method_as_native_tool("lexical_retrieval"));
+        assert!(is_sac_superseded_native_tool("lexical_retrieval"));
         assert!(is_sac_superseded_native_tool("web_search"));
         let r = reject_native_tool_surface("dense");
         assert_eq!(r.status, ToolStatus::Error);
@@ -430,14 +430,17 @@ mod tests {
     fn tool_meta_from_catalog() {
         let meta = tool_meta("calculator").expect("calculator meta");
         assert_eq!(meta.id, "calculator");
-        let rag = tool_meta("dense_retrieval").expect("dense meta");
+        let rag = tool_meta("lexical_retrieval").expect("lexical meta");
         assert_eq!(rag.owner, "rag-runtime");
     }
 
     #[tokio::test]
     async fn rag_native_is_rejected_as_sac_only() {
-        let result = dispatch_tool(&call("dense_retrieval", serde_json::json!({})), &ctx_permissive(None))
-            .await;
+        let result = dispatch_tool(
+            &call("lexical_retrieval", serde_json::json!({})),
+            &ctx_permissive(None),
+        )
+        .await;
         assert_eq!(result.status, ToolStatus::Error);
         assert_eq!(
             result

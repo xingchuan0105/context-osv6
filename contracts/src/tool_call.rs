@@ -2,8 +2,6 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use typeshare::typeshare;
 
-use crate::rag_execute::{GraphHint, PlaceholderTriplet};
-
 /// Tool catalog entry: describes one callable tool.
 #[typeshare]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -90,36 +88,6 @@ pub struct RuntimeExecuteResponse {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct DenseRetrievalArgs {
-    /// Retrieval queries. Tolerant deserialization: small models sometimes emit
-    /// singular `query` — merged into `queries` at the dispatch site.
-    #[serde(default)]
-    pub queries: Vec<String>,
-    /// Singular-alias tolerance input only; never serialized back out.
-    #[serde(default, skip_serializing)]
-    pub query: Option<String>,
-    #[serde(default)]
-    pub modality: DenseRetrievalModality,
-    #[serde(default = "default_top_k")]
-    pub top_k: usize,
-    /// Document IDs to restrict the search scope.
-    /// When empty, the search is unrestricted (org-wide).
-    #[serde(default)]
-    pub doc_scope: Vec<String>,
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum DenseRetrievalModality {
-    Text,
-    #[serde(alias = "image")]
-    Mm,
-    #[default]
-    Both,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct LexicalRetrievalArgs {
     pub terms: Vec<String>,
     #[serde(default = "default_top_k")]
@@ -132,39 +100,9 @@ pub struct LexicalRetrievalArgs {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct GraphRetrievalArgs {
-    #[serde(default)]
-    pub graph_hints: Vec<GraphHint>,
-    #[serde(default)]
-    pub placeholder_triplets: Vec<PlaceholderTriplet>,
-    #[serde(default = "default_relation_limit")]
-    pub relation_limit: usize,
-    #[serde(default = "default_supporting_chunk_limit")]
-    pub supporting_chunk_limit: usize,
-    #[serde(default = "default_hop_limit")]
-    pub hop_limit: usize,
-    #[serde(default = "default_fan_out_limit")]
-    pub fan_out_limit: usize,
-    /// Optional original user query for reranking relation paths.
-    #[serde(default)]
-    pub query: Option<String>,
-    /// Document IDs to restrict the search scope.
-    /// When empty, the search is unrestricted (org-wide).
-    #[serde(default)]
-    pub doc_scope: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct IndexLookupArgs {
     pub doc_id: String,
     pub chunk_ids: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DocSummaryArgs {
-    pub doc_ids: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -209,24 +147,6 @@ pub struct DocReadLinesArgs {
     pub start: u32,
     /// 1-based 结束行（含）；区间硬顶 400 行。
     pub end: u32,
-}
-
-/// struct_catalog (2026-07-31, docs/plans/2026-07-31-struct-query-virtual-tables.md):
-/// 列出 doc scope 内 per-doc DuckDB 表格存储中的 relation。无存储/无表 → relations 为空（ok）。
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct StructCatalogArgs {
-    #[serde(default)]
-    pub doc_ids: Vec<String>,
-}
-
-/// struct_query: 在表格存储上执行受限 SQL（单条 SELECT、标识符 ∈ catalog、只读加固）。
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct StructQueryArgs {
-    pub sql: String,
-    #[serde(default)]
-    pub doc_ids: Vec<String>,
 }
 
 /// Tolerate singular `doc_id` (string or array) as an alias for `doc_ids`.
@@ -282,42 +202,4 @@ mod alias_tests {
 
 fn default_top_k() -> usize {
     10
-}
-
-fn default_hop_limit() -> usize {
-    1
-}
-
-fn default_fan_out_limit() -> usize {
-    10
-}
-
-fn default_relation_limit() -> usize {
-    20
-}
-
-fn default_supporting_chunk_limit() -> usize {
-    10
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn dense_retrieval_args_default_modality_is_both() {
-        let args: DenseRetrievalArgs =
-            serde_json::from_str(r#"{"queries":["black swan"]}"#).unwrap();
-        assert_eq!(args.modality, DenseRetrievalModality::Both);
-    }
-
-    #[test]
-    fn dense_retrieval_modality_accepts_image_alias_for_mm() {
-        let args: DenseRetrievalArgs = serde_json::from_value(serde_json::json!({
-            "queries": ["test"],
-            "modality": "image",
-        }))
-        .unwrap();
-        assert_eq!(args.modality, DenseRetrievalModality::Mm);
-    }
 }

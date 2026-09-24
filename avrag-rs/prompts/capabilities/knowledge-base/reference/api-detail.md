@@ -9,9 +9,9 @@ description: >-
 
 ## 并行与依赖（KB 侧）
 
-相互独立的 `client.*` 调用在**同一代码块**内并行发出是默认形态（同块 `asyncio.gather`）。同块内各方法空/非空彼此独立；存在依赖时（如 `struct_query` 的表名来自 `struct_catalog`，或 `doc_summary` 的 `doc_id` 来自 docscope）按顺序 await。
+相互独立的 `client.*` 调用在**同一代码块**内并行发出是默认形态（同块 `asyncio.gather`）。同块内各方法空/非空彼此独立；存在依赖时（如 `grep` 的 `doc_ids` 来自 docscope）按顺序 await。
 
-宿主 `<loop_budget round baseline_rounds max_rounds>` 描述 retrieve 回合进度：常见基线 2 为软参考（如进度 3/2 表示已超过基线）；不依赖前序回传的 dense/lexical/grep 等适合首块一次扇出，有依赖链的步骤再进下一回合。
+宿主 `<loop_budget round baseline_rounds max_rounds>` 描述 retrieve 回合进度：常见基线 2 为软参考（如进度 3/2 表示已超过基线）；不依赖前序回传的 lexical/grep 适合首块一次扇出，有依赖链的步骤再进下一回合。
 
 ## 最小可成功首块（示例形态）
 
@@ -20,43 +20,40 @@ description: >-
 ```python
 import asyncio
 chunks, hits = await asyncio.gather(
-    client.dense("实体名"),
-    client.lexical("关键编号或金额字面"),
+    client.lexical("实体名 属性槽"),
+    client.grep("关键编号或金额字面"),
 )
-print("dense n=", len(chunks), "lexical n=", len(hits))
+print("lexical n=", len(chunks), "grep total=", hits.get("total_hits"))
 for c in chunks[:3]:
     print(c.get("alias"), (c.get("content") or c.get("text") or "")[:120])
 ```
 
-**B. 有依赖：catalog → query 串行**
-
-```python
-cat = await client.struct_catalog()
-print("relations", [r.get("name") for r in cat.get("relations") or []])
-# 表名来自上一回传后再 query（勿对空 catalog 盲 COUNT）
-q = await client.struct_query("SELECT COUNT(*) AS n FROM 表名")
-print(q)
-```
-
-**C. 关系型：双端 dense 并行**
+**B. 关系型：双端 lexical 并行**
 
 ```python
 import asyncio
 side_a, side_b = await asyncio.gather(
-    client.dense("实体甲"),
-    client.dense("实体乙"),
+    client.lexical("实体甲"),
+    client.lexical("实体乙"),
 )
 print("side_a n=", len(side_a), "| side_b n=", len(side_b))
+```
+
+**C. 有依赖：docscope 先拿 doc_id 再 grep**
+
+```python
+# doc_id 来自 docscope 注入或上一轮回传后再 grep（勿对未知 doc_id 盲调）
+hits = await client.grep("注册号", doc_ids=["<doc_id>"])
+print(hits.get("total_hits"))
 ```
 
 ## 空结果、截断与失败
 
 | 观察 | 含义 |
 |------|------|
-| `dense`/`lexical` 返回 `[]` | 该 query 下无片段入选；换说法/换方法后可能仍有结果 |
+| `lexical` 返回 `[]` | 该 query 下无片段入选；换措辞/换方法后可能仍有结果 |
 | `grep`：`total_hits=0` | 该 pattern 无行命中；pattern 形态（如 `\| 值 \|`）常影响结果 |
-| `struct_catalog`：`relations=[]` | 当前 scope 无表格存储；grep/dense 仍可用，非回归 |
-| `struct_query`：`ok=false, code=unknown_relation` | 所查表名不在 catalog；catalog 中有当前可见表名列表 |
+| `grep`：`matched_by=regex_fallback` | 字面 0 命中后宿主按正则重试命中；计数口径以该语义为准 |
 | `truncated=true` 或 hits 达 `max_hits` | 回传是样本，不是全库枚举；计数结论以 `total_hits` 为准，**已见** hits/content 仍是有效证据 |
 | list 非空但无目标字段 | 主题相关 ≠ 主张已覆盖 |
 | content 已含条目，却称「被截断无法作答」 | 与 observation 不一致：已见正文覆盖状态仍为已覆盖 |
@@ -65,13 +62,6 @@ print("side_a n=", len(side_a), "| side_b n=", len(side_b))
 | 连续轮次新 alias = 0 | 同一查询形态下检索面已饱和；收窄或定稿是常见下一步。未试角度不受此推断 |
 
 同块并行多种方法时，各方法的空/非空彼此独立。
-
-## struct / fts 细节
-
-- `struct_catalog` 的 `relations[]` 常见字段：`name`、`headers`、`n_rows`、`sample_rows`、`caption`、`unit`、`confidence`、`fts`。catalog 只描述表；表内数值与答案只出现在 `struct_query` 的 `rows`。
-- `struct_query`：`ok=false` 时含 `error.code`（`forbidden` / `unknown_relation` / `no_relations` 等）。`row_count` 是 SQL **结果集**行数；COUNT/SUM 数值在 `rows` 单元格内。
-- `fts: true`：`WHERE fts_main_<表名>.match_bm25(row_ord, '关键词') IS NOT NULL`；空格分隔 token 有效；整串中文常是单 token。`fts: false` 时 match_bm25 会报 schema 不存在。
-- 多 doc 同名表：响应可含 `ambiguous_relations`；查询静默归属首个出现的 doc——用 `doc_ids` 收窄。
 
 ## SELECTED / KEEP 细则
 

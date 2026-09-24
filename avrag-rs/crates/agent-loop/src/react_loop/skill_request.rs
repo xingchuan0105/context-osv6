@@ -2,7 +2,7 @@
 ///
 /// Accepts `{"skill_request":["token",...]}` as the full assistant content
 /// (after trim). Tokens are either a cluster id (`knowledge-base`, `memory`) or a
-/// progressive reference under a cluster (`knowledge-base/how-to-read-tables`).
+/// progressive reference under a cluster (`knowledge-base/strategies`).
 /// C6: a ```json / ``` fenced payload is unwrapped via the shared stripper
 /// first — a fenced skill request previously fell through unrecognized and
 /// leaked into the final answer.
@@ -22,7 +22,7 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SkillRequestToken {
     pub cluster_id: String,
-    /// Reference slug without `.md` (e.g. `how-to-read-tables`).
+    /// Reference slug without `.md` (e.g. `strategies`).
     pub reference: Option<String>,
 }
 
@@ -44,7 +44,7 @@ fn alias_cluster_id(cluster: &str) -> &str {
     }
 }
 
-/// Split `knowledge-base/how-to-read-tables` or `codegen:how-to-read-tables` or bare id.
+/// Split `knowledge-base/strategies` or `codegen:strategies` or bare id.
 pub fn split_skill_request_token(raw: &str) -> SkillRequestToken {
     let raw = raw.trim();
     if let Some((cluster, rest)) = raw.split_once('/') {
@@ -214,8 +214,8 @@ mod tests {
             vec!["knowledge-base"]
         );
         assert_eq!(
-            parse_skill_request(r#"{"skill_request": ["codegen:how-to-read-tables.md"]}"#),
-            vec!["knowledge-base/how-to-read-tables"]
+            parse_skill_request(r#"{"skill_request": ["codegen:strategies.md"]}"#),
+            vec!["knowledge-base/strategies"]
         );
     }
 
@@ -276,23 +276,23 @@ mod tests {
 
     #[test]
     fn split_cluster_ref_slash_and_colon() {
-        let a = split_skill_request_token("knowledge-base/how-to-read-tables");
+        let a = split_skill_request_token("knowledge-base/strategies");
         assert_eq!(a.cluster_id, "knowledge-base");
-        assert_eq!(a.reference.as_deref(), Some("how-to-read-tables"));
-        assert_eq!(a.as_token(), "knowledge-base/how-to-read-tables");
+        assert_eq!(a.reference.as_deref(), Some("strategies"));
+        assert_eq!(a.as_token(), "knowledge-base/strategies");
 
-        let b = split_skill_request_token("codegen:how-to-read-tables.md");
+        let b = split_skill_request_token("codegen:strategies.md");
         assert_eq!(b.cluster_id, "knowledge-base");
-        assert_eq!(b.reference.as_deref(), Some("how-to-read-tables"));
+        assert_eq!(b.reference.as_deref(), Some("strategies"));
     }
 
     #[test]
-    fn validate_accepts_codegen_table_reference() {
+    fn validate_accepts_knowledge_base_reference() {
         let mode = super::super::config::load_mode_config("rag").unwrap();
         let ids = validate_skill_request(
             &mode,
-            r#"{"skill_request":["knowledge-base/how-to-read-tables","codegen/nope"]}"#,
+            r#"{"skill_request":["knowledge-base/strategies","codegen/nope"]}"#,
         );
-        assert_eq!(ids, vec!["knowledge-base/how-to-read-tables"]);
+        assert_eq!(ids, vec!["knowledge-base/strategies"]);
     }
 }

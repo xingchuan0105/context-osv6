@@ -1,6 +1,6 @@
 //! Legacy name kept for registry continuity.
 //!
-//! auto_fallback / host dense rewire after SaC-skip is **retired** (Lead+Workers).
+//! auto_fallback / host retrieval rewire after SaC-skip is **retired** (Lead+Workers).
 //! This smoke checks the product RAG path still returns citations without the
 //! old codegen-skip → server auto_fallback safety net.
 
@@ -22,7 +22,7 @@ async fn rag_lead_workers_returns_citations_without_auto_fallback() {
         .unwrap();
     assert_eq!(status, DocumentStatus::Completed);
 
-    // Do **not** set_mock_rag_skip_codegen — that path no longer triggers host dense
+    // Do **not** set_mock_rag_skip_codegen — that path no longer triggers host retrieval
     // auto_fallback under Lead+Workers (design §13.3: no rewire).
 
     let http_resp: HttpResponse = ctx

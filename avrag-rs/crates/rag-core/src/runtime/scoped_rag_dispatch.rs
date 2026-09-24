@@ -6,16 +6,16 @@ use serde_json::Value;
 
 /// Map each RAG tool to the JSON arg field that carries its document scope.
 ///
-/// Retrieval tools (`dense_retrieval`/`lexical_retrieval`/`graph_retrieval`) use an
-/// array field named `doc_scope`. Doc-centric tools (`doc_summary`/`doc_metadata`/
-/// `doc_scan`) use an array field named `doc_ids`. All of these arg
-/// structs use `#[serde(deny_unknown_fields)]`, so the scope must be injected under
-/// the exact field the downstream tool expects. `index_lookup` carries a single
-/// `doc_id` string and is handled by the codegen bridge instead.
+/// `lexical_retrieval` uses an array field named `doc_scope`. Doc-centric tools
+/// (`doc_metadata`/`doc_scan`/`doc_grep`) use an array field named `doc_ids`. All
+/// of these arg structs use `#[serde(deny_unknown_fields)]`, so the scope must be
+/// injected under the exact field the downstream tool expects. `index_lookup` and
+/// `doc_read_lines` carry a single `doc_id` string and are handled by the codegen
+/// bridge instead.
 fn scope_field_for_tool(tool: &str) -> Option<&'static str> {
     match tool {
-        "dense_retrieval" | "lexical_retrieval" | "graph_retrieval" => Some("doc_scope"),
-        "doc_summary" | "doc_metadata" | "doc_scan" => Some("doc_ids"),
+        "lexical_retrieval" => Some("doc_scope"),
+        "doc_metadata" | "doc_scan" | "doc_grep" => Some("doc_ids"),
         _ => None,
     }
 }
@@ -107,12 +107,9 @@ pub async fn dispatch_scoped(
 /// empty doc scope.
 fn empty_scope_result(tool: &str) -> ToolResult {
     let data = match tool {
-        "dense_retrieval" | "lexical_retrieval" | "graph_retrieval" => {
-            serde_json::json!({ "chunks": [] })
-        }
-        "doc_summary" | "doc_metadata" => {
-            serde_json::json!([])
-        }
+        "lexical_retrieval" => serde_json::json!({ "chunks": [] }),
+        "doc_metadata" => serde_json::json!([]),
+        "doc_grep" => serde_json::json!({ "hits": [], "total_hits": 0 }),
         _ => serde_json::json!({}),
     };
     ToolResult {
@@ -183,18 +180,21 @@ mod tests {
         // The LLM supplies a doc id outside the session scope; force_doc_scope must
         // reduce it to an empty set rather than honoring the LLM's pick or widening
         // to the whole session scope.
-        let mut c = call("dense_retrieval", serde_json::json!(["llm-evil-id"]));
+        let mut c = call("lexical_retrieval", serde_json::json!(["llm-evil-id"]));
         let scope = vec!["session-1".to_string(), "session-2".to_string()];
         force_doc_scope(&mut c, &scope);
-        assert_eq!(doc_scope_of(&c, "dense_retrieval"), Vec::<String>::new());
+        assert_eq!(
+            doc_scope_of(&c, "lexical_retrieval"),
+            Vec::<String>::new()
+        );
     }
 
     #[test]
     fn force_doc_scope_llm_empty_uses_full_scope() {
-        let mut c = call("doc_summary", serde_json::json!([]));
+        let mut c = call("doc_scan", serde_json::json!([]));
         let scope = vec!["d1".to_string(), "d2".to_string()];
         force_doc_scope(&mut c, &scope);
-        assert_eq!(doc_scope_of(&c, "doc_summary"), scope);
+        assert_eq!(doc_scope_of(&c, "doc_scan"), scope);
     }
 
     #[test]
@@ -210,10 +210,10 @@ mod tests {
     #[test]
     fn force_doc_scope_preserves_in_scope_caller() {
         // LLM-supplied id that *is* in scope survives the intersection.
-        let mut c = call("doc_summary", serde_json::json!(["d2", "d3"]));
+        let mut c = call("doc_scan", serde_json::json!(["d2", "d3"]));
         let scope = vec!["d1".to_string(), "d2".to_string()];
         force_doc_scope(&mut c, &scope);
-        assert_eq!(doc_scope_of(&c, "doc_summary"), vec!["d2".to_string()]);
+        assert_eq!(doc_scope_of(&c, "doc_scan"), vec!["d2".to_string()]);
     }
 
     #[test]
@@ -221,12 +221,10 @@ mod tests {
         // Every RAG tool must receive the enforced scope regardless of what the
         // LLM emitted (here: empty caller -> full scope).
         let tools = [
-            "dense_retrieval",
             "lexical_retrieval",
-            "graph_retrieval",
-            "doc_summary",
             "doc_metadata",
-                        "doc_scan",
+            "doc_scan",
+            "doc_grep",
         ];
         let scope = vec!["enforced-1".to_string()];
         for tool in tools {
@@ -267,7 +265,7 @@ mod tests {
         );
         let scope = vec!["00000000-0000-0000-0000-000000000010".to_string()];
         let call = call(
-            "dense_retrieval",
+            "lexical_retrieval",
             serde_json::json!(["00000000-0000-0000-0000-000000000099"]),
         );
         let result = dispatch_scoped(&runtime, &auth, call, &scope).await;
@@ -283,13 +281,6 @@ mod tests {
 
     #[async_trait::async_trait]
     impl avrag_retrieval_data_plane::RetrievalReadPort for PanickingPlane {
-        async fn search_text_dense(
-            &self,
-            _request: avrag_retrieval_data_plane::TextDenseSearchRequest,
-        ) -> anyhow::Result<Vec<avrag_retrieval_data_plane::ScoredChunk>> {
-            panic!("data plane must not be reached for an out-of-scope caller")
-        }
-
         async fn search_bm25(
             &self,
             _request: avrag_retrieval_data_plane::Bm25SearchRequest,
@@ -297,9 +288,18 @@ mod tests {
             panic!("data plane must not be reached for an out-of-scope caller")
         }
 
-        async fn search_multimodal(
+        async fn count_text_chunks(
             &self,
-            _request: avrag_retrieval_data_plane::MultimodalSearchRequest,
+            _auth: &AuthContext,
+            _doc_ids: &[uuid::Uuid],
+        ) -> anyhow::Result<usize> {
+            panic!("data plane must not be reached for an out-of-scope caller")
+        }
+
+        async fn list_text_chunks(
+            &self,
+            _auth: &AuthContext,
+            _doc_ids: &[uuid::Uuid],
         ) -> anyhow::Result<Vec<avrag_retrieval_data_plane::ScoredChunk>> {
             panic!("data plane must not be reached for an out-of-scope caller")
         }

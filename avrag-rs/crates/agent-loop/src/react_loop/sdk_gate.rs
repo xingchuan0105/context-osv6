@@ -58,7 +58,7 @@ mod tests {
         let p = sdk_primitives_for_caps(false, false);
         assert!(p.contains(&"history"));
         assert!(p.contains(&"save"));
-        assert!(!p.contains(&"dense"));
+        assert!(!p.contains(&"lexical"));
         assert!(!p.contains(&"web"));
         assert!(!p.contains(&"grep"));
     }
@@ -66,20 +66,18 @@ mod tests {
     #[test]
     fn rag_has_retrieval_not_web() {
         let p = sdk_primitives_for_caps(true, false);
-        assert!(p.contains(&"dense"));
         assert!(p.contains(&"lexical"));
         assert!(p.contains(&"grep"));
-        assert!(!p.contains(&"graph"));
         assert!(!p.contains(&"web"));
         assert!(!p.contains(&"fetch"));
     }
 
     #[test]
-    fn search_has_web_not_dense() {
+    fn search_has_web_not_corpus() {
         let p = sdk_primitives_for_caps(false, true);
         assert!(p.contains(&"web"));
         assert!(p.contains(&"fetch"));
-        assert!(!p.contains(&"dense"), "search-only must not mount dense");
+        assert!(!p.contains(&"lexical"), "search-only must not mount corpus");
         assert!(!p.contains(&"grep"));
     }
 
@@ -88,23 +86,23 @@ mod tests {
         let p = sdk_primitives_for_caps(true, true);
         assert!(p.contains(&"grep"));
         assert!(p.contains(&"web"));
-        // dense comes from RAG only (VGRAG inside dense); dual still has it via rag.
-        assert!(p.contains(&"dense"));
+        assert!(p.contains(&"lexical"));
     }
 
     #[test]
     fn empty_allowlist_is_open() {
         let set = HashSet::new();
-        assert!(method_allowed(&set, "dense"));
+        assert!(method_allowed(&set, "lexical"));
         assert!(method_allowed(&set, "web"));
     }
 
     #[test]
     fn legacy_alias_no_longer_allowed() {
         // D10:legacy 别名(dense_search/lexical_search)已退役,只认注册表 id。
-        let set: HashSet<String> = ["dense".into()].into_iter().collect();
+        let set: HashSet<String> = ["lexical".into()].into_iter().collect();
         assert!(!method_allowed(&set, "dense_search"));
         assert!(!method_allowed(&set, "lexical_search"));
-        assert!(method_allowed(&set, "dense"));
+        assert!(!method_allowed(&set, "dense")); // W3: dense method retired
+        assert!(method_allowed(&set, "lexical"));
     }
 }

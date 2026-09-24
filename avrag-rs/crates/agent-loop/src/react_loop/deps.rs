@@ -12,7 +12,7 @@
 //!
 //! # SaC composite bridge
 //!
-//! Python shim lists dense/lexical/grep/web/fetch/doc_*/history/user_profile.
+//! Python shim lists lexical/grep/web/fetch/doc_*/history/user_profile.
 //! `RuntimeBridge` owns retrieval; this module's [`SacHostBridge`] fills
 //! web/memory ports and forwards the rest.
 
@@ -224,7 +224,7 @@ impl LoopRuntimeDeps {
         }
     }
 
-    /// Host RAG leaf (dense/lexical/graph) via RagRuntime tool dispatch.
+    /// Host RAG leaf (lexical/grep) via RagRuntime tool dispatch.
     pub async fn dispatch_rag_fallback(
         &self,
         auth: &AuthContext,

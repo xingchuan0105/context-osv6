@@ -182,41 +182,11 @@ async fn run_pipeline_inner(
     // Freeze the binding-derived scope facts BEFORE execution (review fix:
     // the snapshot must not re-query a mutable view after the answer). The
     // history boundary is frozen in the same pre-execution step.
-    // ADR-0010 §9: exact first (no embed), then semantic with embed.
+    // ADR-0010 §9: exact normalized-query match; a miss costs one LLM call.
     if request.source_type.as_deref() == Some("share") {
         if let Some(token) = request.source_token.as_deref() {
-            // Exact match: no embedding call (no platform embed spend / no hold).
             if let Some(cached) =
-                crate::share_cache::lookup(token, &request.query, None).await
-            {
-                return emit_share_cache_hit(
-                    &session,
-                    &request,
-                    stream_config.as_ref(),
-                    cached,
-                )
-                .await;
-            }
-            // Semantic: embed only when exact miss and rag runtime available.
-            let embed = async {
-                let Some(rag) = state.retrieval_runtime() else {
-                    return None;
-                };
-                match rag
-                    .embedding_client()
-                    .embed(&[request.query.as_str()])
-                    .await
-                {
-                    Ok(mut v) => v.pop(),
-                    Err(e) => {
-                        tracing::debug!(error = %e, "share cache embed failed; exact-only");
-                        None
-                    }
-                }
-            }
-            .await;
-            if let Some(cached) =
-                crate::share_cache::lookup(token, &request.query, embed.as_deref()).await
+                crate::share_cache::lookup(token, &request.query).await
             {
                 return emit_share_cache_hit(
                     &session,
@@ -337,26 +307,11 @@ async fn run_pipeline_inner(
 
     if request.source_type.as_deref() == Some("share") {
         if let Some(token) = request.source_token.as_deref() {
-            let embed = async {
-                let Some(rag) = state.retrieval_runtime() else {
-                    return None;
-                };
-                match rag
-                    .embedding_client()
-                    .embed(&[request.query.as_str()])
-                    .await
-                {
-                    Ok(mut v) => v.pop(),
-                    Err(_) => None,
-                }
-            }
-            .await;
             crate::share_cache::store(
                 token,
                 &request.query,
                 &execution.response.answer,
                 &execution.response.citations,
-                embed,
             )
             .await;
         }

@@ -253,7 +253,7 @@ mod tests {
         let assembled = AssembledContext {
             system_content: "sys".to_string(),
             tools: vec![contracts::ToolSpec {
-                name: "dense_retrieval".to_string(),
+                name: "lexical_retrieval".to_string(),
                 version: "1.0".to_string(),
                 description: String::new(),
                 input_schema: serde_json::json!({}),

@@ -338,7 +338,7 @@ mod tests {
         assert!(registry.tool("conversation_history_load").is_some());
         assert!(registry.tool("user_profile_load").is_some());
         assert!(registry.tool("calculator").is_some());
-        assert!(registry.tool("dense_retrieval").is_some());
+        assert!(registry.tool("lexical_retrieval").is_some());
         assert!(registry.skill_count() > 0, "registry should contain skills");
     }
 
@@ -415,13 +415,13 @@ mod tests {
         // TN: CapabilityRegistry.tool falls through to ToolCatalog so all
         // executable tools are visible for policy / mode resolution.
         let registry = CapabilityRegistry::standard();
-        assert!(registry.tool("dense_retrieval").is_some());
+        assert!(registry.tool("lexical_retrieval").is_some());
         assert!(registry.tool("lexical_retrieval").is_some());
         assert!(registry.tool("calculator").is_some());
         assert!(registry.tool("code_interpreter").is_some());
         // Still not registered as prompt *skills* (disclosure SKILL.md layer).
         assert!(registry.skill("calculator").is_none());
-        assert!(registry.skill("dense_retrieval").is_none());
+        assert!(registry.skill("lexical_retrieval").is_none());
     }
 
     #[test]
@@ -500,7 +500,7 @@ mod tests {
         let tools = registry.list_catalog_tools();
         assert_eq!(tools.len(), registry.tool_count());
         assert!(tools.iter().any(|t| t.id == "web_search"));
-        assert!(tools.iter().any(|t| t.id == "dense_retrieval"));
+        assert!(tools.iter().any(|t| t.id == "lexical_retrieval"));
     }
 
     #[test]
@@ -606,7 +606,7 @@ mod tests {
         // Unified catalog: memory tools + RAG channel tools (+ other rag-applicable builtins).
         assert!(ids.contains(&"conversation_history_load"));
         assert!(ids.contains(&"user_profile_load"));
-        assert!(ids.contains(&"dense_retrieval"));
+        assert!(ids.contains(&"lexical_retrieval"));
         assert!(
             !ids.contains(&"web_search"),
             "search-only tools excluded from rag plan"

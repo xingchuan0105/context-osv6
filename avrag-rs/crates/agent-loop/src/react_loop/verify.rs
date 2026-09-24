@@ -453,7 +453,7 @@ mod tests {
     }
 
     #[test]
-    fn weather_plus_dense_does_not_bypass() {
+    fn weather_plus_lexical_does_not_bypass() {
         let mut le = LoopExitConfig::default();
         le.verify = true;
         let tools = vec![
@@ -465,7 +465,7 @@ mod tests {
                 trace: None,
             },
             ToolResult {
-                tool: "dense_retrieval".into(),
+                tool: "lexical_retrieval".into(),
                 version: "1".into(),
                 status: ToolStatus::Ok,
                 data: Some(serde_json::json!({"chunks": []})),
@@ -497,7 +497,7 @@ mod tests {
         );
         let msgs = vec![ChatMessage::user(long)];
         let tools = vec![ToolResult {
-            tool: "dense_retrieval".into(),
+            tool: "lexical_retrieval".into(),
             version: "1".into(),
             status: ToolStatus::Ok,
             data: Some(serde_json::json!({"marker": "tool_data_present"})),
@@ -508,7 +508,7 @@ mod tests {
         // Must not exceed global soft cap by much
         assert!(ex.chars().count() <= EVIDENCE_EXCERPT_MAX + 10);
         // Tool bucket should still get a slice when code is huge
-        assert!(ex.contains("dense_retrieval") || ex.contains("tool_data_present"));
+        assert!(ex.contains("lexical_retrieval") || ex.contains("tool_data_present"));
     }
 
     #[test]

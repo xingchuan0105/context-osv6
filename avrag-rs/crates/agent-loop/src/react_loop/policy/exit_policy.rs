@@ -5,35 +5,28 @@ use super::config::{LoopExitConfig, ModeConfig};
 use super::super::answer_contract::check_final_answer;
 
 /// Tools whose payloads count as **answer-grade chunks** (unlock final answer).
-/// Catalog/archive tools (`doc_summary` / `doc_metadata`) are intentionally excluded:
-/// metadata + summary + section tree are not retrieval evidence and must not open the answer gate.
+/// Catalog/metadata tools (`doc_metadata`) are intentionally excluded:
+/// metadata is not retrieval evidence and must not open the answer gate.
 /// Internal tool ids on bridge-captured `ToolResult`s (not LLM-facing schemas).
 const RAG_ANSWER_CHUNK_TOOLS: &[&str] = &[
-    "dense_retrieval",
     "lexical_retrieval",
-    "graph_retrieval",
     "index_lookup",
     "doc_grep",
     "doc_read_lines",
-    "struct_query",
 ];
 
 /// Web evidence from SaC host (still tagged `web_search` / `web_fetch` on capture).
 const SEARCH_EVIDENCE_TOOLS: &[&str] = &["web_search", "web_fetch"];
 
 /// Any host-captured retrieval-side tool id counts as a **call attempt**
-/// (including empty Ok / Error). Broader than answer-grade so archive/catalog
-/// and zero-hit dense still mark "client was invoked".
+/// (including empty Ok / Error). Broader than answer-grade so metadata and
+/// zero-hit retrieval still mark "client was invoked".
 const RAG_RETRIEVAL_ATTEMPT_TOOLS: &[&str] = &[
-    "dense_retrieval",
     "lexical_retrieval",
-    "graph_retrieval",
     "index_lookup",
     "doc_grep",
     "doc_read_lines",
-    "struct_query",
-    "struct_catalog",
-    "doc_summary",
+    "doc_scan",
     "doc_metadata",
 ];
 
@@ -199,15 +192,6 @@ pub fn tool_result_has_chunks(result: &ToolResult) -> bool {
                 .is_some_and(|a| !a.is_empty())
                 || chunk_array_non_empty(data)
         }
-        "struct_query" => {
-            // Table-query evidence: non-empty `chunks` (table-level md) or `rows`
-            // (result set) counts as answer-grade material even before citation.
-            chunk_array_non_empty(data)
-                || data
-                    .get("rows")
-                    .and_then(|r| r.as_array())
-                    .is_some_and(|a| !a.is_empty())
-        }
         _ => chunk_array_non_empty(data),
     }
 }
@@ -335,9 +319,9 @@ mod tests {
     }
 
     #[test]
-    fn has_retrieval_attempt_true_for_empty_dense_ok() {
+    fn has_retrieval_attempt_true_for_empty_lexical_ok() {
         let empty = ToolResult {
-            tool: "dense_retrieval".into(),
+            tool: "lexical_retrieval".into(),
             version: "1".into(),
             status: ToolStatus::Ok,
             data: Some(serde_json::json!([])),
@@ -383,7 +367,7 @@ mod tests {
     #[test]
     fn stdout_with_real_chunk_line_is_evidence() {
         // C8c: the bridge's real hit line shape `<chunk_id> <doc_id> <text>`.
-        let content = "<code_execution_result>\n[block 0] stdout: === dense_search results ===\n6c16ac99-e934-4355-be1c-f0956acb51d1 5a6de5e8-e913-46c9-a109-43eb65ae4e79 从这个角度讲\nstderr: \n</code_execution_result>";
+        let content = "<code_execution_result>\n[block 0] stdout: === lexical results ===\n6c16ac99-e934-4355-be1c-f0956acb51d1 5a6de5e8-e913-46c9-a109-43eb65ae4e79 从这个角度讲\nstderr: \n</code_execution_result>";
         assert!(code_execution_has_evidence(content));
         // …and the empty-stdout bridge fallback (JSON with chunk_id values).
         let fallback = "<code_execution_result>\n[block 0] stdout: [{\"chunk_id\":\"6c16ac99-e934-4355-be1c-f0956acb51d1\",\"text\":\"alpha\"}]\nstderr: \n</code_execution_result>";
@@ -414,10 +398,10 @@ mod tests {
     }
 
     #[test]
-    fn empty_dense_fallback_is_not_evidence() {
+    fn empty_lexical_fallback_is_not_evidence() {
         let mode = rag_mode();
         let results = vec![ToolResult {
-            tool: "dense_retrieval".to_string(),
+            tool: "lexical_retrieval".to_string(),
             version: "1.0".to_string(),
             status: ToolStatus::Ok,
             data: Some(serde_json::json!({"chunks": []})),
@@ -427,10 +411,10 @@ mod tests {
     }
 
     #[test]
-    fn dense_fallback_with_chunks_counts_as_evidence() {
+    fn lexical_fallback_with_chunks_counts_as_evidence() {
         let mode = rag_mode();
         let results = vec![ToolResult {
-            tool: "dense_retrieval".to_string(),
+            tool: "lexical_retrieval".to_string(),
             version: "1.0".to_string(),
             status: ToolStatus::Ok,
             data: Some(serde_json::json!({"chunks": [{"chunk_id": "c1"}]})),
@@ -460,17 +444,15 @@ mod tests {
     }
 
     #[test]
-    fn doc_summary_alone_is_not_answer_evidence() {
+    fn doc_metadata_alone_is_not_answer_evidence() {
         let mode = rag_mode();
         let results = vec![ToolResult {
-            tool: "doc_summary".to_string(),
+            tool: "doc_metadata".to_string(),
             version: "2.0".to_string(),
             status: ToolStatus::Ok,
             data: Some(serde_json::json!([{
                 "doc_id": "x",
-                "metadata": {"name": "thesis.txt"},
-                "summary": "概览",
-                "sections": []
+                "metadata": {"name": "thesis.txt"}
             }])),
             trace: None,
         }];

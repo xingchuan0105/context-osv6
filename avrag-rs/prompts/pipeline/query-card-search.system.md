@@ -24,7 +24,7 @@ Do **not** use `rag_fact` or `table_count` on this surface — they are for know
 - `user_context` — local clock / city when the question is about "now" / "today" / user location
 - `history`, `user_profile` — only when prior turns or preferences are clearly required
 
-**Never** list `dense`, `lexical`, `grep`, `doc_summary`, `struct_catalog`, or `struct_query` — they are not available on search-only turns.
+**Never** list `lexical` or `grep` — they are not available on search-only turns.
 
 A pure chitchat query lists none.
 

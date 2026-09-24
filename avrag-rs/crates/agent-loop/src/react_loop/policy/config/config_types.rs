@@ -60,12 +60,9 @@ pub fn is_lead_workers_path(mode: &ModeConfig) -> bool {
 
 /// Whether mode mounts KB retrieval primitives.
 pub fn mode_has_rag_primitives(mode: &ModeConfig) -> bool {
-    mode.sdk_primitives.iter().any(|p| {
-        matches!(
-            p.as_str(),
-            "dense" | "lexical" | "grep" | "struct_query" | "struct_catalog"
-        )
-    })
+    mode.sdk_primitives
+        .iter()
+        .any(|p| matches!(p.as_str(), "lexical" | "grep"))
 }
 
 /// Whether mode mounts web primitives.

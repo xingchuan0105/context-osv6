@@ -362,18 +362,8 @@ async fn cold_realistic_fixture() -> RealisticCorpusFixture {
     load_env_from_repo_dotenv();
     unsafe {
         std::env::set_var("AVRAG_INGESTION_QUEUE_GROUP", "e2e-realistic");
-        std::env::set_var("E2E_PRESERVE_MILVUS_ON_DROP", "1");
     }
     preflight::assert_no_external_workers();
-    if std::env::var("RAG_QUALITY_REALISTIC_TRIPLET_ENABLED")
-        .ok()
-        .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-    {
-        unsafe {
-            std::env::set_var("INGESTION_TRIPLET_ENABLED", "1");
-        }
-        eprintln!("[realistic] RAG_QUALITY_REALISTIC_TRIPLET_ENABLED=1 — graph triplet extraction enabled for ingest");
-    }
     let infra = persistent_infra().await;
     preflight::assert_smoke_database_isolated(&infra.postgres_url);
     eprintln!(

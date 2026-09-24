@@ -207,7 +207,7 @@ mod tests {
                 "id": "call_0",
                 "type": "function",
                 "function": {
-                    "name": "dense_retrieval",
+                    "name": "lexical_retrieval",
                     "arguments": r#"{"query":"rust"}"#
                 }
             }])),

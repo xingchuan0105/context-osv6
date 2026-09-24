@@ -162,7 +162,7 @@ mod tests {
             tool_calls: Some(serde_json::json!([{
                 "id": call_id,
                 "type": "function",
-                "function": { "name": "dense_retrieval", "arguments": "{}" }
+                "function": { "name": "lexical_retrieval", "arguments": "{}" }
             }])),
             reasoning_content: None,
         }

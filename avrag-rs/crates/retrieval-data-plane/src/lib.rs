@@ -4,18 +4,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
 
-/// Down-weight multiplier for OCR-failed page raster chunks in multimodal search (RET-1).
-pub const FALLBACK_RETRIEVAL_WEIGHT: f32 = 0.4;
-
-/// RET-1: down-weight `page_raster` chunks when the source page OCR failed.
-pub fn multimodal_retrieval_weight(chunk_type: &str, page_ocr_failed: bool) -> Option<f32> {
-    if chunk_type == "page_raster" && page_ocr_failed {
-        Some(FALLBACK_RETRIEVAL_WEIGHT)
-    } else {
-        None
-    }
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ScoredChunk {
     pub chunk_id: Uuid,
@@ -109,18 +97,12 @@ pub fn cursor_from_value(v: Option<&Value>) -> Option<i32> {
         .map(|i| i as i32)
 }
 
+/// One recall list carrying its plan weight — input to weighted RRF merge
+/// across rag-plan items.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WeightedChunkList {
     pub weight: f32,
     pub chunks: Vec<ScoredChunk>,
-}
-
-#[derive(Debug, Clone)]
-pub struct TextDenseSearchRequest {
-    pub auth: AuthContext,
-    pub query_vector: Vec<f32>,
-    pub doc_ids: Option<Vec<Uuid>>,
-    pub limit: usize,
 }
 
 #[derive(Debug, Clone)]
@@ -143,63 +125,6 @@ pub struct Bm25SearchTrace {
 pub struct Bm25SearchOutput {
     pub chunks: Vec<ScoredChunk>,
     pub trace: Bm25SearchTrace,
-}
-
-#[derive(Debug, Clone)]
-pub struct MultimodalSearchRequest {
-    pub auth: AuthContext,
-    pub query_vector: Vec<f32>,
-    pub doc_ids: Option<Vec<Uuid>>,
-    pub limit: usize,
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct GraphRelationHint {
-    pub subject: Option<String>,
-    pub predicate: Option<String>,
-    pub object: Option<String>,
-}
-
-#[derive(Debug, Clone)]
-pub struct GraphSearchRequest {
-    pub auth: AuthContext,
-    pub doc_ids: Option<Vec<Uuid>>,
-    pub entity_names: Vec<String>,
-    pub relation_hints: Vec<GraphRelationHint>,
-    pub relation_limit: usize,
-    pub supporting_chunk_limit: usize,
-    /// Query-time entity names extracted from the user query.
-    /// Used for vector similarity search against kg_entities when
-    /// exact attribute matching is insufficient.
-    pub query_entities: Vec<String>,
-    /// Pre-computed vectors for query_entities.
-    /// If provided, these are used for ANN search against kg_entities.
-    /// If empty, query_entities text is used for exact-match fallback.
-    pub query_entity_vectors: Vec<Vec<f32>>,
-    /// Maximum number of hops for subgraph expansion. Default 1.
-    pub hop_limit: usize,
-    /// Maximum number of relations to retrieve per hop.
-    pub fan_out_limit: usize,
-    /// Account owner for mandatory access control.
-    /// All searches are scoped to this account's data.
-    pub owner_user_id: String,
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct RelationPathCandidate {
-    pub subject: String,
-    pub predicate: String,
-    pub object: String,
-    pub score: f32,
-    pub supporting_chunk_ids: Vec<Uuid>,
-    /// Source document of this relation edge (for cite-safe evidence fallback).
-    pub doc_id: Uuid,
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct GraphSearchOutput {
-    pub relation_paths: Vec<RelationPathCandidate>,
-    pub supporting_chunks: Vec<ScoredChunk>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -369,26 +294,7 @@ pub trait RetrievalExportPort: Send + Sync {
 /// not coupled to write/schema methods they never call.
 #[async_trait]
 pub trait RetrievalReadPort: Send + Sync {
-    async fn search_text_dense(
-        &self,
-        request: TextDenseSearchRequest,
-    ) -> anyhow::Result<Vec<ScoredChunk>>;
-
     async fn search_bm25(&self, request: Bm25SearchRequest) -> anyhow::Result<Bm25SearchOutput>;
-
-    async fn search_multimodal(
-        &self,
-        request: MultimodalSearchRequest,
-    ) -> anyhow::Result<Vec<ScoredChunk>>;
-
-    async fn search_graph(
-        &self,
-        _request: GraphSearchRequest,
-    ) -> anyhow::Result<GraphSearchOutput> {
-        Err(anyhow::anyhow!(
-            "search_graph is not implemented on this retrieval adapter"
-        ))
-    }
 
     /// Count indexed text (body) chunks for the given doc scope.
     ///
@@ -465,13 +371,6 @@ mod tests {
 
     #[async_trait]
     impl RetrievalReadPort for PartialRetrievalDataPlane {
-        async fn search_text_dense(
-            &self,
-            _request: TextDenseSearchRequest,
-        ) -> anyhow::Result<Vec<ScoredChunk>> {
-            Ok(Vec::new())
-        }
-
         async fn search_bm25(
             &self,
             _request: Bm25SearchRequest,
@@ -485,13 +384,6 @@ mod tests {
                     fallback_reason: None,
                 },
             })
-        }
-
-        async fn search_multimodal(
-            &self,
-            _request: MultimodalSearchRequest,
-        ) -> anyhow::Result<Vec<ScoredChunk>> {
-            Ok(Vec::new())
         }
     }
 
@@ -538,16 +430,6 @@ mod tests {
         AuthContext::new(UserId::from(Uuid::from_u128(1)), SubjectKind::System)
     }
 
-    #[test]
-    fn multimodal_retrieval_weight_downweights_ocr_fail_page_raster() {
-        assert_eq!(
-            multimodal_retrieval_weight("page_raster", true),
-            Some(FALLBACK_RETRIEVAL_WEIGHT)
-        );
-        assert_eq!(multimodal_retrieval_weight("page_raster", false), None);
-        assert_eq!(multimodal_retrieval_weight("text", true), None);
-    }
-
     #[tokio::test]
     async fn write_methods_are_required_on_full_data_plane() {
         let data_plane = PartialRetrievalDataPlane;
@@ -557,26 +439,6 @@ mod tests {
             .delete_document_index(&auth, Uuid::from_u128(2))
             .await
             .unwrap();
-        let err = data_plane
-            .search_graph(GraphSearchRequest {
-                auth,
-                doc_ids: None,
-                entity_names: Vec::new(),
-                relation_hints: Vec::new(),
-                relation_limit: 10,
-                supporting_chunk_limit: 10,
-                query_entities: Vec::new(),
-                query_entity_vectors: Vec::new(),
-                hop_limit: 1,
-                fan_out_limit: 10,
-                owner_user_id: "test-org".to_string(),
-            })
-            .await
-            .unwrap_err();
-        assert!(
-            err.to_string().contains("search_graph"),
-            "{err}"
-        );
     }
 
     #[test]

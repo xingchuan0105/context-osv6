@@ -23,7 +23,7 @@ use crate::product_e2e::{ChatResponse, DocumentStatus, TestContext, llm_real::re
 
 const DOC_A: &str = "multihop_orion_scheduler.txt";
 const DOC_B: &str = "multihop_workerpool_ops.txt";
-/// Dilute dense top-k: many channel→site rows + policy decoy (HS-S/AT-N appear without AP-7741).
+/// Dilute lexical top-k: many channel→site rows + policy decoy (HS-S/AT-N appear without AP-7741).
 const DOC_NOISE: &[&str] = &[
     "multihop_noise_policy.txt",
     "multihop_noise_channels_01.txt",
@@ -49,9 +49,6 @@ async fn multihop_ap7741_site_code_hard() {
 
 async fn run_hard_multihop() {
     require_nightly_suite();
-    unsafe {
-        std::env::set_var("RETRIEVAL_GRAPH_AUGMENT", "1");
-    }
 
     let tag = "multihop-v2";
     eprintln!("[{tag}] hard multi-hop: AP-7741 -> CH-XPIPE-09 -> HS-S (+ noise)");
@@ -75,7 +72,7 @@ async fn run_hard_multihop() {
         DOC_NOISE.len()
     );
 
-    // --- Optional dense-only ablation (same stack, one dense call via normal chat). ---
+    // --- Optional lexical/grep ablation (same stack, one retrieval call via normal chat). ---
     // We cannot force tool choice without prompt changes; log tool mix for diagnosis.
     eprintln!("[{tag}] query={MULTIHOP_QUERY}");
 
@@ -98,7 +95,7 @@ async fn run_hard_multihop() {
 
         let answer = chat.answer.clone();
         // Prefer sub-agent tools from mode_debug.workers (real names); fall back
-        // to exit tool_results (store bridge often collapses to dense_retrieval).
+        // to exit tool_results (store bridge collapses to lexical_retrieval).
         let worker_tools = worker_tool_names(&chat);
         let exit_tools: Vec<String> = chat
             .tool_results
@@ -111,23 +108,17 @@ async fn run_hard_multihop() {
             worker_tools.clone()
         };
         let used_lexical = tools.iter().any(|t| t == "lexical_retrieval");
-        let used_dense = tools.iter().any(|t| t == "dense_retrieval");
-        let used_graph = tools.iter().any(|t| t == "graph_retrieval");
+        let used_grep = tools.iter().any(|t| t == "doc_grep");
         let multi_tool = tools
             .iter()
-            .filter(|t| {
-                matches!(
-                    t.as_str(),
-                    "dense_retrieval" | "lexical_retrieval" | "graph_retrieval"
-                )
-            })
+            .filter(|t| matches!(t.as_str(), "lexical_retrieval" | "doc_grep"))
             .count()
             >= 2;
         let worker_reasoning = worker_reasoning_preview(&chat);
         let thinking_kinds = worker_thinking_kinds(&chat);
 
         eprintln!(
-            "[{tag}] attempt={attempt}/{MAX_ATTEMPTS} worker_tools={worker_tools:?} exit_tools={exit_tools:?} dense={used_dense} lexical={used_lexical} graph={used_graph} multi_tool={multi_tool}"
+            "[{tag}] attempt={attempt}/{MAX_ATTEMPTS} worker_tools={worker_tools:?} exit_tools={exit_tools:?} lexical={used_lexical} grep={used_grep} multi_tool={multi_tool}"
         );
         if !worker_reasoning.is_empty() || !thinking_kinds.is_empty() {
             eprintln!(
@@ -169,12 +160,11 @@ async fn run_hard_multihop() {
             "worker_tools": worker_tools,
             "exit_tools": exit_tools,
             "used_lexical": used_lexical,
-            "used_dense": used_dense,
-            "used_graph": used_graph,
+            "used_grep": used_grep,
             "multi_tool": multi_tool,
             "thinking_kinds": thinking_kinds,
             "worker_reasoning_chars": worker_reasoning.chars().count(),
-            "design": "vocab-gap + site-code gold + 4 noise docs dilute dense top-k",
+            "design": "vocab-gap + site-code gold + 4 noise docs dilute lexical top-k",
         });
 
         if has_site && !decoy_only && !helios_without_code {
@@ -183,8 +173,8 @@ async fn run_hard_multihop() {
                     "[{tag}] soft: missing bridge {MUST_INCLUDE_BRIDGE} (site ok, chain incomplete)"
                 );
             }
-            if used_dense && !used_lexical && !used_graph {
-                eprintln!("[{tag}] soft: dense-only tools under hard fixture+noise");
+            if used_grep && !used_lexical {
+                eprintln!("[{tag}] soft: grep-only tools under hard fixture+noise");
             }
             if multi_tool || used_lexical {
                 eprintln!("[{tag}] note: multi-channel or lexical used");

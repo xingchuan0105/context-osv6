@@ -1,22 +1,14 @@
 use crate::store::SubtexStore;
 use async_trait::async_trait;
 use avrag_retrieval_data_plane::{
-    Bm25SearchOutput, Bm25SearchRequest, Bm25SearchTrace, MultimodalSearchRequest, RetrievalReadPort,
-    ScoredChunk, TextDenseSearchRequest,
+    Bm25SearchOutput, Bm25SearchRequest, Bm25SearchTrace, RetrievalReadPort,
 };
 
 /// The Subtex store speaks the retrieval read contract, so the existing
 /// RagRuntime tool dispatch can query it without changes. Search bodies are
-/// filled in by the W1 indexing slice; M1 has no multimodal layer.
+/// filled in by the W1 indexing slice.
 #[async_trait]
 impl RetrievalReadPort for SubtexStore {
-    async fn search_text_dense(
-        &self,
-        _request: TextDenseSearchRequest,
-    ) -> anyhow::Result<Vec<ScoredChunk>> {
-        Ok(Vec::new())
-    }
-
     async fn search_bm25(&self, _request: Bm25SearchRequest) -> anyhow::Result<Bm25SearchOutput> {
         Ok(Bm25SearchOutput {
             chunks: Vec::new(),
@@ -27,13 +19,6 @@ impl RetrievalReadPort for SubtexStore {
                 fallback_reason: None,
             },
         })
-    }
-
-    async fn search_multimodal(
-        &self,
-        _request: MultimodalSearchRequest,
-    ) -> anyhow::Result<Vec<ScoredChunk>> {
-        Ok(Vec::new())
     }
 }
 
@@ -61,17 +46,6 @@ mod tests {
             .unwrap();
         assert_eq!(output.chunks.len(), 0);
         assert_eq!(output.trace.backend, "subtex-sqlite");
-
-        let dense = store
-            .search_text_dense(TextDenseSearchRequest {
-                auth: test_auth(),
-                query_vector: vec![0.0; 1024],
-                doc_ids: None,
-                limit: 5,
-            })
-            .await
-            .unwrap();
-        assert!(dense.is_empty());
     }
 
     fn test_auth() -> contracts::auth_runtime::AuthContext {

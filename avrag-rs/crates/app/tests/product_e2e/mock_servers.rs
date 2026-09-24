@@ -9,8 +9,8 @@ pub(crate) use super::mock_search_server::{MockSearchControls, start_mock_search
 pub(crate) use super::mock_weather_server::start_mock_weather_server;
 
 pub(crate) use super::mock_rag_codegen::{
-    format_mock_rag_chunk_fetch_codegen, format_mock_rag_codegen_response,
-    format_mock_rag_doc_summary_codegen,
+    format_mock_rag_codegen_response, format_mock_rag_grep_codegen,
+    format_mock_rag_lexical_codegen,
 };
 
 pub(crate) use super::mock_rag_state::{

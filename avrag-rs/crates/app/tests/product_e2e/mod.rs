@@ -267,20 +267,20 @@ Respond with ONLY a JSON object (no markdown fences):
             "00000000-0000-4000-8000-000000000001",
         );
         assert!(codegen.contains("<code language=\"python\">"));
-        assert!(codegen.contains("client.dense_search"));
+        assert!(codegen.contains("client.lexical"));
         assert!(codegen.contains("json.dumps(chunks)"));
     }
 
     #[test]
-    fn multiround_codegen_scripts_doc_summary_then_chunk_fetch() {
-        let doc_id = "2724017d-862d-448a-837e-406cd2f438b4";
-        let chunk_id = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
-        let profile = super::mock_servers::format_mock_rag_doc_summary_codegen(doc_id);
-        let fetch = super::mock_servers::format_mock_rag_chunk_fetch_codegen(chunk_id);
-        assert!(profile.contains("client.doc_summary"));
-        assert!(profile.contains(doc_id));
-        assert!(fetch.contains("client.chunk_fetch"));
-        assert!(fetch.contains(chunk_id));
+    fn multiround_codegen_scripts_lexical_then_grep() {
+        let query = "opening section";
+        let pattern = "antifragility";
+        let lex = super::mock_servers::format_mock_rag_lexical_codegen(query);
+        let grep = super::mock_servers::format_mock_rag_grep_codegen(pattern);
+        assert!(lex.contains("client.lexical"));
+        assert!(lex.contains(query));
+        assert!(grep.contains("client.grep"));
+        assert!(grep.contains(pattern));
     }
 
     #[test]

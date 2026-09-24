@@ -10,7 +10,7 @@ anyhow.workspace = true
 async-trait.workspace = true
 contracts = { path = "../../../contracts" }
 avrag-retrieval-data-plane = { path = "../retrieval-data-plane" }
-pgvector = { version = "0.4", features = ["sqlx"] }
+
 serde.workspace = true
 serde_json.workspace = true
 sqlx = { version = "0.8", default-features = false, features = ["postgres", "runtime-tokio", "uuid", "chrono", "json", "macros"] }

@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use contracts::auth_runtime::{AuthContext, UserId, SubjectKind};
 use avrag_retrieval_data_plane::{
     DocumentIndexBatch, RetrievalDataPlane, RetrievalReadPort, ScoredChunk,
-    TextDenseSearchRequest, TextChunkIndexRecord,
+    TextChunkIndexRecord,
 };
 use uuid::Uuid;
 
@@ -10,13 +10,6 @@ struct StubDataPlane;
 
 #[async_trait]
 impl RetrievalReadPort for StubDataPlane {
-    async fn search_text_dense(
-        &self,
-        _request: TextDenseSearchRequest,
-    ) -> anyhow::Result<Vec<ScoredChunk>> {
-        Ok(Vec::new())
-    }
-
     async fn search_bm25(
         &self,
         _request: avrag_retrieval_data_plane::Bm25SearchRequest,
@@ -30,13 +23,6 @@ impl RetrievalReadPort for StubDataPlane {
                 fallback_reason: None,
             },
         })
-    }
-
-    async fn search_multimodal(
-        &self,
-        _request: avrag_retrieval_data_plane::MultimodalSearchRequest,
-    ) -> anyhow::Result<Vec<ScoredChunk>> {
-        Ok(Vec::new())
     }
 }
 
@@ -108,31 +94,6 @@ fn document_index_batch_roundtrip_text_only() {
 
     assert_eq!(decoded.text_chunks.len(), 1);
     assert_eq!(decoded.text_chunks[0].content, "figure caption");
-}
-
-#[tokio::test]
-async fn default_graph_search_fails_with_explicit_adapter_message() {
-    let data_plane = StubDataPlane;
-    let error = data_plane
-        .search_graph(avrag_retrieval_data_plane::GraphSearchRequest {
-            auth: auth_context(),
-            doc_ids: None,
-            entity_names: Vec::new(),
-            relation_hints: Vec::new(),
-            relation_limit: 5,
-            supporting_chunk_limit: 5,
-            query_entities: Vec::new(),
-            query_entity_vectors: Vec::new(),
-            hop_limit: 1,
-            fan_out_limit: 5,
-            owner_user_id: "org-1".to_string(),
-        })
-        .await
-        .unwrap_err();
-
-    let message = error.to_string();
-    assert!(message.contains("search_graph"));
-    assert!(message.contains("not implemented"));
 }
 
 #[test]

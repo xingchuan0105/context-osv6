@@ -34,7 +34,7 @@ fn collect_observability_parses_trace_reasoning() {
             "status": "ok",
             "detail": {
                 "reasoning": "Need retrieval for document QA.",
-                "selected_tools": ["dense_retrieval"]
+                "selected_tools": ["lexical_retrieval"]
             }
         }),
     }];
@@ -118,9 +118,9 @@ fn summarize_tool_activity_merges_sse_and_response_tools() {
         SseEvent {
             event: "trace".to_string(),
             data: serde_json::json!({
-                "stage": "tool_result.dense_retrieval",
+                "stage": "tool_result.lexical_retrieval",
                 "status": "ok",
-                "detail": { "tool": "dense_retrieval" }
+                "detail": { "tool": "lexical_retrieval" }
             }),
         },
     ];
@@ -154,7 +154,7 @@ fn summarize_tool_activity_merges_sse_and_response_tools() {
         tools,
         vec![
             "code_gen".to_string(),
-            "dense_retrieval".to_string(),
+            "lexical_retrieval".to_string(),
             "index_lookup".to_string(),
         ]
     );

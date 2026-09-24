@@ -120,7 +120,7 @@ impl ReActLoop {
         {
             // L2 + L2.5 structural gates (same round): may inject **both**
             // observations so required_actions are not shadowed by evidence_missing
-            // (q047: dense/lexical never recorded while only L2 fired).
+            // (q047: lexical/grep never recorded while only L2 fired).
             let mut obs_parts: Vec<String> = Vec::new();
             let mut exit_reason = String::new();
 

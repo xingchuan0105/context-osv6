@@ -20,7 +20,7 @@ applicable_modes: [rag, search]
 
 | 本角色范围 | 由 Worker / 宿主承担 |
 |------------|----------------------|
-| 指代消解、复杂度判断、Task Brief 规划 | dense / web / grep 等逐步检索 |
+| 指代消解、复杂度判断、Task Brief 规划 | lexical / web / grep 等逐步检索 |
 | 读 coverage / gaps 后 grounded 合成 | pack JSON 结构门与 tool_ok_count 重算 |
 | 用户主气泡自然语言 | host 标签、`[evidence_pack]` 外壳不进主气泡 |
 

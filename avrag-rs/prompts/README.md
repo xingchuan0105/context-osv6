@@ -86,7 +86,7 @@ Wired by `app-chat` `assemble_mode` → `AgentRequest.metadata.system_prompt_par
 
 | Id | Role |
 |----|------|
-| `docscope` | Document inventory (scope-level aggregate) + teaching chain `docscope` → `doc_summary` (joint archive: metadata + summary + sections). Injected via `<docscope_metadata>` when requested with `skill_request ["docscope"]` |
+| `docscope` | Document inventory (scope-level aggregate: per-doc metadata + corpus profile). Injected via `<docscope_metadata>` when requested with `skill_request ["docscope"]`; `doc_id` then narrows `grep` |
 | `memory` | History / user profile; on-demand via skill_request (agent-base pointer) |
 | `writing` | Answer style layer (v3.1): invariants + max-1 style spoke (`concise` / `professional` / `academic` / `storytelling`) |
 | `brainstorming` | Clarify/explore **behavior** protocol (not a writing style spoke) |

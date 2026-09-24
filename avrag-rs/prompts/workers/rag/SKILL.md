@@ -27,8 +27,7 @@ version: "2.2"
 
 | 意图 | 优先 |
 |------|------|
-| 语义 / 概念 / 描述 | `client.dense`（dense） |
-| 关键词 / 专名 / 精确短语 | `client.lexical`（BM25 族） |
+| 语义 / 概念 / 关键词 / 专名 | `client.lexical`（BM25 词面检索） |
 | 精确串 / ID / 文档内定位 | `client.grep` |
 | 表格 / 连续结构行 | `grep` + 表格读法（见 knowledge-base reference） |
 | 元数据 / 范围 | 宿主 doc_scope 与 skill 中已披露字段 |
@@ -69,4 +68,4 @@ version: "2.2"
 
 - 不依赖自报「仅用了检索内容」类布尔字段；宿主用 `tool_ok_count` 与有源 evidence 校验。  
 - 空命中对应 `insufficient`，不编造 evidence。  
-- 宿主**不**在 SaC 失败/空 Ok 时另接 host dense 补救；缺口进入 pack 供 Lead 阅读。
+- 宿主**不**在 SaC 失败/空 Ok 时另接 host 检索补救；缺口进入 pack 供 Lead 阅读。

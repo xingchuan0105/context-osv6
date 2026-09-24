@@ -1,11 +1,11 @@
-//! S1: Multiround RAG codegen — doc_summary (archive) → chunk_fetch (body) → synthesis.
+//! S1: Multiround RAG codegen — lexical (chunks) → grep (locate) → synthesis.
 
 use crate::product_e2e::{
     ChatResponse, HttpResponse, assertions::*, fixtures::shared_ready_rag_context,
 };
 
 #[tokio::test]
-async fn rag_multiround_summary_codegen_doc_summary_then_chunk_fetch() {
+async fn rag_multiround_codegen_lexical_then_grep() {
     super::require_smoke_suite();
     let fixture = crate::product_e2e::fixtures::shared_rag_fixture().await;
     let upload = &fixture.upload;
@@ -44,22 +44,22 @@ async fn rag_multiround_summary_codegen_doc_summary_then_chunk_fetch() {
         "multiround codegen happy path should not hard-degrade: {:?}",
         resp.degrade_trace
     );
-    assert_tool_result_ok(&resp, "doc_summary");
-    assert_tool_result_ok(&resp, "index_lookup");
+    assert_tool_result_ok(&resp, "lexical_retrieval");
+    assert_tool_result_ok(&resp, "doc_grep");
 
     let profile_idx = resp
         .tool_results
         .iter()
-        .position(|r| r.tool == "doc_summary")
-        .expect("doc_summary in tool_results");
+        .position(|r| r.tool == "lexical_retrieval")
+        .expect("lexical_retrieval in tool_results");
     let lookup_idx = resp
         .tool_results
         .iter()
-        .position(|r| r.tool == "index_lookup")
-        .expect("index_lookup (chunk_fetch bridge) in tool_results");
+        .position(|r| r.tool == "doc_grep")
+        .expect("doc_grep (grep bridge) in tool_results");
     assert!(
         profile_idx < lookup_idx,
-        "doc_summary should precede index_lookup, got order: {:?}",
+        "lexical should precede grep, got order: {:?}",
         resp.tool_results
             .iter()
             .map(|r| &r.tool)
