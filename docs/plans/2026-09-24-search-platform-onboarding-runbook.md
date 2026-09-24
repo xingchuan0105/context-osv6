@@ -78,6 +78,39 @@
 5. **URL Inspection**：对 `https://contextlm.top/` 与 `https://blog.contextlm.top/` 各检查一次。
 6. 首批数据约 48 小时后生成。
 
+### 2.1 API 方式（2026-09-24 已执行）
+
+账号内已验证站点只有 `https://contextlm.top/`；Bing 接受把各子域 sitemap 挂在该站点下（已实测 Success）。key 存于 `avrag-rs/.env` 的 `BING_WEBMASTER_API_KEY`，接口为 `https://ssl.bing.com/webmaster/api.svc/json/<Method>?apikey=…`：
+
+```bash
+cd /home/chuan/context-osv6/avrag-rs && set -a && source .env && set +a
+B=https://ssl.bing.com/webmaster/api.svc/json
+S=$(python3 -c "import urllib.parse;print(urllib.parse.quote('https://contextlm.top/',safe=''))")
+curl -s "$B/GetUserSites?apikey=$BING_WEBMASTER_API_KEY"                     # 已验证站点
+curl -s "$B/GetFeeds?siteUrl=$S&apikey=$BING_WEBMASTER_API_KEY"              # sitemap 状态与 URL 数
+curl -s "$B/GetUrlSubmissionQuota?siteUrl=$S&apikey=$BING_WEBMASTER_API_KEY" # URL 提交配额
+curl -s -X POST -H 'Content-Type: application/json' "$B/SubmitFeed?apikey=$BING_WEBMASTER_API_KEY" \
+  -d '{"siteUrl":"https://contextlm.top/","feedUrl":"https://<host>/sitemap.xml"}'
+curl -s -X POST -H 'Content-Type: application/json' "$B/SubmitUrlBatch?apikey=$BING_WEBMASTER_API_KEY" \
+  -d '{"siteUrl":"https://contextlm.top/","urlList":["https://contextlm.top/"]}'
+```
+
+返回 `{"d":null}` 即受理；`ErrorCode 14 AuthorizationFailed` 表示 URL 不归属该站点。
+
+执行记录（2026-09-24）：
+
+| Sitemap | 状态 | URL 数 |
+|---|---|---|
+| `https://contextlm.top/sitemap.xml` | Success | 2 |
+| `https://app.contextlm.top/sitemap.xml` | Success | 30 |
+| `https://elo.contextlm.top/sitemap.xml` | Success | 6 |
+| `https://whyimright.contextlm.top/sitemap.xml` | Success | 1 |
+| `https://canju.contextlm.top/sitemap.xml` | Success | 1 |
+| `https://blog.contextlm.top/sitemap.xml` | Pending（排队处理） | — |
+| `https://sparklist.contextlm.top/sitemap.xml` | Pending（排队处理） | — |
+
+`SubmitUrlBatch` 已提交 5 条：`https://contextlm.top/`、`/en`、`https://blog.contextlm.top/`、`https://elo.contextlm.top/help/elo`、`https://app.contextlm.top/en`（配额 1000 → 995/日）。2–3 天后用 `GetFeeds` 复查两条 Pending。控制台第 1–4 步（从 GSC 导入）仍可执行，已提交的 sitemap 不会重复。
+
 若导入列表里没有网域资源：点 **Add site** 手动添加 `https://contextlm.top`，验证方式选 **DNS TXT/CNAME**（Cloudflare 写入 Bing 给出的记录），再按第 4 步提交 sitemap。
 
 ---
@@ -195,7 +228,8 @@ cd /home/chuan/GEOHub
 |  | GSC sitemap 1–7 提交 | ☐ 7/7 成功 | 失败项： |
 |  | GSC 网址检查 1–6 | ☐ 完成 | canonical 不一致项： |
 |  | Bing 从 GSC 导入 | ☐ 完成 | 导入站点数： |
-|  | Bing sitemap 核对 | ☐ 7/7 |  |
+| 2026-09-24 | Bing sitemap 提交（API） | ☑ 7/7 已提交 | 5 Success；blog / sparklist Pending，待复查 |
+| 2026-09-24 | Bing URL 提交（API） | ☑ 5 条 | 配额余 995/日 |
 |  | 百度 `https://contextlm.top` 验证 | ☐ 已验证 |  |
 |  | 百度抓取诊断 首页 PC / 移动 / `/en` | ☐ 成功 | HTTP 码与 lang： |
 |  | 百度 sitemap 更新 + 手动提交 | ☐ 完成 |  |
