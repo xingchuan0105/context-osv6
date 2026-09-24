@@ -162,7 +162,7 @@ route/facet/rg/read  →  llm 综合（claims+台账）→  stage_document 落�
 
 - **鉴权**：`Authorization: Bearer <contextlm key>` → `validate_workspace_api_key` 产 `AuthContext{owner_user_id, actor_id=key_id, rate_limit_rpm, permissions}`。TypeSafe 官方 key 格式（`apikey_*`）在本端点一律拒绝——官方 key 只配 BYOK 直连用途，平台不承认其为账户凭据。
 - **计费**：流水与扣款归属 key 的 `owner_user_id` 钱包；`llm_usage_events` 增 `api_key_id` 列（actor 维度），同账户多 key 的用量可分 key 核算；`credential_source` 对该端点恒为 `official`（平台 key 出口）。
-- **并发与队列**：每 key 在途并发帽（默认 2，可按 key 配置）+ 有界等待队列（超时上限）→ 队满或超时回 `429 + Retry-After`；另设全局上游并发帽护住 TypeSafe 侧。RPM 窗口沿用 `rate_limit_rpm`（Redis fixed-window 已有）。
+- **并发与队列**：每 key 在途并发帽 = 2（2026-09-24 拍板）+ 有界等待队列（超时上限）→ 队满或超时回 `429 + Retry-After`；另设全局上游并发帽护住 TypeSafe 侧。RPM 窗口沿用 `rate_limit_rpm`（Redis fixed-window 已有）。
 - **会话区隔**：隔离边界 = key → `owner_user_id`——MCP 会话上下文、usage 流水 `session_id`/`api_key_id` 归属、可访问资源（workspace 作用域）均以 key 为边。不同 key 间无共享会话状态；同账户不同 key 共享钱包但流水按 `api_key_id` 可拆。Jev 转发本身无跨调用服务端状态。
 
 ## 7. 分享、入库与线下 MCP
