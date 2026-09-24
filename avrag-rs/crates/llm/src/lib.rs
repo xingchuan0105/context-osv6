@@ -2,6 +2,7 @@ pub mod client;
 pub mod completion_cache;
 pub mod embed_rate_limit;
 pub mod embedding;
+pub mod jev;
 pub mod planner;
 pub mod protocols;
 pub mod provider_profiles;
@@ -21,6 +22,7 @@ pub use embed_rate_limit::{
     embed_wait_timeout_message, shared_local_embed_gate,
 };
 pub use embedding::{EmbeddingClient, MultiModalEmbeddingInput};
+pub use jev::{JevClient, JevError, JevResponse, NoulCriteria, NoulQuestion};
 pub use planner::RetrievalPlanner;
 pub use protocols::{
     AnthropicMessagesProtocol, GeminiProtocol, OpenAiChatProtocol, OpenAiResponsesProtocol,

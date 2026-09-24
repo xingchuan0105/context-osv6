@@ -41,7 +41,8 @@ chunk：段落归并 + 符号断句，≤2400 字符/块；
 - 判定语义：每轴每标签一条 noul ——「`<label>` 是否为该段的 PRIMARY characteristic（中心特征而非顺带提及）」；轴内标签独立为真（多选合法），轴空集 = 该分面不适用（合法空槽，非失败）。
 - 判定输入 = {doc title, chunk 原文, part=seq/n}。无任何前置抽取；编译期唯一模型调用是 Jev。
 - 存储：`chunk_facet` 存 34 行原始概率全分布（不落阈）；`doc_facet` = 按 doc 取 `MAX(p)` 的派生聚合，供文档详情与 facet 概览展示，非独立判定产物。
-- 失败策略：编译失败/欠费不阻断文档就绪——文档以 `lexical_ready` + `facet_state=degraded` 就绪（见 §5 readiness）。重试走批任务，不做请求内重试。
+- 失败策略：**编译失败即停止，不降级**——分面是该范式的判定底物，无分面的「将就绪」文档不成立（2026-09-24 拍板，否决降级方案）。可重试类错误（5xx/超时/限流）随任务重试机制重跑，终态失败文档不就绪、不产生 jev 计费扣款。
+- Jev 供应形态：OpenAI 兼容端点经**香港 VPS 中转**（`JEV_BASE_URL` 指向中转地址，无直连、无代码侧代理逻辑）；判定质量不达标不引入第二供应。
 
 **六轴标签集（闭集，规格锁定，34 标签）**：
 
@@ -82,7 +83,7 @@ doc_facet(                                   -- chunk_facet 的 MAX 派生
 ```
 
 - `rag_text_chunks` 增列 `body_offset BIGINT`、`body_len BIGINT`（替代 char-span 缺位；`source_locator` 照旧）。`text_dense` 列与 HNSW 索引、以及 `rag_kg_*`/`rag_graph_passages`/`rag_multimodal_chunks.multimodal_dense` 随升级计划 §5 删除——本规格不包含它们。
-- `documents` readiness 增 `facet_state`（见 §5）。
+- `documents.status` 既有语义承载 readiness（见 §5），不新增 `facet_state` 列——失败即停止下没有需要单独声明的分面子状态。
 
 ## 3. 运行期 ops（检索工具面）
 
@@ -133,12 +134,11 @@ route/facet/rg/read  →  llm 综合（claims+台账）→  stage_document 落�
 
 | 状态 | 含义 |
 |---|---|
-| `processing` | 管线进行中 |
-| `lexical_ready` | 切块 + 词法索引完成，可被 rg/read/lexical 命中；分面未编译 |
-| `facet_ready` | `chunk_facet` 编译完成，route/facet 可用 |
-| `failed` | 转换失败（parse 层），不重试 |
+| `processing` | 管线进行中（切块/词法/分面编译任一阶段） |
+| `ready` | 切块 + 词法索引 + `chunk_facet` 编译全部完成，全部 ops 可用 |
+| `failed` | 任一阶段失败（含 Jev 编译失败），按错误类别重试或终态失败 |
 
-`facet_state ∈ {pending, compiled, degraded, failed}`：`degraded` = Jev 失败/欠费后以仅词法将就绪（§2.2）；`pending` = 编译排队中。readiness 对外如实声明——facet 工具在 `degraded` 文档上返回明确的就绪声明而非静默空集。
+失败即停止：不存在「仅词法将就绪」的文档形态；route/facet 只作用于 `ready` 文档。`ready` 文档被路由命中即隐式声明分面已编译，工具面不做降级声明分支。
 
 ## 6. 计费映射（`BillableFeature` → {Jev, Llm}）
 
@@ -151,7 +151,7 @@ route/facet/rg/read  →  llm 综合（claims+台账）→  stage_document 落�
 
 ## 7. 分享、入库与线下 MCP
 
-- **分享触发 = 入库触发**：上传文档 → §2 管线 → `facet_ready`（或 `degraded`）→ 可分享。分享链接的公开问答走同一运行期 ops（workspace 作用域换成 share 作用域），jev/llm 流水记分享宿主账户。
+- **分享触发 = 入库触发**：上传文档 → §2 管线 → `ready`（含分面编译）→ 可分享。分享链接的公开问答走同一运行期 ops（workspace 作用域换成 share 作用域），jev/llm 流水记分享宿主账户。
 - **线下 MCP = Jev 接入层**：暴露 route/judge 判定 ops 与 llm 转发，经账户凭据鉴权计入两项流水；不复制本规格的数据面（不建本地第二语料/分面库），本地调用转发线上运行时。
 
 ## 8. 验收锚点
@@ -162,7 +162,7 @@ route/facet/rg/read  →  llm 综合（claims+台账）→  stage_document 落�
 | A2 | facet 编译 1 chunk | `chunk_facet` 恰 34 行原始 p；`doc_facet` 为 MAX 派生；空轴不写行但轴空集合法 | worker facet 单测 |
 | A3 | route 命中 | 返回 `{chunk_id, doc_id, offset, len, head, rank}`；`read` 按 span 回读与原文逐字一致 | rag-core 契约测试 |
 | A4 | `note(eid, quote)` | quote 非该 eid 原文逐字片段（空白折叠比对）→ 校验拒绝 | citation 契约测试 |
-| A5 | Jev 编译失败 | 文档 `lexical_ready` + `facet_state=degraded`；facet op 返回就绪声明；jev 不计费 | worker 降级测试 |
+| A5 | Jev 编译失败 | ingestion 任务失败（可重试类随重试重跑）；文档不进入 `ready`；失败调用不扣钱包 | worker facet 失败测试 |
 | A6 | DAG 一轮 | stage_document 落库并经 §2 管线后可被 route 命中 | 会话 DAG 集成测试 |
 | A7 | 质量门 | E2E-149 golden set 在新运行时 ≥132/149，附 gold_read→PASS 分解（llm-wiki 旧产物基线） | E2E 评测（长任务，需批准） |
 | A8 | 计费 | facet/route/judge 调用产生 jev 流水；归纳/作答产生 llm 流水；无第三类 feature 残留 | app-billing 测试 |
@@ -184,5 +184,5 @@ route/facet/rg/read  →  llm 综合（claims+台账）→  stage_document 落�
 1. DAG 与 Lead+Workers 的关系：取代覆盖度裁决，还是新 agent_type 并存（升级计划 §6-4）。
 2. 存量文档迁移：一次性 reindex 批任务（倾向）vs 懒重建（升级计划 §6-5）。
 3. stage_document 的 UI/分享语义细节（类型标记已锁定，展示形态待定）。
-4. Jev 供应配额不足时的降级口径：`degraded` 仅词法（倾向），不引入弱判定供应。
+4. ~~Jev 供应降级口径~~：**已定**——失败即停止，不降级、无第二判定供应；Jev 端点走香港 VPS 中转。
 5. ADR-0010 分享名额/邀请码语义在两项计费下的最终叙述。

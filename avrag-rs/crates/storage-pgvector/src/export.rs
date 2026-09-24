@@ -114,7 +114,8 @@ impl PgvectorDataPlane {
             sqlx::query_as::<_, TextExportRow>(
                 r#"
                 SELECT chunk_id, text, page, chunk_type, parser_backend,
-                       source_locator, parse_run_id, doc_version, workspace_id
+                       source_locator, parse_run_id, doc_version, workspace_id,
+                       body_offset, body_len
                 FROM rag_text_chunks
                 WHERE owner_user_id = $1 AND doc_id = $2 AND workspace_id = $3
                 ORDER BY chunk_id
@@ -129,7 +130,8 @@ impl PgvectorDataPlane {
             sqlx::query_as::<_, TextExportRow>(
                 r#"
                 SELECT chunk_id, text, page, chunk_type, parser_backend,
-                       source_locator, parse_run_id, doc_version, workspace_id
+                       source_locator, parse_run_id, doc_version, workspace_id,
+                       body_offset, body_len
                 FROM rag_text_chunks
                 WHERE owner_user_id = $1 AND doc_id = $2
                 ORDER BY chunk_id
@@ -153,6 +155,8 @@ impl PgvectorDataPlane {
                     chunk_type: r.chunk_type,
                     parser_backend: r.parser_backend,
                     source_locator: r.source_locator,
+                    body_offset: r.body_offset,
+                    body_len: r.body_len,
                 },
             })
             .collect())
@@ -195,4 +199,6 @@ struct TextExportRow {
     parse_run_id: Uuid,
     doc_version: i32,
     workspace_id: Option<Uuid>,
+    body_offset: Option<i64>,
+    body_len: Option<i64>,
 }

@@ -32,6 +32,10 @@ pub struct AppConfig {
     /// Desktop-relay upstream only (`INGESTION_LLM_*`); the ingestion pipeline
     /// no longer calls any LLM (ADR-0012).
     pub ingestion_llm: ModelProviderConfig,
+    /// Jev (TypeSafe System One) provider for facet compile + route/judge
+    /// (`JEV_*`). `JEV_BASE_URL` points at the relay endpoint; the client
+    /// appends `/v1/systemone`. Empty `api_key`/`base_url` = unconfigured.
+    pub jev: ModelProviderConfig,
     pub search: SearchConfig,
     pub redis: RedisConfig,
     pub object_storage: ObjectStorageConfig,
@@ -307,6 +311,21 @@ impl Default for AppConfig {
                 rpm_limit: None,
                 tpm_limit: None,
             },
+            jev: ModelProviderConfig {
+                // Upstream default; deployments reach it through the relay
+                // (`JEV_BASE_URL` → HK VPS forwarder).
+                base_url: "https://api.typesafe.ai".to_string(),
+                api_key: String::new(),
+                model: "jev-latest".to_string(),
+                timeout_ms: 180_000,
+                temperature: None,
+                api_style: None,
+                dimensions: None,
+                enable_thinking: None,
+                enable_cache: None,
+                rpm_limit: None,
+                tpm_limit: None,
+            },
             search: SearchConfig {
                 mode: "llm_tools".to_string(),
                 enable_thinking: true,
@@ -411,6 +430,7 @@ impl AppConfig {
         config.retrieve_llm = model_config_from_env("RETRIEVE_LLM", &config.retrieve_llm, None);
         config.memory_llm = model_config_from_env("MEMORY_LLM", &config.memory_llm, None);
         config.ingestion_llm = model_config_from_env("INGESTION_LLM", &config.ingestion_llm, None);
+        config.jev = model_config_from_env("JEV", &config.jev, None);
 
         config.search.mode = env_string("SEARCH_MODE", &config.search.mode);
         config.search.enable_thinking =

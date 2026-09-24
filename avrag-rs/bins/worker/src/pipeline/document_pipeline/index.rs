@@ -11,12 +11,15 @@ use super::ParseRunState;
 use super::materialize::MaterializeOutput;
 
 /// Text index records from persisted body chunks (lexical — no vectors).
+/// `spans` carries each chunk's canonical body coordinates (char offset/len).
 fn build_text_index_records(
     chunks: &[avrag_storage_pg::IndexedChunk],
+    spans: &[(i64, i64)],
 ) -> Result<Vec<TextChunkIndexRecord>, IngestionError> {
     chunks
         .iter()
-        .map(|chunk| {
+        .zip(spans.iter())
+        .map(|(chunk, &(body_offset, body_len))| {
             let chunk_id = Uuid::parse_str(&chunk.chunk_id)
                 .map_err(|error| IngestionError::InvalidId(format!("invalid chunk id: {error}")))?;
             Ok(TextChunkIndexRecord {
@@ -28,6 +31,8 @@ fn build_text_index_records(
                     .unwrap_or_else(|| "body".to_string()),
                 parser_backend: metadata_string(&chunk.metadata, "parser_backend"),
                 source_locator: metadata_value(&chunk.metadata, "source_locator"),
+                body_offset: Some(body_offset),
+                body_len: Some(body_len),
             })
         })
         .collect()
@@ -85,6 +90,9 @@ fn build_figure_desc_text_index_records(
                 },
                 parser_backend: Some(chunk.parser_backend.clone()),
                 source_locator: Some(locator),
+                // figure_desc rows are index-only — not canonical body chunks.
+                body_offset: None,
+                body_len: None,
             }
         })
         .collect()
@@ -98,6 +106,7 @@ pub(crate) async fn stage_build_and_replace_retrieval_index(
     document_id: Uuid,
     parse_run_id: Uuid,
     materialize: &MaterializeOutput,
+    spans: &[(i64, i64)],
     parse_run_state: &mut ParseRunState,
 ) -> Result<(), IngestionError> {
     let Some(data_plane) = &processor.storage.retrieval_data_plane else {
@@ -113,7 +122,7 @@ pub(crate) async fn stage_build_and_replace_retrieval_index(
     )
     .await?;
 
-    let mut text_index_records = build_text_index_records(&materialize.chunks)?;
+    let mut text_index_records = build_text_index_records(&materialize.chunks, spans)?;
     text_index_records.extend(build_figure_desc_text_index_records(
         &materialize.stored_multimodal_chunks,
     ));

@@ -41,10 +41,11 @@ impl PgvectorDataPlane {
                 r#"
                 INSERT INTO rag_text_chunks (
                     id, owner_user_id, workspace_id, doc_id, chunk_id, parse_run_id,
-                    doc_version, page, text, chunk_type, parser_backend, source_locator
+                    doc_version, page, text, chunk_type, parser_backend, source_locator,
+                    body_offset, body_len
                 ) VALUES (
                     $1, $2, $3, $4, $5, $6,
-                    $7, $8, $9, $10, $11, $12
+                    $7, $8, $9, $10, $11, $12, $13, $14
                 )
                 "#,
             )
@@ -60,6 +61,8 @@ impl PgvectorDataPlane {
             .bind(&chunk.chunk_type)
             .bind(&chunk.parser_backend)
             .bind(&chunk.source_locator)
+            .bind(chunk.body_offset)
+            .bind(chunk.body_len)
             .execute(&mut *tx)
             .await?;
         }
@@ -84,6 +87,10 @@ impl PgvectorDataPlane {
             "rag_kg_entities",
             "rag_kg_relations",
             "rag_graph_passages",
+            // chunk_facet also cascades via the rag_text_chunks FK; doc_facet
+            // has no FK and needs the explicit purge.
+            "chunk_facet",
+            "doc_facet",
         ] {
             let sql = format!("DELETE FROM {table} WHERE owner_user_id = $1 AND doc_id = $2");
             sqlx::query(&sql)

@@ -83,6 +83,11 @@ pub enum IngestionError {
     /// cap, bad auth, 4xx on submit/poll, …). Retrying cannot succeed — terminal.
     #[error("OCR provider rejected request: {0}")]
     OcrRejected(String),
+    /// Jev facet compile rejected the request (4xx auth/schema) or Jev is not
+    /// configured. Retrying cannot succeed — terminal. Transient Jev failures
+    /// (timeout/5xx) map to [`IngestionError::index`] and stay retryable.
+    #[error("jev facet rejected: {0}")]
+    JevRejected(String),
     #[error("internal: {0}")]
     Internal(String),
 }
@@ -132,6 +137,7 @@ impl IngestionError {
             Self::SeedNotFound => "seed_not_found",
             Self::PayerFundsRequired(_) => "payer_funds_required",
             Self::OcrRejected(_) => "ocr_rejected",
+            Self::JevRejected(_) => "jev_rejected",
             Self::Internal(_) => "internal",
         }
     }
@@ -166,6 +172,7 @@ impl IngestionError {
             Self::InvalidId(_) => false,
             // Transient infra / parse / index: allow attempt budget.
             Self::OcrRejected(_) => false,
+            Self::JevRejected(_) => false,
             _ => true,
         }
     }
@@ -177,6 +184,12 @@ impl IngestionError {
     /// Terminal OCR provider rejection (over size cap, 4xx auth/reject, …). Do not requeue.
     pub fn ocr_rejected(message: impl ToString) -> Self {
         Self::OcrRejected(message.to_string())
+    }
+
+    /// Terminal Jev facet rejection (4xx auth/schema, provider unconfigured).
+    /// Do not requeue.
+    pub fn jev_rejected(message: impl ToString) -> Self {
+        Self::JevRejected(message.to_string())
     }
 
     pub fn storage(error: impl ToString) -> Self {

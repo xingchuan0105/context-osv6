@@ -1,6 +1,8 @@
 # 线上检索运行时范式升级计划
 
-日期：2026-09-24。状态：待评审。上游决策：用户 2026-09-24 指令（本文件 §1 为其固化记录）。
+日期：2026-09-24。状态：进行中。上游决策：用户 2026-09-24 指令（本文件 §1 为其固化记录）。
+
+进度：W0 完成（六组本地 commit）；W1 完成（`87317a38`）；W2 完成——`llm::jev` 客户端（`JEV_*` env，HK VPS 中转）、`facet_labels`/`chunk_facet`/`doc_facet` + `rag_text_chunks.body_offset/body_len`（migration 0091）、worker `facet_compile` 阶段（每 chunk 一次 34-noul 调用、失败即停止、span+sha256 复用）、`BillableFeature::Jev` 记账。待办：部署侧需填 `JEV_BASE_URL`（中继地址）。
 
 ## 1. 决策记录（已拍板）
 
@@ -86,7 +88,7 @@
 |---|---|---|
 | W0 | 工作树收尾（用户逐项确认后按主题 commit）；本计划落 docs/README「进行中的计划」；产品规格冻结 `docs/design/2026-09-24-jev-wiki-runtime-spec.md` | 工作树干净、无夹带；规格锚点 A1–A8 可执行 |
 | W1 | Ingestion 删识别层：stage 2.5/3.5/4 与 index 的 dense/graph 写入下线；管线收敛为 parse→IR→chunks(+词法)；相关 prompt/env/表清理 | `cargo test -p ingestion -p worker --lib` 绿；上传文档走完 ready；死表/死 env 清单核对 |
-| W2 | Jev 客户端 crate（`jev` 或并入 `llm` 的 provider 轴，TYPESAFE_API_KEY）+ `chunk_facet` schema + worker 分面编译阶段（失败降级策略=不计费不阻断？待定 §6-1） | 单篇文档编译出 chunk_facet 行；usage 台账正确记 jev |
+| W2 | Jev 客户端（复用 `ModelProviderConfig`，env `JEV_*` 指香港 VPS 中转）+ `chunk_facet`/`doc_facet`/`facet_labels` schema + `rag_text_chunks` 增 `body_offset`/`body_len` + worker 分面编译阶段（**失败即停止**，已拍板 §6-1） | 单篇文档编译出 chunk_facet 行；usage 台账正确记 jev |
 | W3 | 运行时置换：route/facet/judge ops 落地；dense/vgrag/graph/graph_augment/struct_query/doc_summary/docwiki 删除；EvidencePack/citation 改吃段坐标+逐字引文 | 会话内 RAG 问答端到端可用；引用可回跳原文段 |
 | W4 | 会话 DAG：搜索节点（route+rg+read+台账）→ 归纳分析节点 → 下一阶段文档节点（落库为 workspace 文档） | 一轮 DAG 产出文档且该文档可被 route 命中 |
 | W5 | 计费收敛：`BillableFeature` → {Jev, Llm}；map_feature 重映射；用量展示两项 | 计费测试绿；老 feature 标签无残留路径 |
@@ -114,13 +116,13 @@
 
 ## 6. 开放问题（执行前逐项拍板）
 
-1. **分面失败降级**：chunk_facet 编译失败/欠费时，文档是否允许"仅词法"就绪？（llm-wiki 立场：分面是增益层、rg 兜底合法——倾向允许降级并在 readiness 中声明）
+1. ~~分面失败降级~~：**已定（2026-09-24）**——编译失败即停止，不降级；文档不就绪，可重试类错误随任务重试。
 2. ~~**词法底物**~~（已核实，2026-09-24）：`data_plane.search_bm25` 底物在 `storage-pgvector`（PG 侧实现，含 CJK LIKE 回退路径）——词法通道复用、`chunk_facet` 落 PG 即可；遗留项仅是 crate 内向量列/向量索引的清理。
 3. **ADR-0010 修订幅度**：分享名额/邀请码/代购叙述在 jev+llm 两项下的最终语义（建议：分享容器语义保留，计费只认两项流水）。
 4. **Lead+Workers 去留**：W3 先换工具面（Lead 合成层保留）；W4 DAG 是否取代 Lead 的覆盖度裁决，还是 DAG 作为新 agent_type 与既有会话并存？（§1-5 倾向：DAG 为知识工作流主形态）
 5. **存量文档**：删除语义产物后，已有文档是触发全量重索引（新管线重跑 parse→chunk→facet）还是懒重建？倾向提供一次性 reindex 批任务，复用既有 reindex 路径。
 6. **「下一阶段文档」形态**：DAG 产物的类型（普通 document / 专门 stage_document 标记）与分享语义。
-7. **Jev 供应**：TypeSafe System One 的配额/限流/成本结构是否支撑在线流量；是否需要第二判定供应做降级（llm-wiki 经验：本地小模型判定质量不合格——降级路径大概率是"仅词法"而非弱判定）。
+7. ~~**Jev 供应**~~：**已定（2026-09-24）**——OpenAI 兼容端点经香港 VPS 中转（`JEV_BASE_URL` 指中转地址）；不引入第二判定供应，失败即停止。配额/限流容量随实测复核。
 8. ~~**工作树 `subtex.grep` 处置**~~：**已定（2026-09-24）——随废案丢弃**。工作树改动已回退，未跟踪文件已删除（备份 `/tmp/subtex-grep-discard-20260924.patch` + `/tmp/subtex-grep-untracked-20260924.tgz`）。wiki 运行时的 `rg` 兜底复用服务端 `doc_grep` 实现面，不依赖该组件。
 
 ## 7. 关联文档

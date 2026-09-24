@@ -17,10 +17,12 @@ pub(crate) struct IngestionPipelineMetrics {
     pub(crate) processed_chunk_count: usize,
 }
 
+mod facet;
 mod index;
 mod materialize;
 mod parse;
 
+use facet::stage_compile_facets;
 use index::stage_build_and_replace_retrieval_index;
 use materialize::stage_materialize_chunks_assets_profile;
 use parse::{stage_parse_and_validate_ir, stage_project_document_ir};
@@ -142,7 +144,25 @@ pub(crate) async fn run_document_pipeline(
         "ingestion stage done"
     );
 
-    // Stage 4 — lexical retrieval index replace (Jev facet compile rides here in W2)
+    // Canonical body coordinates for every body chunk: the stored body is the
+    // chunk texts joined by "\n\n"; offsets are character offsets into that
+    // join. Shared by the lexical index rows and the facet reuse key.
+    let spans = facet::body_spans(materialize.chunks.iter().map(|c| c.content.as_str()));
+
+    // Facet reuse rows must be read BEFORE the index replace: deleting
+    // rag_text_chunks cascades into chunk_facet (FK ON DELETE CASCADE), so a
+    // post-index lookup would always come back empty.
+    let prior_facets = match &processor.storage.retrieval_data_plane {
+        Some(plane) => plane
+            .facet_reuse_candidates(context.user_id(), document_id)
+            .await
+            .map_err(|e| {
+                IngestionError::index(format!("facet reuse lookup failed: {e}"))
+            })?,
+        None => Vec::new(),
+    };
+
+    // Stage 4 — lexical retrieval index replace
     let stage_started = std::time::Instant::now();
     info!(
         stage = "index",
@@ -159,11 +179,44 @@ pub(crate) async fn run_document_pipeline(
         document_id,
         parse_run_id,
         &materialize,
+        &spans,
         parse_run_state,
     )
     .await?;
     info!(
         stage = "index",
+        filename = %filename,
+        document_id = %document_id,
+        attempt_count = task.attempt_count,
+        elapsed_ms = stage_started.elapsed().as_millis(),
+        "ingestion stage done"
+    );
+
+    // Stage 5 — Jev facet compile: one noul bundle per body chunk into
+    // `chunk_facet`; `doc_facet` rebuilds as MAX(p). Fail-stop (ADR-0012 §2.2).
+    let stage_started = std::time::Instant::now();
+    info!(
+        stage = "facet_compile",
+        document_id = %document_id,
+        filename = %filename,
+        attempt_count = task.attempt_count,
+        "ingestion stage begin"
+    );
+    stage_compile_facets(
+        processor,
+        task,
+        context,
+        workspace_id,
+        document_id,
+        parse_run_id,
+        &materialize.chunks,
+        &spans,
+        &document_ir,
+        prior_facets,
+    )
+    .await?;
+    info!(
+        stage = "facet_compile",
         filename = %filename,
         document_id = %document_id,
         attempt_count = task.attempt_count,

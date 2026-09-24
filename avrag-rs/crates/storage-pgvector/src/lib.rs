@@ -6,16 +6,18 @@
 
 mod config;
 mod export;
+mod facet;
 mod graph;
 mod index;
 mod search;
 
 use async_trait::async_trait;
 use avrag_retrieval_data_plane::{
-    Bm25SearchOutput, Bm25SearchRequest, DocumentExportMeta, DocumentIndexBatch,
-    DocumentIndexExport, ExportDocumentRequest, GraphSearchOutput, GraphSearchRequest,
-    IndexWriteReport, MultimodalSearchRequest, RetrievalDataPlane, RetrievalExportPort,
-    RetrievalReadPort, ScoredChunk, TextDenseSearchRequest,
+    Bm25SearchOutput, Bm25SearchRequest, DocumentExportMeta, DocumentFacetBatch,
+    DocumentIndexBatch, DocumentIndexExport, ExportDocumentRequest, FacetReuseRow,
+    GraphSearchOutput, GraphSearchRequest, IndexWriteReport, MultimodalSearchRequest,
+    RetrievalDataPlane, RetrievalExportPort, RetrievalReadPort, ScoredChunk,
+    TextDenseSearchRequest,
 };
 use contracts::auth_runtime::AuthContext;
 use sqlx::PgPool;
@@ -126,6 +128,9 @@ impl RetrievalDataPlane for PgvectorDataPlane {
             "rag_kg_entities",
             "rag_kg_relations",
             "rag_graph_passages",
+            "facet_labels",
+            "chunk_facet",
+            "doc_facet",
         ] {
             let exists: (bool,) = sqlx::query_as(
                 "SELECT EXISTS (
@@ -162,6 +167,22 @@ impl RetrievalDataPlane for PgvectorDataPlane {
         document_id: Uuid,
     ) -> anyhow::Result<()> {
         self.delete_document_index_impl(auth, document_id).await
+    }
+
+    async fn replace_document_facets(
+        &self,
+        batch: DocumentFacetBatch,
+    ) -> anyhow::Result<()> {
+        self.replace_document_facets_impl(batch).await
+    }
+
+    async fn facet_reuse_candidates(
+        &self,
+        owner_user_id: contracts::auth_runtime::UserId,
+        document_id: Uuid,
+    ) -> anyhow::Result<Vec<FacetReuseRow>> {
+        self.facet_reuse_candidates_impl(owner_user_id, document_id)
+            .await
     }
 }
 

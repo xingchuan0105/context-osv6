@@ -192,6 +192,12 @@ pub async fn run() -> Result<()> {
                         // Secrets kept for ops introspection only — index gate is balance-only.
                         provider_secrets: provider_secrets.clone(),
                     },
+                    // Jev facet compile (ADR-0012): None when JEV_* unset —
+                    // the stage then fails tasks terminally, by design.
+                    jev: config
+                        .jev
+                        .to_llm_config()
+                        .and_then(|c| avrag_llm::JevClient::new(&c)),
                     task_timeout_secs,
                 }
             },

@@ -228,6 +228,59 @@ pub struct TextChunkIndexRecord {
     pub chunk_type: String,
     pub parser_backend: Option<String>,
     pub source_locator: Option<Value>,
+    /// Character offset into the canonical document body (chunk text joined by
+    /// `"\n\n"`). None for index-only records that are not body chunks
+    /// (e.g. figure descriptions).
+    #[serde(default)]
+    pub body_offset: Option<i64>,
+    /// Character length of the chunk within the canonical body.
+    #[serde(default)]
+    pub body_len: Option<i64>,
+}
+
+// ── Facet plane (Jev Wiki, ADR-0012) ────────────────────────────────────────
+
+/// One raw `noul` judgment: `p` is the probability the label applies
+/// (unthresholded).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FacetJudgment {
+    pub axis: String,
+    pub label: String,
+    pub p: f32,
+}
+
+/// Facet rows for one judged chunk. `text_sha256` + body coordinates make the
+/// chunk addressable across re-ingest so unchanged chunks reuse prior rows.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ChunkFacetWrite {
+    pub chunk_id: Uuid,
+    pub body_offset: i64,
+    pub body_len: i64,
+    pub text_sha256: String,
+    pub judgments: Vec<FacetJudgment>,
+}
+
+/// Full facet payload for one document parse run: chunk rows replace any prior
+/// `chunk_facet` rows for the document and `doc_facet` is rebuilt as MAX(p).
+#[derive(Debug, Clone)]
+pub struct DocumentFacetBatch {
+    pub owner_user_id: UserId,
+    pub workspace_id: Option<Uuid>,
+    pub document_id: Uuid,
+    pub parse_run_id: Uuid,
+    pub chunks: Vec<ChunkFacetWrite>,
+}
+
+/// Prior facet row eligible for reuse when a re-ingested chunk matches on
+/// (body_offset, body_len, text_sha256).
+#[derive(Debug, Clone)]
+pub struct FacetReuseRow {
+    pub body_offset: i64,
+    pub body_len: i64,
+    pub text_sha256: String,
+    pub axis: String,
+    pub label: String,
+    pub p: f32,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -240,7 +293,9 @@ pub struct IndexWriteReport {
 /// Bundle format version for the publish part payload (manifest schema_version).
 /// v2: retrieval index carries text chunks only — no vectors, entities,
 /// relations, or graph passages (Jev-wiki runtime; ADR-0012).
-pub const EXPORT_SCHEMA_VERSION: &str = "workspace_publish_bundle_v2";
+/// v3: text chunk records carry canonical body coordinates (`body_offset`,
+/// `body_len`); v2 bundles still deserialize (fields default to `None`).
+pub const EXPORT_SCHEMA_VERSION: &str = "workspace_publish_bundle_v3";
 
 /// Counts + identity for one document export (publish manifest slice).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -383,6 +438,22 @@ pub trait RetrievalDataPlane: RetrievalReadPort {
         auth: &AuthContext,
         document_id: Uuid,
     ) -> anyhow::Result<()>;
+
+    /// Replace all facet rows for a document: delete prior `chunk_facet` rows,
+    /// insert `batch.chunks`, rebuild `doc_facet` as MAX(p) per (axis, label).
+    async fn replace_document_facets(
+        &self,
+        batch: DocumentFacetBatch,
+    ) -> anyhow::Result<()>;
+
+    /// Prior facet rows for a document, keyed by body coordinates + text hash,
+    /// so a re-ingested chunk that did not change can reuse its judgments
+    /// without another Jev call.
+    async fn facet_reuse_candidates(
+        &self,
+        owner_user_id: UserId,
+        document_id: Uuid,
+    ) -> anyhow::Result<Vec<FacetReuseRow>>;
 }
 
 #[cfg(test)]
@@ -446,6 +517,21 @@ mod tests {
         ) -> anyhow::Result<()> {
             Ok(())
         }
+
+        async fn replace_document_facets(
+            &self,
+            _batch: DocumentFacetBatch,
+        ) -> anyhow::Result<()> {
+            Ok(())
+        }
+
+        async fn facet_reuse_candidates(
+            &self,
+            _owner_user_id: UserId,
+            _document_id: Uuid,
+        ) -> anyhow::Result<Vec<FacetReuseRow>> {
+            Ok(Vec::new())
+        }
     }
 
     fn auth_context() -> AuthContext {
@@ -508,6 +594,8 @@ mod tests {
                 chunk_type: "text".into(),
                 parser_backend: None,
                 source_locator: None,
+                body_offset: Some(0),
+                body_len: Some(1),
             }],
         };
         let new_owner = UserId::from(Uuid::from_u128(99));

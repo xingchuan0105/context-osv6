@@ -127,6 +127,9 @@ pub(crate) struct StorageDeps {
 pub(crate) struct PgTaskProcessor {
     pub(crate) storage: StorageDeps,
     pub(crate) metering: MeteringDeps,
+    /// Jev (System One) client for the facet-compile stage; `None` when
+    /// `JEV_*` is unconfigured — the stage then fails the task terminally.
+    pub(crate) jev: Option<avrag_llm::JevClient>,
     pub(crate) task_timeout_secs: u64,
 }
 

@@ -698,6 +698,10 @@ pub enum BillableFeature {
     Search,
     Chat,
     GraphExtraction,
+    /// Jev (TypeSafe System One) judgments: facet compile, route, judge.
+    /// Distinct meter from Llm — the product's two billable surfaces are
+    /// `jev` and `llm` (ADR-0012).
+    Jev,
 }
 
 impl BillableFeature {
@@ -709,6 +713,7 @@ impl BillableFeature {
             Self::Search => "search",
             Self::Chat => "chat",
             Self::GraphExtraction => "graph_extraction",
+            Self::Jev => "jev",
         }
     }
 }

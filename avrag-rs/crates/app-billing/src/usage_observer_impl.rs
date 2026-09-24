@@ -148,6 +148,9 @@ impl PgUsageObserver {
         }
         // Exact tags first.
         match f.as_str() {
+            "jev" | "jev_facet" | "jev_route" | "jev_judge" | "facet_compile" => {
+                return BillableFeature::Jev;
+            }
             "summary" | "document_summary" => return BillableFeature::Summary,
             "planner" | "plan" | "retrieval_planner" => return BillableFeature::Planner,
             "search" | "web_search" => return BillableFeature::Search,
@@ -162,6 +165,9 @@ impl PgUsageObserver {
             _ => {}
         }
         // Prefix tags (write phases, namespaced features).
+        if f.starts_with("jev") {
+            return BillableFeature::Jev;
+        }
         if f.starts_with("write:") || f.starts_with("write_") {
             return BillableFeature::Chat;
         }

@@ -62,6 +62,21 @@ impl RetrievalDataPlane for StubDataPlane {
     ) -> anyhow::Result<()> {
         Ok(())
     }
+
+    async fn replace_document_facets(
+        &self,
+        _batch: avrag_retrieval_data_plane::DocumentFacetBatch,
+    ) -> anyhow::Result<()> {
+        Ok(())
+    }
+
+    async fn facet_reuse_candidates(
+        &self,
+        _owner_user_id: UserId,
+        _document_id: Uuid,
+    ) -> anyhow::Result<Vec<avrag_retrieval_data_plane::FacetReuseRow>> {
+        Ok(Vec::new())
+    }
 }
 
 fn auth_context() -> AuthContext {
@@ -83,6 +98,8 @@ fn document_index_batch_roundtrip_text_only() {
             chunk_type: "page_raster".to_string(),
             parser_backend: Some("paddle".to_string()),
             source_locator: None,
+            body_offset: Some(0),
+            body_len: Some(14),
         }],
     };
 
@@ -183,6 +200,33 @@ async fn write_methods_are_required_and_callable_on_full_data_plane() {
         .delete_document_index(&auth, Uuid::from_u128(50))
         .await
         .expect("delete_document_index");
+    data_plane
+        .replace_document_facets(avrag_retrieval_data_plane::DocumentFacetBatch {
+            owner_user_id: auth.user_id(),
+            workspace_id: None,
+            document_id: Uuid::from_u128(50),
+            parse_run_id: Uuid::from_u128(51),
+            chunks: vec![avrag_retrieval_data_plane::ChunkFacetWrite {
+                chunk_id: Uuid::from_u128(52),
+                body_offset: 0,
+                body_len: 10,
+                text_sha256: "sha".to_string(),
+                judgments: vec![avrag_retrieval_data_plane::FacetJudgment {
+                    axis: "subject".to_string(),
+                    label: "person".to_string(),
+                    p: 0.9,
+                }],
+            }],
+        })
+        .await
+        .expect("replace_document_facets");
+    assert!(
+        data_plane
+            .facet_reuse_candidates(auth.user_id(), Uuid::from_u128(50))
+            .await
+            .expect("facet_reuse_candidates")
+            .is_empty()
+    );
 }
 
 #[test]
