@@ -156,6 +156,22 @@ https://contextlm.top/
 https://contextlm.top/en
 ```
 
+**API 推送（普通收录）**：`data.zz.baidu.com/urls` 接口的 `site` 参数与站点一一绑定，只接受该 host 下的 URL；子域返回 `not_same_site`，每个主机要在资源平台各自验证后才可推送。
+
+```bash
+set -a && source avrag-rs/.env && set +a
+printf 'https://contextlm.top/\nhttps://contextlm.top/en\n' > /tmp/baidu-urls.txt
+curl -H 'Content-Type:text/plain' --data-binary @/tmp/baidu-urls.txt \
+  "http://data.zz.baidu.com/urls?site=https://contextlm.top&token=$BAIDU_PUSH_TOKEN"
+```
+
+#### 3.3.1 执行记录
+
+| 时间 | 操作 | 结果 |
+|---|---|---|
+| 2026-09-24 | API 推送 `/`、`/en` | `success:2`，当日剩余配额 `remain:8`（配额约 10/日） |
+| 2026-09-24 | API 推送 `app.`、`blog.` URL | `not_same_site` 拒绝，未消耗配额；子域需各自验证站点 |
+
 `app.contextlm.top` 若已验证，同样在其站点内对首页做一次抓取诊断。blog 等卫星站如需覆盖百度，需各自添加站点并验证；Ghost 的 sitemap 是索引文件，百度对索引文件支持差，提交子图 `https://blog.contextlm.top/sitemap-posts.xml`。
 
 ---
@@ -241,11 +257,11 @@ cd /home/chuan/GEOHub
 |  | GSC sitemap 1–7 提交 | ☐ 7/7 成功 | 失败项： |
 |  | GSC 网址检查 1–6 | ☐ 完成 | canonical 不一致项： |
 |  | Bing 从 GSC 导入 | ☐ 完成 | 导入站点数： |
-| 2026-09-24 | Bing sitemap 提交（API） | ☑ 7/7 已提交 | 5 Success；blog / sparklist Pending，待复查 |
+| 2026-09-24 | Bing sitemap 提交（API） | ☑ 7/7 Success | 复查全部成功；blog UrlCount 4 为索引文件内子 sitemap 数 |
 | 2026-09-24 | Bing URL 提交（API） | ☑ 5 条 | 配额余 995/日 |
 |  | 百度 `https://contextlm.top` 验证 | ☐ 已验证 |  |
 | 2026-09-24 | 百度抓取诊断 首页 PC / 移动 / `/en` | ☐ 成功 | 首次 PC：DNS无法解析IP（百度侧），已报错待重抓，见 §3.2.1 |
-|  | 百度 sitemap 更新 + 手动提交 | ☐ 完成 |  |
+| 2026-09-24 | 百度 sitemap 更新 + 手动提交 | ☐ 完成 | API 推送 apex 2 条成功（§3.3.1）；sitemap 更新与手动提交框待控制台操作 |
 |  | AI 观测 zh 6 条 | ☐ 录完 | measure run_id： |
 |  | AI 观测 en 6 条（可选） | ☐ 录完 | measure run_id： |
 |  | 品牌提及 / 引用本站 | openai q1–q3：　perplexity q1–q3： |  |
