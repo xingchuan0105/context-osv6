@@ -40,6 +40,27 @@ fn parse_provider_secrets_from_wire() {
 }
 
 #[test]
+fn parse_provider_secrets_keeps_fingerprint_and_base_url() {
+    // Shape returned by the server for an active row (fingerprint only, never the key).
+    let raw = br#"{"secrets":[{
+        "id": "sec-9",
+        "owner_user_id": "u-1",
+        "purpose": "llm",
+        "provider": "deepseek",
+        "base_url": "https://api.deepseek.com",
+        "model_hint": "deepseek-v4-flash",
+        "key_fingerprint": "xYz1:51",
+        "created_at": "2026-09-11T00:00:00Z",
+        "updated_at": "2026-09-11T00:00:00Z",
+        "revoked_at": null
+    }]}"#;
+    let resp = parse_provider_secrets(raw).expect("parse");
+    let row = &resp.secrets[0];
+    assert_eq!(row.key_fingerprint.as_deref(), Some("xYz1:51"));
+    assert_eq!(row.base_url.as_deref(), Some("https://api.deepseek.com"));
+}
+
+#[test]
 fn has_quick_chat_byok_checks_revoked_and_active() {
     let active = vec![ProviderSecretRow {
         id: "1".into(),
@@ -48,6 +69,7 @@ fn has_quick_chat_byok_checks_revoked_and_active() {
         model_hint: None,
         is_active: Some(true),
         revoked_at: None,
+        ..Default::default()
     }];
     assert!(has_quick_chat_byok(&active));
 
@@ -58,6 +80,7 @@ fn has_quick_chat_byok_checks_revoked_and_active() {
         model_hint: None,
         is_active: Some(true),
         revoked_at: Some("2026-09-01T00:00:00Z".into()),
+        ..Default::default()
     }];
     assert!(!has_quick_chat_byok(&revoked));
 
@@ -68,6 +91,7 @@ fn has_quick_chat_byok_checks_revoked_and_active() {
         model_hint: None,
         is_active: Some(false),
         revoked_at: None,
+        ..Default::default()
     }];
     assert!(!has_quick_chat_byok(&inactive));
 
@@ -78,6 +102,7 @@ fn has_quick_chat_byok_checks_revoked_and_active() {
         model_hint: None,
         is_active: Some(true),
         revoked_at: None,
+        ..Default::default()
     }];
     assert!(!has_quick_chat_byok(&other_purpose));
 }
