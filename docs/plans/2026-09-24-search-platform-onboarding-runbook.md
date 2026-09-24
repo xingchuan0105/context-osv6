@@ -134,6 +134,19 @@ curl -s -X POST -H 'Content-Type: application/json' "$B/SubmitUrlBatch?apikey=$B
    - IP 为当前服务器出口（Cloudflare 边缘 IP 亦正常）。
 5. 若提示「抓取失败 / DNS 失败 / 连接超时」：该工具每站每周 70 次，隔 10 分钟重试一次；仍失败时到 **数据统计 → 抓取异常** 查看原因，常见为 Cloudflare 对百度蜘蛛挑战，需在 Cloudflare → Security → WAF 为 `Baiduspider` 放行。
 
+6. 若提示 **「DNS无法解析IP」**（网站IP 显示「报错」、下载时长接近 0）：蜘蛛未发出请求，是百度侧解析缓存或解析节点失败。先用 DoH 复核解析（下方命令）；各家均正常时，在该抓取结果页点 **报错** 通知百度更新 IP，数小时至 1–2 天后重抓；超过 3 天仍失败，到 **反馈中心** 提交工单并附抓取详情截图。不要为此删除重建解析或更换 DNS 服务商。
+
+   ```bash
+   for ep in "https://dns.alidns.com/resolve" "https://doh.pub/resolve" "https://dns.google/resolve"; do
+     curl -s -H 'accept: application/dns-json' "$ep?name=contextlm.top&type=A"; echo; done
+   ```
+
+#### 3.2.1 执行记录
+
+| 时间 | 网址 | 结果 | 处理 |
+|---|---|---|---|
+| 2026-09-24 13:30 | `https://contextlm.top/`（PC） | 失败：DNS无法解析IP，网站IP 报错，下载 0.002 秒 | DoH 复核（AliDNS / DNSPod / Google / Cloudflare）均 NOERROR，A `104.21.90.45`、`172.67.194.242`，NS 为 Cloudflare，无 DS（非 DNSSEC 故障）→ 判定百度侧缓存；点「报错」，待重抓 |
+
 ### 3.3 sitemap 与手动提交
 
 **资源提交 → 普通收录 → sitemap**：确认 `https://contextlm.top/sitemap.xml` 在列表中；不在则添加，选中后点 **更新所选** 让百度重新抓取新版本（本轮新增 `/en`）。**手动提交** 框贴：
@@ -231,7 +244,7 @@ cd /home/chuan/GEOHub
 | 2026-09-24 | Bing sitemap 提交（API） | ☑ 7/7 已提交 | 5 Success；blog / sparklist Pending，待复查 |
 | 2026-09-24 | Bing URL 提交（API） | ☑ 5 条 | 配额余 995/日 |
 |  | 百度 `https://contextlm.top` 验证 | ☐ 已验证 |  |
-|  | 百度抓取诊断 首页 PC / 移动 / `/en` | ☐ 成功 | HTTP 码与 lang： |
+| 2026-09-24 | 百度抓取诊断 首页 PC / 移动 / `/en` | ☐ 成功 | 首次 PC：DNS无法解析IP（百度侧），已报错待重抓，见 §3.2.1 |
 |  | 百度 sitemap 更新 + 手动提交 | ☐ 完成 |  |
 |  | AI 观测 zh 6 条 | ☐ 录完 | measure run_id： |
 |  | AI 观测 en 6 条（可选） | ☐ 录完 | measure run_id： |
