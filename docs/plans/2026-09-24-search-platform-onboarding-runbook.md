@@ -149,7 +149,7 @@ curl -s -X POST -H 'Content-Type: application/json' "$B/SubmitUrlBatch?apikey=$B
 
 ### 3.3 sitemap 与手动提交
 
-**资源提交 → 普通收录 → sitemap**：确认 `https://contextlm.top/sitemap.xml` 在列表中；不在则添加，选中后点 **更新所选** 让百度重新抓取新版本（本轮新增 `/en`）。**手动提交** 框贴：
+**资源提交 → 普通收录 → sitemap**：确认 `https://contextlm.top/sitemap.xml` 在列表中；不在则添加，选中后点 **更新所选** 让百度重新抓取新版本（本轮新增 `/en`）。sitemap 提交入口有权限门槛，未开通时以 API 推送 + robots.txt 的 `Sitemap:` 声明（已含 apex 与 app 两条）+ 手动提交覆盖，入口开通后补提交。**手动提交** 框贴：
 
 ```
 https://contextlm.top/
@@ -261,7 +261,7 @@ cd /home/chuan/GEOHub
 | 2026-09-24 | Bing URL 提交（API） | ☑ 5 条 | 配额余 995/日 |
 |  | 百度 `https://contextlm.top` 验证 | ☐ 已验证 |  |
 | 2026-09-24 | 百度抓取诊断 首页 PC / 移动 / `/en` | ☐ 成功 | 首次 PC：DNS无法解析IP（百度侧），已报错待重抓，见 §3.2.1 |
-| 2026-09-24 | 百度 sitemap 更新 + 手动提交 | ☐ 完成 | API 推送 apex 2 条成功（§3.3.1）；sitemap 更新与手动提交框待控制台操作 |
+| 2026-09-24 | 百度 sitemap 更新 + 手动提交 | ☐ 完成 | API 推送 apex 2 条成功（§3.3.1）；sitemap 入口未开通（权限门槛），由 robots.txt `Sitemap:` 声明兜底；手动提交框待控制台操作 |
 |  | AI 观测 zh 6 条 | ☐ 录完 | measure run_id： |
 |  | AI 观测 en 6 条（可选） | ☐ 录完 | measure run_id： |
 |  | 品牌提及 / 引用本站 | openai q1–q3：　perplexity q1–q3： |  |
