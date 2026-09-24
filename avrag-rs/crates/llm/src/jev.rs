@@ -16,6 +16,12 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+/// Browser UA required by the upstream edge — a bare client UA gets
+/// Cloudflare 1010 (jevwiki lesson; applies through the relay too since nginx
+/// forwards client headers verbatim).
+const BROWSER_UA: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 \
+     (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
+
 /// One `noul` question sent to System One.
 #[derive(Debug, Clone, Serialize)]
 pub struct NoulQuestion {
@@ -163,6 +169,7 @@ impl JevClient {
         let response = self
             .http
             .post(&self.endpoint)
+            .header(reqwest::header::USER_AGENT, BROWSER_UA)
             .bearer_auth(&self.api_key)
             .json(&body)
             .send()

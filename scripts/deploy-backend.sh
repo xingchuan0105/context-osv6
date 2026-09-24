@@ -162,6 +162,7 @@ NO_RESTART="$NO_RESTART"
 RATES_JSON_B64="$RATES_JSON_B64"
 EMBEDDING_PROVIDER_RPM="${EMBEDDING_PROVIDER_RPM:-}"
 EMBEDDING_PROVIDER_TPM="${EMBEDDING_PROVIDER_TPM:-}"
+JEV_API_KEY="${JEV_API_KEY:-}"
 
 STAGE=/tmp/avrag-backend-stage
 rm -rf "\$STAGE"
@@ -217,7 +218,7 @@ echo "deploy-backend: runtime image OK (markitdown+anydoc-extract+lit+pdfium)"
 
 # Point env at in-image binaries.
 if [[ -f /etc/avrag-rs/avrag.env ]]; then
-  export RATES_JSON_B64 EMBEDDING_PROVIDER_RPM EMBEDDING_PROVIDER_TPM
+  export RATES_JSON_B64 EMBEDDING_PROVIDER_RPM EMBEDDING_PROVIDER_TPM JEV_API_KEY
   python3 - <<'PY'
 import base64, os
 from pathlib import Path
@@ -228,7 +229,12 @@ updates = {
     "ANYDOC_BIN": "anydoc-extract",
     # Must match STRUCT_STORE_ROOT in run-avrag-containers.sh (rw mount + mkdir).
     "STRUCT_STORE_DIR": "/data/avrag/struct_store",
+    # Jev egress goes through the loopback nginx relay (jev-relay.conf).
+    "JEV_BASE_URL": "http://127.0.0.1:8091",
 }
+jev_key = os.environ.get("JEV_API_KEY", "").strip()
+if jev_key:
+    updates["JEV_API_KEY"] = jev_key
 rates_b64 = os.environ.get("RATES_JSON_B64", "").strip()
 if rates_b64:
     updates["PLATFORM_OFFICIAL_RATES_JSON"] = base64.b64decode(rates_b64).decode()
@@ -286,6 +292,9 @@ META=/opt/avrag-rs/DEPLOYED.txt
 tail -n 40 "\$META" > "\$META.tmp" && mv "\$META.tmp" "\$META"
 
 curl -sS -m 8 -o /dev/null -w "pub_health:%{http_code}\\n" https://app.contextlm.top/health || true
+# Jev relay smoke: loopback-only (deploy/nginx/jev-relay.conf). Any HTTP status
+# from upstream proves forwarding; a curl error/000 means the relay is down.
+curl -sS -m 15 -o /dev/null -w "jev_relay:%{http_code}\\n" http://127.0.0.1:8091/v1/systemone || true
 test -f "\$REMOTE_ROOT/DEPLOY_META.backend.json"
 echo "deploy-backend: remote OK"
 REMOTE

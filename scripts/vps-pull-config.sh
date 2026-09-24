@@ -30,6 +30,7 @@ echo "vps-pull-config: fetching from ${VPS_MAIN_HOST} → deploy/pulled/${STAMP}
   cp -a /etc/nginx/conf.d/canju.conf /etc/nginx/conf.d/ghost.conf /tmp/vps-config-export/ 2>/dev/null || true
   cp -a /etc/nginx/conf.d/whyiamright.conf /etc/nginx/conf.d/context-os-landing.conf /tmp/vps-config-export/ 2>/dev/null || true
   cp -a /etc/nginx/conf.d/sparklist.conf /etc/nginx/conf.d/elo.contextlm.top.conf /tmp/vps-config-export/ 2>/dev/null || true
+  cp -a /etc/nginx/conf.d/jev-relay.conf /tmp/vps-config-export/ 2>/dev/null || true
   cp -a /etc/systemd/system/avrag-frontend.service /etc/systemd/system/why-*.service /tmp/vps-config-export/ 2>/dev/null || true
   ls /tmp/vps-config-export'
 
