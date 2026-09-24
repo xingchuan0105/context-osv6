@@ -151,11 +151,8 @@ impl PgUsageObserver {
             "summary" | "document_summary" => return BillableFeature::Summary,
             "planner" | "plan" | "retrieval_planner" => return BillableFeature::Planner,
             "search" | "web_search" => return BillableFeature::Search,
-            "triplet" | "graph" | "graph_extraction" => {
-                return BillableFeature::GraphExtraction;
-            }
             "rag" | "answer" | "internal_answer" => return BillableFeature::Answer,
-            "chat" | "agent_loop" | "section_index" | "ingestion" | "heavytail_writer" => {
+            "chat" | "agent_loop" | "heavytail_writer" => {
                 return BillableFeature::Chat;
             }
             "document_embedding" | "document_embedding_mm" | "embedding" => {
@@ -176,9 +173,6 @@ impl PgUsageObserver {
         }
         if f.starts_with("search") {
             return BillableFeature::Search;
-        }
-        if f.starts_with("triplet") || f.starts_with("graph") {
-            return BillableFeature::GraphExtraction;
         }
         if f.starts_with("rag") || f.starts_with("answer") {
             return BillableFeature::Answer;
@@ -500,10 +494,6 @@ mod tests {
         assert_eq!(
             PgUsageObserver::map_feature("write:refine"),
             BillableFeature::Chat
-        );
-        assert_eq!(
-            PgUsageObserver::map_feature("triplet"),
-            BillableFeature::GraphExtraction
         );
         assert_eq!(
             PgUsageObserver::map_feature("document_embedding"),

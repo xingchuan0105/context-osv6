@@ -34,9 +34,6 @@ pub struct TestContext {
     pub(crate) app_state: Option<Arc<app::AppState>>,
     pub(crate) bootstrap: Option<config::E2eBootstrapConfig>,
     pub(crate) shared_pg: Option<Arc<setup::SharedPostgres>>,
-    pub(crate) shared_milvus: Option<Arc<setup::SharedMilvus>>,
-    pub(crate) milvus_url: Option<String>,
-    pub(crate) milvus_collection_prefix: Option<String>,
     pub(crate) worker: Option<tokio::process::Child>,
     pub(crate) server_abort: Option<Sender<()>>,
     #[allow(dead_code)]
@@ -79,16 +76,6 @@ impl Drop for TestContext {
         if let Some(pg) = self.shared_pg.take() {
             setup::release_shared_postgres(&pg);
         }
-        if let Some(ref prefix) = self.milvus_collection_prefix {
-            // Corpus-reuse runs (E2E_PRESERVE_MILVUS_ON_DROP=1) keep vectors so
-            // the next run can skip ingestion entirely.
-            if std::env::var("E2E_PRESERVE_MILVUS_ON_DROP").is_err() {
-                setup::sync_drop_milvus_collections(prefix);
-            }
-        }
-        if let Some(milvus) = self.shared_milvus.take() {
-            setup::release_shared_milvus(&milvus);
-        }
         if let Some(ref container) = self.redis_container_name {
             setup::sync_stop_redis(container);
         }
@@ -97,15 +84,7 @@ impl Drop for TestContext {
 
 #[cfg(test)]
 mod tests {
-    use super::super::http_helpers::milvus_collection_prefix_for_identity;
     use super::builder::{pg_url_mark_migrated, pg_url_needs_migration};
-
-    #[test]
-    fn milvus_collection_prefix_uses_context_identity_suffix() {
-        let prefix = milvus_collection_prefix_for_identity("12345678-aaaa-bbbb-cccc-dddddddddddd");
-
-        assert_eq!(prefix, "avrag_e2e_12345678");
-    }
 
     #[test]
     fn pg_url_migration_dedup_uses_cross_process_marker() {

@@ -37,7 +37,7 @@ use crate::product_e2e::TestContext;
 /// Blocking backend launcher for frontend E2E tests.
 ///
 /// When run via `cargo test -p app --test product_e2e backend_launcher -- --ignored`,
-/// this test starts the full backend stack (PG + Milvus + worker + HTTP server),
+/// this test starts the full backend stack (PG + worker + HTTP server),
 /// writes the base URL to `/tmp/e2e-backend.url`, and blocks until the process
 /// is killed. Playwright's globalSetup consumes this URL.
 #[tokio::test]

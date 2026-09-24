@@ -196,7 +196,7 @@ async fn relay_chat_completions(
     relay_chat_via_upstream(state, auth, service, upstream, "chat", "AGENT_LLM", body).await
 }
 
-/// Windowed ingestion summaries ride their own pinned pool (`INGESTION_LLM_*`)
+/// Desktop-relay calls ride their own pinned pool (`INGESTION_LLM_*`)
 /// instead of being forced onto the chat model.
 async fn relay_ingestion_chat_completions(
     State(state): State<AppState>,

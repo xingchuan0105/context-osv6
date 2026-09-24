@@ -10,8 +10,6 @@ pub mod reranker;
 pub mod route;
 pub mod routing;
 pub mod schema;
-pub mod section_index;
-pub mod summary;
 pub mod synthesizer;
 pub mod token_counter;
 pub mod usage_observer;
@@ -52,13 +50,6 @@ pub use schema::{
     FinishReason, GenerationOptions, LlmError, LlmEvent, LlmRequest, MessageRole, ModelLimits,
     ToolChoice, ToolDefinition, Usage,
 };
-pub use section_index::{
-    DocumentProfileMetadata, SectionIndexChunk, SectionIndexGenerator, SectionIndexOutput,
-    SectionIndexSection, build_profile_metadata, build_session_seed_user_message,
-    build_section_index_user_message,
-    parse_section_index_response, section_index_system_prompt,
-};
-pub use summary::{SummaryGenerator, parse_summary_text, summary_system_prompt};
 pub use synthesizer::{SynthesisOutput, parse_synthesis_output};
 pub use token_counter::{count_chat_messages, count_system_and_query, count_tokens};
 pub use usage_observer::{ CredentialSource, ChatUsageRecord, EmbeddingUsageRecord, TenantContext, UsageObserver};

@@ -1,4 +1,4 @@
-//! Test infrastructure setup — Docker-based Postgres + Milvus + ephemeral HTTP server + worker spawn.
+//! Test infrastructure setup — Docker-based Postgres + ephemeral HTTP server + worker spawn.
 //!
 //! Design: minimal external dependencies (no testcontainers crate), uses docker CLI directly.
 
@@ -425,25 +425,12 @@ async fn clear_shared_pg_slot(pg: &Arc<SharedPostgres>) {
     }
 }
 
-async fn clear_shared_milvus_slot(milvus: &Arc<SharedMilvus>) {
-    let mut slot = shared_milvus_slot().lock().await;
-    if slot
-        .as_ref()
-        .is_some_and(|shared| Arc::ptr_eq(shared, milvus))
-    {
-        *slot = None;
-    }
-}
 
 async fn stop_postgres_and_clear_slot(container_name: &str, pg: Arc<SharedPostgres>) {
     stop_postgres(container_name).await;
     clear_shared_pg_slot(&pg).await;
 }
 
-async fn stop_milvus_and_clear_slot(container_name: &str, milvus: Arc<SharedMilvus>) {
-    stop_milvus(container_name).await;
-    clear_shared_milvus_slot(&milvus).await;
-}
 
 fn block_on_with_timeout(fut: impl std::future::Future<Output = ()> + Send + 'static) {
     std::thread::Builder::new()
@@ -465,22 +452,6 @@ fn block_on_with_timeout(fut: impl std::future::Future<Output = ()> + Send + 'st
         .expect("spawn teardown thread")
         .join()
         .expect("join teardown thread");
-}
-
-/// Synchronously stop a Milvus container (10s timeout) for test teardown.
-pub fn sync_stop_milvus(container_name: &str) {
-    let name = container_name.to_string();
-    block_on_with_timeout(async move {
-        stop_milvus(&name).await;
-    });
-}
-
-/// Synchronously drop Milvus collections (10s timeout) for test teardown.
-pub fn sync_drop_milvus_collections(prefix: &str) {
-    let prefix = prefix.to_string();
-    block_on_with_timeout(async move {
-        drop_milvus_collections(&prefix).await;
-    });
 }
 
 /// Stop a Postgres container by name.
@@ -603,293 +574,6 @@ pub fn fixture_path(name: &str) -> anyhow::Result<PathBuf> {
     Ok(Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/product_e2e/fixtures")
         .join(name))
-}
-
-// ---------------------------------------------------------------------------
-// Milvus (standalone)
-// ---------------------------------------------------------------------------
-
-/// Handle to a running Milvus instance.
-///
-/// `is_external == true` means we did not start the container and must not
-/// stop it in `Drop` (it may be a developer's local instance or a leftover
-/// from a prior test run that we cannot safely kill).
-pub struct MilvusInstance {
-    pub url: String,
-    pub container_name: Option<String>,
-    pub is_external: bool,
-}
-
-/// Process-wide shared Milvus for RAG product E2E tests.
-pub struct SharedMilvus {
-    pub url: String,
-    pub container_name: Option<String>,
-    pub is_external: bool,
-    refs: AtomicUsize,
-}
-
-static SHARED_MILVUS: OnceLock<tokio::sync::Mutex<Option<Arc<SharedMilvus>>>> = OnceLock::new();
-
-fn shared_milvus_slot() -> &'static tokio::sync::Mutex<Option<Arc<SharedMilvus>>> {
-    SHARED_MILVUS.get_or_init(|| tokio::sync::Mutex::new(None))
-}
-
-/// Acquire a shared Milvus instance, creating it on first use.
-pub async fn acquire_shared_milvus() -> anyhow::Result<(String, Arc<SharedMilvus>)> {
-    let existing = {
-        let slot = shared_milvus_slot().lock().await;
-        slot.clone()
-    };
-
-    if let Some(milvus) = existing {
-        if milvus_api_ready(&milvus.url).await {
-            milvus.refs.fetch_add(1, Ordering::SeqCst);
-            return Ok((milvus.url.clone(), milvus));
-        }
-        if !milvus.is_external
-            && let Some(ref stale_name) = milvus.container_name
-        {
-            let _ = stop_milvus(stale_name).await;
-        }
-        let mut slot = shared_milvus_slot().lock().await;
-        if slot
-            .as_ref()
-            .is_some_and(|shared| Arc::ptr_eq(shared, &milvus))
-        {
-            *slot = None;
-        }
-    }
-
-    let inst = start_milvus().await?;
-    let milvus = Arc::new(SharedMilvus {
-        url: inst.url.clone(),
-        container_name: inst.container_name,
-        is_external: inst.is_external,
-        refs: AtomicUsize::new(1),
-    });
-    let mut slot = shared_milvus_slot().lock().await;
-    *slot = Some(milvus.clone());
-    Ok((inst.url, milvus))
-}
-
-/// Release a shared Milvus reference; stops only test-owned containers.
-pub fn release_shared_milvus(milvus: &Arc<SharedMilvus>) {
-    let prev = milvus.refs.fetch_sub(1, Ordering::SeqCst);
-    if prev == 1 {
-        let milvus = Arc::clone(milvus);
-        block_on_with_timeout(async move {
-            if !milvus.is_external {
-                if let Some(container_name) = milvus.container_name.clone() {
-                    stop_milvus_and_clear_slot(&container_name, milvus).await;
-                } else {
-                    clear_shared_milvus_slot(&milvus).await;
-                }
-            } else {
-                clear_shared_milvus_slot(&milvus).await;
-            }
-        });
-    }
-}
-
-fn milvus_compose_file() -> std::path::PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docker-compose.milvus.yml")
-}
-
-const MILVUS_STANDALONE_CONTAINER: &str = "milvus-standalone";
-
-/// Start or reuse a Milvus instance for product E2E.
-///
-/// Prefers a healthy external instance on 19530 (fast, already warmed).
-/// Falls back to the project compose stack (etcd + minio + standalone) when
-/// 19530 is unreachable. A pre-existing healthy instance on 19530 is treated as
-/// external (developer stack; no register/stop). A compose stack started by this
-/// test run is test-owned (`is_external: false`) and registered for orphan safety.
-/// Collection isolation relies on per-context `MILVUS_COLLECTION_PREFIX` +
-/// teardown drops, not on dedicated Milvus processes.
-pub async fn start_milvus() -> anyhow::Result<MilvusInstance> {
-    let external_url = "http://127.0.0.1:19530";
-    if milvus_api_ready(external_url).await {
-        return Ok(MilvusInstance {
-            url: external_url.to_string(),
-            container_name: Some(MILVUS_STANDALONE_CONTAINER.to_string()),
-            is_external: true,
-        });
-    }
-
-    start_milvus_compose_stack().await?;
-    wait_for_milvus(external_url, MILVUS_STANDALONE_CONTAINER).await?;
-    register_active_test_container(MILVUS_STANDALONE_CONTAINER);
-    Ok(MilvusInstance {
-        url: external_url.to_string(),
-        container_name: Some(MILVUS_STANDALONE_CONTAINER.to_string()),
-        is_external: false,
-    })
-}
-
-async fn start_milvus_compose_stack() -> anyhow::Result<()> {
-    let compose_path = milvus_compose_file();
-    if !compose_path.is_file() {
-        anyhow::bail!(
-            "Milvus not reachable on 127.0.0.1:19530 and compose file missing at {}",
-            compose_path.display()
-        );
-    }
-    let compose_dir = compose_path
-        .parent()
-        .ok_or_else(|| anyhow::anyhow!("compose file has no parent: {}", compose_path.display()))?;
-
-    let output = tokio::process::Command::new("docker")
-        .args([
-            "compose",
-            "-f",
-            compose_path.to_str().expect("compose path utf-8"),
-            "up",
-            "-d",
-        ])
-        .current_dir(compose_dir)
-        .output()
-        .await?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        anyhow::bail!("docker compose milvus up failed (stderr={stderr}, stdout={stdout})");
-    }
-    Ok(())
-}
-
-/// Stop a Milvus container by name.
-pub async fn stop_milvus(container_name: &str) {
-    let _ = tokio::process::Command::new("docker")
-        .args(["stop", "-t", "3", container_name])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .await;
-    if is_active_test_container(container_name) {
-        unregister_active_test_container(container_name);
-    }
-}
-
-/// Drop all collections belonging to a given prefix via the Milvus REST API.
-///
-/// This prevents test vectors from accumulating across runs and polluting
-/// similarity-search results for subsequent tests.
-pub async fn drop_milvus_collections(prefix: &str) {
-    let milvus_url =
-        std::env::var("MILVUS_URL").unwrap_or_else(|_| "http://127.0.0.1:19530".to_string());
-    let client = reqwest::Client::new();
-    let collections = [
-        format!("{prefix}_rag_text_chunks"),
-        format!("{prefix}_rag_multimodal_chunks"),
-        format!("{prefix}_rag_kg_entities"),
-        format!("{prefix}_rag_kg_relations"),
-        format!("{prefix}_rag_graph_passages"),
-    ];
-    for name in &collections {
-        let body = serde_json::json!({
-            "dbName": std::env::var("MILVUS_DATABASE").unwrap_or_else(|_| "default".to_string()),
-            "collectionName": name,
-        });
-        let res = client
-            .post(format!("{milvus_url}/v2/vectordb/collections/drop"))
-            .json(&body)
-            .send()
-            .await;
-        match res {
-            Ok(r) => {
-                let status = r.status();
-                if status.is_success() {
-                    eprintln!("[product_e2e] dropped Milvus collection: {name}");
-                } else {
-                    let text = r.text().await.unwrap_or_default();
-                    // 400 = collection not found is fine (already clean)
-                    if status.as_u16() != 400 || !text.contains("not found") {
-                        eprintln!(
-                            "[product_e2e] drop collection {name} returned HTTP {status}: {text}"
-                        );
-                    }
-                }
-            }
-            Err(e) => {
-                eprintln!("[product_e2e] failed to drop collection {name}: {e}");
-            }
-        }
-    }
-}
-
-async fn milvus_api_ready(url: &str) -> bool {
-    let Ok(client) = reqwest::Client::builder()
-        .timeout(Duration::from_secs(5))
-        .build()
-    else {
-        return false;
-    };
-    let body = serde_json::json!({ "dbName": "default" });
-    let Ok(res) = client
-        .post(format!("{url}/v2/vectordb/collections/list"))
-        .json(&body)
-        .send()
-        .await
-    else {
-        return false;
-    };
-    res.status().is_success()
-}
-
-async fn docker_container_running(container_name: &str) -> Option<bool> {
-    let output = tokio::process::Command::new("docker")
-        .args(["inspect", "-f", "{{.State.Running}}", container_name])
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .output()
-        .await
-        .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    match String::from_utf8_lossy(&output.stdout).trim() {
-        "true" => Some(true),
-        "false" => Some(false),
-        _ => None,
-    }
-}
-
-async fn docker_container_recent_logs(container_name: &str) -> String {
-    let output = tokio::process::Command::new("docker")
-        .args(["logs", "--tail", "40", container_name])
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .output()
-        .await;
-    match output {
-        Ok(out) => {
-            let stdout = String::from_utf8_lossy(&out.stdout);
-            let stderr = String::from_utf8_lossy(&out.stderr);
-            format!("{stdout}{stderr}")
-        }
-        Err(e) => format!("(failed to read docker logs: {e})"),
-    }
-}
-
-async fn wait_for_milvus(url: &str, container_name: &str) -> anyhow::Result<()> {
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(90);
-    loop {
-        if milvus_api_ready(url).await {
-            return Ok(());
-        }
-        if let Some(false) = docker_container_running(container_name).await {
-            let logs = docker_container_recent_logs(container_name).await;
-            anyhow::bail!(
-                "milvus container {container_name} exited before becoming ready at {url}; recent logs:\n{logs}"
-            );
-        }
-        if tokio::time::Instant::now() >= deadline {
-            let logs = docker_container_recent_logs(container_name).await;
-            anyhow::bail!("milvus did not become ready in 90s at {url}; recent logs:\n{logs}");
-        }
-        tokio::time::sleep(Duration::from_millis(500)).await;
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1044,9 +728,6 @@ pub async fn find_worker_binary() -> anyhow::Result<std::path::PathBuf> {
 // ---------------------------------------------------------------------------
 
 /// Remove stale `avrag-test-pg-*` / `avrag-test-redis-*` containers from crashed runs.
-///
-/// Milvus compose uses fixed names (`milvus-standalone`); those are external unless
-/// registered by a test that started compose via [`start_milvus`].
 ///
 /// Skips containers that are:
 /// - registered in [`register_active_test_container`] (another parallel E2E process), or

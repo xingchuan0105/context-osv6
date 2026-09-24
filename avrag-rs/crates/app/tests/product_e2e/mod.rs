@@ -32,8 +32,7 @@ mod pg_queries;
 mod test_context;
 
 pub use http_helpers::{
-    DEFAULT_TEST_ORG_ID, DEFAULT_TEST_USER_ID, milvus_collection_prefix_for_identity,
-    test_auth_headers_for, unique_test_identity,
+    DEFAULT_TEST_ORG_ID, DEFAULT_TEST_USER_ID, test_auth_headers_for, unique_test_identity,
 };
 
 /// Raw HTTP response from the test client.

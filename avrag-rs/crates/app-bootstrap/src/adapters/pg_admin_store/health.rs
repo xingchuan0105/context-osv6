@@ -36,7 +36,7 @@
     async fn worker_status(&self, auth: &AuthContext) -> Result<AdminWorkerStatus, AppError> {
         let mut tx = self.begin_admin_tx(auth).await?;
         let response = AdminWorkerStatus {
-            runtime_mode: "milvus",
+            runtime_mode: "pgvector",
             queued_tasks: Self::scalar_count(
                 tx.as_mut(),
                 "select count(*) from ingestion_tasks where status = 'queued'",

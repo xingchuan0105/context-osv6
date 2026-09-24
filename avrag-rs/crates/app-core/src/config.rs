@@ -2,7 +2,7 @@ use common::{default_owner_user_id, default_user_id};
 
 use crate::config_helpers::{
     build_redis_url, default_object_root, env_bool, env_csv, env_i64, env_optional_string,
-    env_string, env_u64, env_usize, env_usize_optional, llm_pool_config_from_env,
+    env_string, env_u64, env_usize, llm_pool_config_from_env,
     model_config_from_env,
 };
 
@@ -13,7 +13,6 @@ pub struct AppConfig {
     pub user_id: String,
     pub database_url: Option<String>,
     pub object_root: String,
-    pub milvus: MilvusConfig,
     pub embedding: ModelProviderConfig,
     pub mm_embedding: ModelProviderConfig,
     pub mm_rerank: ModelProviderConfig,
@@ -30,10 +29,9 @@ pub struct AppConfig {
     /// retrieve. Synthesis always uses `agent_llm`.
     pub retrieve_llm: ModelProviderConfig,
     pub memory_llm: ModelProviderConfig,
+    /// Desktop-relay upstream only (`INGESTION_LLM_*`); the ingestion pipeline
+    /// no longer calls any LLM (ADR-0012).
     pub ingestion_llm: ModelProviderConfig,
-    /// Optional standalone triplet LLM (e2e probes / rollback). Production
-    /// text triplets continue the ingestion Responses session (`INGESTION_LLM_*`).
-    pub triplet_llm: ModelProviderConfig,
     pub search: SearchConfig,
     pub redis: RedisConfig,
     pub object_storage: ObjectStorageConfig,
@@ -41,34 +39,9 @@ pub struct AppConfig {
     pub usage_limit: UsageLimitConfig,
     /// Maximum allowed file size for a single upload in bytes (default: 100 MB).
     pub max_upload_file_size_bytes: u64,
-    /// Whether to enable RAG / retrieval pipeline.
-    /// When false, PG-backed ingestion still runs but vectors are not indexed.
+    /// Whether to enable the retrieval data plane (lexical index + publish).
+    /// When false, PG-backed ingestion still runs but nothing is indexed.
     pub enable_rag: bool,
-    /// Retrieval backend: `milvus` (default, SaaS) or `pgvector` (local/private).
-    pub retrieval_backend: RetrievalBackend,
-}
-
-/// Where vector + graph retrieval is stored.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RetrievalBackend {
-    Milvus,
-    Pgvector,
-}
-
-impl RetrievalBackend {
-    pub fn parse(s: &str) -> Self {
-        match s.trim().to_ascii_lowercase().as_str() {
-            "pgvector" | "postgres" | "pg" => Self::Pgvector,
-            _ => Self::Milvus,
-        }
-    }
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Milvus => "milvus",
-            Self::Pgvector => "pgvector",
-        }
-    }
 }
 
 #[derive(Debug, Clone)]
@@ -128,17 +101,6 @@ impl ModelProviderConfig {
             tpm_limit: self.tpm_limit,
         })
     }
-}
-
-#[derive(Debug, Clone)]
-pub struct MilvusConfig {
-    pub url: String,
-    pub token: String,
-    pub database: String,
-    pub collection_prefix: String,
-    pub text_vector_dim: usize,
-    pub multimodal_vector_dim: usize,
-    pub metric_type: String,
 }
 
 #[derive(Debug, Clone)]
@@ -203,7 +165,6 @@ pub struct ObjectStorageConfig {
 #[derive(Debug, Clone)]
 pub struct PromptConfig {
     pub dir: String,
-    pub summary_version: String,
 }
 
 #[derive(Debug, Clone)]
@@ -221,15 +182,6 @@ impl Default for AppConfig {
             user_id: default_user_id(),
             database_url: None,
             object_root: default_object_root(),
-            milvus: MilvusConfig {
-                url: "http://127.0.0.1:19530".to_string(),
-                token: String::new(),
-                database: "default".to_string(),
-                collection_prefix: "avrag".to_string(),
-                text_vector_dim: 1024,
-                multimodal_vector_dim: 1024,
-                metric_type: "COSINE".to_string(),
-            },
             embedding: ModelProviderConfig {
                 base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1".to_string(),
                 api_key: String::new(),
@@ -355,19 +307,6 @@ impl Default for AppConfig {
                 rpm_limit: None,
                 tpm_limit: None,
             },
-            triplet_llm: ModelProviderConfig {
-                base_url: "https://api.deepseek.com".to_string(),
-                api_key: String::new(),
-                model: "deepseek-v4-flash".to_string(),
-                timeout_ms: 180000,
-                temperature: Some(0.2),
-                api_style: Some("openai".to_string()),
-                dimensions: None,
-                enable_thinking: Some(false),
-                enable_cache: None,
-                rpm_limit: None,
-                tpm_limit: None,
-            },
             search: SearchConfig {
                 mode: "llm_tools".to_string(),
                 enable_thinking: true,
@@ -422,14 +361,12 @@ impl Default for AppConfig {
             },
             prompts: PromptConfig {
                 dir: "./prompts".to_string(),
-                summary_version: "v1".to_string(),
             },
             usage_limit: UsageLimitConfig {
                 enforcement_phase: "shadow".to_string(),
             },
             max_upload_file_size_bytes: 100 * 1024 * 1024,
             enable_rag: true,
-            retrieval_backend: RetrievalBackend::Milvus,
         }
     }
 }
@@ -444,27 +381,10 @@ impl AppConfig {
         config.database_url = env_optional_string("DATABASE_URL");
         config.object_root = env_string("AVRAG_OBJECT_ROOT", &config.object_root);
 
-        config.milvus.url = env_string("MILVUS_URL", &config.milvus.url);
-        config.milvus.token = env_string("MILVUS_TOKEN", &config.milvus.token);
-        config.milvus.database = env_string("MILVUS_DATABASE", &config.milvus.database);
-        config.milvus.collection_prefix =
-            env_string("MILVUS_COLLECTION_PREFIX", &config.milvus.collection_prefix);
-        config.milvus.metric_type = env_string("MILVUS_METRIC_TYPE", &config.milvus.metric_type);
-
         config.embedding = model_config_from_env(
             "EMBEDDING",
             &config.embedding,
             env_optional_string("DASHSCOPE_API_KEY"),
-        );
-        // `AVRAG_EMBEDDING_DIM` declares the provider's output dim for schema sizing
-        // (Milvus/pgvector), NOT a request-side `dimensions` parameter. It must not
-        // flow into `embedding.dimensions` — SiliconFlow bge-m3 rejects the field
-        // with 400 code:20015 and returns its native 1024d regardless.
-        config.milvus.text_vector_dim = env_usize(
-            "MILVUS_TEXT_VECTOR_DIM",
-            env_usize_optional("AVRAG_EMBEDDING_DIM")
-                .or(config.embedding.dimensions)
-                .unwrap_or(config.milvus.text_vector_dim),
         );
         config.mm_embedding = model_config_from_env(
             "MM_EMBEDDING",
@@ -481,13 +401,6 @@ impl AppConfig {
             &config.rerank,
             env_optional_string("DASHSCOPE_API_KEY"),
         );
-        config.milvus.multimodal_vector_dim = env_usize(
-            "MILVUS_MULTIMODAL_VECTOR_DIM",
-            config
-                .mm_embedding
-                .dimensions
-                .unwrap_or(config.milvus.multimodal_vector_dim),
-        );
         config.agent_llm = model_config_from_env("AGENT_LLM", &config.agent_llm, None);
         config.quick_chat_llm = model_config_from_env(
             "QUICK_CHAT_LLM",
@@ -498,7 +411,6 @@ impl AppConfig {
         config.retrieve_llm = model_config_from_env("RETRIEVE_LLM", &config.retrieve_llm, None);
         config.memory_llm = model_config_from_env("MEMORY_LLM", &config.memory_llm, None);
         config.ingestion_llm = model_config_from_env("INGESTION_LLM", &config.ingestion_llm, None);
-        config.triplet_llm = model_config_from_env("TRIPLET_LLM", &config.triplet_llm, None);
 
         config.search.mode = env_string("SEARCH_MODE", &config.search.mode);
         config.search.enable_thinking =
@@ -608,8 +520,6 @@ impl AppConfig {
         );
 
         config.prompts.dir = env_string("PROMPT_DIR", &config.prompts.dir);
-        config.prompts.summary_version =
-            env_string("PROMPT_SUMMARY_VERSION", &config.prompts.summary_version);
 
         config.usage_limit.enforcement_phase = env_string(
             "USAGE_LIMIT_ENFORCEMENT_PHASE",
@@ -620,10 +530,6 @@ impl AppConfig {
             config.max_upload_file_size_bytes,
         );
         config.enable_rag = env_bool("AVRAG_ENABLE_RAG", config.enable_rag);
-        config.retrieval_backend = RetrievalBackend::parse(&env_string(
-            "RETRIEVAL_BACKEND",
-            config.retrieval_backend.as_str(),
-        ));
 
         config
     }

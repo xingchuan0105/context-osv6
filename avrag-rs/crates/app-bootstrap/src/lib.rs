@@ -32,7 +32,6 @@ use adapters::{
 use app_admin::AdminContext;
 use app_billing::BillingContext;
 use app_chat::{ChatContext, LlmContext, OrchestratorContext};
-use app_core::RetrievalBackend;
 use app_core::{
     AdminStorePort, AnalyticsServiceCtx, AppConfig, AuthStorePort, BillingQuotaPort,
     BillingStorePort, ChatPersistencePort, DocumentStorePort, MemoryStateHandles,
@@ -43,9 +42,8 @@ use app_documents::DocumentContext;
 use avrag_chatmemory::ChatMemory;
 use avrag_guardrails::GuardPipeline;
 use avrag_rag_core::{RagConfig, RagRuntime, RetrievalDataPlane};
-use avrag_retrieval_data_plane::{PublishFingerprint, RetrievalExportPort};
+use avrag_retrieval_data_plane::RetrievalExportPort;
 use avrag_search::SearchExecutor;
-use avrag_storage_milvus::{MilvusConfig as StorageMilvusConfig, MilvusDataPlane};
 use avrag_storage_pg::{BootstrapRepository, ObjectStoreHandle, PgAppRepository, TenantPgPool};
 use avrag_storage_pgvector::{PgvectorConfig, PgvectorDataPlane};
 use contracts::auth_runtime::AuthContext;
@@ -273,19 +271,10 @@ pub fn new_memory(config: AppConfig) -> AppBootstrapResult {
         chat,
         postgres: None,
         desktop_token_store: Arc::new(app_core::MemoryDesktopTokenStore::new()),
-        publish: WorkspacePublishRuntime::memory(publish_fingerprint_from_config(&config)),
+        publish: WorkspacePublishRuntime::memory(),
         redis_url: config.redis.url.clone(),
         rate_limit_backend: build_rate_limit_backend(&config.redis.url),
     }
-}
-
-fn publish_fingerprint_from_config(config: &AppConfig) -> PublishFingerprint {
-    let mut fingerprint = PublishFingerprint::new(
-        config.embedding.model.clone(),
-        config.milvus.text_vector_dim,
-    );
-    fingerprint.multimodal_vector_dim = Some(config.milvus.multimodal_vector_dim);
-    fingerprint
 }
 
 /// Chat-first W3 §8.5 startup gate: an **official** Quick Chat route must have
@@ -451,12 +440,29 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
     )
     .await;
 
-    let publish_fingerprint = publish_fingerprint_from_config(&config);
     let mut retrieval_data_plane: Option<Arc<dyn RetrievalDataPlane>> = None;
     let mut retrieval_export: Option<Arc<dyn RetrievalExportPort>> = None;
 
-    let rag_runtime = if config.enable_rag && pg.is_some() {
-        let pg_repo = pg.as_ref().unwrap();
+    // Lexical retrieval data plane: independent of embedding clients (ADR-0012 —
+    // writes are text chunks only; Jev facet compilation rides on top in W2).
+    let retrieval_plane = if config.enable_rag {
+        if let Some(pg_repo) = pg.as_ref() {
+            let plane = Arc::new(PgvectorDataPlane::new(
+                pg_repo.raw().clone(),
+                PgvectorConfig::default(),
+            ));
+            plane.ensure_schema().await?;
+            retrieval_data_plane = Some(plane.clone() as Arc<dyn RetrievalDataPlane>);
+            retrieval_export = Some(plane.clone() as Arc<dyn RetrievalExportPort>);
+            Some(plane)
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
+    let rag_runtime = if let (Some(plane), Some(pg_repo)) = (retrieval_plane, pg.as_ref()) {
         let embedding = make_embedding_client(
             &config.embedding,
             cache_store.clone(),
@@ -515,40 +521,7 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
                             as Arc<dyn common::ContentStore>,
                     ),
                 ));
-                match config.retrieval_backend {
-                    RetrievalBackend::Milvus => {
-                        let milvus_config = StorageMilvusConfig {
-                            url: config.milvus.url.clone(),
-                            token: Some(config.milvus.token.clone())
-                                .filter(|token| !token.trim().is_empty()),
-                            database: Some(config.milvus.database.clone())
-                                .filter(|database| !database.trim().is_empty()),
-                            collection_prefix: config.milvus.collection_prefix.clone(),
-                            text_vector_dim: config.milvus.text_vector_dim,
-                            multimodal_vector_dim: config.milvus.multimodal_vector_dim,
-                            metric_type: config.milvus.metric_type.clone(),
-                        };
-                        let plane = Arc::new(MilvusDataPlane::new(milvus_config));
-                        plane.ensure_schema().await?;
-                        retrieval_data_plane = Some(plane.clone() as Arc<dyn RetrievalDataPlane>);
-                        Some(Arc::new(RagRuntime::with_data_plane(rag_config, plane)))
-                    }
-                    RetrievalBackend::Pgvector => {
-                        let pgvector_config = PgvectorConfig {
-                            text_vector_dim: config.milvus.text_vector_dim,
-                            multimodal_vector_dim: config.milvus.multimodal_vector_dim,
-                            hnsw_ef_search: Some(40),
-                        };
-                        let plane = Arc::new(PgvectorDataPlane::new(
-                            pg_repo.raw().clone(),
-                            pgvector_config,
-                        ));
-                        plane.ensure_schema().await?;
-                        retrieval_data_plane = Some(plane.clone() as Arc<dyn RetrievalDataPlane>);
-                        retrieval_export = Some(plane.clone() as Arc<dyn RetrievalExportPort>);
-                        Some(Arc::new(RagRuntime::with_data_plane(rag_config, plane)))
-                    }
-                }
+                Some(Arc::new(RagRuntime::with_data_plane(rag_config, plane)))
             }
             None => {
                 tracing::warn!(
@@ -698,7 +671,6 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
         store: publish_store,
         retrieval_data_plane,
         retrieval_export,
-        fingerprint: publish_fingerprint,
     };
 
     Ok(AppBootstrapResult {

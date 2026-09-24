@@ -53,10 +53,6 @@ const PROMPT_SOURCES: &[(&str, &str)] = &[
         include_str!("../../../../prompts/pipeline/user-profile-extraction.system.md"),
     ),
     (
-        "triplet-extraction",
-        include_str!("../../../../prompts/pipeline/triplet-extraction.system.md"),
-    ),
-    (
         "chat",
         include_str!("../../../../prompts/deprecated/synthesis/chat.md"),
     ),
@@ -67,18 +63,6 @@ const PROMPT_SOURCES: &[(&str, &str)] = &[
     (
         "search-answer",
         include_str!("../../../../prompts/deprecated/synthesis/search-answer.md"),
-    ),
-    (
-        "summary_generation",
-        include_str!("../../../../prompts/pipeline/summary-generation.system.v1.md"),
-    ),
-    (
-        "summary_generation_finalize",
-        include_str!("../../../../prompts/pipeline/summary-generation-finalize.system.v1.md"),
-    ),
-    (
-        "section_index",
-        include_str!("../../../../prompts/pipeline/section-index.system.v1.md"),
     ),
 ];
 

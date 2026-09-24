@@ -1,6 +1,6 @@
 //! Persistent 7-document corpus for `realistic_corpus_full_eval`.
 //!
-//! Keeps PG rows, Milvus vectors, and object-store bytes across `cargo test` reruns
+//! Keeps PG rows and object-store bytes across `cargo test` reruns
 //! (external Postgres + fixed object-store path + module-scoped infra fixture).
 //! **Never auto-ingests** — resolves corpus from JSON cache or PG discovery by filename.
 //! Based on smoke_v5_corpus.rs.
@@ -51,9 +51,6 @@ pub(crate) struct RealisticCorpusFixture {
     pub(crate) app_state: Arc<app::AppState>,
     pub(crate) pg_url: String,
     pub(crate) shared_pg: Arc<setup::SharedPostgres>,
-    pub(crate) milvus_url: String,
-    pub(crate) shared_milvus: Arc<setup::SharedMilvus>,
-    pub(crate) milvus_collection_prefix: String,
     pub(crate) object_root: String,
     pub(crate) api_base_url: String,
     pub(crate) worker_bootstrap: E2eBootstrapConfig,
@@ -79,18 +76,6 @@ impl RealisticCorpusFixture {
             .shared_pg
             .take()
             .expect("realistic fixture expects shared postgres");
-        let shared_milvus = ctx
-            .shared_milvus
-            .take()
-            .expect("realistic fixture expects shared milvus");
-        let milvus_url = ctx
-            .milvus_url
-            .take()
-            .expect("realistic fixture expects milvus url");
-        let milvus_collection_prefix = ctx
-            .milvus_collection_prefix
-            .take()
-            .expect("realistic fixture expects milvus collection prefix");
         let _object_store_guard = Arc::new(std::mem::replace(
             &mut ctx.object_store_dir,
             tempfile::tempdir().expect("placeholder tempdir"),
@@ -110,9 +95,6 @@ impl RealisticCorpusFixture {
             app_state,
             pg_url,
             shared_pg,
-            milvus_url,
-            shared_milvus,
-            milvus_collection_prefix,
             object_root,
             api_base_url,
             worker_bootstrap,

@@ -1,6 +1,6 @@
 //! Persistent 3-document corpus for `rag_system_prompt_smoke_v5`.
 //!
-//! Keeps PG rows, Milvus vectors, and object-store bytes across `cargo test` reruns
+//! Keeps PG rows and object-store bytes across `cargo test` reruns
 //! (external Postgres + fixed object-store path + module-scoped infra fixture).
 
 use std::sync::Arc;
@@ -8,7 +8,6 @@ use std::time::{Duration, Instant};
 
 use tokio::sync::OnceCell;
 
-use super::super::http_helpers::milvus_collection_prefix_for_identity;
 use super::super::llm_real::load_env_from_repo_dotenv;
 use super::super::preflight;
 use super::super::setup;
@@ -70,9 +69,6 @@ pub(crate) struct SmokeV5CorpusFixture {
     pub(crate) app_state: Arc<app::AppState>,
     pub(crate) pg_url: String,
     pub(crate) shared_pg: Arc<setup::SharedPostgres>,
-    pub(crate) milvus_url: String,
-    pub(crate) shared_milvus: Arc<setup::SharedMilvus>,
-    pub(crate) milvus_collection_prefix: String,
     pub(crate) object_root: String,
     pub(crate) api_base_url: String,
     pub(crate) worker_bootstrap: E2eBootstrapConfig,
@@ -98,18 +94,6 @@ impl SmokeV5CorpusFixture {
             .shared_pg
             .take()
             .expect("smoke v5 fixture expects shared postgres");
-        let shared_milvus = ctx
-            .shared_milvus
-            .take()
-            .expect("smoke v5 fixture expects shared milvus");
-        let milvus_url = ctx
-            .milvus_url
-            .take()
-            .expect("smoke v5 fixture expects milvus url");
-        let milvus_collection_prefix = ctx
-            .milvus_collection_prefix
-            .take()
-            .expect("smoke v5 fixture expects milvus collection prefix");
         let _object_store_guard = Arc::new(std::mem::replace(
             &mut ctx.object_store_dir,
             tempfile::tempdir().expect("placeholder tempdir"),
@@ -129,9 +113,6 @@ impl SmokeV5CorpusFixture {
             app_state,
             pg_url,
             shared_pg,
-            milvus_url,
-            shared_milvus,
-            milvus_collection_prefix,
             object_root,
             api_base_url,
             worker_bootstrap,
@@ -347,11 +328,7 @@ async fn cold_smoke_v5_fixture() -> SmokeV5CorpusFixture {
     );
 
     if smoke_v5_force_ingest() {
-        let prefix = milvus_collection_prefix_for_identity(DEFAULT_TEST_ORG_ID);
-        eprintln!(
-            "[smoke_v5] pre-worker drop Milvus collections prefix={prefix} (BM25 / graph re-index)"
-        );
-        setup::drop_milvus_collections(&prefix).await;
+        eprintln!("[smoke_v5] force ingest: documents re-indexed via data plane");
     }
 
     let identity = Some((

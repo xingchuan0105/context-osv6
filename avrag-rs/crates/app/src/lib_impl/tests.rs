@@ -90,15 +90,7 @@ mod tests {
     }
 
     #[test]
-    fn app_config_uses_milvus_data_plane() {
-        let config = AppConfig::default();
-
-        assert_eq!(config.milvus.url, "http://127.0.0.1:19530");
-        assert_eq!(config.milvus.collection_prefix, "avrag");
-    }
-
-    #[test]
-    fn app_config_defaults_tongyi_embedding_vision_plus_to_multimodal_schema_dimension() {
+    fn app_config_defaults_mm_embedding_to_tongyi_vision() {
         let config = AppConfig::default();
 
         assert_eq!(
@@ -106,7 +98,6 @@ mod tests {
             "tongyi-embedding-vision-plus-2026-03-06"
         );
         assert_eq!(config.mm_embedding.dimensions, Some(1024));
-        assert_eq!(config.milvus.multimodal_vector_dim, 1024);
     }
 
     #[test]

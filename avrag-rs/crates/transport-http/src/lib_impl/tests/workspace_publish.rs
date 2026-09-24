@@ -1,15 +1,11 @@
 use super::support::*;
-use avrag_retrieval_data_plane::{EXPORT_SCHEMA_VERSION, PublishFingerprint};
+use avrag_retrieval_data_plane::EXPORT_SCHEMA_VERSION;
 
-fn default_fingerprint() -> PublishFingerprint {
-    PublishFingerprint::new("text-embedding-v4", 1024)
-}
-
-fn session_body(fingerprint: PublishFingerprint, local_workspace_id: Uuid) -> String {
+fn session_body(local_workspace_id: Uuid) -> String {
     serde_json::json!({
         "local_workspace_id": local_workspace_id,
         "title": "Desktop lib",
-        "fingerprint": fingerprint,
+        "schema_version": EXPORT_SCHEMA_VERSION,
         "document_ids": [Uuid::from_u128(9)],
     })
     .to_string()
@@ -45,22 +41,23 @@ async fn publish_session_rejects_api_key() {
         .method("POST")
         .header("Content-Type", "application/json")
         .header("Authorization", format!("Bearer {}", key.plaintext_key))
-        .body(Body::from(session_body(
-            default_fingerprint(),
-            Uuid::from_u128(11),
-        )))
+        .body(Body::from(session_body(Uuid::from_u128(11))))
         .unwrap();
     let response = app.oneshot(req).await.unwrap();
     assert_eq!(response.status(), StatusCode::FORBIDDEN);
 }
 
 #[tokio::test]
-async fn publish_session_rejects_fingerprint_mismatch() {
+async fn publish_session_rejects_schema_mismatch() {
     let state = test_app_state();
     let app = build_router(state);
-    let mut fingerprint = default_fingerprint();
-    fingerprint.vector_dim = 8;
-    fingerprint.schema_version = EXPORT_SCHEMA_VERSION.to_string();
+    let body = serde_json::json!({
+        "local_workspace_id": Uuid::from_u128(12),
+        "title": "Desktop lib",
+        "schema_version": "workspace_publish_bundle_v1",
+        "document_ids": [Uuid::from_u128(9)],
+    })
+    .to_string();
     let req = Request::builder()
         .uri("/api/v1/workspaces/publish/sessions")
         .method("POST")
@@ -73,17 +70,17 @@ async fn publish_session_rejects_fingerprint_mismatch() {
             middleware::HEADER_USER_ID,
             "00000000-0000-0000-0000-000000000002",
         )
-        .body(Body::from(session_body(fingerprint, Uuid::from_u128(12))))
+        .body(Body::from(body))
         .unwrap();
     let response = app.oneshot(req).await.unwrap();
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
     let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
     let payload: serde_json::Value = serde_json::from_slice(&body).unwrap();
-    assert_eq!(payload["error"], "publish_fingerprint_mismatch");
+    assert_eq!(payload["error"], "publish_schema_mismatch");
 }
 
 #[tokio::test]
-async fn publish_session_accepts_matching_fingerprint() {
+async fn publish_session_accepts_current_schema() {
     let state = test_app_state();
     let app = build_router(state);
     let req = Request::builder()
@@ -98,10 +95,7 @@ async fn publish_session_accepts_matching_fingerprint() {
             middleware::HEADER_USER_ID,
             "00000000-0000-0000-0000-000000000002",
         )
-        .body(Body::from(session_body(
-            default_fingerprint(),
-            Uuid::from_u128(13),
-        )))
+        .body(Body::from(session_body(Uuid::from_u128(13))))
         .unwrap();
     let response = app.oneshot(req).await.unwrap();
     assert_eq!(response.status(), StatusCode::OK);
@@ -127,10 +121,7 @@ async fn publish_commit_without_data_plane_is_unavailable() {
             middleware::HEADER_USER_ID,
             "00000000-0000-0000-0000-000000000002",
         )
-        .body(Body::from(session_body(
-            default_fingerprint(),
-            Uuid::from_u128(14),
-        )))
+        .body(Body::from(session_body(Uuid::from_u128(14))))
         .unwrap();
     let create_resp = app.clone().oneshot(create).await.unwrap();
     assert_eq!(create_resp.status(), StatusCode::OK);
@@ -179,7 +170,7 @@ async fn publish_commit_without_data_plane_is_unavailable() {
     assert_eq!(status_payload["status"], "failed");
 }
 
-fn sample_part_json(fingerprint: PublishFingerprint, document_id: Uuid) -> Vec<u8> {
+fn sample_part_json(document_id: Uuid) -> Vec<u8> {
     serde_json::to_vec(&serde_json::json!({
         "document_id": document_id,
         "filename": "a.md",
@@ -189,17 +180,13 @@ fn sample_part_json(fingerprint: PublishFingerprint, document_id: Uuid) -> Vec<u
         "chunk_count": 0,
         "export": {
             "manifest": {
-                "fingerprint": fingerprint,
+                "schema_version": EXPORT_SCHEMA_VERSION,
                 "owner_user_id": "00000000-0000-0000-0000-000000000002",
                 "workspace_id": null,
                 "document_id": document_id,
                 "parse_run_id": Uuid::nil(),
                 "doc_version": 1,
-                "text_chunk_count": 0,
-                "multimodal_chunk_count": 0,
-                "entity_count": 0,
-                "relation_count": 0,
-                "graph_passage_count": 0
+                "text_chunk_count": 0
             },
             "batch": {
                 "owner_user_id": "00000000-0000-0000-0000-000000000002",
@@ -207,11 +194,7 @@ fn sample_part_json(fingerprint: PublishFingerprint, document_id: Uuid) -> Vec<u
                 "document_id": document_id,
                 "parse_run_id": Uuid::nil(),
                 "doc_version": 1,
-                "text_chunks": [],
-                "multimodal_chunks": [],
-                "entities": [],
-                "relations": [],
-                "graph_passages": []
+                "text_chunks": []
             }
         }
     }))
@@ -235,7 +218,7 @@ async fn publish_part_accepts_zstd_content_encoding() {
             middleware::HEADER_USER_ID,
             "00000000-0000-0000-0000-000000000002",
         )
-        .body(Body::from(session_body(default_fingerprint(), local)))
+        .body(Body::from(session_body(local)))
         .unwrap();
     let create_resp = app.clone().oneshot(create).await.unwrap();
     assert_eq!(create_resp.status(), StatusCode::OK);
@@ -243,7 +226,7 @@ async fn publish_part_accepts_zstd_content_encoding() {
     let created: serde_json::Value = serde_json::from_slice(&create_body).unwrap();
     let upload_id = created["upload_id"].as_str().unwrap();
 
-    let json = sample_part_json(default_fingerprint(), Uuid::from_u128(9));
+    let json = sample_part_json(Uuid::from_u128(9));
     let compressed = zstd::encode_all(&json[..], 3).expect("zstd");
     let put = Request::builder()
         .uri(format!(

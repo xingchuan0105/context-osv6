@@ -331,7 +331,6 @@ dependencies = [
  "avrag-retrieval-data-plane",
  "avrag-search",
  "avrag-share",
- "avrag-storage-milvus",
  "avrag-storage-pg",
  "avrag-storage-pgvector",
  "bcrypt",
@@ -987,23 +986,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "avrag-storage-milvus"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "async-trait",
- "avrag-retrieval-data-plane",
- "contracts",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "thiserror 2.0.18",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
 name = "avrag-storage-pg"
 version = "0.1.0"
 dependencies = [
@@ -1052,23 +1034,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "avrag-struct-supervision"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "async-trait",
- "avrag-duckdb-store",
- "avrag-llm",
- "contracts",
- "duckdb",
- "regex",
- "serde",
- "serde_json",
- "tokio",
- "uuid",
-]
-
-[[package]]
 name = "avrag-worker"
 version = "0.1.0"
 dependencies = [
@@ -1081,18 +1046,14 @@ dependencies = [
  "avrag-billing",
  "avrag-cache-redis",
  "avrag-llm",
- "avrag-rag-core-ports",
  "avrag-retrieval-data-plane",
- "avrag-storage-milvus",
  "avrag-storage-pg",
  "avrag-storage-pgvector",
- "avrag-struct-supervision",
  "base64",
  "chrono",
  "common",
  "contracts",
  "dotenvy",
- "duckdb",
  "hex",
  "ingestion",
  "reqwest 0.12.28",
@@ -1102,7 +1063,6 @@ dependencies = [
  "sqlx",
  "telemetry",
  "tempfile",
- "text-splitter",
  "tokio",
  "tracing",
  "uuid",

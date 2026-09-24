@@ -13,14 +13,9 @@ analytics = { path = "../../crates/analytics" }
 app-core = { path = "../../crates/app-core" }
 avrag-cache-redis = { path = "../../crates/cache-redis" }
 avrag-llm = { path = "../../crates/llm" }
-avrag-rag-core-ports = { path = "../../crates/rag-core-ports" }
 avrag-retrieval-data-plane = { path = "../../crates/retrieval-data-plane" }
-avrag-storage-milvus = { path = "../../crates/storage-milvus" }
 avrag-storage-pgvector = { path = "../../crates/storage-pgvector" }
 avrag-storage-pg = { path = "../../crates/storage-pg" }
-avrag-struct-supervision = { path = "../../crates/struct-supervision" }
-# struct_line_map 阶段写 struct_store duckdb（struct-supervision/rag-core 同款 bundled）
-duckdb = { version = "1", features = ["bundled", "json"] }
 chrono.workspace = true
 common = { path = "../../crates/common" }
 contracts = { path = "../../../contracts" }
@@ -32,7 +27,6 @@ serde_json.workspace = true
 sha2.workspace = true
 hex.workspace = true
 sqlx = { version = "0.8", default-features = false, features = ["postgres", "runtime-tokio", "uuid", "chrono", "json"] }
-text-splitter.workspace = true
 tokio.workspace = true
 tempfile = "3.27"
 telemetry = { path = "../../crates/telemetry" }

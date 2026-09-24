@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use async_trait::async_trait;
-use avrag_retrieval_data_plane::{DocumentIndexExport, PublishFingerprint};
+use avrag_retrieval_data_plane::DocumentIndexExport;
 use chrono::{DateTime, Utc};
 use common::AppError;
 use serde::{Deserialize, Serialize};
@@ -47,8 +47,6 @@ pub struct WorkspacePublishRow {
     pub local_workspace_id: Uuid,
     pub upload_id: Option<Uuid>,
     pub status: PublishStatus,
-    pub embedding_model_id: String,
-    pub vector_dim: i32,
     pub expected_parts: i32,
     pub last_published_at: Option<DateTime<Utc>>,
     pub error: Option<String>,
@@ -58,7 +56,9 @@ pub struct WorkspacePublishRow {
 pub struct CreatePublishSessionRequest {
     pub local_workspace_id: Uuid,
     pub title: String,
-    pub fingerprint: PublishFingerprint,
+    /// Bundle schema version the client will upload; must match this node's
+    /// `EXPORT_SCHEMA_VERSION` for parts to be accepted.
+    pub schema_version: String,
     pub document_ids: Vec<Uuid>,
 }
 
@@ -90,7 +90,7 @@ pub struct PublishStatusResponse {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PublishExportListResponse {
-    pub fingerprint: PublishFingerprint,
+    pub schema_version: String,
     pub document_ids: Vec<Uuid>,
 }
 
@@ -221,8 +221,6 @@ mod tests {
             local_workspace_id: local,
             upload_id: Some(upload),
             status: PublishStatus::Publishing,
-            embedding_model_id: "text-embedding-v4".into(),
-            vector_dim: 1024,
             expected_parts: 1,
             last_published_at: None,
             error: None,

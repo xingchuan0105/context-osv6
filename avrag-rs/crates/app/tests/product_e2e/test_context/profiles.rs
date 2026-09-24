@@ -2,7 +2,7 @@
 //!
 //! ## Smoke profile matrix (`build_smoke`)
 //!
-//! | Constructor | RAG (Milvus) | Worker | Mock LLM/Embed | Redis | Typical use |
+//! | Constructor | RAG | Worker | Mock LLM/Embed | Redis | Typical use |
 //! |-------------|--------------|--------|----------------|-------|-------------|
 //! | `new_smoke` | no | yes | yes | no | Auth, chat without retrieval |
 //! | `new_smoke_with_rag` | yes | yes | yes | no | RAG smoke + integration |
@@ -40,7 +40,7 @@ impl TestContext {
         Self::build_smoke(false, 300, None, false, None, false, None).await
     }
 
-    /// Create a Smoke E2E context with RAG enabled (Milvus + mock embedding/LLM).
+    /// Create a Smoke E2E context with RAG enabled (mock embedding/LLM).
     pub async fn new_smoke_with_rag() -> Self {
         Self::build_smoke(true, 300, None, false, None, false, None).await
     }

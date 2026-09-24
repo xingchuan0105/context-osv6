@@ -210,14 +210,10 @@ pub struct DocumentIndexBatch {
     pub parse_run_id: Uuid,
     pub doc_version: u32,
     pub text_chunks: Vec<TextChunkIndexRecord>,
-    pub multimodal_chunks: Vec<MultimodalChunkIndexRecord>,
-    pub entities: Vec<EntityIndexRecord>,
-    pub relations: Vec<RelationIndexRecord>,
-    pub graph_passages: Vec<GraphPassageIndexRecord>,
 }
 
 impl DocumentIndexBatch {
-    /// Rebind owner / workspace for cloud import. Chunk, entity, and relation ids stay put.
+    /// Rebind owner / workspace for cloud import. Chunk ids stay put.
     pub fn rebind_owner(&mut self, owner_user_id: UserId, workspace_id: Uuid) {
         self.owner_user_id = owner_user_id;
         self.workspace_id = Some(workspace_id);
@@ -228,160 +224,50 @@ impl DocumentIndexBatch {
 pub struct TextChunkIndexRecord {
     pub chunk_id: Uuid,
     pub content: String,
-    pub vector: Vec<f32>,
     pub page: Option<i64>,
     pub chunk_type: String,
     pub parser_backend: Option<String>,
     pub source_locator: Option<Value>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MultimodalChunkIndexRecord {
-    pub chunk_id: Uuid,
-    pub asset_id: Uuid,
-    pub context_text: String,
-    pub caption: Option<String>,
-    pub image_path: Option<String>,
-    pub vector: Vec<f32>,
-    pub page: Option<i64>,
-    pub chunk_type: String,
-    pub parser_backend: Option<String>,
-    pub source_locator: Option<Value>,
-    /// Score multiplier for retrieval (0.0-1.0). None = 1.0 (default).
-    /// Used to down-weight fallback/low-quality chunks (e.g. OCR-fail page_raster = 0.4).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub retrieval_weight: Option<f32>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct EntityIndexRecord {
-    pub entity_id: Uuid,
-    pub name: String,
-    pub normalized_name: String,
-    pub entity_type: Option<String>,
-    pub vector: Vec<f32>,
-    pub supporting_chunk_ids: Vec<Uuid>,
-    pub metadata: Option<Value>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct RelationIndexRecord {
-    pub relation_id: Uuid,
-    pub subject: String,
-    pub predicate: String,
-    pub object: String,
-    pub relation_text: String,
-    pub vector: Vec<f32>,
-    pub supporting_chunk_ids: Vec<Uuid>,
-    pub metadata: Option<Value>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct GraphPassageIndexRecord {
-    pub passage_id: Uuid,
-    pub chunk_id: Option<Uuid>,
-    pub text: String,
-    pub vector: Vec<f32>,
-    pub relation_ids: Vec<Uuid>,
-    pub metadata: Option<Value>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct IndexWriteReport {
     pub text_chunk_count: usize,
-    pub multimodal_chunk_count: usize,
-    pub entity_count: usize,
-    pub relation_count: usize,
-    pub graph_passage_count: usize,
 }
 
 // ── Publish / export (ADR-0010 §5.6) ────────────────────────────────────────
 
-/// Bundle format version for WorkspacePublishBundle (manifest schema_version).
-pub const EXPORT_SCHEMA_VERSION: &str = "workspace_publish_bundle_v1";
+/// Bundle format version for the publish part payload (manifest schema_version).
+/// v2: retrieval index carries text chunks only — no vectors, entities,
+/// relations, or graph passages (Jev-wiki runtime; ADR-0012).
+pub const EXPORT_SCHEMA_VERSION: &str = "workspace_publish_bundle_v2";
 
-/// Model / schema fingerprint required so cloud import can accept vectors
-/// without re-embedding. Not stored on [`DocumentIndexBatch`] today — lives on
-/// the export manifest only.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct PublishFingerprint {
-    pub embedding_model_id: String,
-    pub vector_dim: usize,
-    /// When multimodal embedding dim differs from text; defaults to `vector_dim`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub multimodal_vector_dim: Option<usize>,
-    pub schema_version: String,
-}
-
-impl PublishFingerprint {
-    pub fn new(embedding_model_id: impl Into<String>, vector_dim: usize) -> Self {
-        Self {
-            embedding_model_id: embedding_model_id.into(),
-            vector_dim,
-            multimodal_vector_dim: None,
-            schema_version: EXPORT_SCHEMA_VERSION.to_string(),
-        }
-    }
-
-    pub fn multimodal_dim(&self) -> usize {
-        self.multimodal_vector_dim.unwrap_or(self.vector_dim)
-    }
-
-    /// Validate every vector in `batch` against this fingerprint's dims.
-    pub fn validate_batch(&self, batch: &DocumentIndexBatch) -> anyhow::Result<()> {
-        validate_batch_vector_dims(batch, self.vector_dim, self.multimodal_dim())
-    }
-
-    /// Model id + dims + schema must match for vector import without re-embed.
-    pub fn incompatible_field(&self, other: &Self) -> Option<&'static str> {
-        if self.embedding_model_id != other.embedding_model_id {
-            return Some("embedding_model_id");
-        }
-        if self.vector_dim != other.vector_dim {
-            return Some("vector_dim");
-        }
-        if self.multimodal_dim() != other.multimodal_dim() {
-            return Some("multimodal_vector_dim");
-        }
-        if self.schema_version != other.schema_version {
-            return Some("schema_version");
-        }
-        None
-    }
-}
-
-/// Counts + identity + fingerprint for one document export (publish manifest slice).
+/// Counts + identity for one document export (publish manifest slice).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DocumentExportManifest {
-    pub fingerprint: PublishFingerprint,
+    pub schema_version: String,
     pub owner_user_id: UserId,
     pub workspace_id: Option<Uuid>,
     pub document_id: Uuid,
     pub parse_run_id: Uuid,
     pub doc_version: u32,
     pub text_chunk_count: usize,
-    pub multimodal_chunk_count: usize,
-    pub entity_count: usize,
-    pub relation_count: usize,
-    pub graph_passage_count: usize,
 }
 
-/// Full export payload: manifest (fingerprint + counts) + index batch with vectors.
+/// Full export payload: manifest + index batch (text chunks only).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DocumentIndexExport {
     pub manifest: DocumentExportManifest,
     pub batch: DocumentIndexBatch,
 }
 
-/// Request to export one document's retrieval index including embedding vectors.
+/// Request to export one document's retrieval index.
 #[derive(Debug, Clone)]
 pub struct ExportDocumentRequest {
     pub auth: AuthContext,
     pub document_id: Uuid,
     /// When set, only rows with this `workspace_id` are exported.
     pub workspace_id: Option<Uuid>,
-    /// Caller-supplied model fingerprint (not persisted in rag_* tables today).
-    pub fingerprint: PublishFingerprint,
 }
 
 /// Optional document-level meta for publish packaging (summary / TOC / profile).
@@ -393,65 +279,11 @@ pub struct DocumentExportMeta {
     pub profile: Option<Value>,
 }
 
-/// Validate a single vector length (shared write + export path).
-pub fn validate_vector_dim(path: &str, actual: usize, expected: usize) -> anyhow::Result<()> {
-    if actual == expected {
-        return Ok(());
-    }
-    Err(anyhow::anyhow!(
-        "vector dimension mismatch for {path}: expected {expected}, got {actual}"
-    ))
-}
-
-/// Validate all dense vectors on a [`DocumentIndexBatch`].
-pub fn validate_batch_vector_dims(
-    batch: &DocumentIndexBatch,
-    text_dim: usize,
-    multimodal_dim: usize,
-) -> anyhow::Result<()> {
-    for (idx, chunk) in batch.text_chunks.iter().enumerate() {
-        validate_vector_dim(
-            &format!("text_chunks[{idx}].text_dense"),
-            chunk.vector.len(),
-            text_dim,
-        )?;
-    }
-    for (idx, chunk) in batch.multimodal_chunks.iter().enumerate() {
-        validate_vector_dim(
-            &format!("multimodal_chunks[{idx}].multimodal_dense"),
-            chunk.vector.len(),
-            multimodal_dim,
-        )?;
-    }
-    for (idx, entity) in batch.entities.iter().enumerate() {
-        validate_vector_dim(
-            &format!("entities[{idx}].entity_dense"),
-            entity.vector.len(),
-            text_dim,
-        )?;
-    }
-    for (idx, relation) in batch.relations.iter().enumerate() {
-        validate_vector_dim(
-            &format!("relations[{idx}].relation_dense"),
-            relation.vector.len(),
-            text_dim,
-        )?;
-    }
-    for (idx, passage) in batch.graph_passages.iter().enumerate() {
-        validate_vector_dim(
-            &format!("graph_passages[{idx}].passage_dense"),
-            passage.vector.len(),
-            text_dim,
-        )?;
-    }
-    Ok(())
-}
-
-/// Export port: read back full index records **including vectors** for publish
-/// (ADR-0010 §5.6). Separate from [`RetrievalReadPort`] (search has no vectors).
+/// Export port: read back index records for publish (ADR-0010 §5.6).
+/// Separate from [`RetrievalReadPort`] (search path).
 #[async_trait]
 pub trait RetrievalExportPort: Send + Sync {
-    /// Export one document's index rows with embedding vectors.
+    /// Export one document's index rows.
     async fn export_document_index(
         &self,
         request: ExportDocumentRequest,
@@ -604,10 +436,6 @@ mod tests {
         ) -> anyhow::Result<IndexWriteReport> {
             Ok(IndexWriteReport {
                 text_chunk_count: 0,
-                multimodal_chunk_count: 0,
-                entity_count: 0,
-                relation_count: 0,
-                graph_passage_count: 0,
             })
         }
 
@@ -666,16 +494,8 @@ mod tests {
     }
 
     #[test]
-    fn validate_vector_dim_ok_and_mismatch() {
-        assert!(validate_vector_dim("v", 1024, 1024).is_ok());
-        let err = validate_vector_dim("v", 4, 1024).unwrap_err();
-        assert!(err.to_string().contains("dimension mismatch"), "{err}");
-    }
-
-    #[test]
-    fn fingerprint_validate_batch_checks_all_record_kinds() {
-        let fp = PublishFingerprint::new("test-embed", 2);
-        let batch = DocumentIndexBatch {
+    fn rebind_owner_retargets_batch() {
+        let mut batch = DocumentIndexBatch {
             owner_user_id: UserId::from(Uuid::from_u128(1)),
             workspace_id: None,
             document_id: Uuid::from_u128(2),
@@ -684,93 +504,35 @@ mod tests {
             text_chunks: vec![TextChunkIndexRecord {
                 chunk_id: Uuid::from_u128(4),
                 content: "c".into(),
-                vector: vec![0.0, 1.0],
                 page: None,
                 chunk_type: "text".into(),
                 parser_backend: None,
                 source_locator: None,
             }],
-            multimodal_chunks: vec![MultimodalChunkIndexRecord {
-                chunk_id: Uuid::from_u128(5),
-                asset_id: Uuid::from_u128(6),
-                context_text: "m".into(),
-                caption: None,
-                image_path: None,
-                vector: vec![0.5, 0.5],
-                page: None,
-                chunk_type: "multimodal".into(),
-                parser_backend: None,
-                source_locator: None,
-                retrieval_weight: None,
-            }],
-            entities: vec![EntityIndexRecord {
-                entity_id: Uuid::from_u128(7),
-                name: "A".into(),
-                normalized_name: "a".into(),
-                entity_type: None,
-                vector: vec![1.0, 0.0],
-                supporting_chunk_ids: vec![],
-                metadata: None,
-            }],
-            relations: vec![RelationIndexRecord {
-                relation_id: Uuid::from_u128(8),
-                subject: "A".into(),
-                predicate: "r".into(),
-                object: "B".into(),
-                relation_text: "A r B".into(),
-                vector: vec![0.1, 0.9],
-                supporting_chunk_ids: vec![],
-                metadata: None,
-            }],
-            graph_passages: vec![GraphPassageIndexRecord {
-                passage_id: Uuid::from_u128(9),
-                chunk_id: None,
-                text: "p".into(),
-                vector: vec![0.2, 0.8],
-                relation_ids: vec![],
-                metadata: None,
-            }],
         };
-        fp.validate_batch(&batch).unwrap();
-
-        let mut bad = batch.clone();
-        bad.text_chunks[0].vector = vec![1.0]; // dim 1 != 2
-        let err = fp.validate_batch(&bad).unwrap_err();
-        assert!(err.to_string().contains("text_chunks[0]"), "{err}");
-
-        let other = PublishFingerprint::new("other-embed", 2);
-        assert_eq!(fp.incompatible_field(&other), Some("embedding_model_id"));
-        let wrong_dim = PublishFingerprint::new("test-embed", 8);
-        assert_eq!(fp.incompatible_field(&wrong_dim), Some("vector_dim"));
-
         let new_owner = UserId::from(Uuid::from_u128(99));
         let new_ws = Uuid::from_u128(77);
-        let mut rebound = batch;
-        rebound.rebind_owner(new_owner, new_ws);
-        assert_eq!(rebound.owner_user_id, new_owner);
-        assert_eq!(rebound.workspace_id, Some(new_ws));
-        assert_eq!(rebound.document_id, Uuid::from_u128(2));
-        assert_eq!(rebound.text_chunks[0].chunk_id, Uuid::from_u128(4));
+        batch.rebind_owner(new_owner, new_ws);
+        assert_eq!(batch.owner_user_id, new_owner);
+        assert_eq!(batch.workspace_id, Some(new_ws));
+        assert_eq!(batch.document_id, Uuid::from_u128(2));
+        assert_eq!(batch.text_chunks[0].chunk_id, Uuid::from_u128(4));
     }
 
     #[test]
-    fn export_manifest_roundtrip_preserves_fingerprint() {
+    fn export_manifest_roundtrip() {
         let manifest = DocumentExportManifest {
-            fingerprint: PublishFingerprint::new("bge-m3", 1024),
+            schema_version: EXPORT_SCHEMA_VERSION.to_string(),
             owner_user_id: UserId::from(Uuid::from_u128(1)),
             workspace_id: Some(Uuid::from_u128(2)),
             document_id: Uuid::from_u128(3),
             parse_run_id: Uuid::from_u128(4),
             doc_version: 7,
             text_chunk_count: 1,
-            multimodal_chunk_count: 0,
-            entity_count: 0,
-            relation_count: 0,
-            graph_passage_count: 0,
         };
         let encoded = serde_json::to_value(&manifest).unwrap();
         let decoded: DocumentExportManifest = serde_json::from_value(encoded).unwrap();
         assert_eq!(decoded, manifest);
-        assert_eq!(decoded.fingerprint.schema_version, EXPORT_SCHEMA_VERSION);
+        assert_eq!(decoded.schema_version, EXPORT_SCHEMA_VERSION);
     }
 }

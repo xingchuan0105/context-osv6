@@ -19,14 +19,13 @@ async fn execute_parse_plan(
     filename: &str,
     document_id: Uuid,
     route_decision: &ingestion::parser::ParseRouteDecision,
-) -> Result<(DocumentIr, Option<String>), IngestionError> {
+) -> Result<DocumentIr, IngestionError> {
     match &route_decision.plan {
         ParsePlan::Local(plan) => {
             execute_local_parse(bytes, filename, document_id, &plan.kind).await
         }
         ParsePlan::External(plan) => {
-            let ir = execute_external_parse(bytes, filename, document_id, &plan.kind).await?;
-            Ok((ir, None))
+            execute_external_parse(bytes, filename, document_id, &plan.kind).await
         }
     }
 }
@@ -38,7 +37,7 @@ pub(crate) async fn stage_parse_and_validate_ir(
     route_decision: &ingestion::parser::ParseRouteDecision,
     parse_run_state: &mut ParseRunState,
 ) -> Result<DocumentIr, IngestionError> {
-    let (ir, markdown) = execute_parse_plan(bytes, filename, document_id, route_decision).await?;
+    let ir = execute_parse_plan(bytes, filename, document_id, route_decision).await?;
     let validation_report =
         sanitize_and_validate_document_ir(ir, &DocumentIrValidationOptions::default())
             .map_err(|error| IngestionError::storage(error))?;
@@ -47,7 +46,6 @@ pub(crate) async fn stage_parse_and_validate_ir(
     parse_run_state.validation_warnings = validation_report.warnings;
     parse_run_state.outputs.block_count = document_ir.blocks.len();
     parse_run_state.outputs.asset_count = document_ir.assets.len();
-    parse_run_state.markdown = markdown;
     parse_run_state.document_ir = Some(document_ir.clone());
 
     Ok(document_ir)

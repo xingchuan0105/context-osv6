@@ -1,7 +1,7 @@
 //! Shared RAG-ready fixture: ingested `antifragile.txt` + reusable infra.
 //!
 //! `#[tokio::test]` shuts down per-test runtimes, so API/worker tasks must respawn each
-//! test. [`shared_rag_fixture`] keeps PG/Milvus/object-store, mock endpoints, one
+//! test. [`shared_rag_fixture`] keeps PG/object-store, mock endpoints, one
 //! [`app::AppState`], and upload metadata for the test binary.
 
 use std::sync::Arc;
@@ -22,9 +22,6 @@ pub(crate) struct RagSharedFixture {
     pub(crate) app_state: Arc<app::AppState>,
     pub(crate) pg_url: String,
     pub(crate) shared_pg: Arc<setup::SharedPostgres>,
-    pub(crate) milvus_url: String,
-    pub(crate) shared_milvus: Arc<setup::SharedMilvus>,
-    pub(crate) milvus_collection_prefix: String,
     pub(crate) object_root: String,
     pub(crate) api_base_url: String,
     pub(crate) worker_bootstrap: E2eBootstrapConfig,
@@ -54,18 +51,6 @@ impl RagSharedFixture {
             .shared_pg
             .take()
             .expect("rag fixture expects shared postgres");
-        let shared_milvus = ctx
-            .shared_milvus
-            .take()
-            .expect("rag fixture expects shared milvus");
-        let milvus_url = ctx
-            .milvus_url
-            .take()
-            .expect("rag fixture expects milvus url");
-        let milvus_collection_prefix = ctx
-            .milvus_collection_prefix
-            .take()
-            .expect("rag fixture expects milvus collection prefix");
         let search_controls = ctx.search_controls.take();
         let embedding_should_503 = ctx.embedding_should_503.take();
         let embedding_call_count = ctx.embedding_call_count.take();
@@ -102,9 +87,6 @@ impl RagSharedFixture {
             app_state,
             pg_url,
             shared_pg,
-            milvus_url,
-            shared_milvus,
-            milvus_collection_prefix,
             object_root,
             api_base_url,
             worker_bootstrap,

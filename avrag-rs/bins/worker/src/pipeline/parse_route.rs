@@ -13,10 +13,10 @@ pub(crate) async fn execute_local_parse(
     filename: &str,
     document_id: Uuid,
     kind: &LocalParseKind,
-) -> Result<(DocumentIr, Option<String>), IngestionError> {
+) -> Result<DocumentIr, IngestionError> {
     match kind {
         LocalParseKind::Markitdown => {
-            let (ir, markdown) =
+            let (ir, _markdown) =
                 ingestion::parser::parse_markitdown_document_ir(document_id, filename, bytes)
                     .await
                     .map_err(|error| {
@@ -24,7 +24,7 @@ pub(crate) async fn execute_local_parse(
                             "markitdown parse failed for {filename}: {error}"
                         ))
                     })?;
-            Ok((ir, Some(markdown)))
+            Ok(ir)
         }
         LocalParseKind::LiteparseV2Pdf => {
             let (ir, markdown) =
@@ -39,13 +39,12 @@ pub(crate) async fn execute_local_parse(
             if ingestion::parser::is_scanned_markdown(&markdown) {
                 // Propagate Paddle OCR errors as-is so terminal rejections (OcrRejected)
                 // are not downgraded to retryable parse errors.
-                let ocr_ir = pdf::execute_paddle_ocr_pdf(bytes, filename, document_id).await?;
-                return Ok((ocr_ir, None));
+                return pdf::execute_paddle_ocr_pdf(bytes, filename, document_id).await;
             }
-            Ok((ir, Some(markdown)))
+            Ok(ir)
         }
         LocalParseKind::Anydoc => {
-            let (ir, markdown) =
+            let (ir, _markdown) =
                 ingestion::parser::parse_anydoc_document_ir(document_id, filename, bytes)
                     .await
                     .map_err(|error| {
@@ -53,7 +52,7 @@ pub(crate) async fn execute_local_parse(
                             "anydoc parse failed for {filename}: {error}"
                         ))
                     })?;
-            Ok((ir, Some(markdown)))
+            Ok(ir)
         }
     }
 }

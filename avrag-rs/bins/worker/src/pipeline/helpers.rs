@@ -1,9 +1,5 @@
 use ingestion::{DocumentIr, SourceLocator};
 
-pub(crate) use super::graph_index::{
-    GraphIndexRecords, build_document_index_batch, build_graph_index_records,
-};
-pub(crate) use super::index_dispatch::build_text_index_records;
 pub(crate) use super::parse_route::{execute_external_parse, execute_local_parse};
 pub(crate) use super::pg_side_effects::{
     build_asset_object_key, build_document_block_rows, build_document_chunk_rows,
@@ -15,26 +11,7 @@ use contracts::auth_runtime::AuthContext;
 use std::path::{Component, Path};
 use uuid::Uuid;
 
-pub(crate) use super::triplet_extraction::{
-    extract_triplets_for_index, extract_visual_triplets_for_index, merge_extracted_triplets,
-    triplet_extraction_enabled, visual_triplet_extraction_enabled,
-};
 use crate::runtime_support::safe_relative_object_key;
-
-/// Profile / section-index seed and triplet extraction (low entropy).
-pub(crate) const PROFILE_SEED_TEMPERATURE: f32 = 0.1;
-pub(crate) const TRIPLET_TEMPERATURE: f32 = 0.1;
-/// Document summary follow-up turn (slightly higher for prose).
-pub(crate) const SUMMARY_TEMPERATURE: f32 = 0.3;
-
-#[cfg(test)]
-pub(crate) use super::index_dispatch::embed_text_vectors_with_client;
-#[cfg(test)]
-pub(crate) use super::triplet_extraction::{ExtractedTriplet, parse_triplet_response};
-
-pub(crate) fn estimate_token_count(text: &str) -> i64 {
-    common::estimate_token_count(text)
-}
 
 pub(crate) fn validate_mirror_source_path(source_path: &str) -> Result<()> {
     if source_path.trim().is_empty() {
@@ -134,19 +111,8 @@ pub(crate) struct ParseRunOutputs {
     pub(crate) text_chunk_count: usize,
     pub(crate) multimodal_chunk_count: usize,
     pub(crate) mirrored_asset_count: usize,
-    pub(crate) text_vector_count: usize,
-    pub(crate) multimodal_vector_count: usize,
-    pub(crate) entity_count: usize,
-    pub(crate) relation_count: usize,
-    pub(crate) graph_passage_count: usize,
-    pub(crate) graph_degrade_count: usize,
-    pub(crate) graph_degrade_reasons: Vec<String>,
-    pub(crate) multimodal_degrade_count: usize,
-    pub(crate) multimodal_degrade_reasons: Vec<String>,
-    /// Chunk ids whose multimodal vector embed failed. The PG `multimodal_chunks`
-    /// rows still exist for these (relation present, vector absent), so they are
-    /// surfaced to make the divergence visible rather than silently clean.
-    pub(crate) failed_mm_chunks: Vec<Uuid>,
+    /// Rows written to the lexical retrieval index for this run.
+    pub(crate) indexed_text_chunk_count: usize,
 }
 
 pub(crate) fn build_parse_backend_summary(
@@ -223,15 +189,7 @@ pub(crate) fn build_parse_backend_summary(
             "text_chunk_count": outputs.text_chunk_count,
             "multimodal_chunk_count": outputs.multimodal_chunk_count,
             "mirrored_asset_count": outputs.mirrored_asset_count,
-            "text_vector_count": outputs.text_vector_count,
-            "multimodal_vector_count": outputs.multimodal_vector_count,
-            "entity_count": outputs.entity_count,
-            "relation_count": outputs.relation_count,
-            "graph_passage_count": outputs.graph_passage_count,
-            "graph_degrade_count": outputs.graph_degrade_count,
-            "graph_degrade_reasons": outputs.graph_degrade_reasons,
-            "multimodal_degrade_count": outputs.multimodal_degrade_count,
-            "multimodal_degrade_reasons": outputs.multimodal_degrade_reasons,
+            "indexed_text_chunk_count": outputs.indexed_text_chunk_count,
         },
     })
 }
@@ -239,7 +197,6 @@ pub(crate) fn build_parse_backend_summary(
 pub(crate) fn build_parse_warning_payload(
     document_ir: Option<&DocumentIr>,
     validation_warnings: &[ingestion::DocumentIrValidationIssue],
-    outputs: &ParseRunOutputs,
 ) -> serde_json::Value {
     let parse_warnings = document_ir
         .map(|document| {
@@ -270,39 +227,8 @@ pub(crate) fn build_parse_warning_payload(
         })
         .collect::<Vec<_>>();
 
-    // Surface multimodal partial failures so a document that completes with a
-    // divergent state (PG `multimodal_chunks` rows present but their vector
-    // embeddings absent) is visible rather than silently clean. We emit a
-    // dedicated warning whenever any multimodal chunk failed; the ratio is
-    // included so consumers can gauge severity. The doc is still Completed
-    // (correct degrade behavior) — this only adds visibility.
-    let multimodal_failures =
-        if outputs.multimodal_chunk_count > 0 && !outputs.failed_mm_chunks.is_empty() {
-            let failed = outputs.failed_mm_chunks.len();
-            let total = outputs.multimodal_chunk_count;
-            let ratio = (failed as f64) / (total as f64);
-            let severity = if ratio > 0.5 { "high" } else { "low" };
-            serde_json::json!({
-                "code": "multimodal_partial_failure",
-                "failed_chunk_count": failed,
-                "total_chunk_count": total,
-                "failure_ratio": (ratio * 100.0).round() as u64,
-                "severity": severity,
-                "failed_chunk_ids": outputs.failed_mm_chunks,
-                "reasons": outputs.multimodal_degrade_reasons,
-            })
-        } else {
-            serde_json::Value::Null
-        };
-
     serde_json::json!({
         "parse_warnings": parse_warnings,
         "validation_warnings": validation_warnings,
-        "multimodal_partial_failure": multimodal_failures,
     })
-}
-
-pub(crate) fn record_graph_degrade(outputs: &mut ParseRunOutputs, reason: String) {
-    outputs.graph_degrade_count += 1;
-    outputs.graph_degrade_reasons.push(reason);
 }

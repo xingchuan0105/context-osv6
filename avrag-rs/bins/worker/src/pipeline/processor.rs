@@ -12,9 +12,7 @@ use tracing::{info, warn};
 use uuid::Uuid;
 
 use super::document_pipeline::{ParseRunState, RunDocumentPipelineParams, run_document_pipeline};
-use super::helpers::{
-    build_parse_backend_summary, build_parse_warning_payload, estimate_token_count,
-};
+use super::helpers::{build_parse_backend_summary, build_parse_warning_payload};
 use crate::indexing::env_flag_enabled;
 use crate::ingestion_guard::{
     ensure_ingestion_side_effects_allowed, from_storage_error, spawn_ingestion_task_lock_heartbeat,
@@ -107,25 +105,8 @@ impl Drop for PgAdvisoryLockGuard {
     }
 }
 
-/// Text + multimodal embedding clients and vector dimension.
-pub(crate) struct EmbeddingDeps {
-    pub(crate) embedding_dim: usize,
-    pub(crate) embedding_client: Option<avrag_llm::EmbeddingClient>,
-    pub(crate) mm_embedding_client: Option<avrag_llm::EmbeddingClient>,
-}
-
-/// LLM clients used during ingestion (session chain, VLM).
-pub(crate) struct LlmDeps {
-    pub(crate) ingestion_llm: Option<Arc<avrag_llm::LlmClient>>,
-    /// Result-level completion cache shared by deterministic non-session
-    /// calls (VLM / visual triplets). `None` when Redis is unavailable.
-    pub(crate) completion_cache: Option<avrag_llm::CompletionCache>,
-}
-
-/// Usage metering + product analytics for ingestion tasks.
+/// Usage metering for ingestion tasks.
 pub(crate) struct MeteringDeps {
-    pub(crate) analytics: Option<analytics::AnalyticsService>,
-    pub(crate) usage_limit: Option<avrag_billing::usage_limit::UsageLimitService>,
     /// Rebound to task org/user at the start of each `process`.
     pub(crate) task_usage_observer: Option<Arc<app_billing::TaskTenantUsageObserver>>,
     /// ADR-0010: gate indexing spend when present (platform path).
@@ -145,8 +126,6 @@ pub(crate) struct StorageDeps {
 
 pub(crate) struct PgTaskProcessor {
     pub(crate) storage: StorageDeps,
-    pub(crate) embedding: EmbeddingDeps,
-    pub(crate) llm: LlmDeps,
     pub(crate) metering: MeteringDeps,
     pub(crate) task_timeout_secs: u64,
 }
@@ -217,7 +196,6 @@ impl PgTaskProcessor {
         let warnings_json = build_parse_warning_payload(
             parse_run_state.document_ir.as_ref(),
             &parse_run_state.validation_warnings,
-            &parse_run_state.outputs,
         );
         self.storage
             .repo
@@ -603,10 +581,8 @@ impl TaskProcessor for PgTaskProcessor {
                 }
             };
 
-            let content = pipeline_metrics.content;
             let processed_chunk_count = pipeline_metrics.processed_chunk_count;
 
-            let embedding_tokens = estimate_token_count(&content);
             let _ = self.storage.repo
                 .sessions()
                 .record_usage_event(
@@ -616,50 +592,8 @@ impl TaskProcessor for PgTaskProcessor {
                     "worker_ingestion",
                 )
                 .await;
-            let _ = self.storage.repo
-                .sessions()
-                .record_usage_event(
-                    &context,
-                    "embedding_tokens",
-                    embedding_tokens,
-                    "worker_ingestion",
-                )
-                .await;
-            if let Some(ref analytics) = self.metering.analytics
-                && let Some(user_id) = task
-                    .requested_by
-                    .as_deref()
-                    .and_then(|value| Uuid::parse_str(value).ok())
-                {
-                    let event = analytics::CostEvent {
-                        event_id: Uuid::new_v4(),
-                        event_time: chrono::Utc::now(),
-                        user_id,
-                        session_id: None,
-                        workspace_id: task.workspace_id.clone().and_then(|value| Uuid::parse_str(&value).ok()),
-                        event_name: analytics::CostEventName::EmbeddingUsageMetered,
-                        feature: "embedding".to_string(),
-                        provider: "worker".to_string(),
-                        model: "document_embedding".to_string(),
-                        prompt_tokens: 0,
-                        completion_tokens: 0,
-                        embedding_tokens,
-                        usage_units: embedding_tokens,
-                        storage_bytes_delta: 0,
-                        external_call_count: 0,
-                        source: "worker_ingestion".to_string(),
-                        metadata: serde_json::json!({
-                            "task_id": task.task_id.clone(),
-                            "document_id": task.document_id.clone(),
-                            "task_kind": task_kind,
-                        }),
-                    };
-                    if let Err(error) = analytics.record_cost_event(&event).await {
-                        info!(document_id = %document_id, error = %error, "failed to record embedding analytics event");
-                    }
-                }
-                Ok(())
-            }
+            Ok(())
+        }
         )
         .await;
         let result = match timeout_result {

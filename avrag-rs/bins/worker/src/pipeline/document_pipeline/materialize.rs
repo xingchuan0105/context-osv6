@@ -9,15 +9,12 @@ use super::super::helpers::{
     enrich_multimodal_source_locator, mirror_document_asset,
 };
 use super::super::processor::PgTaskProcessor;
-use crate::indexing::{
-    StoredMultimodalChunk, maybe_enrich_visual_multimodal_summaries, record_multimodal_degrade,
-};
+use crate::indexing::StoredMultimodalChunk;
 use crate::ingestion_guard::{ensure_ingestion_side_effects_allowed, from_storage_error};
 
 use super::ParseRunState;
 
 pub(crate) struct MaterializeOutput {
-    pub(crate) content: String,
     pub(crate) processed_chunk_count: usize,
     pub(crate) chunks: Vec<avrag_storage_pg::IndexedChunk>,
     pub(crate) stored_multimodal_chunks: Vec<StoredMultimodalChunk>,
@@ -81,19 +78,6 @@ pub(crate) async fn stage_materialize_chunks_assets_profile(
         "body chunks persisted"
     );
 
-    persist_profile_and_toc(
-        processor,
-        task,
-        context,
-        workspace_id,
-        document_id,
-        document_ir,
-        filename,
-        &chunks,
-        parse_run_state,
-    )
-    .await?;
-
     let (asset_uuid_by_ref, stored_asset_path_by_ref) = persist_document_assets(
         processor,
         task,
@@ -106,7 +90,7 @@ pub(crate) async fn stage_materialize_chunks_assets_profile(
     )
     .await?;
 
-    let mut stored_multimodal_chunks = persist_multimodal_chunks(
+    let stored_multimodal_chunks = persist_multimodal_chunks(
         processor,
         task,
         context,
@@ -116,41 +100,10 @@ pub(crate) async fn stage_materialize_chunks_assets_profile(
         &chunk_plan,
         &asset_uuid_by_ref,
         &stored_asset_path_by_ref,
-        parse_run_state,
     )
     .await?;
 
-    maybe_enrich_visual_multimodal_summaries(
-        processor,
-        &mut stored_multimodal_chunks,
-        &mut parse_run_state.outputs,
-    )
-    .await;
-
-    // Persist VLM descriptions (store_multimodal_chunk runs before VLM; refresh PG).
-    for chunk in &stored_multimodal_chunks {
-        if chunk.context_text.trim().is_empty() {
-            continue;
-        }
-        if let Err(error) = processor
-            .storage
-            .repo
-            .assets()
-            .update_multimodal_chunk_context_text(context, chunk.chunk_id, &chunk.context_text)
-            .await
-        {
-            record_multimodal_degrade(
-                &mut parse_run_state.outputs,
-                format!(
-                    "chunk {}: failed to persist VLM context_text: {error}",
-                    chunk.chunk_id
-                ),
-            );
-        }
-    }
-
     Ok(MaterializeOutput {
-        content,
         processed_chunk_count,
         chunks,
         stored_multimodal_chunks,
@@ -187,25 +140,6 @@ async fn persist_body_chunks(
         )
         .await
         .map_err(from_storage_error)
-}
-
-/// TOC / summary / triplets run in the windowed LLM stage (after materialize).
-async fn persist_profile_and_toc(
-    _processor: &PgTaskProcessor,
-    _task: &IngestionTask,
-    _context: &AuthContext,
-    _workspace_id: Option<Uuid>,
-    document_id: Uuid,
-    _document_ir: &DocumentIr,
-    _filename: &str,
-    _chunks: &[avrag_storage_pg::IndexedChunk],
-    _parse_run_state: &mut ParseRunState,
-) -> Result<(), IngestionError> {
-    info!(
-        document_id = %document_id,
-        "deferring profile/summary/toc to windowed ingestion llm stage"
-    );
-    Ok(())
 }
 
 async fn persist_document_assets(
@@ -331,7 +265,6 @@ async fn persist_multimodal_chunks(
     chunk_plan: &ingestion::chunker::IrChunkPlan,
     asset_uuid_by_ref: &std::collections::HashMap<String, Uuid>,
     stored_asset_path_by_ref: &std::collections::HashMap<String, Option<String>>,
-    parse_run_state: &mut ParseRunState,
 ) -> Result<Vec<StoredMultimodalChunk>, IngestionError> {
     ensure_ingestion_side_effects_allowed(
         &processor.storage.repo,
@@ -403,46 +336,10 @@ async fn persist_multimodal_chunks(
             .await
             .map_err(from_storage_error)?;
 
-        let fusion_asset_refs = multimodal_chunk
-            .metadata
-            .get("fusion_asset_refs")
-            .map(|refs| {
-                refs.split(',')
-                    .map(str::trim)
-                    .filter(|asset_ref| !asset_ref.is_empty())
-                    .map(str::to_string)
-                    .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
-        let mut fusion_image_paths = Vec::new();
-        for asset_ref in &fusion_asset_refs {
-            if let Some(Some(path)) = stored_asset_path_by_ref.get(asset_ref) {
-                fusion_image_paths.push(path.clone());
-            }
-        }
-        if fusion_asset_refs.len() > 1 {
-            if fusion_image_paths.len() != fusion_asset_refs.len() {
-                record_multimodal_degrade(
-                    &mut parse_run_state.outputs,
-                    format!(
-                        "chunk {chunk_id}: fusion assets mirrored {}/{}",
-                        fusion_image_paths.len(),
-                        fusion_asset_refs.len()
-                    ),
-                );
-            }
-            if fusion_image_paths.len() <= 1 {
-                fusion_image_paths.clear();
-            }
-        } else {
-            fusion_image_paths.clear();
-        }
-
         stored_multimodal_chunks.push(StoredMultimodalChunk {
             chunk_id,
             asset_id,
             image_path: stored_image_path,
-            fusion_image_paths,
             caption: multimodal_chunk.caption.clone(),
             context_text: multimodal_chunk.context_text.clone(),
             page: multimodal_chunk.page.map(i64::from),

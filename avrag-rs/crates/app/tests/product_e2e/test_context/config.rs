@@ -18,8 +18,6 @@ pub(crate) struct E2eBootstrapConfig {
     pub object_root: String,
     pub enable_rag: bool,
     pub redis_url: String,
-    pub milvus_url: Option<String>,
-    pub milvus_collection_prefix: Option<String>,
     pub mock_llm_base_url: Option<String>,
     pub mock_embedding_base_url: Option<String>,
     pub mock_search_base_url: Option<String>,
@@ -73,21 +71,9 @@ impl E2eBootstrapConfig {
         config.object_root = self.object_root.clone();
         config.public_base_url = base_url.to_string();
         config.enable_rag = self.enable_rag;
-        if let Ok(backend) = std::env::var("RETRIEVAL_BACKEND") {
-            config.retrieval_backend = app_core::RetrievalBackend::parse(&backend);
-        }
         config.redis.url = self.redis_url.clone();
         config.redis.addr = self.redis_url.clone();
         Self::force_local_object_store(config);
-
-        if let Some(ref url) = self.milvus_url {
-            config.milvus.url = url.clone();
-            config.milvus.token = String::new();
-            config.milvus.database = "default".to_string();
-            if let Some(ref prefix) = self.milvus_collection_prefix {
-                config.milvus.collection_prefix = prefix.clone();
-            }
-        }
     }
 
     fn apply_search_from_env(config: &mut AppConfig) {
@@ -150,7 +136,6 @@ impl E2eBootstrapConfig {
                 &mut config.quick_chat_llm,
                 &mut config.memory_llm,
                 &mut config.ingestion_llm,
-                &mut config.triplet_llm,
             ] {
                 llm.base_url = url.clone();
                 llm.api_key = "mock".to_string();
@@ -164,14 +149,12 @@ impl E2eBootstrapConfig {
             config.embedding.api_key = "mock".to_string();
             config.embedding.model = "mock-embedding".to_string();
             config.embedding.dimensions = Some(1024);
-            config.milvus.text_vector_dim = 1024;
 
             config.mm_embedding.base_url = url.clone();
             config.mm_embedding.api_key = "mock".to_string();
             config.mm_embedding.model = mm_model.clone();
             config.mm_embedding.api_style = Some("dashscope_multimodal_embedding".to_string());
             config.mm_embedding.dimensions = Some(1024);
-            config.milvus.multimodal_vector_dim = 1024;
         }
 
         if self.has_real_search {
@@ -235,10 +218,6 @@ impl E2eBootstrapConfig {
                 "AVRAG_ENABLE_RAG",
                 if self.enable_rag { "true" } else { "false" },
             )
-            .env(
-                "RETRIEVAL_BACKEND",
-                std::env::var("RETRIEVAL_BACKEND").unwrap_or_else(|_| "milvus".to_string()),
-            )
             .env("REDIS_URL", &self.redis_url)
             .env("AVRAG_PUBLIC_BASE_URL", base_url)
             .env("AVRAG_WORKER_ID", worker_id)
@@ -254,14 +233,6 @@ impl E2eBootstrapConfig {
                 self.worker_timeout_secs.to_string(),
             );
 
-        if let Some(ref url) = self.milvus_url {
-            let prefix = self.milvus_collection_prefix.clone().unwrap_or_default();
-            cmd.env("MILVUS_URL", url)
-                .env("MILVUS_TOKEN", "")
-                .env("MILVUS_DATABASE", "default")
-                .env("MILVUS_COLLECTION_PREFIX", prefix);
-        }
-
         if self.use_real_llm {
             for key in [
                 "AGENT_LLM_BASE_URL",
@@ -273,26 +244,14 @@ impl E2eBootstrapConfig {
                 "INGESTION_LLM_BASE_URL",
                 "INGESTION_LLM_API_KEY",
                 "INGESTION_LLM_MODEL",
-                "TRIPLET_LLM_BASE_URL",
-                "TRIPLET_LLM_API_KEY",
-                "TRIPLET_LLM_MODEL",
-                "TRIPLET_LLM_TIMEOUT_MS",
-                "TRIPLET_LLM_ENABLE_THINKING",
                 "EMBEDDING_BASE_URL",
                 "EMBEDDING_API_KEY",
                 "EMBEDDING_MODEL",
                 "EMBEDDING_DIMENSIONS",
-                "AVRAG_EMBEDDING_DIM",
                 "PADDLE_OCR_BASE_URL",
                 "PADDLE_OCR_API_TOKEN",
                 "PADDLE_OCR_MODEL",
                 "INGESTION_PDF_MAX_PAGES",
-                "INGESTION_TRIPLET_ENABLED",
-                "INGESTION_TRIPLET_TOKEN_BUDGET",
-                "INGESTION_VLM_TRIPLET_ENABLED",
-                "INGESTION_VLM_SUMMARY_ENABLED",
-                "INGESTION_TRIPLET_MIN_CONFIDENCE",
-                "RETRIEVAL_BACKEND",
                 "DASHSCOPE_API_KEY",
                 "MM_EMBEDDING_BASE_URL",
                 "MM_EMBEDDING_API_KEY",
@@ -325,13 +284,11 @@ impl E2eBootstrapConfig {
                     .env("EMBEDDING_API_KEY", "mock")
                     .env("EMBEDDING_MODEL", "mock-embedding")
                     .env("EMBEDDING_DIMENSIONS", "1024")
-                    .env("AVRAG_EMBEDDING_DIM", "1024")
                     .env("MM_EMBEDDING_BASE_URL", embed_url)
                     .env("MM_EMBEDDING_API_KEY", "mock")
                     .env("MM_EMBEDDING_MODEL", &mm_model)
                     .env("MM_EMBEDDING_API_STYLE", "dashscope_multimodal_embedding")
-                    .env("MM_EMBEDDING_DIMENSIONS", "1024")
-                    .env("MILVUS_MULTIMODAL_VECTOR_DIM", "1024");
+                    .env("MM_EMBEDDING_DIMENSIONS", "1024");
             }
         }
 
@@ -399,19 +356,7 @@ impl E2eBootstrapConfig {
                 "LITEPARSE_SCANNED_MIN_CHARS",
                 "ANYDOC_BIN",
                 "ANYDOC_TIMEOUT_MS",
-                "STRUCT_STORE_DIR",
-                "STRUCT_SUPERVISE_MAX_TURNS",
-            ],
-        );
-
-        Self::forward_optional_env(
-            cmd,
-            &[
                 "INGESTION_PDF_MAX_PAGES",
-                "INGESTION_TRIPLET_ENABLED",
-                "INGESTION_TRIPLET_TOKEN_BUDGET",
-                "INGESTION_VLM_TRIPLET_ENABLED",
-                "INGESTION_VLM_SUMMARY_ENABLED",
             ],
         );
     }

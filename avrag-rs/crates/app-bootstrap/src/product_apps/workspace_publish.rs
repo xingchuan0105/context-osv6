@@ -1,4 +1,5 @@
-//! Workspace publish (ADR-0010 B3b): local index export + cloud vector import.
+//! Workspace publish (ADR-0010 B3b): local index export + cloud text import.
+//! ADR-0012: bundles carry text chunks only; no vectors are shipped or re-validated.
 
 use std::collections::HashSet;
 use std::io::Read;
@@ -10,7 +11,7 @@ use app_core::{
     PublishedDocumentUpsert, WorkspacePublishRow, WorkspacePublishStorePort,
 };
 use avrag_retrieval_data_plane::{
-    ExportDocumentRequest, PublishFingerprint, RetrievalDataPlane, RetrievalExportPort,
+    ExportDocumentRequest, RetrievalDataPlane, RetrievalExportPort, EXPORT_SCHEMA_VERSION,
 };
 use chrono::Utc;
 use common::AppError;
@@ -23,16 +24,14 @@ pub struct WorkspacePublishRuntime {
     pub store: Arc<dyn WorkspacePublishStorePort>,
     pub retrieval_data_plane: Option<Arc<dyn RetrievalDataPlane>>,
     pub retrieval_export: Option<Arc<dyn RetrievalExportPort>>,
-    pub fingerprint: PublishFingerprint,
 }
 
 impl WorkspacePublishRuntime {
-    pub fn memory(fingerprint: PublishFingerprint) -> Self {
+    pub fn memory() -> Self {
         Self {
             store: Arc::new(app_core::MemoryWorkspacePublishStore::new()),
             retrieval_data_plane: None,
             retrieval_export: None,
-            fingerprint,
         }
     }
 }
@@ -45,11 +44,19 @@ const ZSTD_LEVEL: i32 = 3;
 const ZSTD_MAX_DECODE: usize = 128 * 1024 * 1024;
 const ZSTD_MAGIC: [u8; 4] = [0x28, 0xB5, 0x2F, 0xFD];
 
-fn fingerprint_mismatch(field: &str) -> AppError {
+fn schema_mismatch() -> AppError {
     AppError::validation(
-        "publish_fingerprint_mismatch",
-        format!("embedding fingerprint mismatch ({field}); cloud will not re-embed"),
+        "publish_schema_mismatch",
+        "publish bundle schema_version is not supported by this node",
     )
+}
+
+fn check_schema_version(version: &str) -> Result<(), AppError> {
+    if version == EXPORT_SCHEMA_VERSION {
+        Ok(())
+    } else {
+        Err(schema_mismatch())
+    }
 }
 
 fn payload_too_large() -> AppError {
@@ -126,9 +133,7 @@ impl WorkspaceApp<'_> {
                 "no indexed documents to publish",
             ));
         }
-        if let Some(field) = req.fingerprint.incompatible_field(&self.publish.fingerprint) {
-            return Err(fingerprint_mismatch(field));
-        }
+        check_schema_version(&req.schema_version)?;
 
         let owner = self.owner_uuid();
         let existing = self
@@ -190,8 +195,6 @@ impl WorkspaceApp<'_> {
             local_workspace_id: req.local_workspace_id,
             upload_id: Some(upload_id),
             status: PublishStatus::Publishing,
-            embedding_model_id: req.fingerprint.embedding_model_id.clone(),
-            vector_dim: i32::try_from(req.fingerprint.vector_dim).unwrap_or(i32::MAX),
             expected_parts: i32::try_from(req.document_ids.len()).unwrap_or(i32::MAX),
             last_published_at: existing.and_then(|row| row.last_published_at),
             error: None,
@@ -231,18 +234,7 @@ impl WorkspaceApp<'_> {
                 format!("part {part_n} exceeds expected_parts {}", row.expected_parts),
             ));
         }
-        if let Some(field) = payload
-            .export
-            .manifest
-            .fingerprint
-            .incompatible_field(&self.publish.fingerprint)
-        {
-            return Err(fingerprint_mismatch(field));
-        }
-        self.publish
-            .fingerprint
-            .validate_batch(&payload.export.batch)
-            .map_err(|err| AppError::validation("publish_fingerprint_mismatch", err.to_string()))?;
+        check_schema_version(&payload.export.manifest.schema_version)?;
         if payload.export.batch.document_id != payload.document_id {
             return Err(AppError::validation(
                 "publish_document_id_mismatch",
@@ -315,22 +307,9 @@ impl WorkspaceApp<'_> {
         let owner_user = self.auth.user_id();
         let mut rebound = Vec::with_capacity(parts.len());
         for payload in &parts {
-            if let Some(field) = payload
-                .export
-                .manifest
-                .fingerprint
-                .incompatible_field(&self.publish.fingerprint)
-            {
-                return Err(fingerprint_mismatch(field));
-            }
+            check_schema_version(&payload.export.manifest.schema_version)?;
             let mut batch = payload.export.batch.clone();
             batch.rebind_owner(owner_user, cloud_ws);
-            self.publish
-                .fingerprint
-                .validate_batch(&batch)
-                .map_err(|err| {
-                    AppError::validation("publish_fingerprint_mismatch", err.to_string())
-                })?;
             rebound.push((payload, batch));
         }
 
@@ -444,7 +423,7 @@ impl WorkspaceApp<'_> {
             .await
             .map_err(|err| AppError::internal(format!("list indexed documents: {err}")))?;
         Ok(PublishExportListResponse {
-            fingerprint: self.publish.fingerprint.clone(),
+            schema_version: EXPORT_SCHEMA_VERSION.to_string(),
             document_ids,
         })
     }
@@ -462,7 +441,6 @@ impl WorkspaceApp<'_> {
                 auth: self.auth.clone(),
                 document_id,
                 workspace_id: Some(workspace_id),
-                fingerprint: self.publish.fingerprint.clone(),
             })
             .await
             .map_err(|err| AppError::validation("publish_export_failed", err.to_string()))?;

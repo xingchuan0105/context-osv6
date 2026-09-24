@@ -1,7 +1,7 @@
-//! Postgres + pgvector retrieval data plane.
+//! Postgres retrieval data plane over `rag_*` tables (migrations/0060+).
 //!
-//! Ports the Milvus multi-collection vector-graph RAG model onto five `rag_*`
-//! tables (see migrations/0060_rag_pgvector). Public contracts match
+//! Write path is lexical-only (text chunks; ADR-0012) — dense/graph/multimodal
+//! read paths remain until the W3 runtime replacement. Public contracts match
 //! `avrag-retrieval-data-plane` so worker / RagRuntime stay backend-agnostic.
 
 mod config;
@@ -22,9 +22,6 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 pub use config::PgvectorConfig;
-pub use avrag_retrieval_data_plane::{
-    validate_batch_vector_dims, validate_vector_dim, PublishFingerprint,
-};
 
 /// Storage **channel_proxy** for graph-derived rows (same as storage-milvus).
 /// Not evidence relevance — lexical graph-augment uses terms + TOP1 score-gap instead.
@@ -199,19 +196,4 @@ impl RetrievalExportPort for PgvectorDataPlane {
 
 pub(crate) fn owner_uuid(auth: &AuthContext) -> Uuid {
     *auth.user_id().uuid()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::validate_vector_dim;
-
-    #[test]
-    fn dim_ok() {
-        assert!(validate_vector_dim("v", 1024, 1024).is_ok());
-    }
-
-    #[test]
-    fn dim_mismatch() {
-        assert!(validate_vector_dim("v", 4, 1024).is_err());
-    }
 }

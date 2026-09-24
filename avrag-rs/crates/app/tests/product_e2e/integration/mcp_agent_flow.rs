@@ -2,7 +2,7 @@
 //! API key, ingests a document through MCP `tools/call`, then asks a RAG
 //! question and receives citations that reference the ingested document.
 //!
-//! Black-box over the real integration stack (real PG + Milvus + worker; mock
+//! Black-box over the real integration stack (real PG + worker; mock
 //! LLM/embedding). Every MCP call is driven with the API key Bearer (no test
 //! proxy headers), so the agent identity — not the test identity — authorizes
 //! the upload, status polling, and query.

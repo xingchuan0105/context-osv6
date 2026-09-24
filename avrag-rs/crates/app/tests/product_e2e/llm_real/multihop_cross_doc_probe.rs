@@ -12,8 +12,8 @@
 //! - multihop_noise_policy.txt     — SLA noise + Atlas-North decoy
 //!
 //! ```bash
-//! E2E_MODE=nightly RETRIEVAL_BACKEND=pgvector cargo test -p app --test product_e2e \
-//!   multihop_ap7741_site_code_hard_pgvector --features product-e2e \
+//! E2E_MODE=nightly cargo test -p app --test product_e2e \
+//!   multihop_ap7741_site_code_hard --features product-e2e \
 //!   -- --ignored --test-threads=1 --nocapture
 //! ```
 
@@ -42,27 +42,18 @@ const MUST_INCLUDE_BRIDGE: &str = "CH-XPIPE-09";
 const DECOY_SITE: &str = "AT-N";
 
 #[tokio::test]
-#[ignore = "real LLM+embedding+triplet; hard multi-hop"]
-async fn multihop_ap7741_site_code_hard_pgvector() {
-    run_hard_multihop("pgvector").await;
+#[ignore = "real LLM+embedding; hard multi-hop"]
+async fn multihop_ap7741_site_code_hard() {
+    run_hard_multihop().await;
 }
 
-#[tokio::test]
-#[ignore = "real LLM+embedding+triplet; hard multi-hop"]
-async fn multihop_ap7741_site_code_hard_milvus() {
-    run_hard_multihop("milvus").await;
-}
-
-async fn run_hard_multihop(backend: &str) {
+async fn run_hard_multihop() {
     require_nightly_suite();
-    let backend = backend.to_ascii_lowercase();
     unsafe {
-        std::env::set_var("RETRIEVAL_BACKEND", &backend);
-        std::env::set_var("INGESTION_TRIPLET_ENABLED", "1");
         std::env::set_var("RETRIEVAL_GRAPH_AUGMENT", "1");
     }
 
-    let tag = format!("multihop-v2-{backend}");
+    let tag = "multihop-v2";
     eprintln!("[{tag}] hard multi-hop: AP-7741 -> CH-XPIPE-09 -> HS-S (+ noise)");
 
     let mut ctx = TestContext::new_with_real_llm().await;
@@ -83,12 +74,6 @@ async fn run_hard_multihop(backend: &str) {
         doc_scope.len(),
         DOC_NOISE.len()
     );
-
-    if backend == "pgvector" {
-        let n_a = count_pgvector_relations(&upload_a.document_id).await;
-        let n_b = count_pgvector_relations(&upload_b.document_id).await;
-        eprintln!("[{tag}] relations A={n_a} B={n_b}");
-    }
 
     // --- Optional dense-only ablation (same stack, one dense call via normal chat). ---
     // We cannot force tool choice without prompt changes; log tool mix for diagnosis.
@@ -169,7 +154,6 @@ async fn run_hard_multihop(backend: &str) {
         last_tools = tools.clone();
         last_chat = Some(chat.clone());
         pass_meta = serde_json::json!({
-            "backend": backend,
             "docs": [DOC_A, DOC_B],
             "noise_docs": DOC_NOISE,
             "query": MULTIHOP_QUERY,
@@ -206,7 +190,7 @@ async fn run_hard_multihop(backend: &str) {
                 eprintln!("[{tag}] note: multi-channel or lexical used");
             }
             ctx.save_llm_artifact(
-                &format!("multihop_v2_hard_{backend}"),
+                "multihop_v2_hard",
                 last_chat.as_ref().unwrap(),
                 Some(pass_meta),
                 None,
@@ -222,7 +206,7 @@ async fn run_hard_multihop(backend: &str) {
 
     if let Some(chat) = last_chat.as_ref() {
         ctx.save_llm_artifact(
-            &format!("multihop_v2_hard_{backend}_fail"),
+            "multihop_v2_hard_fail",
             chat,
             Some(pass_meta),
             None,
@@ -325,24 +309,4 @@ async fn ingest(
         "{fixture} must complete"
     );
     upload
-}
-
-async fn count_pgvector_relations(document_id: &str) -> i64 {
-    let Ok(url) = std::env::var("DATABASE_URL") else {
-        return -1;
-    };
-    let Ok(pool) = sqlx::postgres::PgPoolOptions::new()
-        .max_connections(1)
-        .connect(&url)
-        .await
-    else {
-        return -1;
-    };
-    let row: Result<(i64,), _> = sqlx::query_as(
-        "SELECT COUNT(*)::bigint FROM rag_kg_relations WHERE doc_id = $1::uuid",
-    )
-    .bind(document_id)
-    .fetch_one(&pool)
-    .await;
-    row.map(|r| r.0).unwrap_or(-1)
 }

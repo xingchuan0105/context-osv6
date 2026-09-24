@@ -26,7 +26,7 @@ fn map_sqlx(error: sqlx::Error) -> AppError {
 }
 
 const ROW_COLS: &str = "id, owner_user_id, cloud_workspace_id, local_workspace_id, upload_id, \
-     status, embedding_model_id, vector_dim, expected_parts, last_published_at, error";
+     status, expected_parts, last_published_at, error";
 
 fn row_from(row: &sqlx::postgres::PgRow) -> Result<WorkspacePublishRow, AppError> {
     let status: String = row.try_get("status").map_err(map_sqlx)?;
@@ -37,8 +37,6 @@ fn row_from(row: &sqlx::postgres::PgRow) -> Result<WorkspacePublishRow, AppError
         local_workspace_id: row.try_get("local_workspace_id").map_err(map_sqlx)?,
         upload_id: row.try_get("upload_id").map_err(map_sqlx)?,
         status: PublishStatus::parse(&status),
-        embedding_model_id: row.try_get("embedding_model_id").map_err(map_sqlx)?,
-        vector_dim: row.try_get("vector_dim").map_err(map_sqlx)?,
         expected_parts: row.try_get("expected_parts").map_err(map_sqlx)?,
         last_published_at: row
             .try_get::<Option<DateTime<Utc>>, _>("last_published_at")
@@ -98,14 +96,12 @@ impl WorkspacePublishStorePort for PgWorkspacePublishStoreAdapter {
         let fetched = sqlx::query(&format!(
             "INSERT INTO workspace_publish (
                 id, owner_user_id, cloud_workspace_id, local_workspace_id, upload_id,
-                status, embedding_model_id, vector_dim, expected_parts, last_published_at, error
-             ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+                status, expected_parts, last_published_at, error
+             ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
              ON CONFLICT (owner_user_id, local_workspace_id) DO UPDATE SET
                 cloud_workspace_id = EXCLUDED.cloud_workspace_id,
                 upload_id = EXCLUDED.upload_id,
                 status = EXCLUDED.status,
-                embedding_model_id = EXCLUDED.embedding_model_id,
-                vector_dim = EXCLUDED.vector_dim,
                 expected_parts = EXCLUDED.expected_parts,
                 error = EXCLUDED.error,
                 updated_at = NOW()
@@ -117,8 +113,6 @@ impl WorkspacePublishStorePort for PgWorkspacePublishStoreAdapter {
         .bind(row.local_workspace_id)
         .bind(row.upload_id)
         .bind(row.status.as_str())
-        .bind(&row.embedding_model_id)
-        .bind(row.vector_dim)
         .bind(row.expected_parts)
         .bind(row.last_published_at)
         .bind(&row.error)
