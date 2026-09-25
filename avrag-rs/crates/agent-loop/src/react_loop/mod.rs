@@ -301,6 +301,7 @@ impl ReActLoop {
                 start_time,
                 answer_deltas_streamed,
                 query_card.as_ref(),
+                Some(&state.evidence.ledger),
             )
             .await?
         {
@@ -380,6 +381,7 @@ impl ReActLoop {
                         Some(verify_obs),
                         Some(crate::helpers::knockout_observability(&knockout_ledger)),
                         Some(state.ews.observability_snapshot()),
+                        Some(&state.evidence.ledger),
                     )
                     .await;
             }
@@ -447,6 +449,7 @@ impl ReActLoop {
                             Some(verify_obs),
                             Some(crate::helpers::knockout_observability(&knockout_ledger)),
                             Some(state.ews.observability_snapshot()),
+                            Some(&state.evidence.ledger),
                         )
                         .await;
                 }
@@ -507,6 +510,7 @@ impl ReActLoop {
                             Some(verify_obs),
                             Some(crate::helpers::knockout_observability(&knockout_ledger)),
                             Some(state.ews.observability_snapshot()),
+                            Some(&state.evidence.ledger),
                         )
                         .await;
                 }
@@ -619,6 +623,7 @@ impl ReActLoop {
                                     Some(verify_obs),
                                     Some(crate::helpers::knockout_observability(&knockout_ledger)),
                                     Some(state.ews.observability_snapshot()),
+                                    Some(&state.evidence.ledger),
                                 )
                                 .await;
                         }
@@ -722,6 +727,9 @@ impl ReActLoop {
         verify_obs: Option<verify::VerifyObservability>,
         knockout_obs: Option<crate::helpers::KnockoutObservability>,
         ews_obs: Option<crate::helpers::EwsObservability>,
+        evidence_ledger: Option<
+            &std::sync::Mutex<avrag_rag_core::runtime::evidence::EvidenceLedger>,
+        >,
     ) -> Result<crate::runtime::AgentRunResult, common::AppError> {
         if !already_streamed {
             synthesis::emit_prose_delivery(sink, &final_answer, None).await;
@@ -741,6 +749,7 @@ impl ReActLoop {
                 start_time,
                 Some(crate::runtime::FinalDecision::Synthesized),
                 query_card,
+                evidence_ledger,
             )
             .await?;
         result.verify = verify_obs;

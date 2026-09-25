@@ -4,6 +4,7 @@ use avrag_retrieval_data_plane::{
     FacetPosting, FacetReuseRow,
 };
 use contracts::auth_runtime::{AuthContext, UserId};
+use serde_json::Value;
 use uuid::Uuid;
 
 impl PgvectorDataPlane {
@@ -142,6 +143,7 @@ impl PgvectorDataPlane {
                    LEFT(c.text, 160) AS head
             FROM chunk_facet f
             JOIN rag_text_chunks c ON c.chunk_id = f.chunk_id
+            JOIN documents d ON d.id = f.doc_id AND d.status = 'completed'
             WHERE f.owner_user_id = $1
               AND f.doc_id = ANY($2)
               AND f.axis = $3
@@ -207,6 +209,7 @@ impl PgvectorDataPlane {
                    f.body_offset, f.body_len, LEFT(c.text, 160) AS head
             FROM chunk_facet f
             JOIN rag_text_chunks c ON c.chunk_id = f.chunk_id
+            JOIN documents d ON d.id = f.doc_id AND d.status = 'completed'
             JOIN UNNEST($4::text[], $5::text[]) AS u(ax, lab)
               ON f.axis = u.ax AND f.label = u.lab
             WHERE f.owner_user_id = $1
@@ -254,12 +257,13 @@ impl PgvectorDataPlane {
         let owner = owner_uuid(auth);
         let rows = sqlx::query_as::<_, (String, String, i64)>(
             r#"
-            SELECT axis, label, COUNT(*)::bigint AS n
-            FROM chunk_facet
-            WHERE owner_user_id = $1
-              AND doc_id = ANY($2)
-              AND p >= $3
-            GROUP BY axis, label
+            SELECT f.axis, f.label, COUNT(*)::bigint AS n
+            FROM chunk_facet f
+            JOIN documents d ON d.id = f.doc_id AND d.status = 'completed'
+            WHERE f.owner_user_id = $1
+              AND f.doc_id = ANY($2)
+              AND f.p >= $3
+            GROUP BY f.axis, f.label
             "#,
         )
         .bind(owner)
@@ -287,26 +291,28 @@ impl PgvectorDataPlane {
         let mut tx = self.tenant_tx(owner).await?;
         let (total,): (i64,) = sqlx::query_as(
             r#"
-            SELECT COALESCE(MAX(body_offset + body_len), 0)::bigint
-            FROM rag_text_chunks
-            WHERE owner_user_id = $1 AND doc_id = $2 AND body_offset IS NOT NULL
+            SELECT COALESCE(MAX(c.body_offset + c.body_len), 0)::bigint
+            FROM rag_text_chunks c
+            JOIN documents d ON d.id = c.doc_id AND d.status = 'completed'
+            WHERE c.owner_user_id = $1 AND c.doc_id = $2 AND c.body_offset IS NOT NULL
             "#,
         )
         .bind(owner)
         .bind(doc_id)
         .fetch_one(&mut *tx)
         .await?;
-        let rows = sqlx::query_as::<_, (Uuid, i64, i64, String)>(
+        let rows = sqlx::query_as::<_, (Uuid, i64, i64, String, Option<Value>)>(
             r#"
-            SELECT chunk_id, body_offset, body_len, text
-            FROM rag_text_chunks
-            WHERE owner_user_id = $1
-              AND doc_id = $2
-              AND body_offset IS NOT NULL
-              AND body_len IS NOT NULL
-              AND body_offset < $4
-              AND body_offset + body_len > $3
-            ORDER BY body_offset
+            SELECT c.chunk_id, c.body_offset, c.body_len, c.text, c.source_locator
+            FROM rag_text_chunks c
+            JOIN documents d ON d.id = c.doc_id AND d.status = 'completed'
+            WHERE c.owner_user_id = $1
+              AND c.doc_id = $2
+              AND c.body_offset IS NOT NULL
+              AND c.body_len IS NOT NULL
+              AND c.body_offset < $4
+              AND c.body_offset + c.body_len > $3
+            ORDER BY c.body_offset
             "#,
         )
         .bind(owner)
@@ -320,12 +326,17 @@ impl PgvectorDataPlane {
             total_chars: total,
             chunks: rows
                 .into_iter()
-                .map(|(chunk_id, body_offset, body_len, text)| BodyWindowChunk {
-                    chunk_id,
-                    body_offset,
-                    body_len,
-                    text,
-                })
+                .map(
+                    |(chunk_id, body_offset, body_len, text, source_locator)| {
+                        BodyWindowChunk {
+                            chunk_id,
+                            body_offset,
+                            body_len,
+                            text,
+                            source_locator,
+                        }
+                    },
+                )
                 .collect(),
         })
     }

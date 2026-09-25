@@ -254,6 +254,9 @@ pub struct BodyWindowChunk {
     pub body_offset: i64,
     pub body_len: i64,
     pub text: String,
+    /// Format-provenance locator (page/bbox/…) for UI jump-back; auxiliary
+    /// metadata, never the canonical locating semantic (spec §3.3).
+    pub source_locator: Option<Value>,
 }
 
 /// Covering chunks for a body window plus the body's total character length.

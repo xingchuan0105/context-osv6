@@ -36,6 +36,9 @@ impl ReActLoop {
         start_time: std::time::Instant,
         answer_deltas_streamed: bool,
         query_card: Option<&super::query_card::QueryCard>,
+        evidence_ledger: Option<
+            &std::sync::Mutex<avrag_rag_core::runtime::evidence::EvidenceLedger>,
+        >,
     ) -> Result<Option<AgentRunResult>, AppError> {
         let _ = auth;
         let has_evidence = has_retrieval_observation(messages, collected_tool_results, mode);
@@ -74,6 +77,7 @@ impl ReActLoop {
                         FinalDecision::DirectAnswer,
                         answer_deltas_streamed,
                         query_card,
+                        evidence_ledger,
                     )
                     .await?,
                 ));
@@ -101,6 +105,9 @@ impl ReActLoop {
         final_decision: FinalDecision,
         content_already_streamed: bool,
         query_card: Option<&super::query_card::QueryCard>,
+        evidence_ledger: Option<
+            &std::sync::Mutex<avrag_rag_core::runtime::evidence::EvidenceLedger>,
+        >,
     ) -> Result<AgentRunResult, AppError> {
         let disclosed_skills: Vec<String> = disclosed_state
             .disclosed_skill_ids
@@ -146,6 +153,7 @@ impl ReActLoop {
             start_time,
             Some(final_decision),
             query_card,
+            evidence_ledger,
         )
         .await
     }
@@ -300,6 +308,7 @@ impl ReActLoop {
             start_time,
             Some(FinalDecision::Synthesized),
             query_card,
+            None,
         )
         .await
     }
@@ -332,6 +341,9 @@ impl ReActLoop {
         start_time: std::time::Instant,
         final_decision: Option<FinalDecision>,
         query_card: Option<&super::query_card::QueryCard>,
+        evidence_ledger: Option<
+            &std::sync::Mutex<avrag_rag_core::runtime::evidence::EvidenceLedger>,
+        >,
     ) -> Result<AgentRunResult, AppError> {
         let ctx = RunContext {
             iteration,
@@ -342,6 +354,7 @@ impl ReActLoop {
             reasoning_summary_acc,
             start_time,
             query_card,
+            evidence_ledger,
         };
         let result = build_run_result(
             &self.llm,

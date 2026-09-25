@@ -354,6 +354,38 @@ fn parse_runtime_strings(md: &str) -> Result<RuntimeStrings, String> {
 mod tests {
     use super::*;
 
+    /// facet-labels.md is the single source of truth; 0091's INSERT mirrors
+    /// it only so the FK has rows. This contract test fails on drift —
+    /// edit the md, then the migration, never one alone.
+    #[test]
+    fn migration_0091_label_rows_match_catalog() {
+        const MIGRATION: &str = include_str!("../../../migrations/0091_jev_facet.up.sql");
+        let insert = MIGRATION
+            .split("INSERT INTO facet_labels")
+            .nth(1)
+            .and_then(|tail| tail.split("ON CONFLICT").next())
+            .expect("0091 facet_labels INSERT");
+        let mut rows = Vec::new();
+        for line in insert.lines() {
+            let line = line.trim().trim_end_matches(',');
+            if !line.starts_with("('") {
+                continue;
+            }
+            let inner = line.trim_start_matches('(').trim_end_matches(')');
+            let cells: Vec<&str> = inner.split('\'').skip(1).step_by(2).collect();
+            assert_eq!(cells.len(), 3, "malformed label row: {line}");
+            rows.push((cells[0].to_string(), cells[1].to_string(), cells[2].to_string()));
+        }
+        assert_eq!(rows.len(), 34, "0091 must seed all 34 labels");
+        let db: std::collections::BTreeSet<_> = rows.into_iter().collect();
+        let md: std::collections::BTreeSet<_> = facet_catalog()
+            .labels()
+            .iter()
+            .map(|l| (l.axis.clone(), l.label.clone(), l.description.clone()))
+            .collect();
+        assert_eq!(db, md, "0091 facet_labels rows drifted from facet-labels.md");
+    }
+
     #[test]
     fn catalog_parses_closed_label_set() {
         let catalog = facet_catalog();

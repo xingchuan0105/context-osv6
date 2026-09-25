@@ -21,6 +21,10 @@ pub struct RunContext<'a> {
     /// Pre-loop query-card from `IterationState.query_card` (L0 题型卡), when
     /// the classification call succeeded; surfaced for white-box observability.
     pub query_card: Option<&'a super::query_card::QueryCard>,
+    /// §3.5 evidence ledger — verbatim-attested notes project onto the
+    /// persisted citation surface in `build_run_result`.
+    pub evidence_ledger:
+        Option<&'a std::sync::Mutex<avrag_rag_core::runtime::evidence::EvidenceLedger>>,
 }
 
 pub fn build_run_result(
@@ -32,7 +36,11 @@ pub fn build_run_result(
     final_decision: Option<FinalDecision>,
 ) -> AgentRunResult {
     let total_elapsed_ms = ctx.start_time.elapsed().as_millis() as u64;
-    let citations = crate::helpers::build_all_citations_from_tool_results(collected_tool_results);
+    let mut citations = crate::helpers::build_all_citations_from_tool_results(collected_tool_results);
+    if let Some(mutex) = ctx.evidence_ledger {
+        let ledger = mutex.lock().unwrap_or_else(|e| e.into_inner());
+        crate::helpers::apply_ledger_citations(&mut citations, &ledger);
+    }
     // Models write bridge aliases `(#n)` + `SELECTED: #n`. Frontend only
     // renders `[[cite:chunk_id]]` / `[[web:n]]`. Materialize aliases into
     // user-visible cite markers and strip the SELECTED protocol line.

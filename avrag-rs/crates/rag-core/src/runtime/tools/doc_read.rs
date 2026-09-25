@@ -39,7 +39,7 @@ pub async fn run(runtime: &RagRuntime, auth: &AuthContext, args: &serde_json::Va
         (args.len.min(i64::MAX as u64) as i64).clamp(0, MAX_READ_LIMIT)
     };
     if len == 0 {
-        return ok(doc_id, offset, String::new(), 0, started);
+        return ok(doc_id, offset, String::new(), 0, &[], started);
     }
 
     match runtime
@@ -49,7 +49,14 @@ pub async fn run(runtime: &RagRuntime, auth: &AuthContext, args: &serde_json::Va
     {
         Ok(window) => {
             let text = slice_body(&window, offset, len);
-            ok(doc_id, offset, text, window.total_chars, started)
+            ok(
+                doc_id,
+                offset,
+                text,
+                window.total_chars,
+                &window.chunks,
+                started,
+            )
         }
         Err(e) => super::error_result("doc_read", e.to_string()),
     }
@@ -81,8 +88,26 @@ fn ok(
     offset: i64,
     text: String,
     total_chars: i64,
+    chunks: &[avrag_retrieval_data_plane::BodyWindowChunk],
     started: std::time::Instant,
 ) -> ToolResult {
+    // §3.3 出处: `source_locator` anchors the chunk covering `offset`;
+    // `chunks` carries per-chunk locators when the window spans pages.
+    let covering = chunks
+        .iter()
+        .find(|c| c.body_offset <= offset && offset < c.body_offset + c.body_len)
+        .or_else(|| chunks.first());
+    let chunk_rows: Vec<serde_json::Value> = chunks
+        .iter()
+        .map(|c| {
+            serde_json::json!({
+                "chunk_id": c.chunk_id.to_string(),
+                "offset": c.body_offset,
+                "len": c.body_len,
+                "source_locator": c.source_locator,
+            })
+        })
+        .collect();
     ToolResult {
         tool: "doc_read".to_string(),
         version: "1.0".to_string(),
@@ -93,6 +118,8 @@ fn ok(
             "char_len": text.chars().count(),
             "total_chars": total_chars,
             "text": text,
+            "source_locator": covering.and_then(|c| c.source_locator.clone()),
+            "chunks": chunk_rows,
         })),
         trace: Some(ToolTrace {
             elapsed_ms: Some(started.elapsed().as_millis() as u64),
@@ -114,6 +141,7 @@ mod tests {
             body_offset: offset,
             body_len: text.chars().count() as i64,
             text: text.to_string(),
+            source_locator: None,
         }
     }
 

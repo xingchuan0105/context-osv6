@@ -179,7 +179,8 @@ pub const SDK_PRIMITIVES: &[SdkPrimitive] = &[
         docstring: "Canonical-body verbatim window: reads characters [offset, \
             offset+len) of a document's normalized markdown body — the same \
             coordinate system route/facet emit. len=0 reads an auto window. \
-            Returns {doc_id, offset, text, char_len}.",
+            Returns {doc_id, offset, char_len, total_chars, text, \
+            source_locator, chunks[{chunk_id, offset, len, source_locator}]}.",
         handler: "retrieval_read",
         py_sig: "self, doc_id, offset, len=0",
         py_payload: "{\"doc_id\": doc_id, \"offset\": offset, \"len\": len}",

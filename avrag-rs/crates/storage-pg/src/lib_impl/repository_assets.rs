@@ -178,6 +178,10 @@ impl AssetRepository {
             from chunks
             where id = any($1) and chunk_type = 'body'
               and owner_user_id = $2
+              and exists (
+                  select 1 from documents d
+                  where d.id = chunks.document_id and d.status = 'completed'
+              )
             "#,
         )
         .bind(chunk_ids)

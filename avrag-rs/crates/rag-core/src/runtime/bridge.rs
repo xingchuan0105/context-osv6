@@ -162,6 +162,37 @@ impl RuntimeBridge {
         })
     }
 
+    /// Run-local ops (ledger/note/answer/stage_document) never reach
+    /// `tools::dispatch`; record them into the capture surfaces directly so
+    /// query-card required actions, bridge-call accounting, and degrade
+    /// traces observe the call like a dispatched tool result.
+    fn finish_local_op(&self, method: &str, args: &Value, data: Value) -> Value {
+        let result = ToolResult {
+            tool: method.to_string(),
+            version: "1.0".to_string(),
+            status: if data.get("error").is_some() {
+                ToolStatus::Error
+            } else {
+                ToolStatus::Ok
+            },
+            data: Some(data.clone()),
+            trace: None,
+        };
+        self.captured_results
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(result.clone());
+        self.captured_calls
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(CapturedBridgeCall {
+                method: method.to_string(),
+                query: Self::extract_query(method, args),
+                result,
+            });
+        data
+    }
+
     /// Intersect caller-supplied doc ids against the bridge's session scope.
     /// Uses the single shared `intersect_doc_scope` (scoped_rag_dispatch): the
     /// LLM/codegen caller can never widen scope beyond what the session established.
@@ -470,65 +501,75 @@ impl HostBridge for RuntimeBridge {
 
         // Evidence-ledger ops (ADR-0012 §3.5): run-local state, no data-plane
         // dispatch. `note`/`answer` apply the verbatim gate; `ledger` renders.
+        // They still record a captured ToolResult — required-action gates,
+        // bridge-call accounting, and trace surfaces see them like any call.
         match canonical {
             "ledger" | "note" | "answer" => {
-                let mut ledger = self.evidence.lock().unwrap_or_else(|e| e.into_inner());
-                return match canonical {
-                    "ledger" => json!({ "ledger": ledger.render_ledger() }),
-                    "note" => {
-                        let eid = args.get("eid").and_then(|v| v.as_str()).unwrap_or("");
-                        let quote = args.get("quote").and_then(|v| v.as_str()).unwrap_or("");
-                        let supports =
-                            args.get("supports").and_then(|v| v.as_str()).unwrap_or("");
-                        let out = ledger.note(eid, quote, supports);
-                        if out.starts_with("error") {
-                            json!({ "error": out })
-                        } else {
-                            json!({ "result": out })
+                let data = {
+                    let mut ledger = self.evidence.lock().unwrap_or_else(|e| e.into_inner());
+                    match canonical {
+                        "ledger" => json!({ "ledger": ledger.render_ledger() }),
+                        "note" => {
+                            let eid =
+                                args.get("eid").and_then(|v| v.as_str()).unwrap_or("");
+                            let quote =
+                                args.get("quote").and_then(|v| v.as_str()).unwrap_or("");
+                            let supports =
+                                args.get("supports").and_then(|v| v.as_str()).unwrap_or("");
+                            let out = ledger.note(eid, quote, supports);
+                            if out.starts_with("error") {
+                                json!({ "error": out })
+                            } else {
+                                json!({ "result": out })
+                            }
                         }
+                        _ => match ledger.answer(&args) {
+                            Ok(text) => json!({ "answer": text }),
+                            Err(e) => json!({ "error": e }),
+                        },
                     }
-                    _ => match ledger.answer(&args) {
-                        Ok(text) => json!({ "answer": text }),
-                        Err(e) => json!({ "error": e }),
-                    },
                 };
+                return self.finish_local_op(canonical, &args, data);
             }
             // ADR-0012 §4 stage-document node: write-side, workspace-bound.
             // Scope truth is auth.workspace_id — a caller-supplied workspace
             // id is never trusted (same fail-closed rule as doc_scope).
             "stage_document" => {
-                let Some(workspace_id) = self.auth.workspace_id() else {
-                    return Self::bridge_error(
-                        "workspace_required",
-                        "stage_document requires a workspace-scoped session",
-                    );
+                let data = 'out: {
+                    let Some(workspace_id) = self.auth.workspace_id() else {
+                        break 'out Self::bridge_error(
+                            "workspace_required",
+                            "stage_document requires a workspace-scoped session",
+                        );
+                    };
+                    let Some(port) = self.runtime.stage_document() else {
+                        break 'out Self::bridge_error(
+                            "not_configured",
+                            "stage_document port is not configured on this runtime",
+                        );
+                    };
+                    let title = args
+                        .get("title")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or_default();
+                    let markdown = args
+                        .get("markdown")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or_default();
+                    match port
+                        .stage(&self.auth, workspace_id, title, markdown)
+                        .await
+                    {
+                        Ok(document_id) => json!({
+                            "document_id": document_id,
+                            "workspace_id": workspace_id.to_string(),
+                            "origin": "dag_stage",
+                            "status": "queued",
+                        }),
+                        Err(message) => Self::bridge_error("stage_failed", message),
+                    }
                 };
-                let Some(port) = self.runtime.stage_document() else {
-                    return Self::bridge_error(
-                        "not_configured",
-                        "stage_document port is not configured on this runtime",
-                    );
-                };
-                let title = args
-                    .get("title")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or_default();
-                let markdown = args
-                    .get("markdown")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or_default();
-                return match port
-                    .stage(&self.auth, workspace_id, title, markdown)
-                    .await
-                {
-                    Ok(document_id) => json!({
-                        "document_id": document_id,
-                        "workspace_id": workspace_id.to_string(),
-                        "origin": "dag_stage",
-                        "status": "queued",
-                    }),
-                    Err(message) => Self::bridge_error("stage_failed", message),
-                };
+                return self.finish_local_op(canonical, &args, data);
             }
             _ => {}
         }

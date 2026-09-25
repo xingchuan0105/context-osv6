@@ -53,6 +53,7 @@ impl PgvectorDataPlane {
                        source_locator, parse_run_id,
                        ts_rank(search_vector, plainto_tsquery('simple', $1))::float4 AS score
                 FROM rag_text_chunks
+                JOIN documents d ON d.id = rag_text_chunks.doc_id AND d.status = 'completed'
                 WHERE owner_user_id = $2
                   AND doc_id = ANY($3)
                   AND search_vector @@ plainto_tsquery('simple', $1)
@@ -124,6 +125,7 @@ impl PgvectorDataPlane {
         let (count,): (i64,) = sqlx::query_as(
             r#"
             SELECT COUNT(*)::bigint FROM rag_text_chunks
+            JOIN documents d ON d.id = rag_text_chunks.doc_id AND d.status = 'completed'
             WHERE owner_user_id = $1 AND doc_id = ANY($2)
             "#,
         )
@@ -149,6 +151,7 @@ impl PgvectorDataPlane {
                    source_locator, parse_run_id,
                    0.0::float4 AS score
             FROM rag_text_chunks
+            JOIN documents d ON d.id = rag_text_chunks.doc_id AND d.status = 'completed'
             WHERE owner_user_id = $1 AND doc_id = ANY($2)
             LIMIT $3
             "#,
@@ -286,6 +289,7 @@ fn build_cjk_bm25_query(terms: &[String]) -> (String, Vec<String>) {
          \x20      source_locator, parse_run_id,\n\
          \x20      ({score})::float4 AS score\n\
          FROM rag_text_chunks\n\
+         JOIN documents d ON d.id = rag_text_chunks.doc_id AND d.status = 'completed'\n\
          WHERE owner_user_id = ${owner_idx}\n\
          \x20 AND doc_id = ANY(${doc_idx})\n\
          \x20 AND {conds}\nORDER BY score DESC\nLIMIT ${limit_idx}"

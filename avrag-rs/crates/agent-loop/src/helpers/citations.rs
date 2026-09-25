@@ -3,6 +3,113 @@ use contracts::{ToolResult, ToolStatus};
 
 use super::retrieval::{chunk_text_field, tool_result_chunk_items};
 
+/// §3.5: project verbatim-attested ledger notes onto the persisted citation
+/// surface. A note's eid resolves to the registered op entry; the entry's
+/// serialized content carries the chunk anchors (`chunks[].chunk_id`,
+/// `source_locator`) and doc ids the note was attested against.
+///
+/// Merge rule: a note whose chunk is already cited overwrites that citation's
+/// preview/content with the attested quote (the verbatim span is the durable
+/// provenance); a note on an otherwise uncited chunk appends a citation.
+/// Notes that resolve to no chunk anchor are dropped — an unresolvable
+/// citation cannot be rendered or referenced downstream.
+pub fn apply_ledger_citations(
+    citations: &mut Vec<Citation>,
+    ledger: &avrag_rag_core::runtime::evidence::EvidenceLedger,
+) {
+    let mut next_id = citations.iter().map(|c| c.citation_id).max().unwrap_or(0) + 1;
+    for note in &ledger.notes {
+        let Some(entry) = ledger.ledger.iter().find(|e| e.eid == note.eid) else {
+            continue;
+        };
+        let content = serde_json::from_str::<serde_json::Value>(&entry.content).ok();
+        let chunk_id = content.as_ref().and_then(first_chunk_anchor);
+        let source_locator = content
+            .as_ref()
+            .and_then(|c| c.get("source_locator"))
+            .cloned();
+        let doc_id = content
+            .as_ref()
+            .and_then(|c| c.get("doc_id"))
+            .and_then(|v| v.as_str())
+            .map(str::to_owned)
+            .or_else(|| entry.doc_ids.first().cloned())
+            .unwrap_or_default();
+        let page = source_locator
+            .as_ref()
+            .and_then(|l| l.get("page"))
+            .and_then(|v| v.as_u64())
+            .map(|p| p as usize);
+
+        if let Some(chunk_id) = chunk_id.as_deref()
+            && let Some(existing) = citations
+                .iter_mut()
+                .find(|c| c.chunk_id.as_deref() == Some(chunk_id))
+        {
+            existing.preview = Some(note.quote.chars().take(200).collect());
+            existing.content = Some(note.quote.clone());
+            if source_locator.is_some() {
+                existing.source_locator = source_locator;
+            }
+            if page.is_some() {
+                existing.page = page;
+            }
+            continue;
+        }
+        let Some(chunk_id) = chunk_id else {
+            continue;
+        };
+        let doc_id = if doc_id.is_empty() {
+            chunk_id.clone()
+        } else {
+            doc_id
+        };
+        citations.push(Citation {
+            source_scope: None,
+            citation_status: None,
+            citation_id: next_id,
+            doc_id: doc_id.clone(),
+            chunk_id: Some(chunk_id.clone()),
+            page,
+            doc_name: doc_id,
+            preview: Some(note.quote.chars().take(200).collect()),
+            content: Some(note.quote.clone()),
+            score: 1.0,
+            layer: Some(entry.op.clone()),
+            chunk_type: Some("text".to_string()),
+            asset_id: None,
+            caption: None,
+            image_url: None,
+            parser_backend: None,
+            source_locator,
+            parse_run_id: None,
+        });
+        next_id += 1;
+    }
+}
+
+/// First `chunk_id` in a serialized op payload — `chunks[]` (read/grep),
+/// `candidates[]` (route), or a bare `chunk_id` field.
+fn first_chunk_anchor(content: &serde_json::Value) -> Option<String> {
+    for key in ["chunks", "candidates", "items"] {
+        if let Some(id) = content
+            .get(key)
+            .and_then(|v| v.as_array())
+            .and_then(|a| a.first())
+            .and_then(|item| item.get("chunk_id"))
+            .and_then(|v| v.as_str())
+            .filter(|id| !id.is_empty())
+        {
+            return Some(id.to_string());
+        }
+    }
+    content
+        .get("chunk_id")
+        .and_then(|v| v.as_str())
+        .filter(|id| !id.is_empty())
+        .map(str::to_owned)
+}
+
 pub fn build_citations_from_tool_results(tool_results: &[ToolResult]) -> Vec<Citation> {
     let mut citations = Vec::new();
     let mut seen = std::collections::HashSet::new();
@@ -218,9 +325,18 @@ fn extract_web_citation_indices(answer: &str) -> std::collections::HashSet<i64> 
     set
 }
 
+/// §3.5 run-local ledger gates: `note`/`answer`/`ledger` failures are
+/// model-correctable validation rejections, not capability unavailability —
+/// they never belong in the degrade trace. `stage_document` is a real write
+/// port, so its failures stay.
+const RUN_LOCAL_GATE_TOOLS: &[&str] = &["note", "answer", "ledger"];
+
 pub fn degrade_trace_from_tool_results(tool_results: &[ToolResult]) -> Vec<DegradeTraceItem> {
     let mut trace = Vec::new();
     for result in tool_results {
+        if RUN_LOCAL_GATE_TOOLS.contains(&result.tool.as_str()) {
+            continue;
+        }
         if let Some(tool_trace) = result.trace.as_ref()
             && let Some(reason) = tool_trace.degrade_reason.as_ref()
         {
@@ -258,6 +374,7 @@ fn parse_tool_degrade_reason(raw: &str) -> DegradeReason {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use avrag_rag_core::runtime::evidence::EvidenceLedger;
     use contracts::ToolResult;
 
     fn tr(tool: &str, status: ToolStatus, data: Option<serde_json::Value>) -> ToolResult {
@@ -268,6 +385,68 @@ mod tests {
             data,
             trace: None,
         }
+    }
+
+    fn ledger_with_read_note() -> EvidenceLedger {
+        let mut ledger = EvidenceLedger::default();
+        let read_output = serde_json::json!({
+            "doc_id": "d1",
+            "offset": 0,
+            "char_len": 60,
+            "text": "Oliver Mtukudzi was a Zimbabwean musician whose career spanned decades.",
+            "source_locator": {"page": 2},
+            "chunks": [{"chunk_id": "ck1", "offset": 0, "len": 60}]
+        });
+        let eid = ledger.register(
+            "read",
+            &serde_json::json!({"doc_id": "d1", "offset": 0, "len": 60}),
+            vec!["d1".to_string()],
+            serde_json::to_string(&read_output).unwrap(),
+        );
+        let out = ledger.note(
+            &eid,
+            "Oliver Mtukudzi was a Zimbabwean musician whose career spanned",
+            "mtukudzi nationality",
+        );
+        assert!(out.starts_with("ok"), "{out}");
+        ledger
+    }
+
+    #[test]
+    fn ledger_note_appends_citation_with_attested_quote() {
+        let ledger = ledger_with_read_note();
+        let mut citations = Vec::new();
+        apply_ledger_citations(&mut citations, &ledger);
+        assert_eq!(citations.len(), 1);
+        let c = &citations[0];
+        assert_eq!(c.chunk_id.as_deref(), Some("ck1"));
+        assert_eq!(c.doc_id, "d1");
+        assert_eq!(
+            c.content.as_deref(),
+            Some("Oliver Mtukudzi was a Zimbabwean musician whose career spanned")
+        );
+        assert_eq!(c.page, Some(2));
+        assert_eq!(c.source_locator, Some(serde_json::json!({"page": 2})));
+    }
+
+    #[test]
+    fn ledger_note_overwrites_captured_chunk_preview() {
+        let ledger = ledger_with_read_note();
+        let results = vec![tr(
+            "doc_read",
+            ToolStatus::Ok,
+            Some(serde_json::json!([
+                {"chunk_id": "ck1", "doc_id": "d1", "text": "raw blob", "score": 0.5}
+            ])),
+        )];
+        let mut citations = build_all_citations_from_tool_results(&results);
+        apply_ledger_citations(&mut citations, &ledger);
+        assert_eq!(citations.len(), 1);
+        assert_eq!(
+            citations[0].content.as_deref(),
+            Some("Oliver Mtukudzi was a Zimbabwean musician whose career spanned")
+        );
+        assert_eq!(citations[0].page, Some(2));
     }
 
     #[test]
