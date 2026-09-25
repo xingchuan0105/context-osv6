@@ -375,7 +375,7 @@ def main() -> int:
                 caps = ["CAP-RAG", "CAP-CHAT"]
                 note = "mock LLM routing contracts"
             elif "test_context" in tid:
-                note = "Milvus/PG bootstrap hygiene"
+                note = "PG bootstrap hygiene"
 
         entry_lines = [
             f"  - id: {yaml_quote(tid)}",

@@ -52,27 +52,12 @@ impl PgvectorDataPlane {
         workspace_id: Option<Uuid>,
     ) -> anyhow::Result<Vec<Uuid>> {
         let owner = owner_uuid(auth);
-        // Union doc_ids across all rag_* tables so legacy graph/multimodal-only
-        // docs still appear until the vector tables are retired.
+        // rag_text_chunks is the sole retrieval table (W7 vector retirement).
         let rows = if let Some(ws) = workspace_id {
             sqlx::query_as::<_, (Uuid,)>(
                 r#"
-                SELECT DISTINCT doc_id FROM (
-                    SELECT doc_id FROM rag_text_chunks
-                      WHERE owner_user_id = $1 AND workspace_id = $2
-                    UNION
-                    SELECT doc_id FROM rag_multimodal_chunks
-                      WHERE owner_user_id = $1 AND workspace_id = $2
-                    UNION
-                    SELECT doc_id FROM rag_kg_entities
-                      WHERE owner_user_id = $1 AND workspace_id = $2
-                    UNION
-                    SELECT doc_id FROM rag_kg_relations
-                      WHERE owner_user_id = $1 AND workspace_id = $2
-                    UNION
-                    SELECT doc_id FROM rag_graph_passages
-                      WHERE owner_user_id = $1 AND workspace_id = $2
-                ) AS docs
+                SELECT DISTINCT doc_id FROM rag_text_chunks
+                  WHERE owner_user_id = $1 AND workspace_id = $2
                 ORDER BY doc_id
                 "#,
             )
@@ -83,17 +68,8 @@ impl PgvectorDataPlane {
         } else {
             sqlx::query_as::<_, (Uuid,)>(
                 r#"
-                SELECT DISTINCT doc_id FROM (
-                    SELECT doc_id FROM rag_text_chunks WHERE owner_user_id = $1
-                    UNION
-                    SELECT doc_id FROM rag_multimodal_chunks WHERE owner_user_id = $1
-                    UNION
-                    SELECT doc_id FROM rag_kg_entities WHERE owner_user_id = $1
-                    UNION
-                    SELECT doc_id FROM rag_kg_relations WHERE owner_user_id = $1
-                    UNION
-                    SELECT doc_id FROM rag_graph_passages WHERE owner_user_id = $1
-                ) AS docs
+                SELECT DISTINCT doc_id FROM rag_text_chunks
+                  WHERE owner_user_id = $1
                 ORDER BY doc_id
                 "#,
             )

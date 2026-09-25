@@ -103,16 +103,16 @@ fn scored_chunk_new_text_defaults_to_text_chunk_type() {
     let chunk = ScoredChunk::new_text(
         chunk_id,
         doc_id,
-        "dense hit".to_string(),
+        "bm25 hit".to_string(),
         0.91,
-        "text_dense".to_string(),
+        "bm25".to_string(),
         Some(3),
     );
 
     assert_eq!(chunk.chunk_id, chunk_id);
     assert_eq!(chunk.doc_id, doc_id);
     assert_eq!(chunk.chunk_type, "text");
-    assert_eq!(chunk.source, "text_dense");
+    assert_eq!(chunk.source, "bm25");
     assert_eq!(chunk.page, Some(3));
 }
 

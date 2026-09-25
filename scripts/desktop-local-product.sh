@@ -21,7 +21,6 @@ CLIENT_API_PORT="${CLIENT_API_PORT:-18080}"
 AVRAG_API_ADDR="${AVRAG_API_ADDR:-${CLIENT_API_HOST}:${CLIENT_API_PORT}}"
 AVRAG_PUBLIC_BASE_URL="${AVRAG_PUBLIC_BASE_URL:-http://${CLIENT_API_HOST}:${CLIENT_API_PORT}}"
 AVRAG_OBJECT_ROOT="${AVRAG_OBJECT_ROOT:-$OBJECTS_DIR}"
-MILVUS_COLLECTION_PREFIX="${MILVUS_COLLECTION_PREFIX:-avrag_client}"
 
 die() { echo "desktop-local-product: $*" >&2; exit 1; }
 log() { echo "desktop-local-product: $*"; }
@@ -138,9 +137,6 @@ load_env() {
   export AVRAG_API_ADDR
   export AVRAG_PUBLIC_BASE_URL
   export AVRAG_OBJECT_ROOT
-  export MILVUS_COLLECTION_PREFIX
-  # Desktop slim stack: VGRAG via storage-pgvector (do not inherit monorepo milvus default).
-  export RETRIEVAL_BACKEND="${RETRIEVAL_BACKEND:-pgvector}"
   # Migrations already applied by stack ensure; avoid double work on every API boot.
   export AVRAG_RUN_MIGRATIONS="${AVRAG_RUN_MIGRATIONS_PRODUCT:-false}"
   export REDIS_ADDR="${CLIENT_REDIS_HOST:-127.0.0.1}:${CLIENT_REDIS_PORT:-6380}"
@@ -171,7 +167,6 @@ start_procs() {
   if ! port_open "${CLIENT_REDIS_HOST:-127.0.0.1}" "${CLIENT_REDIS_PORT:-6380}"; then
     die "Redis not up on :${CLIENT_REDIS_PORT:-6380} — run: bash scripts/desktop-local-stack.sh ensure"
   fi
-  # No Milvus wait — desktop uses RETRIEVAL_BACKEND=pgvector.
 
   if pid_alive "$PID_API" && curl -fsS --max-time 2 "http://${CLIENT_API_HOST}:${CLIENT_API_PORT}/health" >/dev/null 2>&1; then
     log "API already running (pid $(cat "$PID_API"))"
@@ -191,16 +186,14 @@ start_procs() {
       # shellcheck disable=SC1090
       source "$ENV_FILE"
       set +a
-      export AVRAG_API_ADDR AVRAG_PUBLIC_BASE_URL AVRAG_OBJECT_ROOT MILVUS_COLLECTION_PREFIX
-      export RETRIEVAL_BACKEND="${RETRIEVAL_BACKEND:-pgvector}"
+      export AVRAG_API_ADDR AVRAG_PUBLIC_BASE_URL AVRAG_OBJECT_ROOT
       export AVRAG_RUN_MIGRATIONS="${AVRAG_RUN_MIGRATIONS_PRODUCT:-false}"
       export REDIS_ADDR="${CLIENT_REDIS_HOST:-127.0.0.1}:${CLIENT_REDIS_PORT:-6380}"
       export RUST_LOG="${RUST_LOG:-info,avrag_api=info}"
       # Re-assert data plane after monorepo .env (client wins).
       # shellcheck disable=SC1090
       set -a; source "$ENV_FILE"; set +a
-      export AVRAG_API_ADDR AVRAG_PUBLIC_BASE_URL AVRAG_OBJECT_ROOT MILVUS_COLLECTION_PREFIX
-      export RETRIEVAL_BACKEND="${RETRIEVAL_BACKEND:-pgvector}"
+      export AVRAG_API_ADDR AVRAG_PUBLIC_BASE_URL AVRAG_OBJECT_ROOT
       export AVRAG_RUN_MIGRATIONS="${AVRAG_RUN_MIGRATIONS_PRODUCT:-false}"
       export REDIS_ADDR="${CLIENT_REDIS_HOST:-127.0.0.1}:${CLIENT_REDIS_PORT:-6380}"
       nohup "$api_bin" >>"$LOG_DIR/api.log" 2>&1 &
@@ -224,14 +217,12 @@ start_procs() {
       # shellcheck disable=SC1090
       source "$ENV_FILE"
       set +a
-      export AVRAG_API_ADDR AVRAG_PUBLIC_BASE_URL AVRAG_OBJECT_ROOT MILVUS_COLLECTION_PREFIX
-      export RETRIEVAL_BACKEND="${RETRIEVAL_BACKEND:-pgvector}"
+      export AVRAG_API_ADDR AVRAG_PUBLIC_BASE_URL AVRAG_OBJECT_ROOT
       export AVRAG_RUN_MIGRATIONS="${AVRAG_RUN_MIGRATIONS_PRODUCT:-false}"
       export REDIS_ADDR="${CLIENT_REDIS_HOST:-127.0.0.1}:${CLIENT_REDIS_PORT:-6380}"
       export RUST_LOG="${RUST_LOG:-info,avrag_worker=info}"
       set -a; source "$ENV_FILE"; set +a
-      export AVRAG_API_ADDR AVRAG_PUBLIC_BASE_URL AVRAG_OBJECT_ROOT MILVUS_COLLECTION_PREFIX
-      export RETRIEVAL_BACKEND="${RETRIEVAL_BACKEND:-pgvector}"
+      export AVRAG_API_ADDR AVRAG_PUBLIC_BASE_URL AVRAG_OBJECT_ROOT
       export AVRAG_RUN_MIGRATIONS="${AVRAG_RUN_MIGRATIONS_PRODUCT:-false}"
       export REDIS_ADDR="${CLIENT_REDIS_HOST:-127.0.0.1}:${CLIENT_REDIS_PORT:-6380}"
       nohup "$worker_bin2" >>"$LOG_DIR/worker.log" 2>&1 &

@@ -2,7 +2,7 @@
 
 ## Status
 
-**Accepted**（2026-08-05 决策拍板；**2026-08-06 修订**：补代码现实差距、过渡顺序、BYOK 密钥安全、Publish 导出为新增、LiteLLM 边界、反扒补强、计费单位统一）
+**Accepted**（2026-08-05 决策拍板；**2026-08-06 修订**：补代码现实差距、过渡顺序、BYOK 密钥安全、Publish 导出为新增、LiteLLM 边界、反扒补强、计费单位统一；**2026-09-30 W7 修订**：向量检索面退役——Milvus/pgvector 下线，检索运行时收敛为 Jev Wiki（ADR-0012）；桌面产品线取消，「本地 Publish 向量包」路径整体作废——分享即上传文档到云端走统一入库管线；运行期计费收敛为 `{jev, llm}` 两项，钱包/订阅分轨不变）
 
 **Supersedes（商业叙事与收费对象）：**
 
@@ -28,7 +28,8 @@
 
 > 客户端免费、私有使用免费；**收费对象是「把 Workspace 经营成可被他人使用的服务」的能力**。  
 > 模型算力：用户自配（BYOK）为主；平台代购储值为辅（**标价 = 官方价 × 1.5**，即 markup 50% / 约 33% 毛利，见 §3.1）。  
-> 本地 pgvector 数据要分享时，须 **Publish 上云**（云端 PG 元数据 + Milvus 检索面）。
+> ~~本地 pgvector 数据要分享时，须 **Publish 上云**（云端 PG 元数据 + Milvus 检索面）~~  
+> **W7 修订**：本地不再有可分享的检索语料（线下仅 MCP Jev 接入层）。分享 = 文档上传到云端，走统一管线（转换→切分→词索引→Jev 分面编译），云端检索面 = PG `rag_text_chunks` + `chunk_facet`/`doc_facet`，无向量。
 
 ### 代码现实（2026-08-06 四路核对）— 目标 ≠ 起点
 
@@ -88,7 +89,8 @@
 
 #### 1.2 桌面许可
 
-- 现行代码仍有 Keygen / desktop 套餐痕迹；**无已购用户需兑付**，实现时直接删除激活与卖许可路径即可，不做兑换表。
+- ~~现行代码仍有 Keygen / desktop 套餐痕迹；**无已购用户需兑付**，实现时直接删除激活与卖许可路径即可，不做兑换表。~~
+- **W7 修订**：桌面产品线已取消（Windows/Tauri/GPUI 全线终止），桌面许可议题随产品线一并消失，无需再处理。
 
 ### 2. 主商品：可分享 Workspace 名额（订阅）
 
@@ -124,27 +126,27 @@
 
 「使用免费」= 不按 token 套餐收费，**不等于**无限占库。
 
-**存储形态（产品事实）**：上传原文件仅用于解析；**解析成功后删除原文件，长期只保留 Markdown（及索引侧 chunk / 向量 / 图谱等）**。因此同样「文档量」下，持久化体积远小于「整库留 PDF/Office」，**更能装**——护栏应按 **留存数据** 设计，不要按「原文件 GB」当用户心智主指标。
+**存储形态（产品事实，W7 更新）**：上传原文件仅用于解析；**解析成功后删除原文件，长期只保留 Markdown + 检索侧行（`rag_text_chunks` 词索引段 + `chunk_facet`/`doc_facet` 分面行）——向量/图谱已随 W7 退役**。因此同样「文档量」下，持久化体积远小于「整库留 PDF/Office」，**更能装**——护栏应按 **留存数据** 设计，不要按「原文件 GB」当用户心智主指标。
 
-仍有成本的是：md 正文、chunk 行、**向量维度×条数**（往往比 md 更重）、图谱与元数据。护栏：
+仍有成本的是：md 正文、chunk 行、facet 行与元数据。护栏：
 
 - **软顶**：提醒「快满了」；
 - **硬顶**：暂停**新上传/新解析**（已有可继续读、问，除非另有规则）。
 
-默认量级（可配置；**非**套餐卖点）。主闸用 **chunk 数 + 向量存储估算**；md 体积作辅闸（因不留原件，同等文档数下 md 上限可订得比「留原件」产品宽）：
+默认量级（可配置；**非**套餐卖点）。主闸用 **chunk 数**（facet 行随 chunk 线性派生，不单列闸）；md 体积作辅闸（因不留原件，同等文档数下 md 上限可订得比「留原件」产品宽）：
 
 | 资源（私有、按用户合计） | Free 提醒 | Free 停止新上传 | Plus 约 | Pro 约 |
 |--------------------------|-----------|-----------------|---------|--------|
 | 留存 md + 元数据体积 | 8 GB | 15 GB | 80 GB | 300 GB |
 | 正文 chunk 条数 | 约 30 万 | 约 80 万 | 约 300 万 | 约 1500 万 |
-| 向量存储估算（或等价维度×条） | 与 chunk 闸对齐 | 同左 | 同左 | 同左 |
+| ~~向量存储估算~~（W7 退役） | — | — | — | — |
 | 同时解析任务数 | 2 | 3 | 更高 | 更高 |
 
 说明：
 
 - 用户体感「很能装」成立：一本 PDF 解析后往往只剩远小于原件的 md + 切块。
-- 真正先顶满的经常是 **向量条数**，不是「原文件盘」。
-- 人满引导：删文档、大库改**本地桌面**；**本期不做加钱扩容包**。
+- 真正先顶满的经常是 **chunk/facet 行数**，不是「原文件盘」。
+- 人满引导：删文档、或升级档位；**本期不做加钱扩容包**。
 - 护栏管占库，**不是** token 月套餐墙。
 
 ### 3. 辅商品：模型代购储值
@@ -161,7 +163,7 @@
 
 | 项 | 规则 |
 |----|------|
-| 目录（白名单） | LLM / 向量以**上线时官方目录核名**为准；意向：DeepSeek flash 档、Qwen flash 档、SiliconFlow 向量；实现前写入配置表，**勿写死易变营销名** |
+| 目录（白名单） | 以**上线时官方目录核名**为准；意向：DeepSeek flash 档、Qwen flash 档、TypeSafe Jev；实现前写入配置表，**勿写死易变营销名**（向量类条目随 W7 退役） |
 | BYOK | **目标**：Workspace（或账户默认 + WS 覆盖）级配置；**不扣**平台钱包 |
 | 计量 | 代购：平台 key + 产品 `wallet` 先扣后用；`llm_usage_events` 入账 |
 | 注册赠送 | 新用户 **一次性 ¥20** 赠送金（不可提现，仅代购白名单） |
@@ -190,7 +192,7 @@
 
 #### 4.1 目标
 
-- 访客 / 定向邀请成员使用 Shared Workspace 的 LLM/embed/rerank：**一律 Owner-pays**（Owner 自定义 Provider 或 Owner 余额）。
+- 访客 / 定向邀请成员使用 Shared Workspace 的运行期调用：**一律 Owner-pays**（Owner 自定义 Provider 或 Owner 余额）。**W7 修订**：运行期计费收敛为 `{jev, llm}` 两桶（ADR-0012 §6）——分面编译/路由/判定计 jev，综合/作答/写文档计 llm；embed/rerank/triplets 计费类别已删除。
 - 开启分享 / 复制链接时 **强制确认** 文案（Owner 成本提示 + 名额 x/N）。
 - 访客模式 Owner 可选两档（`workspaces.access_level`）：
   - **`public`（匿名链接）**：未登录可提问；限次键 = `anon:{edge_ip}` + Turnstile（secret 配置时）。
@@ -221,6 +223,8 @@
 - 超限响应码：`share_daily_limit_exceeded` / `share_rate_limit_exceeded`，产品文案须明确「已达本分享提问上限」。
 
 ### 5. 本地 → 云端 Publish / 更新同步
+
+> **W7 修订（本节整体取代）**：以下「本地向量索引导出→云端 Milvus 写入」通路随向量检索面退役而作废。新模型下分享不搬运本地索引——文档直接上传云端，经统一管线（转换→切分→词索引→Jev 分面编译）成为云端 workspace 文档；本地侧只保留 MCP Jev 接入（BYOK 直连或 contextlm key 经平台端点）。§5.6 的 `RetrievalExportPort` 新建需求随之消失；`share_enabled` 名额计费语义（§2.1）不变。历史论证保留供对照。
 
 #### 5.1 为何不能「pgvector 直接移库到：Milvus」
 
@@ -430,7 +434,7 @@ referral_remaining = referral_quota - rewarded_invite_count
 ## References
 
 - 写入契约：`avrag-rs/crates/retrieval-data-plane`（`DocumentIndexBatch`）— **无导出、无模型指纹字段**
-- 本地/云检索：`storage-pgvector` / `storage-milvus`
+- 云检索：`avrag-storage-pgvector`（PG 数据面；向量面 W7 已退役）
 - 分享域：`avrag-rs/crates/share`；chat 配额：`app-chat`（现行 guest auth）
 - 内部 LLM 路由（纯 Rust）：`avrag-rs/docs/engineering/2026-08-01-llm-providerpool-acceptance.md`
 - 桌面便携数据面：`docs/desktop/2026-08-04-portable-runtime-design.md`

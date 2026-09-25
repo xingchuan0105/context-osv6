@@ -197,7 +197,7 @@ def run_batches_parallel(
     - 独立评测输出目录（``<out_root>/eval_v2``，避免并发下"最新目录"检测竞争）
     - 独立 predictions/out_root
 
-    ``max_workers`` 受 WSL jobs=2 约束：默认 2；Milvus/PG/Redis 是共享只读服务，
+    ``max_workers`` 受 WSL jobs=2 约束：默认 2；PG/Redis 是共享只读服务，
     并发上限是服务吞吐而非 prompts 互斥。
     """
     from concurrent.futures import ThreadPoolExecutor

@@ -38,7 +38,6 @@ check_http() {
 missing=0
 check_tcp  "PostgreSQL (5432)" "127.0.0.1" 5432 || missing=1
 check_tcp  "Redis (6379)"      "127.0.0.1" 6379 || missing=1
-check_tcp  "Milvus (19530)"    "127.0.0.1" 19530 || missing=1
 check_http "MinIO (9000)"       "http://127.0.0.1:9000/minio/health/live" || missing=1
 check_http "avrag-api (8080)"   "http://127.0.0.1:8080/health" || missing=1
 
@@ -46,10 +45,9 @@ if [[ $missing -eq 1 ]]; then
   echo ""
   echo -e "${YELLOW}⚠ 部分服务未启动，请参考以下命令：${NC}"
   echo ""
-  echo "  # 启动数据库等基础设施"
-  echo "  cd avrag-rs && docker compose -f docker-compose.milvus.yml up -d"
+  echo "  # 启动数据库等基础设施（Postgres + Redis，见 docs/agent/wsl-services.md）"
   echo ""
-  echo "  # 启动 MinIO (如 milvus compose 中未包含)"
+  echo "  # 启动 MinIO"
   echo "  docker run -d --name minio -p 9000:9000 -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_SECRET=minioadmin minio/minio server /data"
   echo ""
   echo "  # 启动 avrag-api"

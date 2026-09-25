@@ -2027,9 +2027,9 @@ async fn realistic_corpus_full_eval() {
         None
     };
 
-    // Fixed identity → stable Milvus collection prefix + PG owner across runs,
+    // Fixed identity → stable PG owner across runs,
     // which is what makes corpus reuse possible:
-    // - persistent PG + object store + preserved Milvus vectors (ingestion is
+    // - persistent PG + object store + preserved index rows (ingestion is
     //   LLM-expensive — nothing may be thrown away at teardown);
     // - first run ingests and writes the corpus cache;
     // - every later run reuses the cache by default (E2E_FORCE_INGEST=1 to
@@ -2508,7 +2508,7 @@ async fn realistic_corpus_full_eval() {
 /// No blocking gate (no calibrated baseline). Reports per-query recall@15 / citation /
 /// hallucination / chunk count / answer preview for manual review.
 ///
-/// Corpus reuse: first run ingests 3 documents into persistent PG/object-store/Milvus
+/// Corpus reuse: first run ingests 3 documents into persistent PG/object-store
 /// and writes `crates/app/tests/e2e_output/rag_quality_smoke_v5_corpus.json`.
 /// Subsequent `cargo test` runs skip ingestion when the cache is valid. Set
 /// `RAG_QUALITY_SMOKE_FORCE_INGEST=1` to force a fresh ingest.

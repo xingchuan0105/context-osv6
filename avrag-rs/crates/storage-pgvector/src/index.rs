@@ -19,23 +19,13 @@ impl PgvectorDataPlane {
         // Phase 0 purges and Phase 1 inserts owner-scoped rows; the forced-RLS
         // policies (0083) accept both only with app.current_user set to the owner.
         let mut tx = self.tenant_tx(owner).await?;
-        for table in [
-            "rag_text_chunks",
-            "rag_multimodal_chunks",
-            "rag_kg_entities",
-            "rag_kg_relations",
-            "rag_graph_passages",
-        ] {
-            let sql = format!("DELETE FROM {table} WHERE owner_user_id = $1 AND doc_id = $2");
-            sqlx::query(&sql)
-                .bind(owner)
-                .bind(doc_id)
-                .execute(&mut *tx)
-                .await?;
-        }
+        sqlx::query("DELETE FROM rag_text_chunks WHERE owner_user_id = $1 AND doc_id = $2")
+            .bind(owner)
+            .bind(doc_id)
+            .execute(&mut *tx)
+            .await?;
 
-        // Phase 1: insert. Lexical only — `text_dense` stays NULL (column is
-        // vestigial and dropped in the vector-retirement migration wave).
+        // Phase 1: insert — lexical rows only.
         for chunk in &batch.text_chunks {
             sqlx::query(
                 r#"
@@ -83,10 +73,6 @@ impl PgvectorDataPlane {
         let mut tx = self.tenant_tx(owner).await?;
         for table in [
             "rag_text_chunks",
-            "rag_multimodal_chunks",
-            "rag_kg_entities",
-            "rag_kg_relations",
-            "rag_graph_passages",
             // chunk_facet also cascades via the rag_text_chunks FK; doc_facet
             // has no FK and needs the explicit purge.
             "chunk_facet",

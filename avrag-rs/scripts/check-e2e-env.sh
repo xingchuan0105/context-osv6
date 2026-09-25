@@ -17,7 +17,6 @@ require_var() {
 
 echo "[preflight] checking baseline E2E env..."
 require_var "DATABASE_URL"
-require_var "MILVUS_URL"
 
 if [[ "${STRICT_CITATIONS}" == "true" ]]; then
   echo "[preflight] strict citation mode enabled."

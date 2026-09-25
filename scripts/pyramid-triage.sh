@@ -84,7 +84,7 @@ if echo "$INPUT" | grep -qiE 'SSE|event order|first SSE|last SSE|ChatEvent::|str
   HIT=1
 fi
 
-if echo "$INPUT" | grep -qiE 'graph_retrieval|dense_search|citation|rag_smoke|Milvus'; then
+if echo "$INPUT" | grep -qiE 'graph_retrieval|dense_search|citation|rag_smoke'; then
   emit L2-patho S4 \
     "cargo test -p avrag-rag-core patho_ -- --test-threads=1" \
     "RAG cross-owner / graph"

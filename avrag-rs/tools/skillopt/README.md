@@ -64,7 +64,7 @@ cd avrag-rs/tools/skillopt
 .venv/bin/python eval_avrag149.py --skill outputs/skillopt_avrag149_xxx/best_skill.md
 ```
 
-评测前置条件（与产品 nightly 相同）：Milvus/PG/Redis 已运行、语料已灌库
+评测前置条件（与产品 nightly 相同）：PG/Redis 已运行、语料已灌库
 （`realistic_corpus_full_eval` 复用 workspace，不灌库）。参
 `avrag-rs/docs/engineering/2026-07-30-full149-process-budget-handover.md`。
 

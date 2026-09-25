@@ -369,10 +369,11 @@ impl TestContext {
         let (owner_user_id, user_id) = identity
             .as_ref()
             .expect("identity is always Some after .or_else above");
-        // Migration 0060 (`CREATE EXTENSION vector` + rag_* tables) requires pgvector.
-        // Testcontainers `postgres:16-alpine` lacks that extension — prefer host
-        // DATABASE_URL (control plane) whenever it is set. Ephemeral alpine remains
-        // only when no host URL.
+        // The migration chain creates extensions (pgcrypto, pg_bigm, vector —
+        // vector columns are dropped at 0094 but the CREATE EXTENSION stays in
+        // history). Testcontainers `postgres:16-alpine` lacks those — prefer
+        // host DATABASE_URL (control plane) whenever it is set. Ephemeral
+        // alpine remains only when no host URL.
         let host_database_url = std::env::var("DATABASE_URL").ok().filter(|u| !u.trim().is_empty());
 
         let (pg_url, shared_pg) = if let Some(infra) = persistent_infra {

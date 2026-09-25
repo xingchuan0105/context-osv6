@@ -153,7 +153,7 @@ git grep -nE '(API_KEY|SECRET|PASSWORD|TOKEN)[=:][^ "]{8,}' bb147c04 -- 'avrag-r
 - 首版 reflect 轨迹为最小三件套（system/user/assistant），不含检索中间过程。
 - `graphify update` 因全仓库索引超时未完成（本次为新增独立 Python 目录，未改既有
   Rust/TS 结构；`graphify-out/` 无脏改动）——待开发批次收尾一并跑。
-- 评测前置条件（Milvus/PG/Redis 运行、语料已灌库）只在真正训练/评估时需要，静态验收不涉及。
+- 评测前置条件（PG/Redis 运行、语料已灌库）只在真正训练/评估时需要，静态验收不涉及。
 
 ## 10. 验收结论模板
 

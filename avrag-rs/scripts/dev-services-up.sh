@@ -7,7 +7,6 @@ MINIO_DIR="${BASE_DIR}/minio"
 MINIO_DATA_DIR="${MINIO_DIR}/data"
 MINIO_CONSOLE_ADDR="${MINIO_CONSOLE_ADDR:-127.0.0.1:9001}"
 MINIO_API_ADDR="${MINIO_API_ADDR:-127.0.0.1:9000}"
-MILVUS_URL="${MILVUS_URL:-http://127.0.0.1:19530}"
 
 mkdir -p "${LOG_DIR}" "${MINIO_DATA_DIR}"
 
@@ -49,4 +48,3 @@ echo "  PostgreSQL : postgres://avrag:avrag@127.0.0.1:5432/avrag_rs"
 echo "  Redis      : redis://127.0.0.1:6379"
 echo "  MinIO API  : http://${MINIO_API_ADDR}"
 echo "  MinIO UI   : http://${MINIO_CONSOLE_ADDR}"
-echo "  Milvus     : ${MILVUS_URL} (start separately)"

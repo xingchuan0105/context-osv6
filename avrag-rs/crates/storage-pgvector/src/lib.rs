@@ -121,7 +121,7 @@ impl RetrievalReadPort for PgvectorDataPlane {
 #[async_trait]
 impl RetrievalDataPlane for PgvectorDataPlane {
     async fn ensure_schema(&self) -> anyhow::Result<()> {
-        // DDL lives in sqlx migrations (0060_rag_pgvector). Verify extension + tables.
+        // DDL lives in sqlx migrations. Verify the live retrieval tables.
         for table in [
             "rag_text_chunks",
             "facet_labels",

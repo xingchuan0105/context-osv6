@@ -197,7 +197,7 @@ impl Default for AppConfig {
                 // (`EMBEDDING_DIMENSIONS`) or inferred for DashScope models
                 // (`inferred_embedding_dimensions`). Default None keeps providers
                 // that reject the field (SiliconFlow bge-m3 → 400 code:20015)
-                // working; schema dim comes from `MILVUS_TEXT_VECTOR_DIM`.
+                // working.
                 dimensions: None,
                 enable_thinking: None,
                 enable_cache: None,

@@ -7,7 +7,7 @@
 #   native           — host pg_ctl + redis-server (no Docker)
 #   docker           — docker compose (legacy / CI)
 #
-# Desktop retrieval: RETRIEVAL_BACKEND=pgvector (no Milvus).
+# Desktop retrieval: Postgres data plane (no Milvus / vector extension).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -28,7 +28,6 @@ CLIENT_REDIS_PORT="${CLIENT_REDIS_PORT:-6380}"
 CLIENT_PG_USER="${CLIENT_PG_USER:-avrag}"
 CLIENT_PG_PASSWORD="${CLIENT_PG_PASSWORD:-avrag}"
 CLIENT_PG_DB="${CLIENT_PG_DB:-avrag_client}"
-RETRIEVAL_BACKEND="${RETRIEVAL_BACKEND:-pgvector}"
 STACK_MODE="${STACK_MODE:-auto}"
 
 DATABASE_URL="${DATABASE_URL:-postgres://${CLIENT_PG_USER}:${CLIENT_PG_PASSWORD}@${CLIENT_PG_HOST}:${CLIENT_PG_PORT}/${CLIENT_PG_DB}}"
@@ -219,8 +218,6 @@ DATABASE_URL=${DATABASE_URL}
 REDIS_URL=${REDIS_URL}
 REDIS_ADDR=${CLIENT_REDIS_HOST}:${CLIENT_REDIS_PORT}
 
-RETRIEVAL_BACKEND=${RETRIEVAL_BACKEND}
-MILVUS_COLLECTION_PREFIX=avrag_client
 
 AVRAG_API_ADDR=${client_api_host}:${client_api_port}
 AVRAG_PUBLIC_BASE_URL=http://${client_api_host}:${client_api_port}
@@ -231,7 +228,7 @@ JWT_SECRET=${jwt_secret}
 AVRAG_RUN_MIGRATIONS=true
 AVRAG_MIGRATIONS_DIR=${MIGRATIONS_DIR}
 EOF
-  log "wrote $ENV_FILE (STACK_MODE=${stack_mode_val}, RETRIEVAL_BACKEND=${RETRIEVAL_BACKEND})"
+  log "wrote $ENV_FILE (STACK_MODE=${stack_mode_val})"
 }
 
 print_env_hint() {
@@ -240,7 +237,6 @@ print_env_hint() {
   echo "  STACK_MODE=$(load_mode 2>/dev/null || echo '?')"
   echo "  DATABASE_URL=$DATABASE_URL"
   echo "  REDIS_URL=$REDIS_URL"
-  echo "  RETRIEVAL_BACKEND=${RETRIEVAL_BACKEND}"
   echo "  API       http://127.0.0.1:${CLIENT_API_PORT:-18080}"
   echo "  file: $ENV_FILE"
   echo "  product: bash scripts/desktop-local-product.sh ensure"
@@ -322,7 +318,7 @@ stop_docker_client_stack() {
     )
   fi
   local c
-  for c in cos-client-postgres cos-client-redis cos-client-milvus cos-client-etcd cos-client-milvus-minio; do
+  for c in cos-client-postgres cos-client-redis; do
     docker rm -f "$c" >/dev/null 2>&1 || true
   done
 }
@@ -555,7 +551,7 @@ case "$cmd" in
     if [[ -f "$ENV_FILE" ]]; then
       echo
       echo "  client.env: $ENV_FILE"
-      grep -E '^(STACK_MODE|RETRIEVAL_BACKEND)=' "$ENV_FILE" 2>/dev/null || true
+      grep -E '^(STACK_MODE)=' "$ENV_FILE" 2>/dev/null || true
     fi
     print_env_hint
     ;;

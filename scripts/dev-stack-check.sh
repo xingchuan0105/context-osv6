@@ -99,7 +99,7 @@ case "$http_code" in
     fi
     echo "[PYRAMID] next= cd avrag-rs && cargo build -p avrag-api -p avrag-worker && restart processes"
     echo "[PYRAMID] detail= do not run Playwright REUSE against stale target/debug/avrag-api"
-    echo "[PYRAMID] detail= if API fails to start: Milvus collection missing owner_user_id → drop avrag_* collections"
+    echo "[PYRAMID] detail= if API fails to start: check migrations applied (AVRAG_RUN_MIGRATIONS) then api.log"
     exit 1
     ;;
   *)
