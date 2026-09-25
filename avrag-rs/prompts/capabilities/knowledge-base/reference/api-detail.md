@@ -60,6 +60,8 @@ print(hits.get("total_hits"))
 | `note`：`error: quote not verbatim` | quote 非该 eid 条目的逐字片段——回该条目输出原文逐字复制（≥20 字符，空白折叠比对） |
 | `note`：`error: no ledger entry` | eid 未登记；eid 印在每条 route/facet/grep/read 返回的 `eid` 字段，或先 `ledger()` 回查 |
 | `answer`：`claim lacks note_ids/evidence` | 该 claim 无支撑；先 `note` 登记或在 claim 内联 `evidence[{eid,quote}]` |
+| `stage_document`：`workspace_required` | 会话无工作区 scope——阶段文档只落工作区；纯个人会话不能调 |
+| `stage_document`：`stage_failed` | 落库或入队失败（工作区不存在、对象存储写入失败）；分析稿还在，可换 title 重试 |
 | `grep`：`total_hits=0` | 该 pattern 无行命中；pattern 形态（如 `\| 值 \|`）常影响结果 |
 | `grep`：`matched_by=regex_fallback` | 字面 0 命中后宿主按正则重试命中；计数口径以该语义为准 |
 | `truncated=true` 或 hits 达 `max_hits` | 回传是样本，不是全库枚举；计数结论以 `total_hits` 为准，**已见** hits/content 仍是有效证据 |

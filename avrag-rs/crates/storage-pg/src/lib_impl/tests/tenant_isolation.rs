@@ -48,7 +48,7 @@ async fn cross_tenant_workspace_document_session_all_denied() {
     let workspace_id = Uuid::parse_str(&ws.id).unwrap();
     let doc = repo
         .bootstrap()
-        .create_document(&ctx_a, workspace_id, "a-doc.md", 10, "text/markdown")
+        .create_document(&ctx_a, workspace_id, "a-doc.md", 10, "text/markdown", "upload")
         .await
         .unwrap();
     let doc_id = Uuid::parse_str(&doc.id).unwrap();

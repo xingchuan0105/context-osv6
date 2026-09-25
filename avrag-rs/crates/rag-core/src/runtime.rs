@@ -52,6 +52,12 @@ impl RagRuntime {
         self.config.jev.clone()
     }
 
+    /// Write-side port for `stage_document` (ADR-0012 §4); `None` when the
+    /// runtime runs without workspace persistence.
+    pub fn stage_document(&self) -> Option<Arc<dyn avrag_rag_core_ports::StageDocumentPort>> {
+        self.config.stage_document.clone()
+    }
+
     /// Count indexed text (body) chunks for a doc scope, for dynamic rough-recall sizing.
     pub async fn count_text_chunks(
         &self,

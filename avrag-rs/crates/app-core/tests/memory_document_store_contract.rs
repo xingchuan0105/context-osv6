@@ -39,7 +39,7 @@ async fn completed_workspace_binding_versions_carry_own_binding_id() {
     let workspace = store.create_workspace(&auth, "ws", "").await.unwrap();
     let workspace_id = workspace.id.parse().unwrap();
     let doc: Document = store
-        .create_document(&auth, workspace_id, "a.txt", 4, "text/plain")
+        .create_document(&auth, workspace_id, "a.txt", 4, "text/plain", "upload")
         .await
         .unwrap();
 
@@ -52,7 +52,7 @@ async fn completed_workspace_binding_versions_carry_own_binding_id() {
 
     // A second artifact still pending: the completed filter must be per-row.
     let _pending: Document = store
-        .create_document(&auth, workspace_id, "b.txt", 4, "text/plain")
+        .create_document(&auth, workspace_id, "b.txt", 4, "text/plain", "upload")
         .await
         .unwrap();
 

@@ -33,8 +33,7 @@ async fn claim_next_ingestion_task_sees_cross_owner_queue_under_forced_rls() {
             Uuid::parse_str(&workspace.id).unwrap(),
             "claim-rls.txt",
             42,
-            "text/plain",
-        )
+            "text/plain", "upload")
         .await
         .unwrap();
 
@@ -139,8 +138,7 @@ async fn renew_ingestion_task_lock_matches_processing_task_lease_when_database_a
             Uuid::parse_str(&notebook.id).unwrap(),
             "lease-renewal-test.txt",
             42,
-            "text/plain",
-        )
+            "text/plain", "upload")
         .await
         .unwrap();
 
@@ -232,8 +230,7 @@ async fn ingestion_side_effect_guard_requires_current_lease_and_non_deleting_doc
             Uuid::parse_str(&notebook.id).unwrap(),
             "ingestion-guard.txt",
             42,
-            "text/plain",
-        )
+            "text/plain", "upload")
         .await
         .unwrap();
     let document_id = Uuid::parse_str(&document.id).unwrap();

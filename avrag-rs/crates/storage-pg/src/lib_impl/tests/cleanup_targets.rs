@@ -25,7 +25,7 @@ async fn cleanup_targets_reject_active_document_when_database_available() {
         .unwrap();
     let workspace_id = Uuid::parse_str(&notebook.id).unwrap();
     let document = repo
-        .bootstrap().create_document(&ctx, workspace_id, "active.txt", 42, "text/plain")
+        .bootstrap().create_document(&ctx, workspace_id, "active.txt", 42, "text/plain", "upload")
         .await
         .unwrap();
     let document_id = Uuid::parse_str(&document.id).unwrap();

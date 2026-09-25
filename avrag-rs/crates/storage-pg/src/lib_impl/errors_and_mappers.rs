@@ -154,6 +154,7 @@ pub fn map_document(row: PgRow) -> Result<Document, PgStorageError> {
     let file_name: String = row.try_get("file_name")?;
     let mime_type: Option<String> = row.try_get("mime_type")?;
     let file_size: i64 = row.try_get("file_size")?;
+    let origin: String = row.try_get("origin")?;
     let status: String = row.try_get("status")?;
     let chunk_count: i32 = row.try_get("chunk_count")?;
     let created_at: DateTime<Utc> = row.try_get("created_at")?;
@@ -166,6 +167,7 @@ pub fn map_document(row: PgRow) -> Result<Document, PgStorageError> {
         file_name,
         mime_type: mime_type.unwrap_or_default(),
         file_size: u64::try_from(file_size).unwrap_or_default(),
+        origin,
         status: parse_document_status(&status),
         chunk_count: usize::try_from(chunk_count).unwrap_or_default(),
         created_at: created_at.to_rfc3339(),

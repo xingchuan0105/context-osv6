@@ -429,12 +429,23 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
                     observer: usage_observer.clone(),
                 }) as Arc<dyn avrag_rag_core_ports::JevPort>
             });
+        // ADR-0012 §4: stage_document write node — document row + object body
+        // + ingest task via the same ports the upload finalize path uses.
+        let stage_port: Arc<dyn avrag_rag_core_ports::StageDocumentPort> =
+            Arc::new(RuntimeStageDocumentPort {
+                documents: DocumentContext::new(),
+                store: Arc::new(PgDocumentStoreAdapter::new(pg_repo.clone())),
+                objects: Arc::new(ObjectStorePortAdapter::new(
+                    object_store_handle.clone(),
+                )),
+            });
         let rag_config = RagConfig::new_for_data_plane(Some(
             Arc::new(avrag_storage_pg::PgContentStore::new(pg_repo.clone()))
                 as Arc<dyn common::ContentStore>,
         ))
         .with_chat_persistence(chat_persistence.clone())
-        .with_jev(jev_port);
+        .with_jev(jev_port)
+        .with_stage_document(Some(stage_port));
         Some(Arc::new(RagRuntime::with_data_plane(rag_config, plane)))
     } else {
         None
@@ -686,6 +697,32 @@ impl avrag_rag_core_ports::JevPort for RuntimeJevPort {
                 client.with_observer(obs.clone(), avrag_llm::TenantContext::new(uid, uid));
         }
         client.evaluate(state, questions).await
+    }
+}
+
+/// Runtime `StageDocumentPort` adapter (ADR-0012 §4): delegates the DAG
+/// stage-document node to `DocumentContext::stage_document` over the same
+/// store/object ports the upload finalize path uses.
+struct RuntimeStageDocumentPort {
+    documents: DocumentContext,
+    store: Arc<dyn app_core::DocumentStorePort>,
+    objects: Arc<dyn app_core::ObjectStorePort>,
+}
+
+#[async_trait::async_trait]
+impl avrag_rag_core_ports::StageDocumentPort for RuntimeStageDocumentPort {
+    async fn stage(
+        &self,
+        auth: &AuthContext,
+        workspace_id: uuid::Uuid,
+        title: &str,
+        markdown: &str,
+    ) -> Result<String, String> {
+        self.documents
+            .stage_document(auth, &self.store, &self.objects, workspace_id, title, markdown)
+            .await
+            .map(|document| document.id)
+            .map_err(|error| error.to_string())
     }
 }
 

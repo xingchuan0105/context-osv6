@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use avrag_rag_core_ports::{ChatPersistencePort, JevPort};
+use avrag_rag_core_ports::{ChatPersistencePort, JevPort, StageDocumentPort};
 
 use crate::ports::ContentStore;
 
@@ -14,6 +14,9 @@ pub struct RagConfig {
     /// Jev System One access for `route`/`judge` ops (ADR-0012). Absent →
     /// those ops answer "jev not configured"; facet/read stay available.
     pub jev: Option<Arc<dyn JevPort>>,
+    /// Write-side port for `stage_document` (ADR-0012 §4). Absent → the op
+    /// answers "stage_document not configured".
+    pub stage_document: Option<Arc<dyn StageDocumentPort>>,
 }
 
 impl RagConfig {
@@ -22,6 +25,7 @@ impl RagConfig {
             content_store,
             chat_persistence: None,
             jev: None,
+            stage_document: None,
         }
     }
 
@@ -35,6 +39,14 @@ impl RagConfig {
 
     pub fn with_jev(mut self, jev: Option<Arc<dyn JevPort>>) -> Self {
         self.jev = jev;
+        self
+    }
+
+    pub fn with_stage_document(
+        mut self,
+        stage_document: Option<Arc<dyn StageDocumentPort>>,
+    ) -> Self {
+        self.stage_document = stage_document;
         self
     }
 }

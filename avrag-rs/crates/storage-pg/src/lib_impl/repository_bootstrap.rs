@@ -396,6 +396,7 @@ impl BootstrapRepository {
         filename: &str,
         file_size: u64,
         mime_type: &str,
+        origin: &str,
     ) -> Result<Document, PgStorageError> {
         let mut tx = self.pool.begin(context).await?;
         ensure_org_and_actor(tx.inner(), context).await?;
@@ -403,13 +404,13 @@ impl BootstrapRepository {
         // Parent-guarded: zero rows when the workspace belongs to someone else.
         let row = sqlx::query(
             r#"
-            insert into documents (id, owner_user_id, file_name, mime_type, file_size, status, chunk_count, object_path, user_id)
-            select $1, $2, $4, $5, $6, 'pending', 0, $7, $8
+            insert into documents (id, owner_user_id, file_name, mime_type, file_size, status, chunk_count, object_path, user_id, origin)
+            select $1, $2, $4, $5, $6, 'pending', 0, $7, $8, $9
             where exists (
                 select 1 from workspaces w
                 where w.id = $3::uuid and w.owner_user_id = $2::uuid
             )
-            returning id, owner_user_id, $3::uuid as workspace_id, file_name, mime_type, file_size, status, chunk_count, created_at, updated_at
+            returning id, owner_user_id, $3::uuid as workspace_id, file_name, mime_type, file_size, origin, status, chunk_count, created_at, updated_at
             "#,
         )
         .bind(document_id)
@@ -420,6 +421,7 @@ impl BootstrapRepository {
         .bind(i64::try_from(file_size).unwrap_or(i64::MAX))
         .bind(build_object_path(context, workspace_id, document_id, filename))
         .bind(context.actor_id().map(ActorId::into_uuid))
+        .bind(origin)
         .fetch_optional(tx.inner())
         .await?;
         let Some(row) = row else {
@@ -470,7 +472,7 @@ impl BootstrapRepository {
                 chunk_count = excluded.chunk_count,
                 updated_at = now()
             where documents.owner_user_id = excluded.owner_user_id
-            returning id, owner_user_id, $3::uuid as workspace_id, file_name, mime_type, file_size, status, chunk_count, created_at, updated_at
+            returning id, owner_user_id, $3::uuid as workspace_id, file_name, mime_type, file_size, origin, status, chunk_count, created_at, updated_at
             "#,
         )
         .bind(document_id)
@@ -569,7 +571,7 @@ impl BootstrapRepository {
             r#"
             insert into documents (id, owner_user_id, file_name, mime_type, file_size, status, chunk_count, object_path, user_id)
             values ($1, $2, $3, $4, $5, 'pending', 0, $6, $7)
-            returning id, owner_user_id, null::uuid as workspace_id, file_name, mime_type, file_size, status, chunk_count, created_at, updated_at
+            returning id, owner_user_id, null::uuid as workspace_id, file_name, mime_type, file_size, origin, status, chunk_count, created_at, updated_at
             "#,
         )
         .bind(document_id)

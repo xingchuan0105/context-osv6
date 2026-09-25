@@ -24,7 +24,7 @@ async fn list_body_chunk_md_line_ranges_filters_and_parses_when_database_availab
     let workspace_id = Uuid::parse_str(&notebook.id).unwrap();
     let document = repo
         .bootstrap()
-        .create_document(&ctx, workspace_id, "lines.md", 42, "text/markdown")
+        .create_document(&ctx, workspace_id, "lines.md", 42, "text/markdown", "upload")
         .await
         .unwrap();
     let document_id = Uuid::parse_str(&document.id).unwrap();

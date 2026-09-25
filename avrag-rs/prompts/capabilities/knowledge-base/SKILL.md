@@ -33,13 +33,14 @@ version: "7.0"
 | 台账 | `await client.ledger()` | 本轮证据台账：route/facet/grep/read 输出自动登记 `{eid, op, args, doc_ids, excerpt}` + 已登记 notes；拿不准出处先回查 |
 | 登记 | `await client.note(eid, quote, supports="")` | 把台账条目的原文登记为支撑：`eid` 印在每条取证工具返回的 `eid` 字段；`quote` 必须是该条目内容里的**逐字片段**（≥20 字符，空白折叠比对，不得凭记忆改写）；返回 `ok nN` |
 | 交付闸 | `await client.answer(conclusion, claims)` | 校验闸不是交付通道：每条 claim 须挂 `note_ids`（已登记）或 `evidence[{eid,quote}]`（内联逐字校验，通过即登记）；校验通过后由你向用户交付 |
+| 阶段文档 | `await client.stage_document(title, markdown)` | 把归纳分析稿落库为工作区文档（`origin=dag_stage`，存为 `{title}.md`）：走标准管线切分/索引/分面编译后与普通上传文档同权，可检索可分享；每轮 DAG 至多一次，workspace 取自会话 scope，无工作区会话会报错 |
 | 跨块 | `await client.save(path, data)` / `await client.load(path)` | 仅相对路径 |
 
 无 `top_k`；无 `client.dense` / `client.graph` / `client.struct_*` / `client.doc_summary`（已退役）。换面检索 = 换 query 措辞（术语/同义/缩略）、换 `grep` pattern、换 `facet` 轴标签；实体拆分与并行形态见 **strategies**。
 
 **返回形状：** `lexical` → list[dict]（`chunk_id`/`content`/`doc_id`/`score`/`alias`）；`grep` → `{total_hits, matched_by, hits[], chunks[], truncated}`；`route` → `{query, qfacets, pool_size, candidates[]}`；`facet` → `{facet, theta, n_chunks, chunks[]}`；`read` → `{doc_id, offset, char_len, total_chars, text}`；`judge` → `{results[{target, answers|error}], usage}`。取证四法（route/facet/grep/read）的返回均带 `eid` 字段。
 
-分面流转常见形态：`route(query)` 拿段坐标 → `read(doc_id, offset, len)` 取逐字段落 → `note(eid, quote)` 登记支撑 → `judge` 判充分 → `answer(conclusion, claims)` 校验交付。
+分面流转常见形态：`route(query)` 拿段坐标 → `read(doc_id, offset, len)` 取逐字段落 → `note(eid, quote)` 登记支撑 → `judge` 判充分 → `answer(conclusion, claims)` 校验交付 → 有归纳产出时 `stage_document(title, markdown)` 落库回检索面。
 
 空结果 / 截断 / 失败对照表、回传块格式：见 **api-detail**（首轮或沙箱错误后披露；也可 `{"skill_request":["knowledge-base/api-detail"]}`）。
 

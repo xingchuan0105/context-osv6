@@ -26,8 +26,7 @@ async fn generic_status_update_rejects_deleting_and_deleted_when_database_availa
             Uuid::parse_str(&notebook.id).unwrap(),
             "status-guard.txt",
             42,
-            "text/plain",
-        )
+            "text/plain", "upload")
         .await
         .unwrap();
     let document_id = Uuid::parse_str(&document.id).unwrap();
@@ -86,8 +85,7 @@ async fn update_document_summary_overwrites_existing_summary_when_database_avail
             Uuid::parse_str(&notebook.id).unwrap(),
             "summary-test.txt",
             42,
-            "text/plain",
-        )
+            "text/plain", "upload")
         .await
         .unwrap();
     let document_id = Uuid::parse_str(&document.id).unwrap();

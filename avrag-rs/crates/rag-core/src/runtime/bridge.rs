@@ -493,6 +493,43 @@ impl HostBridge for RuntimeBridge {
                     },
                 };
             }
+            // ADR-0012 §4 stage-document node: write-side, workspace-bound.
+            // Scope truth is auth.workspace_id — a caller-supplied workspace
+            // id is never trusted (same fail-closed rule as doc_scope).
+            "stage_document" => {
+                let Some(workspace_id) = self.auth.workspace_id() else {
+                    return Self::bridge_error(
+                        "workspace_required",
+                        "stage_document requires a workspace-scoped session",
+                    );
+                };
+                let Some(port) = self.runtime.stage_document() else {
+                    return Self::bridge_error(
+                        "not_configured",
+                        "stage_document port is not configured on this runtime",
+                    );
+                };
+                let title = args
+                    .get("title")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or_default();
+                let markdown = args
+                    .get("markdown")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or_default();
+                return match port
+                    .stage(&self.auth, workspace_id, title, markdown)
+                    .await
+                {
+                    Ok(document_id) => json!({
+                        "document_id": document_id,
+                        "workspace_id": workspace_id.to_string(),
+                        "origin": "dag_stage",
+                        "status": "queued",
+                    }),
+                    Err(message) => Self::bridge_error("stage_failed", message),
+                };
+            }
             _ => {}
         }
 
@@ -989,5 +1026,93 @@ print(json.dumps(chunks))
         let text = led["ledger"].as_str().unwrap();
         assert!(text.contains("e1"), "{text}");
         assert!(text.contains("n1"), "{text}");
+    }
+
+    // ── ADR-0012 §4: stage_document write node ────────────────────────
+
+    struct RecordingStagePort {
+        seen: Mutex<Vec<(Uuid, String, String)>>,
+    }
+
+    #[async_trait]
+    impl avrag_rag_core_ports::StageDocumentPort for RecordingStagePort {
+        async fn stage(
+            &self,
+            _auth: &AuthContext,
+            workspace_id: Uuid,
+            title: &str,
+            markdown: &str,
+        ) -> Result<String, String> {
+            self.seen
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push((workspace_id, title.to_string(), markdown.to_string()));
+            Ok("doc-staged-1".to_string())
+        }
+    }
+
+    fn workspace_auth() -> AuthContext {
+        AuthContext::new(UserId::new(Uuid::from_u128(9)), SubjectKind::System)
+            .with_workspace_scope(Uuid::from_u128(77))
+    }
+
+    #[tokio::test]
+    async fn stage_document_persists_and_returns_document_id() {
+        let seen = Arc::new(RecordingStagePort {
+            seen: Mutex::new(Vec::new()),
+        });
+        let config = crate::test_doubles::test_rag_config()
+            .with_stage_document(Some(seen.clone()));
+        let plane: Arc<dyn avrag_retrieval_data_plane::RetrievalReadPort> =
+            Arc::new(StubDataPlane {
+                chunk_id: Uuid::from_u128(1),
+                doc_id: Uuid::parse_str("00000000-0000-0000-0000-000000000010").unwrap(),
+            });
+        let runtime = Arc::new(RagRuntime::with_data_plane(config, plane));
+        let bridge = RuntimeBridge::new(runtime, workspace_auth(), vec![]);
+
+        let out = bridge
+            .call(
+                "stage_document",
+                json!({"title": "R1 综合", "markdown": "# 发现\n…"}),
+            )
+            .await;
+        assert_eq!(out["document_id"], "doc-staged-1", "{out}");
+        assert_eq!(out["origin"], "dag_stage", "{out}");
+        assert_eq!(out["status"], "queued", "{out}");
+        assert_eq!(
+            out["workspace_id"],
+            Uuid::from_u128(77).to_string(),
+            "{out}"
+        );
+        let calls = seen.seen.lock().unwrap();
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].0, Uuid::from_u128(77), "auth workspace wins");
+        assert_eq!(calls[0].1, "R1 综合");
+        assert_eq!(calls[0].2, "# 发现\n…");
+    }
+
+    #[tokio::test]
+    async fn stage_document_requires_workspace_scope() {
+        // Caller-supplied workspace_id is never trusted; no auth scope → error.
+        let runtime = make_runtime();
+        let bridge = RuntimeBridge::new(runtime, make_auth(), vec![]);
+        let out = bridge
+            .call(
+                "stage_document",
+                json!({"title": "t", "markdown": "m", "workspace_id": "x"}),
+            )
+            .await;
+        assert_eq!(out["error"]["code"], "workspace_required", "{out}");
+    }
+
+    #[tokio::test]
+    async fn stage_document_without_port_reports_not_configured() {
+        let runtime = make_runtime();
+        let bridge = RuntimeBridge::new(runtime, workspace_auth(), vec![]);
+        let out = bridge
+            .call("stage_document", json!({"title": "t", "markdown": "m"}))
+            .await;
+        assert_eq!(out["error"]["code"], "not_configured", "{out}");
     }
 }

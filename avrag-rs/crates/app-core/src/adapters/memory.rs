@@ -288,6 +288,7 @@ impl DocumentStorePort for MemoryDocumentStore {
         filename: &str,
         file_size: u64,
         mime_type: &str,
+        origin: &str,
     ) -> Result<Document, AppError> {
         let now = now_rfc3339();
         let document = Document {
@@ -298,6 +299,7 @@ impl DocumentStorePort for MemoryDocumentStore {
             file_name: filename.to_string(),
             mime_type: mime_type.to_string(),
             file_size,
+            origin: origin.to_string(),
             status: DocumentStatus::Pending,
             chunk_count: 0,
             created_at: now.clone(),
@@ -349,6 +351,7 @@ impl DocumentStorePort for MemoryDocumentStore {
                 file_name: input.filename.clone(),
                 mime_type: input.mime_type.clone(),
                 file_size: 0,
+                origin: "upload".to_string(),
                 status: DocumentStatus::Completed,
                 chunk_count: input.chunk_count,
                 created_at: now.clone(),
@@ -385,6 +388,7 @@ impl DocumentStorePort for MemoryDocumentStore {
             file_name: filename.to_string(),
             mime_type: mime_type.to_string(),
             file_size,
+            origin: "upload".to_string(),
             status: DocumentStatus::Pending,
             chunk_count: 0,
             created_at: now.clone(),

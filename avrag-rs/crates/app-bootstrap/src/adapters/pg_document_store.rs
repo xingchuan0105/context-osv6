@@ -141,10 +141,11 @@ impl DocumentStorePort for PgDocumentStoreAdapter {
         filename: &str,
         file_size: u64,
         mime_type: &str,
+        origin: &str,
     ) -> Result<Document, AppError> {
         self.repo
             .bootstrap()
-            .create_document(auth, workspace_id, filename, file_size, mime_type)
+            .create_document(auth, workspace_id, filename, file_size, mime_type, origin)
             .await
             .map_err(map_pg_error)
     }

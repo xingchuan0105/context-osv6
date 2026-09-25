@@ -159,6 +159,7 @@ impl DocumentStorePort for RecordingDocumentStore {
         _filename: &str,
         _file_size: u64,
         _mime_type: &str,
+        _origin: &str,
     ) -> Result<Document, AppError> {
         Err(AppError::internal("not implemented"))
     }

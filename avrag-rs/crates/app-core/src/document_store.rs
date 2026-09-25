@@ -61,6 +61,8 @@ pub trait DocumentStorePort: Send + Sync {
         document_id: Option<Uuid>,
     ) -> Result<Vec<Document>, AppError>;
 
+    /// `origin` marks provenance: `'upload'` for user files, `'dag_stage'`
+    /// for conversation-DAG output (ADR-0012 §4).
     async fn create_document(
         &self,
         auth: &AuthContext,
@@ -68,6 +70,7 @@ pub trait DocumentStorePort: Send + Sync {
         filename: &str,
         file_size: u64,
         mime_type: &str,
+        origin: &str,
     ) -> Result<Document, AppError>;
 
     /// Upsert a document row with a caller-supplied id (workspace publish import).

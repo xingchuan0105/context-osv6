@@ -15,10 +15,17 @@ pub struct Document {
     pub file_name: String,
     pub mime_type: String,
     pub file_size: u64,
+    /// Provenance marker (ADR-0012 §4): `upload` | `dag_stage`.
+    #[serde(default = "default_document_origin")]
+    pub origin: String,
     pub status: DocumentStatus,
     pub chunk_count: usize,
     pub created_at: String,
     pub updated_at: String,
+}
+
+fn default_document_origin() -> String {
+    "upload".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -7,6 +7,7 @@ pub fn product_action_for_bridge_method(method: &str) -> Option<&'static str> {
         "grep" => Some("行级检索"),
         "route" | "facet" => Some("分面检索"),
         "judge" => Some("证据判定"),
+        "stage_document" => Some("写阶段文档"),
         "web" => Some("网页搜索"),
         "fetch" => Some("读取网页"),
         "history" | "user_profile" => Some("回忆相关上下文"),

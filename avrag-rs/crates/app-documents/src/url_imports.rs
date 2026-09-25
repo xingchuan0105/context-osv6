@@ -53,6 +53,7 @@ impl DocumentContext {
                 &fetched.filename,
                 fetched.raw_bytes.len() as u64,
                 &fetched.mime_type,
+                "upload",
             )
             .await?;
         let document_id =

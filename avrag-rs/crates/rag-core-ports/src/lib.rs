@@ -6,6 +6,7 @@ pub mod jev;
 pub mod llm_types;
 pub mod memory_cache;
 pub mod port_rows;
+pub mod stage_document;
 
 pub use chat_persistence::{
     AppendChatTurn, ChatCatalogPort, ChatContentPort, ChatPersistencePort, ChatSideEffectPort,
@@ -22,6 +23,7 @@ pub use port_rows::{
     ConversationHistoryHit, ConversationHistoryScope, DocumentAssetRow, MultimodalChunkRow,
     NotificationCreateParams, UserProfileRow,
 };
+pub use stage_document::StageDocumentPort;
 
 /// Object-safe string cache (JSON serialization stays at the call site).
 #[async_trait]

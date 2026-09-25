@@ -34,7 +34,7 @@ async fn document_cleanup_task_claim_fail_complete_and_db_cleanup_when_database_
         .unwrap();
     let workspace_id = Uuid::parse_str(&notebook.id).unwrap();
     let document = repo
-        .bootstrap().create_document(&ctx, workspace_id, "cleanup-me.txt", 42, "text/plain")
+        .bootstrap().create_document(&ctx, workspace_id, "cleanup-me.txt", 42, "text/plain", "upload")
         .await
         .unwrap();
     let document_id = Uuid::parse_str(&document.id).unwrap();

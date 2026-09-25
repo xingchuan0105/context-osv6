@@ -30,7 +30,7 @@ async fn create_document_writes_workspace_binding_and_lists_via_binding() {
     let workspace_id = Uuid::parse_str(&workspace.id).unwrap();
     let document = repo
         .bootstrap()
-        .create_document(&ctx, workspace_id, "bound.txt", 42, "text/plain")
+        .create_document(&ctx, workspace_id, "bound.txt", 42, "text/plain", "upload")
         .await
         .unwrap();
     let document_id = Uuid::parse_str(&document.id).unwrap();
@@ -67,6 +67,57 @@ async fn create_document_writes_workspace_binding_and_lists_via_binding() {
     assert_eq!(listed.len(), 1, "list must resolve scope via the binding");
 }
 
+/// ADR-0012 §4: `origin=dag_stage` persists through the ordinary document row
+/// — stage output stays an ordinary workspace document with a marker, not a
+/// separate surface.
+#[tokio::test]
+async fn create_document_persists_dag_stage_origin() {
+    let Some(database_url) = env::var("DATABASE_URL").ok() else {
+        return;
+    };
+    migration_role_context();
+    let __bootstrap = BootstrapRepository::connect(&database_url).await.unwrap();
+    __bootstrap.migrate().await.unwrap();
+    let repo = PgAppRepository {
+        pool: __bootstrap.pool.clone(),
+    };
+    repo.bootstrap().migrate().await.unwrap();
+
+    let owner_user_id = UserId::from(Uuid::new_v4());
+    let ctx = AuthContext::new(owner_user_id, contracts::auth_runtime::SubjectKind::User)
+        .with_actor_id(ActorId::new(Uuid::new_v4()));
+
+    let workspace = repo
+        .bootstrap()
+        .create_workspace(&ctx, "origin test workspace", "origin test")
+        .await
+        .unwrap();
+    let workspace_id = Uuid::parse_str(&workspace.id).unwrap();
+
+    let staged = repo
+        .bootstrap()
+        .create_document(&ctx, workspace_id, "stage.md", 42, "text/markdown", "dag_stage")
+        .await
+        .unwrap();
+    assert_eq!(staged.origin, "dag_stage");
+
+    let uploaded = repo
+        .bootstrap()
+        .create_document(&ctx, workspace_id, "plain.txt", 42, "text/plain", "upload")
+        .await
+        .unwrap();
+    assert_eq!(uploaded.origin, "upload");
+
+    let listed = repo
+        .list_documents(&ctx, Some(workspace_id), None)
+        .await
+        .unwrap();
+    let origins: std::collections::BTreeMap<_, _> =
+        listed.into_iter().map(|d| (d.file_name, d.origin)).collect();
+    assert_eq!(origins.get("stage.md").map(String::as_str), Some("dag_stage"));
+    assert_eq!(origins.get("plain.txt").map(String::as_str), Some("upload"));
+}
+
 #[tokio::test]
 async fn workspace_document_bindings_reject_duplicate_scope_pair() {
     let Some(database_url) = env::var("DATABASE_URL").ok() else {
@@ -92,7 +143,7 @@ async fn workspace_document_bindings_reject_duplicate_scope_pair() {
     let workspace_id = Uuid::parse_str(&workspace.id).unwrap();
     let document = repo
         .bootstrap()
-        .create_document(&ctx, workspace_id, "unique.txt", 42, "text/plain")
+        .create_document(&ctx, workspace_id, "unique.txt", 42, "text/plain", "upload")
         .await
         .unwrap();
     let document_id = Uuid::parse_str(&document.id).unwrap();
@@ -142,7 +193,7 @@ async fn deleting_workspace_cascades_binding_but_artifact_survives_for_gc() {
     let workspace_id = Uuid::parse_str(&workspace.id).unwrap();
     let document = repo
         .bootstrap()
-        .create_document(&ctx, workspace_id, "cascade.txt", 42, "text/plain")
+        .create_document(&ctx, workspace_id, "cascade.txt", 42, "text/plain", "upload")
         .await
         .unwrap();
     let document_id = Uuid::parse_str(&document.id).unwrap();
@@ -228,7 +279,7 @@ async fn conversation_binding_keeps_artifact_when_workspace_binding_is_gone() {
     let workspace_id = Uuid::parse_str(&workspace.id).unwrap();
     let document = repo
         .bootstrap()
-        .create_document(&ctx, workspace_id, "dual.txt", 42, "text/plain")
+        .create_document(&ctx, workspace_id, "dual.txt", 42, "text/plain", "upload")
         .await
         .unwrap();
     let document_id = Uuid::parse_str(&document.id).unwrap();
@@ -345,7 +396,7 @@ async fn binding_rows_are_invisible_to_other_owners() {
     let workspace_id = Uuid::parse_str(&workspace.id).unwrap();
     let document = repo
         .bootstrap()
-        .create_document(&ctx, workspace_id, "rls.txt", 42, "text/plain")
+        .create_document(&ctx, workspace_id, "rls.txt", 42, "text/plain", "upload")
         .await
         .unwrap();
     let document_id = Uuid::parse_str(&document.id).unwrap();
@@ -596,7 +647,7 @@ async fn workspace_binding_keeps_artifact_out_of_session_delete_gc() {
     let workspace_id = Uuid::parse_str(&workspace.id).unwrap();
     let document = repo
         .bootstrap()
-        .create_document(&ctx, workspace_id, "dual-gc.txt", 42, "text/plain")
+        .create_document(&ctx, workspace_id, "dual-gc.txt", 42, "text/plain", "upload")
         .await
         .unwrap();
     let document_id = Uuid::parse_str(&document.id).unwrap();
@@ -772,7 +823,7 @@ async fn deleting_workspace_sweeps_session_only_artifacts_of_its_sessions() {
     // A workspace-bound artifact in the same workspace for contrast.
     let ws_doc = repo
         .bootstrap()
-        .create_document(&ctx, workspace_id, "ws-only.txt", 42, "text/plain")
+        .create_document(&ctx, workspace_id, "ws-only.txt", 42, "text/plain", "upload")
         .await
         .unwrap();
     let ws_doc_id = Uuid::parse_str(&ws_doc.id).unwrap();

@@ -22,7 +22,7 @@ async fn delete_document_soft_deletes_and_enqueues_cleanup_once_when_database_av
         .unwrap();
     let workspace_id = Uuid::parse_str(&notebook.id).unwrap();
     let document = repo
-        .bootstrap().create_document(&ctx, workspace_id, "delete-me.txt", 42, "text/plain")
+        .bootstrap().create_document(&ctx, workspace_id, "delete-me.txt", 42, "text/plain", "upload")
         .await
         .unwrap();
     let document_id = Uuid::parse_str(&document.id).unwrap();

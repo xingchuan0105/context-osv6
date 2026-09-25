@@ -234,6 +234,21 @@ pub const SDK_PRIMITIVES: &[SdkPrimitive] = &[
         py_payload: "{\"conclusion\": conclusion, \"claims\": claims}",
         py_return: "",
     },
+    // ── DAG stage document (ADR-0012 spec §4) — write node after synthesis ──
+    SdkPrimitive {
+        id: "stage_document",
+        capability: SdkCapability::RAG,
+        docstring: "Persist the synthesized analysis as an ordinary workspace \
+            document (origin=dag_stage): stored as {title}.md, queued through \
+            the standard ingest pipeline (chunk + lexical index + facet \
+            compile), then searchable and shareable like uploads. Call once \
+            per DAG round after answer(); the workspace is taken from the \
+            session scope. Returns {document_id, workspace_id, origin, status}.",
+        handler: "retrieval_stage_document",
+        py_sig: "self, title, markdown",
+        py_payload: "{\"title\": title, \"markdown\": markdown}",
+        py_return: "",
+    },
     // ── Search(联网)────────────────────────────────────────────────────
     SdkPrimitive {
         id: "web",

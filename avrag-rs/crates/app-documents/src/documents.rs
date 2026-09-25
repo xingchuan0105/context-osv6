@@ -164,6 +164,7 @@ impl DocumentContext {
                 req.filename.trim(),
                 req.file_size,
                 &req.mime_type,
+                "upload",
             )
             .await?;
         let seed = store
