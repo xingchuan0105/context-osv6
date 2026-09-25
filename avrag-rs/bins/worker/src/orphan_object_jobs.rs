@@ -159,7 +159,7 @@ mod tests {
         let workspace_id = Uuid::parse_str(&notebook.id).unwrap();
         let document = repo
             .bootstrap()
-            .create_document(&ctx, workspace_id, "in-flight.txt", 7, "text/plain")
+            .create_document(&ctx, workspace_id, "in-flight.txt", 7, "text/plain", "upload")
             .await
             .unwrap();
         let document_id = Uuid::parse_str(&document.id).unwrap();

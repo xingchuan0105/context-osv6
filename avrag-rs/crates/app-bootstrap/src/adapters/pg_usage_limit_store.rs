@@ -85,8 +85,8 @@ impl UsageLimitStorePort for PgUsageLimitStoreAdapter {
                 prompt_tokens, completion_tokens, total_tokens, cached_tokens,
                 reasoning_tokens, usage_units, usage_source, usage_kind, billable,
                 credential_source,
-                session_id, document_id, request_id, trace_id
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+                session_id, document_id, api_key_id, request_id, trace_id
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
             "#,
         )
         .bind(ctx.owner_user_id)
@@ -107,6 +107,7 @@ impl UsageLimitStorePort for PgUsageLimitStoreAdapter {
         .bind(&ctx.credential_source)
         .bind(ctx.session_id)
         .bind(ctx.document_id)
+        .bind(ctx.api_key_id)
         .bind(&ctx.request_id)
         .bind(&ctx.trace_id)
         .execute(tx.as_mut())

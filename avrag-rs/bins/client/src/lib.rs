@@ -6,6 +6,7 @@
 
 pub mod config;
 pub mod discover;
+pub mod jev_tools;
 pub mod mcp_client;
 pub mod mime;
 pub mod proxy;

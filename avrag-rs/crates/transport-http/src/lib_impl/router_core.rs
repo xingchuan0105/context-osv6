@@ -312,6 +312,9 @@ pub fn build_router(state: AppState) -> Router {
         // W2 desktop official-key relay: desktop-token auth lives in the relay
         // route layer (`desktop_token_guard`), NOT the main session middleware.
         .merge(crate::routes::relay::router(&state))
+        // W6 platform Jev endpoint: contextlm-key auth lives in `jev_key_guard`
+        // (apikey_* official keys are refused there), outside session middleware.
+        .merge(crate::routes::jev::router(&state))
         .nest(
             "/api/auth",
             crate::routes::auth::public_router().merge(protected_auth),

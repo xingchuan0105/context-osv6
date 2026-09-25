@@ -244,6 +244,7 @@ impl PgUsageObserver {
             },
             session_id: record.session_id,
             document_id: record.document_id,
+            api_key_id: tenant.api_key_id,
             request_id: record.request_id.clone(),
             trace_id: record.trace_id.clone(),
         };
@@ -308,6 +309,7 @@ impl PgUsageObserver {
             stage: "embedding".to_string(),
             session_id: None,
             document_id: None,
+            api_key_id: tenant.api_key_id,
             request_id: None,
             trace_id: None,
         };
@@ -720,6 +722,7 @@ mod tests {
             owner_user_id: Uuid::nil(),
             user_id: Uuid::nil(),
             credential_source: avrag_llm::CredentialSource::Official,
+            api_key_id: None,
 
         };
         let observer = TaskTenantUsageObserver::new(Arc::new(StubUsageLimitStore), tenant);
@@ -758,6 +761,7 @@ mod tests {
             owner_user_id: user_id,
             user_id,
             credential_source: avrag_llm::CredentialSource::Official,
+            api_key_id: None,
 
         };
         let record = ChatUsageRecord {
@@ -818,6 +822,7 @@ mod tests {
             owner_user_id: user_id,
             user_id,
             credential_source: avrag_llm::CredentialSource::Official,
+            api_key_id: None,
 
         };
         observer
@@ -890,6 +895,7 @@ mod tests {
             owner_user_id: user_id,
             user_id,
             credential_source: avrag_llm::CredentialSource::Official,
+            api_key_id: None,
 
         };
         observer
@@ -951,6 +957,7 @@ mod tests {
             owner_user_id: user_id,
             user_id,
             credential_source: avrag_llm::CredentialSource::Official,
+            api_key_id: None,
 
         };
         observer
@@ -1025,6 +1032,7 @@ mod tests {
             owner_user_id: user_id,
             user_id,
             credential_source: avrag_llm::CredentialSource::Official,
+            api_key_id: None,
 
         };
         observer
@@ -1064,5 +1072,115 @@ mod tests {
         );
 
         unsafe { std::env::remove_var("AVRAG_PLATFORM_KEYS_RELAY") };
+    }
+
+    /// A9: platform Jev endpoint attribution — `TenantContext.api_key_id` must
+    /// reach `llm_usage_events.api_key_id` via MeteringContext, and the
+    /// `jev_mcp` feature tag must fold into the Jev bucket.
+    #[tokio::test]
+    async fn api_key_id_and_jev_feature_reach_metering_context() {
+        struct RecordingStore {
+            inner: StubUsageLimitStore,
+            seen: Mutex<Vec<(app_core::BillableFeature, Option<Uuid>, String)>>,
+        }
+        #[async_trait]
+        impl UsageLimitStorePort for RecordingStore {
+            async fn insert_llm_usage_event(
+                &self,
+                ctx: &MeteringContext,
+                record: UsageLimitUsageRecord<'_>,
+            ) -> Result<i64, AppError> {
+                self.seen.lock().unwrap().push((
+                    ctx.feature,
+                    ctx.api_key_id,
+                    ctx.credential_source.clone(),
+                ));
+                self.inner.insert_llm_usage_event(ctx, record).await
+            }
+            async fn load_user_override(
+                &self,
+                user_id: Uuid,
+            ) -> Result<Option<UsageLimitOverrideRow>, AppError> {
+                self.inner.load_user_override(user_id).await
+            }
+            async fn get_user_plan(&self, user_id: Uuid) -> Result<String, AppError> {
+                self.inner.get_user_plan(user_id).await
+            }
+            async fn load_plan_policy(
+                &self,
+                plan_id: &str,
+            ) -> Result<Option<UsageLimitPlanPolicyRow>, AppError> {
+                self.inner.load_plan_policy(plan_id).await
+            }
+            async fn sum_usage_units_since(
+                &self,
+                user_id: Uuid,
+                since: DateTime<Utc>,
+            ) -> Result<i64, AppError> {
+                self.inner.sum_usage_units_since(user_id, since).await
+            }
+            async fn oldest_usage_event_since(
+                &self,
+                user_id: Uuid,
+                since: DateTime<Utc>,
+            ) -> Result<Option<DateTime<Utc>>, AppError> {
+                self.inner.oldest_usage_event_since(user_id, since).await
+            }
+            async fn load_usage_breakdown(
+                &self,
+                user_id: Uuid,
+                since: DateTime<Utc>,
+            ) -> Result<HashMap<String, i64>, AppError> {
+                self.inner.load_usage_breakdown(user_id, since).await
+            }
+            async fn load_model_rates(
+                &self,
+                provider: &str,
+                model: &str,
+            ) -> Result<(f64, f64, f64), AppError> {
+                self.inner.load_model_rates(provider, model).await
+            }
+            async fn has_user_override(&self, user_id: Uuid) -> Result<bool, AppError> {
+                self.inner.has_user_override(user_id).await
+            }
+            async fn has_estimated_usage(&self, user_id: Uuid) -> Result<bool, AppError> {
+                self.inner.has_estimated_usage(user_id).await
+            }
+        }
+
+        let store = Arc::new(RecordingStore {
+            inner: StubUsageLimitStore,
+            seen: Mutex::new(Vec::new()),
+        });
+        let observer = PgUsageObserver::new(store.clone());
+        let key_id = Uuid::new_v4();
+        let tenant = TenantContext::new(Uuid::new_v4(), Uuid::new_v4())
+            .with_api_key_id(key_id);
+        observer
+            .record_chat_for(
+                &tenant,
+                &ChatUsageRecord {
+                    prompt_tokens: 2400,
+                    completion_tokens: 12,
+                    total_tokens: 2412,
+                    cached_tokens: 0,
+                    reasoning_tokens: 0,
+                    provider: "jev".into(),
+                    model: "jev-latest".into(),
+                    feature: "jev_mcp".into(),
+                    stage: "route".into(),
+                    session_id: None,
+                    document_id: None,
+                    request_id: Some("jev-relay-test".into()),
+                    trace_id: None,
+                },
+            )
+            .await;
+        let seen = store.seen.lock().unwrap();
+        let (feature, api_key_id, credential_source) =
+            seen.last().expect("usage row recorded");
+        assert_eq!(*feature, app_core::BillableFeature::Jev);
+        assert_eq!(*api_key_id, Some(key_id));
+        assert_eq!(credential_source, "official");
     }
 }

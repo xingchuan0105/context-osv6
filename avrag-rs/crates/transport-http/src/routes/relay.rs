@@ -566,7 +566,7 @@ async fn relay_rerank(
 /// Cheap balance preflight before calling upstream: empty wallet → 402-style
 /// structured refusal (the cloud wallet is debited after the call by the
 /// usage observer at list price).
-async fn ensure_relay_balance(state: &AppState, user_id: Uuid) -> Result<(), Response> {
+pub(crate) async fn ensure_relay_balance(state: &AppState, user_id: Uuid) -> Result<(), Response> {
     let auth = AuthContext::new(UserId::from(user_id), SubjectKind::User);
     match state.billing().ensure_payer_has_wallet_balance(&auth).await {
         Ok(()) => Ok(()),
@@ -653,7 +653,7 @@ async fn record_chat_metering(
 // ---------------------------------------------------------------------------
 
 /// OpenAI-style structured error body.
-fn relay_error(
+pub(crate) fn relay_error(
     status: StatusCode,
     code: &'static str,
     message: impl Into<String>,
@@ -684,7 +684,7 @@ fn upstream_not_configured(kind: &str, env_prefix: &str) -> Response {
 }
 
 /// Forward an upstream error status + body verbatim.
-async fn verbatim_error_response(response: reqwest::Response) -> Response {
+pub(crate) async fn verbatim_error_response(response: reqwest::Response) -> Response {
     let status =
         StatusCode::from_u16(response.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
     let bytes = response.bytes().await.unwrap_or_default();

@@ -77,6 +77,12 @@ async fn build_writer_llm(ctx: &ChatContext) -> Result<WriterLlm, AppError> {
             } else {
                 avrag_llm::CredentialSource::Official
             },
+            api_key_id: match ctx.auth.subject_kind() {
+                contracts::auth_runtime::SubjectKind::ApiKey => {
+                    ctx.auth.actor_id().map(|a| a.into_uuid())
+                }
+                _ => None,
+            },
         };
         client = client
             .with_observer(observer.clone(), tenant)

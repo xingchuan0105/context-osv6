@@ -461,7 +461,7 @@ pub(crate) async fn observability_middleware(req: Request, next: Next) -> Respon
     response
 }
 
-async fn check_rate_limit_with_fallback(
+pub(crate) async fn check_rate_limit_with_fallback(
     backend: Option<&app_bootstrap::RedisRateLimitBackend>,
     key: &str,
     limit_rpm: u32,

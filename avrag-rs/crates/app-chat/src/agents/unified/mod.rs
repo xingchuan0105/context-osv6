@@ -25,7 +25,7 @@ use agent_loop::events::{AgentEvent, AgentEventSink};
 use agent_loop::runtime::{Agent, AgentRequest, AgentRunResult};
 
 use app_core::{ChatPersistencePort, ProviderSecretPurpose, ProviderSecretStorePort};
-use avrag_llm::{ CredentialSource, LlmClient, TenantContext, UsageObserver};
+use avrag_llm::{LlmClient, TenantContext, UsageObserver};
 use avrag_search::SearchProvider;
 use common::AppError;
 use std::sync::Arc;
@@ -265,7 +265,7 @@ impl Agent for UnifiedAgent {
         } else {
             self.resolve_byok_llm(&request).await
         };
-        let mut tenant = TenantContext {
+        let tenant = TenantContext {
             owner_user_id: request.auth.user_id().into_uuid(),
             user_id: request
                 .auth
@@ -276,6 +276,12 @@ impl Agent for UnifiedAgent {
                 avrag_llm::CredentialSource::Byok
             } else {
                 avrag_llm::CredentialSource::Official
+            },
+            api_key_id: match request.auth.subject_kind() {
+                contracts::auth_runtime::SubjectKind::ApiKey => {
+                    request.auth.actor_id().map(|id| id.into_uuid())
+                }
+                _ => None,
             },
         };
 

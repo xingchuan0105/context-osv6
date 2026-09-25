@@ -457,6 +457,14 @@ impl BillingContext {
                 credential_source: "official".to_string(),
                 session_id: None,
                 document_id: None,
+                // Per-key attribution (spec §6.1): workspace api-key calls carry
+                // actor_id = key id; session JWTs leave the column NULL.
+                api_key_id: match auth.subject_kind() {
+                    contracts::auth_runtime::SubjectKind::ApiKey => {
+                        auth.actor_id().map(|a| a.into_uuid())
+                    }
+                    _ => None,
+                },
                 request_id: auth.request_id().map(|s| s.to_string()),
                 trace_id: None,
             };

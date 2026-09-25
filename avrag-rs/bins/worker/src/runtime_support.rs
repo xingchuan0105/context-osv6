@@ -164,6 +164,7 @@ pub(crate) fn worker_system_tenant(config: &AppConfig) -> avrag_llm::TenantConte
         owner_user_id,
         user_id,
         credential_source: avrag_llm::CredentialSource::Official,
+            api_key_id: None,
 
     }
 }

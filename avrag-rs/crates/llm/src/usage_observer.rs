@@ -35,6 +35,9 @@ pub struct TenantContext {
     /// Credential attribution + wallet semantics for this request's usage:
     /// the platform wallet is exempt exactly when this is [`CredentialSource::Byok`].
     pub credential_source: CredentialSource,
+    /// Actor dimension for the platform Jev endpoint (spec §6.1): the
+    /// contextlm api key that carried the call. `None` on session traffic.
+    pub api_key_id: Option<Uuid>,
 }
 
 impl TenantContext {
@@ -43,7 +46,13 @@ impl TenantContext {
             owner_user_id,
             user_id,
             credential_source: CredentialSource::Official,
+            api_key_id: None,
         }
+    }
+
+    pub fn with_api_key_id(mut self, api_key_id: Uuid) -> Self {
+        self.api_key_id = Some(api_key_id);
+        self
     }
 
     /// Platform wallet is exempt exactly when the caller's own key paid.
@@ -127,7 +136,7 @@ mod tests {
             owner_user_id: Uuid::from_u128(1),
             user_id: Uuid::from_u128(2),
             credential_source: CredentialSource::Official,
-
+            api_key_id: None,
         };
         let record = ChatUsageRecord {
             prompt_tokens: 10,

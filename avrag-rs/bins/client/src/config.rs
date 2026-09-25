@@ -259,9 +259,11 @@ AVRAG_API_ADDR / CONTEXT_OS_API_BASE. Default local base is {DEFAULT_API_BASE}."
 }
 
 pub fn missing_key_message() -> String {
-    "No credentials: set CONTEXT_OS_API_KEY (workspace index/query) and/or \
-CONTEXT_OS_USER_TOKEN (user session). Create workspace keys under API Access; \
-user tokens via `context-os auth mint --save` or `auth from-desktop --save`."
+    "No credentials: set CONTEXT_OS_API_KEY (workspace index/query; also the \
+contextlm key for metered jev.* MCP tools) and/or CONTEXT_OS_USER_TOKEN (user \
+session). TYPESAFE_API_KEY selects BYOK-direct for jev.* instead. Create \
+workspace keys under API Access; user tokens via `context-os auth mint \
+--save` or `auth from-desktop --save`."
         .to_string()
 }
 

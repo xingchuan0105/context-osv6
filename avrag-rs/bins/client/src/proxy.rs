@@ -3,7 +3,7 @@
 use std::io::{Write, stdout};
 
 use anyhow::{Context, Result, bail};
-use serde_json::Value;
+use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, BufReader};
 
 use crate::config::{self, ClientConfig};
@@ -127,10 +127,20 @@ pub async fn run_stdio_proxy(cfg: ClientConfig) -> Result<()> {
             continue;
         }
 
+        // W6 offline Jev/LLM access layer: `jev.*` / `llm.forward` resolve
+        // locally (BYOK direct to api.typesafe.ai, or contextlm key → platform
+        // Jev endpoint). Everything else forwards to the gateway.
+        if let Some(response_line) = handle_local_rpc(&cfg, &msg).await {
+            if !notification {
+                write_stdout_line(&response_line)?;
+            }
+            continue;
+        }
+
         match forward_rpc(&client, &cfg, &msg).await {
             Ok(Some(response_line)) => {
                 if !notification {
-                    write_stdout_line(&response_line)?;
+                    write_stdout_line(&decorate_forwarded_line(&method, &response_line))?;
                 }
             }
             Ok(None) => {
@@ -200,6 +210,49 @@ enum ForwardError {
     Unreachable(String),
     HttpStatus { status: u16, body: String },
     Other(String),
+}
+
+/// Local tool dispatch (spec §7): `jev.*`/`llm.*` calls are served in-process;
+/// `tools/list` forwards remotely then merges the local tool definitions so
+/// the catalog stays the union of platform + local surfaces.
+async fn handle_local_rpc(cfg: &ClientConfig, msg: &Value) -> Option<String> {
+    let method = method_name(msg);
+    if method == "tools/call" {
+        let name = msg
+            .pointer("/params/name")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        if !crate::jev_tools::is_local_tool(name) {
+            return None;
+        }
+        let arguments = msg
+            .pointer("/params/arguments")
+            .cloned()
+            .unwrap_or_else(|| json!({}));
+        let result = crate::jev_tools::call_local_tool(cfg, name, &arguments).await;
+        let envelope = json!({
+            "jsonrpc": "2.0",
+            "id": extract_id(msg).unwrap_or(Value::Null),
+            "result": result,
+        });
+        return compact_json_line(&envelope).ok();
+    }
+    None
+}
+
+/// Post-process a forwarded response line: merge local tools into
+/// `tools/list` results.
+fn decorate_forwarded_line(msg_method: &str, line: &str) -> String {
+    if msg_method != "tools/list" {
+        return line.to_string();
+    }
+    match serde_json::from_str::<Value>(line) {
+        Ok(mut v) => {
+            crate::jev_tools::merge_tools_list(&mut v);
+            compact_json_line(&v).unwrap_or_else(|_| line.to_string())
+        }
+        Err(_) => line.to_string(),
+    }
 }
 
 async fn forward_rpc(

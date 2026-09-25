@@ -109,14 +109,18 @@ impl JevClient {
             "model": self.model,
             "questions": questions,
         });
-        let response = self
+        let mut request = self
             .http
             .post(&self.endpoint)
             .header(reqwest::header::USER_AGENT, BROWSER_UA)
             .bearer_auth(&self.api_key)
-            .json(&body)
-            .send()
-            .await
+            .json(&body);
+        // Platform Jev endpoint (spec §6.1) reads this for per-key stage
+        // attribution; the official upstream ignores unknown headers.
+        if !self.stage.is_empty() {
+            request = request.header("x-jev-stage", &self.stage);
+        }
+        let response = request.send().await
             .map_err(|e| JevError::Transient(e.to_string()))?;
 
         let status = response.status();

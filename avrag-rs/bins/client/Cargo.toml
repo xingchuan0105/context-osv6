@@ -20,6 +20,7 @@ path = "src/bin/context_os.rs"
 
 [dependencies]
 anyhow.workspace = true
+avrag-llm = { path = "../../crates/llm" }
 reqwest = { workspace = true, features = ["json"] }
 serde = { workspace = true }
 serde_json.workspace = true

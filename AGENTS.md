@@ -30,7 +30,6 @@ Within repo guidance: explicit user instructions > design principles > repo/doma
 ## Shared product boundaries
 
 - **Cloud workbench:** `workspace` is the sole reusable/manageable/shareable persistent-knowledge container. User-owned conversations may have no workspace; do not add notebook/global-KB alternatives.
-- **Subtex plugin:** the user's project directory is the sole master; indexes are derived, disposable, and rebuildable. No ingest copies.
 - **Ownership:** root ownership is `user_id` / `owner_user_id`, never product `org`. Conversation resources may use `conversation_id`; only workspace-bound resources require `workspace_id`.
 - **LLM-facing prose:** author only under `avrag-rs/prompts/**/*.md`, using third-person observations of the environment. No hardcoded instruction prose or host diagnostics appended to the user's answer.
 - **No golden-set leakage:** do not put corpus queries, gold answers, entity names, or evaluation numbers into product prompts, runtime policy, or fixtures presented as product policy.
@@ -60,7 +59,6 @@ Read only the rows relevant to the task, before editing or executing in that are
 | Next.js frontend `frontend_next/` | [frontend rules](frontend_next/AGENTS.md) |
 | Product navigation, shell, or monetization entries | [Product IA](docs/design/PRODUCT_IA.md) |
 | Product prompts or harness guidance, including callers outside the backend | [LLM guidance](docs/agent/llm-guidance.md) |
-| Subtex features | [PRD](docs/plans/2026-09-06-directory-plugin-prd.md); progress and gates: [development plan](docs/plans/2026-09-06-subtex-m1-dev-plan.md) |
 | Rust builds, targets, or cache changes | [resource policy](docs/agent/rust-resources.md) |
 | E2E / real-LLM evaluation | [E2E gates and long-run conventions](avrag-rs/docs/e2e-gates.md) |
 | VGI-RAG (`docs/vgi/`, `vgi-rs`) | [VGI design-doc DAG](docs/vgi/AGENTS.md) — docs are the source of truth; regenerate from docs |

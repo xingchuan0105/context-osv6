@@ -316,6 +316,7 @@ impl TaskProcessor for PgTaskProcessor {
                     .map(|a| a.into_uuid())
                     .unwrap_or_else(Uuid::nil),
                 credential_source: avrag_llm::CredentialSource::Official,
+            api_key_id: None,
 
             };
             obs.rebind(tenant).await;

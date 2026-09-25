@@ -722,6 +722,10 @@ pub struct MeteringContext {
     pub credential_source: String,
     pub session_id: Option<Uuid>,
     pub document_id: Option<Uuid>,
+    /// Per-key attribution (spec §6.1): the contextlm api key that carried
+    /// this call, for `llm_usage_events.api_key_id`. `None` on session traffic.
+    #[serde(default)]
+    pub api_key_id: Option<Uuid>,
     pub request_id: Option<String>,
     pub trace_id: Option<String>,
 }
