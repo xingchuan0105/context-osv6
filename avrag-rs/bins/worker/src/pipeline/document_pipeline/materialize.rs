@@ -33,7 +33,7 @@ pub(crate) async fn stage_materialize_chunks_assets_profile(
 ) -> Result<MaterializeOutput, IngestionError> {
     let chunk_plan_started = std::time::Instant::now();
     let chunk_plan =
-        ingestion::chunker::build_ir_chunk_plan(document_ir, filename, &ChunkPolicy::default());
+        ingestion::chunker::build_ir_chunk_plan(document_ir, &ChunkPolicy::default());
     parse_run_state.outputs.text_chunk_count = chunk_plan.text_chunks.len();
     parse_run_state.outputs.multimodal_chunk_count = chunk_plan.multimodal_chunks.len();
 

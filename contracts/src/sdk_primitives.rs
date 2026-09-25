@@ -153,7 +153,7 @@ pub const SDK_PRIMITIVES: &[SdkPrimitive] = &[
         capability: SdkCapability::RAG,
         docstring: "Facet routing: judges which facet labels a document answering this \
             query would have, then soft-matches scored chunk_facet rows. Returns \
-            {question, query_facets, constraints, pool_size, candidates[{rank, \
+            {query, theta, qfacets, pool_size, candidates[{rank, \
             chunk_id, doc_id, offset, len, score, head}]}. Candidates carry body \
             coordinates — feed them to read(doc_id, offset, len).",
         handler: "retrieval_route",

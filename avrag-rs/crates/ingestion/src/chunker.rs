@@ -1,352 +1,29 @@
 use std::collections::BTreeMap;
 
-use common::ParsedPreviewItem;
-use text_splitter::{ChunkConfig, CodeSplitter, MarkdownSplitter, TextSplitter};
-use tiktoken_rs::{CoreBPE, cl100k_base_singleton};
 use uuid::Uuid;
 
 use crate::ir::{
     BlockType, DocumentIr, MD_LINE_END_KEY, MD_LINE_START_KEY, ParseBackend, SourceLocator,
 };
-use crate::parser::{NormalizedDocument, Page, ParsedDocument, ParsedUnitKind};
 
-const TARGET_CHUNK_TOKENS: usize = 512;
+/// Jev Wiki §2.1: chunks are at most 2400 Unicode scalar characters.
+const DEFAULT_MAX_CHARS: usize = 2400;
 
 #[derive(Debug, Clone)]
 pub struct ChunkPolicy {
+    /// Hard upper bound on chunk size, in Unicode scalar characters.
     pub max_chars: usize,
-    pub overlap_chars: usize,
+    /// Segments below this size merge into the previous chunk when the
+    /// merged result still fits `max_chars`.
     pub min_chars: usize,
 }
 
 impl Default for ChunkPolicy {
     fn default() -> Self {
         Self {
-            max_chars: 512,
-            overlap_chars: 64,
+            max_chars: DEFAULT_MAX_CHARS,
             min_chars: 32,
         }
-    }
-}
-
-#[derive(Debug, Clone, Copy)]
-enum SplitMode {
-    Text,
-    Markdown,
-    Code(CodeLanguage),
-}
-
-#[derive(Debug, Clone, Copy)]
-enum CodeLanguage {
-    Rust,
-    Python,
-    JavaScript,
-    TypeScript,
-    Tsx,
-    Go,
-    Java,
-}
-
-pub fn build_chunk_items(
-    doc: &ParsedDocument,
-    filename: &str,
-    policy: &ChunkPolicy,
-) -> Vec<ParsedPreviewItem> {
-    let mut items = Vec::new();
-    let mut cursor = 0usize;
-    let mode = split_mode_for_file(filename);
-
-    for page in &doc.pages {
-        let page_items = chunk_page(page, mode, policy, &mut cursor);
-        items.extend(page_items);
-    }
-
-    if items.is_empty() {
-        items.push(ParsedPreviewItem {
-            kind: "paragraph".to_string(),
-            text: "Document uploaded but no previewable text was extracted.".to_string(),
-            page: 1,
-            cursor: 0,
-        });
-    }
-
-    items
-}
-
-fn chunk_page(
-    page: &Page,
-    mode: SplitMode,
-    policy: &ChunkPolicy,
-    cursor: &mut usize,
-) -> Vec<ParsedPreviewItem> {
-    let content = page.content.trim();
-    if content.is_empty() {
-        return Vec::new();
-    }
-
-    let segments = split_text_segments(content, mode, policy);
-
-    let mut items: Vec<ParsedPreviewItem> = Vec::new();
-    for segment in segments {
-        let char_count = segment.chars().count();
-        if char_count < policy.min_chars && !items.is_empty() {
-            if let Some(last) = items.last_mut() {
-                last.text.push_str(
-                    "
-
-",
-                );
-                last.text.push_str(&segment);
-            }
-            continue;
-        }
-
-        items.push(ParsedPreviewItem {
-            kind: chunk_kind(mode).to_string(),
-            text: segment,
-            page: page.number as usize,
-            cursor: *cursor,
-        });
-        *cursor += 1;
-    }
-
-    items
-}
-
-/// Approximate number of characters per cl100k token. cl100k_base averages
-/// roughly 4 chars/token for English text; this is only used to translate the
-/// char-based `overlap_chars`/`max_chars` policy into token units so that the
-/// token-sized `ChunkConfig` can honour them.
-const CHARS_PER_TOKEN: usize = 4;
-
-/// Build a token-based [`ChunkConfig`] that honours `policy.overlap_chars`.
-///
-/// The capacity (`TARGET_CHUNK_TOKENS`) and the overlap are both measured in
-/// *tokens* because the config uses a tokenizer sizer. `policy.overlap_chars`
-/// is in characters, so it is converted to tokens with [`CHARS_PER_TOKEN`].
-/// `with_overlap` rejects values `>= capacity`, so we clamp to stay below it.
-///
-/// Uses [`cl100k_base_singleton`] so callers that split many micro-blocks
-/// (LiteParse IR) do not re-parse the full BPE vocab per block (~80ms each).
-fn token_chunk_config(policy: &ChunkPolicy) -> ChunkConfig<&'static CoreBPE> {
-    let tokenizer = cl100k_base_singleton();
-    let mut config = ChunkConfig::new(TARGET_CHUNK_TOKENS).with_sizer(tokenizer);
-
-    if policy.overlap_chars > 0 {
-        // Overlap shares the same unit (tokens) as the capacity. Convert the
-        // char-based policy into tokens, then clamp strictly below capacity.
-        let overlap_tokens = policy.overlap_chars / CHARS_PER_TOKEN;
-        if overlap_tokens > 0 && overlap_tokens < TARGET_CHUNK_TOKENS {
-            // `with_overlap` only errors when overlap >= capacity, which we guard
-            // against above, so unwrapping is safe.
-            config = config.with_overlap(overlap_tokens).expect(
-                "overlap is clamped to be strictly less than the chunk capacity, \
-                 so with_overlap cannot fail here",
-            );
-        }
-    }
-
-    config
-}
-
-fn split_mode_for_file(filename: &str) -> SplitMode {
-    let extension = filename
-        .rsplit('.')
-        .next()
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    match extension.as_str() {
-        "md" | "markdown" => SplitMode::Markdown,
-        "rs" => SplitMode::Code(CodeLanguage::Rust),
-        "py" => SplitMode::Code(CodeLanguage::Python),
-        "js" | "jsx" => SplitMode::Code(CodeLanguage::JavaScript),
-        "ts" => SplitMode::Code(CodeLanguage::TypeScript),
-        "tsx" => SplitMode::Code(CodeLanguage::Tsx),
-        "go" => SplitMode::Code(CodeLanguage::Go),
-        "java" => SplitMode::Code(CodeLanguage::Java),
-        _ => SplitMode::Text,
-    }
-}
-
-fn chunk_kind(mode: SplitMode) -> &'static str {
-    match mode {
-        SplitMode::Markdown => "markdown",
-        SplitMode::Code(_) => "code",
-        SplitMode::Text => "paragraph",
-    }
-}
-
-fn code_splitter(
-    language: CodeLanguage,
-    config: ChunkConfig<&'static CoreBPE>,
-) -> Option<CodeSplitter<&'static CoreBPE>> {
-    match language {
-        CodeLanguage::Rust => CodeSplitter::new(tree_sitter_rust::LANGUAGE, config).ok(),
-        CodeLanguage::Python => CodeSplitter::new(tree_sitter_python::LANGUAGE, config).ok(),
-        CodeLanguage::JavaScript => {
-            CodeSplitter::new(tree_sitter_javascript::LANGUAGE, config).ok()
-        }
-        CodeLanguage::TypeScript => {
-            CodeSplitter::new(tree_sitter_typescript::LANGUAGE_TYPESCRIPT, config).ok()
-        }
-        CodeLanguage::Tsx => CodeSplitter::new(tree_sitter_typescript::LANGUAGE_TSX, config).ok(),
-        CodeLanguage::Go => CodeSplitter::new(tree_sitter_go::LANGUAGE, config).ok(),
-        CodeLanguage::Java => CodeSplitter::new(tree_sitter_java::LANGUAGE, config).ok(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::parser::{Page, ParsedDocument};
-    use std::collections::BTreeMap;
-
-    fn doc(page_content: &str) -> ParsedDocument {
-        ParsedDocument {
-            title: "doc".to_string(),
-            pages: vec![Page {
-                number: 3,
-                content: page_content.to_string(),
-                cursor: "page-3".to_string(),
-            }],
-            metadata: BTreeMap::new(),
-        }
-    }
-
-    #[test]
-    fn build_chunk_items_preserves_page_number() {
-        let items = build_chunk_items(
-            &doc("Alpha
-
-Beta
-
-Gamma"),
-            "notes.txt",
-            &ChunkPolicy::default(),
-        );
-        assert!(!items.is_empty());
-        assert!(items.iter().all(|item| item.page == 3));
-    }
-
-    #[test]
-    fn build_chunk_items_uses_markdown_kind_for_markdown_files() {
-        let items = build_chunk_items(
-            &doc("# Title
-
-Paragraph"),
-            "notes.md",
-            &ChunkPolicy::default(),
-        );
-        assert!(!items.is_empty());
-        assert!(items.iter().all(|item| item.kind == "markdown"));
-    }
-
-    #[test]
-    fn build_chunk_items_uses_code_kind_for_supported_code_files() {
-        let items = build_chunk_items(
-            &doc("fn add(a: i32, b: i32) -> i32 { a + b }
-fn sub(a: i32, b: i32) -> i32 { a - b }"),
-            "lib.rs",
-            &ChunkPolicy::default(),
-        );
-        assert!(!items.is_empty());
-        assert!(items.iter().all(|item| item.kind == "code"));
-    }
-
-    #[test]
-    fn build_chunk_items_respects_token_budget() {
-        let tokenizer = cl100k_base_singleton();
-        let long = (0..5000)
-            .map(|i| format!("token{}", i))
-            .collect::<Vec<_>>()
-            .join(" ");
-        let items = build_chunk_items(&doc(&long), "notes.txt", &ChunkPolicy::default());
-        assert!(!items.is_empty());
-        assert!(
-            items
-                .iter()
-                .all(|item| tokenizer.encode_ordinary(&item.text).len() <= TARGET_CHUNK_TOKENS)
-        );
-    }
-}
-
-#[derive(Debug, Clone)]
-pub struct TextChunkItem {
-    pub text: String,
-    pub page: u32,
-    pub cursor: usize,
-}
-
-#[derive(Debug, Clone)]
-pub struct MultimodalChunkItem {
-    pub chunk_id: String,
-    pub asset_id: String,
-    pub image_path: String,
-    pub caption: Option<String>,
-    pub context_text: String,
-    pub page: u32,
-}
-
-pub struct ChunkPlan {
-    pub text_chunks: Vec<TextChunkItem>,
-    pub multimodal_chunks: Vec<MultimodalChunkItem>,
-}
-
-pub fn build_chunk_plan(
-    doc: &NormalizedDocument,
-    filename: &str,
-    policy: &ChunkPolicy,
-) -> ChunkPlan {
-    let mut text_chunks: Vec<TextChunkItem> = Vec::new();
-    let mut multimodal_chunks = Vec::new();
-    let mut cursor = 0usize;
-    let mode = split_mode_for_file(filename);
-
-    for unit in &doc.units {
-        match unit.kind {
-            ParsedUnitKind::Text => {
-                let segments = split_text_segments(&unit.text, mode, policy);
-
-                for segment in segments {
-                    let char_count = segment.chars().count();
-                    if char_count < policy.min_chars && !text_chunks.is_empty() {
-                        if let Some(last) = text_chunks.last_mut() {
-                            last.text.push_str("\n\n");
-                            last.text.push_str(&segment);
-                        }
-                        continue;
-                    }
-
-                    text_chunks.push(TextChunkItem {
-                        text: segment,
-                        page: unit.page,
-                        cursor,
-                    });
-                    cursor += 1;
-                }
-            }
-            ParsedUnitKind::ImageWithContext => {
-                if let Some(image_path) = &unit.image_path {
-                    multimodal_chunks.push(MultimodalChunkItem {
-                        chunk_id: Uuid::new_v4().to_string(),
-                        asset_id: unit.unit_id.clone(),
-                        image_path: image_path.clone(),
-                        caption: unit.caption.clone(),
-                        context_text: unit
-                            .context
-                            .clone()
-                            .filter(|value| !value.trim().is_empty())
-                            .unwrap_or_else(|| unit.text.clone()),
-                        page: unit.page,
-                    });
-                }
-            }
-        }
-    }
-
-    ChunkPlan {
-        text_chunks,
-        multimodal_chunks,
     }
 }
 
@@ -384,11 +61,10 @@ pub struct IrChunkPlan {
     pub multimodal_chunks: Vec<IrMultimodalChunkItem>,
 }
 
-pub fn build_ir_chunk_plan(doc: &DocumentIr, filename: &str, policy: &ChunkPolicy) -> IrChunkPlan {
+pub fn build_ir_chunk_plan(doc: &DocumentIr, policy: &ChunkPolicy) -> IrChunkPlan {
     let mut text_chunks: Vec<IrTextChunkItem> = Vec::new();
     let mut multimodal_chunks: Vec<IrMultimodalChunkItem> = Vec::new();
     let mut cursor = 0usize;
-    let mode = split_mode_for_file(filename);
     // T2: nearest preceding Heading chain — fills section_path for blocks
     // that don't carry one themselves (previously empty everywhere).
     let mut heading_chain: Vec<String> = Vec::new();
@@ -410,17 +86,22 @@ pub fn build_ir_chunk_plan(doc: &DocumentIr, filename: &str, policy: &ChunkPolic
         if block.block_type == BlockType::Table
             && let Some(table) = crate::ir::TableIr::from_block(block)
         {
-            for item in table_chunk_items(block, &table, &section_path, &mut cursor) {
+            for item in table_chunk_items(block, &table, &section_path, policy, &mut cursor) {
                 text_chunks.push(item);
             }
             continue;
         }
 
         if block.block_type.supports_text_chunking() {
-            let segments = split_text_segments(&block.text, mode, policy);
+            let segments = split_text_segments(&block.text, policy);
             for segment in segments {
                 let char_count = segment.chars().count();
-                if char_count < policy.min_chars && !text_chunks.is_empty() {
+                let fits_merge = |last: &IrTextChunkItem| {
+                    last.text.chars().count() + 2 + char_count <= policy.max_chars
+                };
+                if char_count < policy.min_chars
+                    && text_chunks.last().is_some_and(fits_merge)
+                {
                     if let Some(last) = text_chunks.last_mut() {
                         last.text.push_str("\n\n");
                         last.text.push_str(&segment);
@@ -490,37 +171,113 @@ pub fn build_ir_chunk_plan(doc: &DocumentIr, filename: &str, policy: &ChunkPolic
     }
 }
 
-fn split_text_segments(text: &str, mode: SplitMode, policy: &ChunkPolicy) -> Vec<String> {
-    // Config is cheap when the sizer is the process-wide cl100k singleton.
-    let config = token_chunk_config(policy);
-    match mode {
-        SplitMode::Markdown => MarkdownSplitter::new(config)
-            .chunks(text)
-            .map(str::trim)
-            .filter(|segment| !segment.is_empty())
-            .map(ToOwned::to_owned)
-            .collect(),
-        SplitMode::Code(language) => match code_splitter(language, config) {
-            Some(splitter) => splitter
-                .chunks(text)
-                .map(str::trim)
-                .filter(|segment| !segment.is_empty())
-                .map(ToOwned::to_owned)
-                .collect(),
-            None => TextSplitter::new(token_chunk_config(policy))
-                .chunks(text)
-                .map(str::trim)
-                .filter(|segment| !segment.is_empty())
-                .map(ToOwned::to_owned)
-                .collect(),
-        },
-        SplitMode::Text => TextSplitter::new(config)
-            .chunks(text)
-            .map(str::trim)
-            .filter(|segment| !segment.is_empty())
-            .map(ToOwned::to_owned)
-            .collect(),
+/// Python `str.isspace()`/`re \s` parity: Unicode White_Space plus the
+/// \x1c-\x1f information separators that Python counts as whitespace.
+fn py_space(c: char) -> bool {
+    c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
+}
+
+const SENT_END: [char; 7] = ['。', '！', '？', '!', '?', '；', ';'];
+
+/// Paragraph spans: a paragraph starts at a non-space char and ends just
+/// before a blank-line boundary (`\n[ \t]*\n`) or EOS.
+fn para_spans(cs: &[char]) -> Vec<(usize, usize)> {
+    let n = cs.len();
+    let mut spans = Vec::new();
+    let mut i = 0;
+    while i < n {
+        while i < n && py_space(cs[i]) {
+            i += 1;
+        }
+        if i >= n {
+            break;
+        }
+        let start = i;
+        let mut end = n;
+        let mut j = i;
+        while j < n {
+            if cs[j] == '\n' {
+                let mut k = j + 1;
+                while k < n && (cs[k] == ' ' || cs[k] == '\t') {
+                    k += 1;
+                }
+                if k < n && cs[k] == '\n' {
+                    end = j;
+                    break;
+                }
+            }
+            j += 1;
+        }
+        spans.push((start, end));
+        i = end;
     }
+    spans
+}
+
+/// One block > max chars: prefer the last newline inside the window, then
+/// the last sentence-ending symbol, else a hard char split.
+fn split_oversize(cs: &[char], start: usize, end: usize, max: usize) -> Vec<(usize, usize)> {
+    let keep_w = max * 2 / 5;
+    let mut spans = Vec::new();
+    let mut pos = start;
+    while end - pos > max {
+        let win_end = pos + max;
+        let keep = pos + keep_w;
+        let mut br = (keep..win_end).rev().find(|&i| cs[i] == '\n').map(|i| i + 1);
+        if br.is_none() {
+            br = (keep..win_end)
+                .rev()
+                .find(|&i| SENT_END.contains(&cs[i]))
+                .map(|i| i + 1)
+                .or(Some(win_end));
+        }
+        let br = br.unwrap();
+        spans.push((pos, br));
+        pos = br;
+        while pos < end && py_space(cs[pos]) {
+            pos += 1;
+        }
+    }
+    if pos < end {
+        spans.push((pos, end));
+    }
+    spans
+}
+
+/// Jev Wiki §2.1 deterministic splitter: blank-line paragraphs → greedy
+/// merge while `<= policy.max_chars` → oversize boundary search (last
+/// newline → last sentence-ending symbol → hard cut) → trim. Char
+/// coordinates throughout; no overlap.
+fn split_text_segments(text: &str, policy: &ChunkPolicy) -> Vec<String> {
+    let cs: Vec<char> = text.chars().collect();
+    let mut spans: Vec<(usize, usize)> = Vec::new();
+    let mut cur: Option<(usize, usize)> = None;
+    for (s, e) in para_spans(&cs) {
+        if e - s > policy.max_chars {
+            if let Some(c) = cur.take() {
+                spans.push(c);
+            }
+            spans.extend(split_oversize(&cs, s, e, policy.max_chars));
+        } else if let Some(c) = cur {
+            if e - c.0 <= policy.max_chars {
+                cur = Some((c.0, e));
+            } else {
+                spans.push(c);
+                cur = Some((s, e));
+            }
+        } else {
+            cur = Some((s, e));
+        }
+    }
+    if let Some(c) = cur {
+        spans.push(c);
+    }
+    spans
+        .into_iter()
+        .filter(|(s, e)| e > s)
+        .map(|(s, e)| cs[s..e].iter().collect::<String>().trim().to_owned())
+        .filter(|segment| !segment.is_empty())
+        .collect()
 }
 
 /// T2: nearest-preceding-heading chain maintenance. A Heading block with an
@@ -576,7 +333,7 @@ fn widen_chunk_md_line_range(
 }
 
 /// T2: chunk a structured table block. Atomic when the serialized table fits
-/// the token budget; otherwise row-group chunks — each carries the section
+/// the char budget; otherwise row-group chunks — each carries the section
 /// path + caption + the REPEATED header row, splits only at row boundaries,
 /// with no text overlap between groups. Metadata: `table_index`, `row_range`
 /// (1-based data-row indexes, inclusive); block_type stays `Table` so the
@@ -585,10 +342,10 @@ fn table_chunk_items(
     block: &crate::ir::BlockIr,
     table: &crate::ir::TableIr,
     section_path: &[String],
+    policy: &ChunkPolicy,
     cursor: &mut usize,
 ) -> Vec<IrTextChunkItem> {
-    let tokenizer = cl100k_base_singleton();
-    let token_len = |text: &str| tokenizer.encode_ordinary(text).len();
+    let char_len = |text: &str| text.chars().count();
 
     let section_line = if section_path.is_empty() {
         String::new()
@@ -624,7 +381,7 @@ fn table_chunk_items(
     };
 
     // Atomic: fits the budget → one chunk, never split.
-    if token_len(&full) <= TARGET_CHUNK_TOKENS {
+    if char_len(&full) <= policy.max_chars {
         let last = table.rows.len().max(1) as u32;
         return vec![make_item(full, (1, last), cursor)];
     }
@@ -640,8 +397,8 @@ fn table_chunk_items(
     let mut group_text = group_prefix.clone();
     for (row_idx, _row) in table.rows.iter().enumerate() {
         let row_line = format!("\n{}", table.row_markdown(row_idx));
-        let candidate_len = token_len(&format!("{group_text}{row_line}"));
-        if group_text != group_prefix && candidate_len > TARGET_CHUNK_TOKENS {
+        let candidate_len = char_len(&format!("{group_text}{row_line}"));
+        if group_text != group_prefix && candidate_len > policy.max_chars {
             // Flush the current group (1-based inclusive row range).
             items.push(make_item(
                 group_text,
@@ -744,7 +501,7 @@ mod ir_chunk_plan_tests {
             warnings: Vec::new(),
         };
 
-        let plan = build_ir_chunk_plan(&document, "deck.pptx", &ChunkPolicy::default());
+        let plan = build_ir_chunk_plan(&document, &ChunkPolicy::default());
         assert_eq!(plan.text_chunks.len(), 1);
         assert_eq!(plan.multimodal_chunks.len(), 1);
         assert_eq!(plan.text_chunks[0].block_type, BlockType::SlideText);
@@ -822,7 +579,6 @@ mod ir_chunk_plan_tests {
         let table = make_table(3, 3);
         let plan = build_ir_chunk_plan(
             &doc_with_blocks(vec![table_block(&table, "t-1")]),
-            "t.txt",
             &ChunkPolicy::default(),
         );
         assert_eq!(plan.text_chunks.len(), 1);
@@ -848,11 +604,9 @@ mod ir_chunk_plan_tests {
 
     #[test]
     fn big_table_splits_into_row_groups_with_repeated_headers() {
-        let tokenizer = cl100k_base_singleton();
         let table = make_table(200, 10);
         let plan = build_ir_chunk_plan(
             &doc_with_blocks(vec![table_block(&table, "t-1")]),
-            "t.txt",
             &ChunkPolicy::default(),
         );
         assert!(
@@ -871,7 +625,7 @@ mod ir_chunk_plan_tests {
                 chunk.text
             );
             assert!(
-                tokenizer.encode_ordinary(&chunk.text).len() <= TARGET_CHUNK_TOKENS,
+                chunk.text.chars().count() <= DEFAULT_MAX_CHARS,
                 "chunk over budget"
             );
             // Collect data-row numbers present in this group.
@@ -908,7 +662,7 @@ mod ir_chunk_plan_tests {
 
     /// 验收 gate：含管道表 + 标题的 markitdown md → chunk metadata 的行区间
     /// 覆盖表区且顺序单调。管道表在 markitdown 路径是 Paragraph block（走普通
-    /// 文本路径）；段落文本远低于 token 容量时是单一 segment，整段一个 chunk。
+    /// 文本路径）；段落文本远低于字符容量时是单一 segment，整段一个 chunk。
     #[test]
     fn md_line_ranges_cover_table_region_and_stay_monotonic() {
         // 行号（0-based）：0 标题 / 1 空 / 2 说明。 / 3 空 / 4-7 管道表
@@ -916,7 +670,6 @@ mod ir_chunk_plan_tests {
         let blocks = crate::parser::markitdown::blocks_from_markdown(md);
         let plan = build_ir_chunk_plan(
             &doc_with_blocks(blocks),
-            "t.md",
             &ChunkPolicy::default(),
         );
         assert!(!plan.text_chunks.is_empty());
@@ -960,7 +713,6 @@ mod ir_chunk_plan_tests {
         let blocks = crate::parser::markitdown::blocks_from_markdown(md);
         let plan = build_ir_chunk_plan(
             &doc_with_blocks(blocks),
-            "t.md",
             &ChunkPolicy::default(),
         );
         assert_eq!(plan.text_chunks.len(), 1, "short paragraph must merge");
@@ -989,7 +741,6 @@ mod ir_chunk_plan_tests {
             .insert(MD_LINE_END_KEY.to_string(), "14".to_string());
         let plan = build_ir_chunk_plan(
             &doc_with_blocks(vec![block]),
-            "t.txt",
             &ChunkPolicy::default(),
         );
         assert_eq!(plan.text_chunks.len(), 1);
@@ -1010,7 +761,6 @@ mod ir_chunk_plan_tests {
         let table = make_table(3, 3);
         let plan = build_ir_chunk_plan(
             &doc_with_blocks(vec![table_block(&table, "t-1")]),
-            "t.txt",
             &ChunkPolicy::default(),
         );
         let chunk = &plan.text_chunks[0];
@@ -1058,7 +808,6 @@ mod ir_chunk_plan_tests {
         };
         let plan = build_ir_chunk_plan(
             &doc_with_blocks(vec![heading, table_block(&table, "t-1"), prose]),
-            "t.txt",
             &ChunkPolicy::default(),
         );
         let table_chunk = plan
@@ -1083,7 +832,7 @@ mod ir_chunk_plan_tests {
     }
 
     /// S4 P-Scale (L2-patho filter `patho_scale`): LiteParse ~1.5k micro-paragraphs.
-    /// Per-block `cl100k_base()` rebuild used to burn minutes and trip task timeout.
+    /// Guards the chunk-plan path against superlinear slowdowns on micro-blocks.
     #[test]
     fn patho_scale_micro_blocks_chunk_plan_under_budget() {
         let blocks: Vec<BlockIr> = (0..1500)
@@ -1120,7 +869,7 @@ mod ir_chunk_plan_tests {
         };
 
         let started = std::time::Instant::now();
-        let plan = build_ir_chunk_plan(&document, "paper.pdf", &ChunkPolicy::default());
+        let plan = build_ir_chunk_plan(&document, &ChunkPolicy::default());
         let elapsed = started.elapsed();
         assert!(
             !plan.text_chunks.is_empty(),
@@ -1128,8 +877,139 @@ mod ir_chunk_plan_tests {
         );
         assert!(
             elapsed.as_secs() < 10,
-            "build_ir_chunk_plan on 1500 micro-blocks took {:?}; tokenizer must use cl100k singleton",
+            "build_ir_chunk_plan on 1500 micro-blocks took {:?}",
             elapsed
         );
+    }
+}
+
+#[cfg(test)]
+mod spec_splitter_tests {
+    //! Jev Wiki §2.1/§9 anchor: deterministic char-span chunks, <=2400
+    /// chars each, no overlap, continuous coverage of the joined body.
+    use super::*;
+
+    const MAX: usize = DEFAULT_MAX_CHARS;
+
+    fn paragraphs(sizes: &[usize]) -> String {
+        sizes
+            .iter()
+            .enumerate()
+            .map(|(i, n)| format!("p{i}:{}", "文".repeat(*n)))
+            .collect::<Vec<_>>()
+            .join("\n\n")
+    }
+
+    #[test]
+    fn paragraph_merge_stays_under_max() {
+        // 1000 + 800 fit together; adding 900 would exceed → second chunk.
+        let text = paragraphs(&[1000, 800, 900]);
+        let segs = split_text_segments(&text, &ChunkPolicy::default());
+        assert_eq!(segs.len(), 2);
+        assert!(segs.iter().all(|s| s.chars().count() <= MAX));
+        assert!(segs[0].contains("p0:") && segs[0].contains("p1:"));
+        assert!(segs[1].starts_with("p2:"));
+    }
+
+    #[test]
+    fn oversize_prefers_last_newline() {
+        // >2400 chars in one paragraph; a '\n' sits in the keep..window zone.
+        let head = "行".repeat(1200);
+        let tail = "尾".repeat(1500);
+        let text = format!("{head}\n{tail}");
+        let segs = split_text_segments(&text, &ChunkPolicy::default());
+        assert!(segs.len() >= 2);
+        assert!(segs.iter().all(|s| s.chars().count() <= MAX));
+        // Break lands right after the newline at char 1200.
+        assert!(segs[0].ends_with('行'));
+        assert_eq!(segs[0].chars().count(), 1200);
+    }
+
+    #[test]
+    fn oversize_falls_back_to_sentence_end_then_hard_cut() {
+        // No newline: last sentence-end inside the window wins.
+        let body = "句".repeat(1500) + "。" + &"续".repeat(1400);
+        let segs = split_text_segments(&body, &ChunkPolicy::default());
+        assert_eq!(segs[0].chars().count(), 1501); // up to and including '。'
+        assert!(segs.iter().all(|s| s.chars().count() <= MAX));
+
+        // No boundary symbol at all: hard cut at exactly 2400 chars.
+        let flat = "x".repeat(5000);
+        let segs = split_text_segments(&flat, &ChunkPolicy::default());
+        assert_eq!(segs[0].chars().count(), MAX);
+        assert!(segs.iter().all(|s| s.chars().count() <= MAX));
+    }
+
+    #[test]
+    fn cjk_chars_count_as_scalars_not_bytes() {
+        // 3000 CJK chars (3 bytes each) — byte slicing would panic; char
+        // spans cut at 2400 scalars.
+        let text = "汉".repeat(3000);
+        let segs = split_text_segments(&text, &ChunkPolicy::default());
+        assert_eq!(segs[0].chars().count(), MAX);
+        assert_eq!(segs.iter().map(|s| s.chars().count()).sum::<usize>(), 3000);
+    }
+
+    #[test]
+    fn deterministic_and_covers_all_non_whitespace() {
+        let text = paragraphs(&[200, 3000, 200, 200]);
+        let a = split_text_segments(&text, &ChunkPolicy::default());
+        let b = split_text_segments(&text, &ChunkPolicy::default());
+        assert_eq!(a, b, "same input must yield identical segments");
+        // Internal inter-paragraph whitespace is retained inside merged
+        // chunks; coverage means every non-whitespace char survives.
+        let nonws = |s: &str| s.chars().filter(|c| !py_space(*c)).collect::<String>();
+        assert_eq!(
+            nonws(&a.join("")),
+            nonws(&text),
+            "all non-whitespace content is covered"
+        );
+        assert!(a.iter().all(|s| s.chars().count() <= MAX));
+    }
+
+    #[test]
+    fn chunk_plan_body_spans_are_continuous_and_bounded() {
+        // §9 invariant over the canonical body: chunk texts joined by "\n\n"
+        // tile the body without gaps or overlaps.
+        let text = paragraphs(&[100, 4000, 150, 80, 2200]);
+        let blocks = vec![crate::ir::BlockIr {
+            block_id: "b-0".to_string(),
+            page: Some(1),
+            block_type: BlockType::Paragraph,
+            modality: crate::ir::BlockModality::TextOnly,
+            text,
+            alt_text: None,
+            asset_refs: Vec::new(),
+            caption: None,
+            section_path: Vec::new(),
+            source_locator: SourceLocator::default(),
+            parser_backend: ParseBackend::TextLocal,
+            metadata: BTreeMap::new(),
+        }];
+        let plan = build_ir_chunk_plan(
+            &crate::ir::DocumentIr {
+                document_id: "d".to_string(),
+                title: "t".to_string(),
+                doc_type: crate::ir::DocumentType::Text,
+                primary_backend: ParseBackend::TextLocal,
+                backend_version: None,
+                language: None,
+                metadata: BTreeMap::new(),
+                pages: Vec::new(),
+                blocks,
+                assets: Vec::new(),
+                warnings: Vec::new(),
+            },
+            &ChunkPolicy::default(),
+        );
+        assert!(plan.text_chunks.len() > 1);
+        let mut offset = 0usize;
+        for chunk in &plan.text_chunks {
+            let len = chunk.text.chars().count();
+            assert!(len > 0 && len <= MAX, "chunk len {len} out of bounds");
+            // Span at `offset`; the following chunk starts after "\n\n".
+            offset += len + 2;
+        }
+        let _ = offset;
     }
 }

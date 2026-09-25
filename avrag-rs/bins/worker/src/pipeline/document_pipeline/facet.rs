@@ -97,8 +97,12 @@ pub(crate) async fn stage_compile_facets(
     document_ir: &DocumentIr,
     prior_facets: Vec<FacetReuseRow>,
 ) -> Result<(), IngestionError> {
+    // ADR-0012 §2.2 fail-stop: a document without a retrieval data plane can
+    // never reach searchable state — surface the config gap, don't mark ready.
     let Some(data_plane) = &processor.storage.retrieval_data_plane else {
-        return Ok(());
+        return Err(IngestionError::index(
+            "retrieval data plane unavailable: facet compile cannot persist chunk_facet",
+        ));
     };
     if chunks.is_empty() {
         return Ok(());

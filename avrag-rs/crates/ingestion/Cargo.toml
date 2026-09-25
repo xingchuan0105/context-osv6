@@ -21,15 +21,7 @@ serde_json.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["process", "fs"] }
 tracing.workspace = true
-text-splitter.workspace = true
-tiktoken-rs.workspace = true
 zip = "2.2"
-tree-sitter-rust = "0.24"
-tree-sitter-python = "0.25"
-tree-sitter-javascript = "0.25"
-tree-sitter-typescript = "0.23.2"
-tree-sitter-go = "0.25"
-tree-sitter-java = "0.23.5"
 uuid.workspace = true
 syn.workspace = true
 

@@ -275,6 +275,81 @@ fn parse_facet_catalog(md: &str) -> Result<FacetCatalog, String> {
     })
 }
 
+// ── Runtime observation strings (judge defaults + evidence gates) ─────────
+
+/// Model-facing wording lives in `prompts/jev/runtime.md`; code substitutes
+/// `{eid}`/`{eids}`/`{min}` placeholders — never authors the prose inline.
+const RUNTIME_MD: &str = include_str!("../../../prompts/jev/runtime.md");
+
+pub struct RuntimeStrings {
+    /// Bare-string `judge` questions lift into noul with these criteria.
+    pub judge_when_true: String,
+    pub judge_when_false: String,
+    /// Evidence-ledger gate observations (`{eid}`/`{eids}`/`{min}` placeholders).
+    pub note_no_entry: String,
+    pub note_ambiguous: String,
+    pub note_short_quote: String,
+    pub note_not_verbatim: String,
+}
+
+/// Lazily parsed once — a malformed bundled asset is a build defect.
+pub fn runtime_strings() -> &'static RuntimeStrings {
+    static STRINGS: std::sync::OnceLock<RuntimeStrings> = std::sync::OnceLock::new();
+    STRINGS.get_or_init(|| parse_runtime_strings(RUNTIME_MD).expect("runtime.md malformed"))
+}
+
+/// Parse `prompts/jev/runtime.md`: named fenced blocks. `judge-defaults`
+/// carries `true:`/`false:` lines; the `note-*` blocks are single-line
+/// observation strings.
+fn parse_runtime_strings(md: &str) -> Result<RuntimeStrings, String> {
+    let mut blocks: BTreeMap<String, String> = BTreeMap::new();
+    let mut current: Option<String> = None;
+    for line in md.lines() {
+        let line = line.trim_end();
+        if let Some(name) = line.trim().strip_prefix("```") {
+            // Opening fence carries the block name; closing fence is bare.
+            current = if current.is_some() {
+                None
+            } else {
+                Some(name.to_string())
+            };
+            continue;
+        }
+        if let Some(name) = &current {
+            blocks
+                .entry(name.clone())
+                .and_modify(|b| {
+                    b.push('\n');
+                    b.push_str(line);
+                })
+                .or_insert_with(|| line.to_string());
+        }
+    }
+    let mut take_block = |name: &str| -> Result<String, String> {
+        blocks
+            .remove(name)
+            .map(|b| b.trim().to_string())
+            .filter(|b| !b.is_empty())
+            .ok_or_else(|| format!("runtime.md: `{name}` block missing"))
+    };
+    let field = |block: &str, key: &str| -> Result<String, String> {
+        block
+            .lines()
+            .find_map(|l| l.trim().strip_prefix(key).map(str::trim))
+            .map(str::to_string)
+            .ok_or_else(|| format!("runtime.md: `{key}` line missing"))
+    };
+    let judge = take_block("judge-defaults")?;
+    Ok(RuntimeStrings {
+        judge_when_true: field(&judge, "true:")?,
+        judge_when_false: field(&judge, "false:")?,
+        note_no_entry: take_block("note-no-entry")?,
+        note_ambiguous: take_block("note-ambiguous")?,
+        note_short_quote: take_block("note-short-quote")?,
+        note_not_verbatim: take_block("note-not-verbatim")?,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

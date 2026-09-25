@@ -93,3 +93,36 @@ CREATE INDEX IF NOT EXISTS rag_graph_passages_owner_doc
     ON rag_graph_passages (owner_user_id, doc_id);
 CREATE INDEX IF NOT EXISTS rag_graph_passages_parse_run
     ON rag_graph_passages (parse_run_id);
+
+-- 0082/0083 contract: every owner_user_id table runs FORCE RLS plus a
+-- tenant_isolation_* policy. Recreated tables must restore both, otherwise a
+-- rollback leaves them unprotected (RLS off) or invisible (FORCE without
+-- policy = default deny). CREATE POLICY is not idempotent — guard on
+-- pg_policy the way 0083's helper did.
+DO $mig0094_down_rls$
+DECLARE
+  target RECORD;
+BEGIN
+  FOR target IN SELECT * FROM (VALUES
+    ('rag_multimodal_chunks'),
+    ('rag_kg_entities'),
+    ('rag_kg_relations'),
+    ('rag_graph_passages')
+  ) AS t(tbl)
+  LOOP
+    IF EXISTS (
+      SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public' AND c.relname = target.tbl AND c.relkind = 'r'
+    ) THEN
+      EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', target.tbl);
+      EXECUTE format('ALTER TABLE public.%I FORCE ROW LEVEL SECURITY', target.tbl);
+      IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = target.tbl::regclass) THEN
+        EXECUTE format(
+          'CREATE POLICY tenant_isolation_%I ON %I FOR ALL TO PUBLIC USING ('
+          ' owner_user_id = NULLIF(current_setting(''app.current_user'', true), '''')::uuid'
+          ' OR current_setting(''app.current_role'', true) = ANY (ARRAY[''super_admin''::text, ''admin''::text]))',
+          target.tbl, target.tbl);
+      END IF;
+    END IF;
+  END LOOP;
+END $mig0094_down_rls$;

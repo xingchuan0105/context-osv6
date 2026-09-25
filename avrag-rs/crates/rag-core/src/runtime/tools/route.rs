@@ -37,11 +37,25 @@ pub async fn run(runtime: &RagRuntime, auth: &AuthContext, args: &serde_json::Va
         .iter()
         .filter_map(|id| Uuid::parse_str(id).ok())
         .collect();
+    let started = std::time::Instant::now();
+    // Empty pool can never produce candidates — return before the billed
+    // facet-judgement call.
+    if doc_ids.is_empty() {
+        return ok(
+            serde_json::json!({
+                "query": args.query,
+                "theta": args.theta,
+                "qfacets": {},
+                "pool_size": 0,
+                "candidates": [],
+            }),
+            started.elapsed().as_millis() as u64,
+        );
+    }
 
     let catalog = facet_catalog();
     let questions = catalog.route_questions();
     let state = catalog.route_state(args.query.trim());
-    let started = std::time::Instant::now();
     let response = match jev
         .evaluate(auth, "jev_route", "route", state, &questions)
         .await
@@ -67,7 +81,7 @@ pub async fn run(runtime: &RagRuntime, auth: &AuthContext, args: &serde_json::Va
                 .map(|(a, l)| (a.to_string(), l.to_string()))
         })
         .collect();
-    if fired.is_empty() || doc_ids.is_empty() {
+    if fired.is_empty() {
         return ok(
             serde_json::json!({
                 "query": args.query,

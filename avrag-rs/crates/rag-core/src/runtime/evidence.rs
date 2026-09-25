@@ -7,6 +7,7 @@
 //! The ledger lives on `RuntimeBridge` — one worker run, one ledger —
 //! shared across the run's codegen blocks like `seen_chunk_aliases`.
 
+use avrag_rag_core_ports::runtime_strings;
 use serde_json::Value;
 
 pub const QUOTE_MIN: usize = 20;
@@ -94,31 +95,28 @@ impl EvidenceLedger {
             match cands.len() {
                 1 => ent = Some(cands[0]),
                 0 => {
-                    return format!(
-                        "error: no ledger entry {eid} — eid 印在每条工具输出首行（[eN op docs=…]）"
-                    );
+                    return runtime_strings().note_no_entry.replace("{eid}", eid);
                 }
                 _ => {
-                    return format!(
-                        "error: ambiguous — use eid: {}",
-                        cands
-                            .iter()
-                            .map(|c| c.eid.as_str())
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    );
+                    let eids = cands
+                        .iter()
+                        .map(|c| c.eid.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    return runtime_strings().note_ambiguous.replace("{eids}", &eids);
                 }
             }
         }
         let ent = ent.unwrap();
         if quote.chars().count() < QUOTE_MIN {
-            return "error: quote <20 chars — 证据须为逐字原文片段".into();
+            return runtime_strings()
+                .note_short_quote
+                .replace("{min}", &QUOTE_MIN.to_string());
         }
         if !fold(&ent.content).contains(&fold(quote)) {
-            return format!(
-                "error: quote not verbatim in {} — 必须从该条目原文逐字复制，不得凭记忆改写",
-                ent.eid
-            );
+            return runtime_strings()
+                .note_not_verbatim
+                .replace("{eid}", &ent.eid);
         }
         let nid = format!("n{}", self.notes.len() + 1);
         self.notes.push(Note {
@@ -147,13 +145,10 @@ impl EvidenceLedger {
                 .unwrap_or_default();
             let docs: Vec<&str> = e.doc_ids.iter().take(6).map(|s| s.as_str()).collect();
             let excerpt: String = e.content.chars().take(100).collect();
+            let args_trunc: String = args.chars().take(80).collect();
             rows.push(format!(
                 "{} {}({}) docs={:?} :: {:?}",
-                e.eid,
-                e.op,
-                &args[..args.len().min(80)],
-                docs,
-                excerpt
+                e.eid, e.op, args_trunc, docs, excerpt
             ));
         }
         rows.push("NOTES (nid <- eid :: quote)".into());

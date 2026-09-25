@@ -167,7 +167,8 @@ pub struct RouteArgs {
     pub theta: f64,
     #[serde(default = "default_route_limit")]
     pub limit: u32,
-    /// Document IDs narrowing the candidate pool; empty = session/org scope.
+    /// Document IDs narrowing the candidate pool; empty yields an empty
+    /// candidate set.
     #[serde(default)]
     pub doc_ids: Vec<String>,
 }

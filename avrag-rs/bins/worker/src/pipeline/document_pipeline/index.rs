@@ -109,8 +109,12 @@ pub(crate) async fn stage_build_and_replace_retrieval_index(
     spans: &[(i64, i64)],
     parse_run_state: &mut ParseRunState,
 ) -> Result<(), IngestionError> {
+    // ADR-0012 §2.2 fail-stop: without a retrieval data plane the document
+    // cannot be indexed — surface the config gap instead of marking ready.
     let Some(data_plane) = &processor.storage.retrieval_data_plane else {
-        return Ok(());
+        return Err(IngestionError::index(
+            "retrieval data plane unavailable: lexical index cannot persist chunks",
+        ));
     };
 
     ensure_ingestion_side_effects_allowed(

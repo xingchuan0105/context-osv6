@@ -181,11 +181,14 @@ fn parse_questions(
     let mut out = BTreeMap::new();
     for (id, v) in raw {
         let q = match v {
-            serde_json::Value::String(s) => NoulQuestion::new(
-                s.clone(),
-                "the statement holds for this evidence",
-                "it does not",
-            ),
+            serde_json::Value::String(s) => {
+                let strings = avrag_rag_core_ports::runtime_strings();
+                NoulQuestion::new(
+                    s.clone(),
+                    strings.judge_when_true.clone(),
+                    strings.judge_when_false.clone(),
+                )
+            }
             serde_json::Value::Object(o) => {
                 let get = |k: &str| {
                     o.get(k)
