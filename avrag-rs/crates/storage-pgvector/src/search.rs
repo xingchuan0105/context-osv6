@@ -54,8 +54,8 @@ impl PgvectorDataPlane {
                        ts_rank(search_vector, plainto_tsquery('simple', $1))::float4 AS score
                 FROM rag_text_chunks
                 JOIN documents d ON d.id = rag_text_chunks.doc_id AND d.status = 'completed'
-                WHERE owner_user_id = $2
-                  AND doc_id = ANY($3)
+                WHERE rag_text_chunks.owner_user_id = $2
+                  AND rag_text_chunks.doc_id = ANY($3)
                   AND search_vector @@ plainto_tsquery('simple', $1)
                 ORDER BY score DESC
                 LIMIT $4
@@ -126,7 +126,7 @@ impl PgvectorDataPlane {
             r#"
             SELECT COUNT(*)::bigint FROM rag_text_chunks
             JOIN documents d ON d.id = rag_text_chunks.doc_id AND d.status = 'completed'
-            WHERE owner_user_id = $1 AND doc_id = ANY($2)
+            WHERE rag_text_chunks.owner_user_id = $1 AND rag_text_chunks.doc_id = ANY($2)
             "#,
         )
         .bind(owner)
@@ -152,7 +152,7 @@ impl PgvectorDataPlane {
                    0.0::float4 AS score
             FROM rag_text_chunks
             JOIN documents d ON d.id = rag_text_chunks.doc_id AND d.status = 'completed'
-            WHERE owner_user_id = $1 AND doc_id = ANY($2)
+            WHERE rag_text_chunks.owner_user_id = $1 AND rag_text_chunks.doc_id = ANY($2)
             LIMIT $3
             "#,
         )
@@ -290,8 +290,8 @@ fn build_cjk_bm25_query(terms: &[String]) -> (String, Vec<String>) {
          \x20      ({score})::float4 AS score\n\
          FROM rag_text_chunks\n\
          JOIN documents d ON d.id = rag_text_chunks.doc_id AND d.status = 'completed'\n\
-         WHERE owner_user_id = ${owner_idx}\n\
-         \x20 AND doc_id = ANY(${doc_idx})\n\
+         WHERE rag_text_chunks.owner_user_id = ${owner_idx}\n\
+         \x20 AND rag_text_chunks.doc_id = ANY(${doc_idx})\n\
          \x20 AND {conds}\nORDER BY score DESC\nLIMIT ${limit_idx}"
     );
     let patterns = terms
@@ -342,8 +342,8 @@ mod tests {
         assert!(sql.contains("(similarity(text, $1) + similarity(text, $2))::float4 AS score"), "{sql}");
         assert!(sql.contains("text LIKE $1 ESCAPE '\\' AND text LIKE $2 ESCAPE '\\'"), "{sql}");
         // bind order: terms, owner($3), doc_ids($4), limit($5).
-        assert!(sql.contains("owner_user_id = $3"), "{sql}");
-        assert!(sql.contains("doc_id = ANY($4)"), "{sql}");
+        assert!(sql.contains("rag_text_chunks.owner_user_id = $3"), "{sql}");
+        assert!(sql.contains("rag_text_chunks.doc_id = ANY($4)"), "{sql}");
         assert!(sql.contains("LIMIT $5"), "{sql}");
         assert!(!sql.contains("LIMIT $3\n") && !sql.contains("LIMIT $3\r"));
     }
@@ -358,8 +358,8 @@ mod tests {
         let many: Vec<String> = (0..12).map(|i| format!("词{i}")).collect();
         let (sql, patterns) = build_cjk_bm25_query(&many);
         assert_eq!(patterns.len(), MAX_CJK_TERMS);
-        assert!(sql.contains("owner_user_id = $9"), "{sql}");
-        assert!(sql.contains("doc_id = ANY($10)"), "{sql}");
+        assert!(sql.contains("rag_text_chunks.owner_user_id = $9"), "{sql}");
+        assert!(sql.contains("rag_text_chunks.doc_id = ANY($10)"), "{sql}");
         assert!(sql.contains("LIMIT $11"), "{sql}");
     }
 
