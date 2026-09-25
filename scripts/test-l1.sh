@@ -51,15 +51,5 @@ for p in "${PKGS[@]}"; do
     || pyramid_fail L1 S0/S1 "cargo test -p ${p} --lib -- --test-threads=${threads}" "crate=${p}"
 done
 
-if [[ -d "$ROOT/frontend_next" ]]; then
-  echo "==> L1 frontend tsc (if pnpm available)"
-  if command -v pnpm >/dev/null 2>&1; then
-    pnpm -C "$ROOT/frontend_next" exec tsc --noEmit \
-      || pyramid_fail L1 S0 "pnpm -C frontend_next exec tsc --noEmit" "frontend types"
-  else
-    echo "skip tsc: pnpm not found"
-  fi
-fi
-
 pyramid_ok L1
 echo "L1 OK"

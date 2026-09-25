@@ -1,4 +1,4 @@
-//! Published legal document versions — keep in sync with `frontend_next/lib/legal/versions.ts`.
+//! Published legal document versions — keep in sync with `frontend_rust/assets/legal/**` frontmatter `version:` fields.
 
 use common::AppError;
 

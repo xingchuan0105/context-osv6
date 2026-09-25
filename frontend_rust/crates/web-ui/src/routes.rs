@@ -131,7 +131,7 @@ pub const ROUTE_FAMILIES: &[RouteFamily] = &[
 ];
 
 /// Canonical in-app destinations used by E5.2 chrome. Keep in lockstep with
-/// `ROUTE_FAMILIES` / Next `nav-config.ts` (PRODUCT_IA §4).
+/// `ROUTE_FAMILIES` (PRODUCT_IA §4; Next nav-config.ts retired with frontend_next).
 pub mod dest {
     pub const CHAT: &str = "/chat";
     pub const DASHBOARD: &str = "/dashboard";

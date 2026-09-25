@@ -14,7 +14,7 @@
 | Path | Role |
 |------|------|
 | `avrag-rs/` | Rust backend — API, worker, RAG, agent loop, ingestion |
-| `frontend_next/` | Next.js product UI |
+| `frontend_rust/` | Leptos SSR product web (`web-server`) |
 | `desktop/` | Tauri client (Windows-first) |
 | `prompts/` (under `avrag-rs/`) | LLM-facing prompts (source of truth; not hardcoded in Rust) |
 | `docs/` | Architecture, engineering, design baseline |
@@ -22,9 +22,9 @@
 
 ## Stack (high level)
 
-- **Backend:** Rust, PostgreSQL, Redis, object storage; retrieval via **pgvector** or **Milvus**
+- **Backend:** Rust, PostgreSQL, Redis, object storage; retrieval: Postgres lexical plane + Jev Wiki runtime (ADR-0012)
 - **Agent:** single-agent ReAct loop; retrieval/tools via host + sandbox
-- **Frontend:** Next.js + React + TypeScript (pnpm)
+- **Frontend:** Leptos SSR (Rust/WASM) — `frontend_rust/`
 - **Desktop:** Tauri + optional bundled local stack
 
 ## Development notes
@@ -38,8 +38,8 @@
 # Backend (from avrag-rs/)
 cargo build -p avrag-api -p avrag-worker
 
-# Frontend
-cd frontend_next && pnpm install && pnpm dev
+# Frontend (Leptos SSR)
+cd frontend_rust && cargo leptos watch
 ```
 
 Services and ports: `docs/agent/wsl-services.md`. Credentials live in `avrag-rs/.env` (never commit secrets).

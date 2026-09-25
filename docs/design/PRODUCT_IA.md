@@ -2,9 +2,9 @@
 
 **状态**: 现行权威（Chat-first，2026-09-02；承接 Path A）
 **范围**: SaaS 登录后产品、营销转化页、客户端发现；不含 Admin 后台细部。  
-**关联**: ADR-0010 商业模式 · `frontend_next/lib/navigation/nav-config.ts`（**登录后 + 营销 canonical 目的地单一数据源**，footer / 主导航 / Cmd+K / 产品地图从此渲染）· `frontend_next/lib/site-map.ts`（**仅**多站点发现图）· T7 Workspace 唯一跨会话复用/管理/分享的持久知识容器 · `docs/plans/2026-09-02-chat-first-conversation-workspace-design.md`
+**关联**: ADR-0010 商业模式 · `frontend_rust/crates/web-ui/src/routes.rs` 的 `ROUTE_FAMILIES`/`dest`（**登录后 + 营销 canonical 目的地单一数据源**；Next nav-config.ts 已随 frontend_next 退役）· T7 Workspace 唯一跨会话复用/管理/分享的持久知识容器 · `docs/plans/2026-09-02-chat-first-conversation-workspace-design.md`
 
-**规则**: 改 `frontend_next` 主导航 / 全局入口 / 计费完成页前，**必须先改本文**再改代码。禁止新增「第三完成页」。
+**规则**: 改 `frontend_rust` 主导航 / 全局入口 / 计费完成页前，**必须先改本文**再改代码。禁止新增「第三完成页」。
 
 **2026-09-10 GPUI 本机服务入口**：聊天上下文顶栏的“本机服务”打开原生服务面板，可返回原聊天并保留草稿与历史。此入口属于 J7 的本机运行管理，显示实际连接与生命周期状态，不占用工作区主导航位置，也不创建第二套业务设置或云端登录入口。
 
@@ -85,7 +85,7 @@ Client (desktop) — 同能力本机形态；本机工作区对外分享 = 先 P
 
 **integrations 承接页（Phase E，2026-09-02）**：需求承接 deep entry——入口仅 footer 帮助组与 help 族互链，不进主 nav / `nav-config.ts`（Help ≠ primary nav）。产品事实型集成页以 app 公开 SSR 为 canonical；每页须真实可复现接入步骤，写不出则不上。方案：`docs/plans/2026-09-02-contextlm-demand-surface-seo-plan.md`。
 
-**英文公开面（2026-09-01）**：上述公开页的英文版本走 `/en/*` 静态段（如 `/en/help/faq`），与 zh 页一一对应、hreflang 双向；登录后 App 不 URL 化。法律文档（terms / privacy）英文版位于 `frontend_next/content/legal/en/`，路由 `/en/legal/terms`、`/en/legal/privacy`，以中文版为准。方案见 `docs/plans/2026-09-01-contextlm-english-public-surface-plan.md`。
+**英文公开面（2026-09-01）**：上述公开页的英文版本走 `/en/*` 静态段（如 `/en/help/faq`），与 zh 页一一对应、hreflang 双向；登录后 App 不 URL 化。法律文档（terms / privacy）英文版位于 `frontend_rust/assets/legal/en/`，路由 `/en/legal/terms`、`/en/legal/privacy`，以中文版为准。方案见 `docs/plans/2026-09-01-contextlm-english-public-surface-plan.md`。
 
 ### 3.2 认证
 
@@ -255,7 +255,7 @@ W4 实施规则：管理页使用应用壳、局部管理导航和宽数据区�
 
 1. 改 §3–§5 与 §4 Canonical。  
 2. 同步 `PRODUCT_IA_AUDIT.md` 若关闭审计项。  
-3. 再改 `frontend_next` 入口。  
+3. 再改 `frontend_rust` 入口。  
 4. 验证：每个新按钮的 `href` 落在 §4 表。
 5. Chat-first 结构实现遵循 `docs/plans/2026-09-02-chat-first-conversation-workspace-design.md`；不得恢复已取代的 Workspace「快聊」tab。
 

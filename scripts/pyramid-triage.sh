@@ -96,8 +96,8 @@ fi
 
 if echo "$INPUT" | grep -qiE 'playwright|e2e/specs|locator\.|Timeout.*waiting for'; then
   emit L3-thin-journey S3 \
-    "cd frontend_next && pnpm exec playwright test e2e/specs/smoke" \
-    "UI smoke"
+    "cd frontend_rust/tests/browser && pnpm exec playwright test" \
+    "Leptos browser smoke"
   HIT=1
 fi
 

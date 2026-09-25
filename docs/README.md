@@ -12,7 +12,7 @@
 - **计费**：B2C 用户级；渠道 **Creem + Alipay**（Stripe 已移除）；**现行商业模式见 ADR-0010**（可分享 Workspace 名额 + 代购储值）；旧 token 滚动套餐 / 桌面买断见已取代 ADR-0004
 - **检索桥**：沙箱↔宿主 fd 管道 RPC（`adr/0009-retrieval-bridge.md`）
 - **代码情报工具**：code-review-graph（graphify 已退役，`agent/code-review-graph.md`）
-- **UI 目标态（2026-09-24 修订）**：在线 Leptos + Axum（chat-first 网页为唯一产品面）；桌面线全部取消（Windows/GPUI 终止，ADR-0011 桌面段失效）。现网仍是 Next，W5 切流后删 `frontend_next`。
+- **UI 目标态（2026-09-24 修订）**：在线 Leptos + Axum（chat-first 网页为唯一产品面）；桌面线全部取消（Windows/GPUI 终止，ADR-0011 桌面段失效）。Next.js `frontend_next` 已随 W5 切流 + X 波删除。
 
 ## 当前权威文档（living references）
 
@@ -153,7 +153,6 @@
 ## 本目录之外的文档位置
 
 - `../avrag-rs/docs/` — 后端文档，有自己的索引 [`../avrag-rs/docs/README.md`](../avrag-rs/docs/README.md)（2026-08-02 已随本索引同步重写）
-- `../frontend_next/docs/` — 前端零星设计/ops 文档（尚未梳理）
 - `../docs-recovered-from-grok/` — 历史恢复档案（自称非当前决策依据）
 
 ## 文案总索引

@@ -1,4 +1,4 @@
-/// 公开页内容单一数据源（对齐 `frontend_next/lib/content/*` 与 i18n zh 文案）。
+/// 公开页内容单一数据源（Next `lib/content` 文案已随 frontend_next 退役——本文件为单一数据源）。
 /// E4.1 仅服务 zh-CN 路由；en 内容随 E4.4 `/en/*` 切片并入。
 /// 不在本文件发明新声明：接入事实源是 `assets/docs/api-access-for-agents.md`。
 

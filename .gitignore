@@ -50,7 +50,6 @@ __pycache__/
 test-results/
 playwright-report/
 playwright/.auth/
-frontend_next/playwright/
 
 # =====================
 # Claude Code / AI worktrees
@@ -106,8 +105,6 @@ avrag-rs/prompts/_backups/
 # =====================
 # Brooks v4 plan hygiene (M0)
 # =====================
-frontend_next/out/
-frontend_next/.serena/
 .code-review/
 .mimocode/
 

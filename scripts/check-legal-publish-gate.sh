@@ -7,7 +7,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-CONTENT_DIR="$REPO_ROOT/frontend_next/content/legal/zh-CN"
+CONTENT_DIR="$REPO_ROOT/frontend_rust/assets/legal/zh-CN"
 EXIT_CODE=0
 
 check_doc() {
@@ -38,12 +38,12 @@ check_doc() {
 echo "=== 法律文档发布门控检查 ==="
 echo "    设计文档: avrag-rs/docs/legal-compliance-pages-design-2026-06-13.md §9.3.2 P0-CNT-2"
 echo ""
-check_doc "$CONTENT_DIR/terms.mdx" "用户服务协议 (ToS)"
-check_doc "$CONTENT_DIR/privacy.mdx" "隐私政策 (Privacy)"
+check_doc "$CONTENT_DIR/terms.md" "用户服务协议 (ToS)"
+check_doc "$CONTENT_DIR/privacy.md" "隐私政策 (Privacy)"
 
-EN_CONTENT_DIR="$REPO_ROOT/frontend_next/content/legal/en"
-check_doc "$EN_CONTENT_DIR/terms.mdx" "Terms of Service (en)"
-check_doc "$EN_CONTENT_DIR/privacy.mdx" "Privacy Policy (en)"
+EN_CONTENT_DIR="$REPO_ROOT/frontend_rust/assets/legal/en"
+check_doc "$EN_CONTENT_DIR/terms.md" "Terms of Service (en)"
+check_doc "$EN_CONTENT_DIR/privacy.md" "Privacy Policy (en)"
 echo ""
 
 if [ $EXIT_CODE -ne 0 ]; then

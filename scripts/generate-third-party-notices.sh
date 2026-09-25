@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate THIRD_PARTY_NOTICES.md from cargo-license and license-checker.
+# Regenerate THIRD_PARTY_NOTICES.md from cargo-license (avrag-rs + frontend_rust).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -15,11 +15,8 @@ fi
 cd "${ROOT}/avrag-rs"
 cargo license --json > "${RUST_JSON}"
 
-cd "${ROOT}/frontend_next"
-if [[ ! -d node_modules/.pnpm ]]; then
-  pnpm install --frozen-lockfile
-fi
-npx --yes license-checker --start node_modules/.pnpm --json > "${FE_JSON}"
+cd "${ROOT}/frontend_rust"
+cargo license --json > "${FE_JSON}"
 
 python3 - "${OUT}" "${RUST_JSON}" "${FE_JSON}" <<'PY'
 import json
@@ -50,12 +47,10 @@ w("| Priority | Component | License | Action |")
 w("|----------|-----------|---------|--------|")
 w("| P1 | MinIO (upload / object store) | AGPL-3.0 | Prefer cloud S3/OSS via `S3_*` env vars |")
 w("| P1 | Redis **server 7.4+** (Linux SaaS/docker) | RSALv2 / SSPL | Internal cache only; pin ≤7.2 **or** use Valkey. **Not** the desktop Windows pin (see below). |")
-w("| P2 | `@img/sharp-libvips-linux-x64` (Next.js web) | LGPL-3.0 | NOTICE only; desktop build uses `images.unoptimized` |")
 w("| P2 | `cssparser` / `selectors` (via `scraper`) | MPL-2.0 | NOTICE; share file changes only if you modify MPL files |")
-w("| P2 | `dompurify` | MPL-2.0 OR Apache-2.0 | Compliance: choose Apache-2.0 |")
 w("| P2 | `markitdown[all]` transitive extras | varies | Worker image installs Microsoft markitdown (MIT core). Review extras on upgrade; do **not** reintroduce AGPL PDF stacks (e.g. PyMuPDF) without a separate legal review. |")
 w("")
-w("## Runtime infrastructure (not npm/cargo)")
+w("## Runtime infrastructure (not cargo)")
 w("")
 w("| Component | Typical license | Notes |")
 w("|-----------|-----------------|-------|")
@@ -67,7 +62,7 @@ w("| LLM / Embedding / Search providers | API Terms of Service | DeepSeek, DashS
 w("")
 w("## Document parsers (worker / avrag-runtime image)")
 w("")
-w("Baked into `avrag-runtime` (see `deploy/docker/avrag-runtime.Dockerfile`). Not Rust/npm crates.")
+w("Baked into `avrag-runtime` (see `deploy/docker/avrag-runtime.Dockerfile`). Not Rust crates.")
 w("")
 w("| Component | License | Role | Source |")
 w("|-----------|---------|------|--------|")
@@ -97,39 +92,25 @@ w("| Redis for Windows | **5.0.14.1** (tporadowski port) | **BSD-3-Clause** (his
 w("")
 w("Redis **desktop pin ≠ SaaS Redis**: commercial checklist P1 applies to Linux server Redis 7.4+; the client ships the BSD-era Windows port above.")
 w("")
-w("## Rust dependencies (avrag-rs)")
-w("")
-w(f"Total crates: **{len(rust)}**")
-w("")
 
-by_rust: dict[str, list[str]] = defaultdict(list)
-for p in rust:
-    by_rust[p.get("license") or "UNKNOWN"].append(p["name"])
-
-for lic in sorted(by_rust.keys(), key=lambda x: (-len(by_rust[x]), x)):
-    names = sorted(set(by_rust[lic]))
-    w(f"### {lic} ({len(names)} crates)")
+def emit_rust_section(title: str, data: list) -> None:
+    w(f"## Rust dependencies ({title})")
     w("")
-    for n in names:
-        w(f"- {n}")
+    w(f"Total crates: **{len(data)}**")
     w("")
+    by_lic: dict[str, list[str]] = defaultdict(list)
+    for p in data:
+        by_lic[p.get("license") or "UNKNOWN"].append(p["name"])
+    for lic in sorted(by_lic.keys(), key=lambda x: (-len(by_lic[x]), x)):
+        names = sorted(set(by_lic[lic]))
+        w(f"### {lic} ({len(names)} crates)")
+        w("")
+        for n in names:
+            w(f"- {n}")
+        w("")
 
-w("## Frontend dependencies (frontend_next, transitive)")
-w("")
-w(f"Total packages: **{len(fe)}**")
-w("")
-
-by_fe: dict[str, list[str]] = defaultdict(list)
-for pkg, info in fe.items():
-    by_fe[info.get("licenses") or "UNKNOWN"].append(pkg)
-
-for lic in sorted(by_fe.keys(), key=lambda x: (-len(by_fe[x]), x)):
-    pkgs = sorted(by_fe[lic])
-    w(f"### {lic} ({len(pkgs)} packages)")
-    w("")
-    for p in pkgs:
-        w(f"- {p}")
-    w("")
+emit_rust_section("avrag-rs", rust)
+emit_rust_section("frontend_rust", fe)
 
 w("## Regeneration")
 w("")

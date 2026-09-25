@@ -3,7 +3,7 @@
  * Spec: docs/design/STYLE_BASELINE.md (Cream × Void, 2026-08-02)
  * Light palette = Cursor warm cream; Dark palette = xAI near-black monochrome.
  * Values are HSL channels without hsl() wrapper.
- * NOTE: canonical source — edit this file, then run sync.sh. Copies (e.g. frontend_next/app/design-tokens.css) will be overwritten.
+ * NOTE: canonical source — edit this file, then run sync.sh. Copies (e.g. frontend_rust/style/design-tokens.css) will be overwritten.
  */
 
 :root {

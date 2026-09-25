@@ -1,8 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use typeshare::typeshare;
 
-#[typeshare]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AuthUserDto {
     pub id: String,
@@ -17,7 +15,6 @@ pub struct AuthUserDto {
     pub public_profile_enabled: bool,
 }
 
-#[typeshare]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UpdateProfileRequest {
     pub full_name: Option<String>,
@@ -26,7 +23,6 @@ pub struct UpdateProfileRequest {
     pub public_profile_enabled: Option<bool>,
 }
 
-#[typeshare]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AuthPayload {
     pub token: String,
@@ -34,7 +30,6 @@ pub struct AuthPayload {
     pub reset_ticket: Option<String>,
 }
 
-#[typeshare]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AuthEnvelope {
     pub success: bool,
@@ -42,7 +37,6 @@ pub struct AuthEnvelope {
     pub error: Option<String>,
 }
 
-#[typeshare]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RegisterRequest {
     pub email: String,
@@ -50,52 +44,44 @@ pub struct RegisterRequest {
     pub full_name: Option<String>,
 }
 
-#[typeshare]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LoginRequest {
     pub email: String,
     pub password: String,
 }
 
-#[typeshare]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChangePasswordRequest {
     pub old_password: String,
     pub new_password: String,
 }
 
-#[typeshare]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SendResetCodeRequest {
     pub email: String,
     pub lang: Option<String>,
 }
 
-#[typeshare]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VerifyResetCodeRequest {
     pub email: String,
     pub code: String,
 }
 
-#[typeshare]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ConfirmResetPasswordRequest {
     pub reset_ticket: String,
     pub new_password: String,
 }
 
-#[typeshare]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AuthRuntimeCapabilitiesResponse {
     pub password_reset_enabled: bool,
 }
 
-#[typeshare]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EmptyResponse {}
 
-#[typeshare]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NotificationRow {
     pub id: String,
@@ -112,7 +98,6 @@ pub struct NotificationRow {
     pub updated_at: String,
 }
 
-#[typeshare]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NotificationsResponse {
     pub notifications: Vec<NotificationRow>,

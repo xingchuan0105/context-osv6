@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-_Generated: 2026-08-05 via `scripts/generate-third-party-notices.sh`_
+_Generated: 2026-09-25 via `scripts/generate-third-party-notices.sh`_
 
 This project (Context-OS / AVRag) is licensed under the [MIT License](LICENSE).
 Third-party components listed below are subject to their own licenses.
@@ -9,28 +9,24 @@ Third-party components listed below are subject to their own licenses.
 
 | Priority | Component | License | Action |
 |----------|-----------|---------|--------|
-| P1 | MinIO (upload / Milvus compose) | AGPL-3.0 | Prefer cloud S3/OSS via `S3_*` env vars |
+| P1 | MinIO (upload / object store) | AGPL-3.0 | Prefer cloud S3/OSS via `S3_*` env vars |
 | P1 | Redis **server 7.4+** (Linux SaaS/docker) | RSALv2 / SSPL | Internal cache only; pin ≤7.2 **or** use Valkey. **Not** the desktop Windows pin (see below). |
-| P2 | `@img/sharp-libvips-linux-x64` (Next.js web) | LGPL-3.0 | NOTICE only; desktop build uses `images.unoptimized` |
 | P2 | `cssparser` / `selectors` (via `scraper`) | MPL-2.0 | NOTICE; share file changes only if you modify MPL files |
-| P2 | `dompurify` | MPL-2.0 OR Apache-2.0 | Compliance: choose Apache-2.0 |
 | P2 | `markitdown[all]` transitive extras | varies | Worker image installs Microsoft markitdown (MIT core). Review extras on upgrade; do **not** reintroduce AGPL PDF stacks (e.g. PyMuPDF) without a separate legal review. |
 
-## Runtime infrastructure (not npm/cargo)
+## Runtime infrastructure (not cargo)
 
 | Component | Typical license | Notes |
 |-----------|-----------------|-------|
 | PostgreSQL | PostgreSQL License | Server DB (SaaS/local) and **desktop bundled** EDB Windows binaries |
-| pgvector | PostgreSQL License | Extension for `RETRIEVAL_BACKEND=pgvector`; also in desktop portable runtime |
-| Milvus | Apache-2.0 | Optional dense backend (`RETRIEVAL_BACKEND=milvus`) |
-| etcd | Apache-2.0 | Bundled with Milvus compose |
+| pgvector | PostgreSQL License | Only needed pre-W7 migration; retired with the vector teardown |
 | Redis (Linux server) | See checklist | Prefer Valkey or pre-SSPL pin for SaaS |
 | Paddle OCR Jobs | API Terms of Service | External SaaS, not open source |
 | LLM / Embedding / Search providers | API Terms of Service | DeepSeek, DashScope/SiliconFlow, Brave, etc. |
 
 ## Document parsers (worker / avrag-runtime image)
 
-Baked into `avrag-runtime` (see `deploy/docker/avrag-runtime.Dockerfile`). Not Rust/npm crates.
+Baked into `avrag-runtime` (see `deploy/docker/avrag-runtime.Dockerfile`). Not Rust crates.
 
 | Component | License | Role | Source |
 |-----------|---------|------|--------|
@@ -62,11 +58,13 @@ Redis **desktop pin ≠ SaaS Redis**: commercial checklist P1 applies to Linux s
 
 ## Rust dependencies (avrag-rs)
 
-Total crates: **678**
+Total crates: **684**
 
-### Apache-2.0 OR MIT (338 crates)
+### Apache-2.0 OR MIT (345 crates)
 
+- aead
 - aes
+- aes-gcm
 - ahash
 - allocator-api2
 - android_system_properties
@@ -79,6 +77,7 @@ Total crates: **678**
 - arbitrary
 - arc-swap
 - as-any
+- async-compression
 - async-trait
 - atomic-waker
 - auto_enums
@@ -109,6 +108,8 @@ Total crates: **678**
 - cmake
 - cmov
 - colorchoice
+- compression-codecs
+- compression-core
 - concurrent-queue
 - const-oid
 - const-random
@@ -126,6 +127,7 @@ Total crates: **678**
 - crossbeam-utils
 - crypto-bigint
 - crypto-common
+- ctr
 - ctutils
 - dary_heap
 - der
@@ -173,6 +175,7 @@ Total crates: **678**
 - fxhash
 - getopts
 - getrandom
+- ghash
 - glob
 - group
 - half
@@ -236,6 +239,7 @@ Total crates: **678**
 - num-traits
 - once_cell
 - once_cell_polyfill
+- opaque-debug
 - openssl-macros
 - openssl-probe
 - p256
@@ -245,7 +249,6 @@ Total crates: **678**
 - pbkdf2
 - pem-rfc7468
 - percent-encoding
-- pgvector
 - pin-project
 - pin-project-internal
 - pin-project-lite
@@ -254,6 +257,7 @@ Total crates: **678**
 - pkcs8
 - pkg-config
 - plain
+- polyval
 - powerfmt
 - ppv-lite86
 - primeorder
@@ -346,8 +350,6 @@ Total crates: **678**
 - tokio-rustls
 - tungstenite
 - typenum
-- typeshare
-- typeshare-annotation
 - unarray
 - unicase
 - unicode-bidi
@@ -355,6 +357,7 @@ Total crates: **678**
 - unicode-properties
 - unicode-segmentation
 - unicode-width
+- universal-hash
 - ureq
 - ureq-proto
 - url
@@ -405,7 +408,7 @@ Total crates: **678**
 - zstd-safe
 - zstd-sys
 
-### MIT (163 crates)
+### MIT (161 crates)
 
 - agent-loop
 - agent-tools
@@ -426,17 +429,17 @@ Total crates: **678**
 - avrag-cache-redis
 - avrag-chatmemory
 - avrag-code-interpreter
+- avrag-duckdb-store
 - avrag-guardrails
 - avrag-llm
+- avrag-migrate
 - avrag-rag-core
 - avrag-rag-core-ports
 - avrag-retrieval-data-plane
 - avrag-search
 - avrag-share
-- avrag-storage-milvus
 - avrag-storage-pg
 - avrag-storage-pgvector
-- avrag-struct-supervision
 - avrag-worker
 - axum
 - axum-core
@@ -450,6 +453,7 @@ Total crates: **678**
 - comfy-table
 - common
 - console
+- context-os
 - contracts
 - core_maths
 - crossterm
@@ -558,8 +562,6 @@ Total crates: **678**
 - tree-sitter-rust
 - tree-sitter-typescript
 - try-lock
-- ts-rs
-- ts-rs-macros
 - unsafe-libyaml
 - urlencoding
 - valuable
@@ -570,7 +572,7 @@ Total crates: **678**
 - zmij
 - zstd
 
-### Apache-2.0 (41 crates)
+### Apache-2.0 (42 crates)
 
 - arrow
 - arrow-arith
@@ -605,6 +607,7 @@ Total crates: **678**
 - aws-smithy-types
 - aws-smithy-xml
 - aws-types
+- backon
 - include-flate
 - include-flate-codegen
 - include-flate-compress
@@ -639,7 +642,7 @@ Total crates: **678**
 - zerovec
 - zerovec-derive
 
-### MIT OR Unlicense (9 crates)
+### MIT OR Unlicense (8 crates)
 
 - aho-corasick
 - byteorder
@@ -647,7 +650,6 @@ Total crates: **678**
 - csv-core
 - memchr
 - same-file
-- termcolor
 - walkdir
 - winapi-util
 
@@ -773,357 +775,333 @@ Total crates: **678**
 
 - tiny-keccak
 
-## Frontend dependencies (frontend_next, transitive)
+## Rust dependencies (frontend_rust)
 
-Total packages: **312**
+Total crates: **273**
 
-### MIT (271 packages)
+### Apache-2.0 OR MIT (146 crates)
 
-- @adobe/css-tools@4.5.0
-- @asamuzakjp/css-color@4.1.2
-- @asamuzakjp/dom-selector@6.8.1
-- @asamuzakjp/nwsapi@2.3.9
-- @babel/code-frame@7.29.0
-- @babel/helper-validator-identifier@7.28.5
-- @babel/runtime@7.29.2
-- @csstools/css-calc@3.2.0
-- @csstools/css-color-parser@4.1.0
-- @csstools/css-parser-algorithms@4.0.0
-- @csstools/css-tokenizer@4.0.0
-- @esbuild/linux-x64@0.27.7
-- @floating-ui/core@1.7.5
-- @floating-ui/dom@1.7.6
-- @floating-ui/utils@0.2.11
-- @formatjs/fast-memoize@3.1.2
-- @formatjs/icu-messageformat-parser@3.5.4
-- @formatjs/icu-skeleton-parser@2.1.4
-- @formatjs/intl-localematcher@0.8.3
-- @img/colour@1.1.0
-- @jridgewell/sourcemap-codec@1.5.5
-- @next/env@16.2.10
-- @next/swc-linux-x64-gnu@16.2.10
-- @parcel/watcher-linux-x64-glibc@2.5.6
-- @parcel/watcher@2.5.6
-- @rollup/rollup-linux-x64-gnu@4.60.1
-- @schummar/icu-type-parser@1.21.5
-- @tanstack/query-core@5.99.2
-- @tiptap/core@3.22.4
-- @tiptap/extension-blockquote@3.22.4
-- @tiptap/extension-bold@3.22.4
-- @tiptap/extension-bubble-menu@3.22.4
-- @tiptap/extension-bullet-list@3.22.4
-- @tiptap/extension-code-block@3.22.4
-- @tiptap/extension-code@3.22.4
-- @tiptap/extension-document@3.22.4
-- @tiptap/extension-dropcursor@3.22.4
-- @tiptap/extension-floating-menu@3.22.4
-- @tiptap/extension-gapcursor@3.22.4
-- @tiptap/extension-hard-break@3.22.4
-- @tiptap/extension-heading@3.22.4
-- @tiptap/extension-horizontal-rule@3.22.4
-- @tiptap/extension-italic@3.22.4
-- @tiptap/extension-link@3.22.4
-- @tiptap/extension-list-item@3.22.4
-- @tiptap/extension-list-keymap@3.22.4
-- @tiptap/extension-list@3.22.4
-- @tiptap/extension-ordered-list@3.22.4
-- @tiptap/extension-paragraph@3.22.4
-- @tiptap/extension-strike@3.22.4
-- @tiptap/extension-text@3.22.4
-- @tiptap/extension-underline@3.22.4
-- @types/aria-query@5.0.4
-- @types/chai@5.2.3
-- @types/debug@4.1.13
-- @types/deep-eql@4.0.2
-- @types/estree@1.0.8
-- @types/hast@3.0.4
-- @types/mdast@4.0.4
-- @types/ms@2.1.0
-- @types/trusted-types@2.0.7
-- @types/unist@3.0.3
-- @types/use-sync-external-store@0.0.6
-- @vitest/expect@3.2.4
-- @vitest/mocker@3.2.4
-- @vitest/pretty-format@3.2.4
-- @vitest/runner@3.2.4
-- @vitest/snapshot@3.2.4
-- @vitest/spy@3.2.4
-- @vitest/utils@3.2.4
-- agent-base@7.1.4
-- ansi-regex@5.0.1
-- ansi-styles@5.2.0
-- argparse@1.0.10
-- assertion-error@2.0.1
-- bail@2.0.2
-- bidi-js@1.0.3
-- cac@6.7.14
-- camelcase@5.3.1
-- ccount@2.0.1
-- chai@5.3.3
-- character-entities-html4@2.1.0
-- character-entities-legacy@3.0.0
-- character-entities@2.0.2
-- check-error@2.1.3
-- client-only@0.0.1
-- color-convert@2.0.1
-- color-name@1.1.4
-- comma-separated-tokens@2.0.3
-- css-tree@3.2.1
-- css.escape@1.5.1
-- cssstyle@5.3.7
-- csstype@3.2.3
-- data-urls@6.0.1
-- debug@4.4.3
-- decamelize@1.2.0
-- decimal.js@10.6.0
-- decode-named-character-reference@1.3.0
-- deep-eql@5.0.2
-- dequal@2.0.3
-- devlop@1.1.0
-- dijkstrajs@1.0.3
-- dom-accessibility-api@0.5.16
-- emoji-regex@8.0.0
-- es-module-lexer@1.7.0
-- esbuild@0.27.7
-- escape-string-regexp@5.0.0
-- estree-walker@3.0.3
-- extend-shallow@2.0.1
-- extend@3.0.2
-- fast-equals@5.4.0
-- fdir@6.5.0
-- find-up@4.1.0
-- hast-util-heading-rank@3.0.0
-- hast-util-is-element@3.0.0
-- hast-util-to-html@9.0.5
-- hast-util-to-string@3.0.1
-- hast-util-whitespace@3.0.0
-- html-encoding-sniffer@4.0.0
-- html-void-elements@3.0.0
-- http-proxy-agent@7.0.2
-- https-proxy-agent@7.0.6
-- iconv-lite@0.6.3
-- icu-minify@4.9.1
-- indent-string@4.0.0
-- is-extendable@0.1.1
-- is-extglob@2.1.1
-- is-fullwidth-code-point@3.0.0
-- is-glob@4.0.3
-- is-plain-obj@4.1.0
-- is-potential-custom-element-name@1.0.1
-- js-tokens@4.0.0
-- js-yaml@3.14.2
-- kind-of@6.0.3
-- linkifyjs@4.3.2
-- locate-path@5.0.0
-- longest-streak@3.1.0
-- loupe@3.2.1
-- lz-string@1.5.0
-- magic-string@0.30.21
-- markdown-table@3.0.4
-- marked@17.0.6
-- mdast-util-find-and-replace@3.0.2
-- mdast-util-from-markdown@2.0.3
-- mdast-util-gfm-autolink-literal@2.0.1
-- mdast-util-gfm-footnote@2.1.0
-- mdast-util-gfm-strikethrough@2.0.0
-- mdast-util-gfm-table@2.0.0
-- mdast-util-gfm-task-list-item@2.0.0
-- mdast-util-gfm@3.1.0
-- mdast-util-phrasing@4.1.0
-- mdast-util-to-hast@13.2.1
-- mdast-util-to-markdown@2.1.2
-- mdast-util-to-string@4.0.0
-- micromark-core-commonmark@2.0.3
-- micromark-extension-gfm-autolink-literal@2.1.0
-- micromark-extension-gfm-footnote@2.1.0
-- micromark-extension-gfm-strikethrough@2.1.0
-- micromark-extension-gfm-table@2.1.1
-- micromark-extension-gfm-tagfilter@2.0.0
-- micromark-extension-gfm-task-list-item@2.1.0
-- micromark-extension-gfm@3.0.0
-- micromark-factory-destination@2.0.1
-- micromark-factory-label@2.0.1
-- micromark-factory-space@2.0.1
-- micromark-factory-title@2.0.1
-- micromark-factory-whitespace@2.0.1
-- micromark-util-character@2.1.1
-- micromark-util-chunked@2.0.1
-- micromark-util-classify-character@2.0.1
-- micromark-util-combine-extensions@2.0.1
-- micromark-util-decode-numeric-character-reference@2.0.2
-- micromark-util-decode-string@2.0.1
-- micromark-util-encode@2.0.1
-- micromark-util-html-tag-name@2.0.1
-- micromark-util-normalize-identifier@2.0.1
-- micromark-util-resolve-all@2.0.1
-- micromark-util-sanitize-uri@2.0.1
-- micromark-util-subtokenize@2.1.0
-- micromark-util-symbol@2.0.1
-- micromark-util-types@2.0.2
-- micromark@4.0.2
-- min-indent@1.0.1
-- ms@2.1.3
-- nanoid@3.3.15
-- negotiator@1.0.0
-- next-intl-swc-plugin-extractor@4.9.1
-- node-addon-api@7.1.1
-- orderedmap@2.1.1
-- p-limit@2.3.0
-- p-locate@4.1.0
-- p-try@2.2.0
-- parse5@7.3.0
-- path-exists@4.0.0
-- pathe@2.0.3
-- pathval@2.0.1
-- picomatch@4.0.4
-- pngjs@5.0.0
-- po-parser@2.1.1
-- postcss@8.4.31
-- pretty-format@27.5.1
-- property-information@7.2.0
-- prosemirror-changeset@2.4.1
-- prosemirror-commands@1.7.1
-- prosemirror-dropcursor@1.8.2
-- prosemirror-gapcursor@1.4.1
-- prosemirror-history@1.5.0
-- prosemirror-keymap@1.2.3
-- prosemirror-model@1.25.4
-- prosemirror-schema-list@1.5.1
-- prosemirror-state@1.4.4
-- prosemirror-tables@1.8.5
-- prosemirror-transform@1.12.0
-- prosemirror-view@1.41.8
-- punycode@2.3.1
-- react-is@17.0.2
-- redent@3.0.0
-- remark-stringify@11.0.0
-- require-directory@2.1.1
-- require-from-string@2.0.2
-- rollup@4.60.1
-- rope-sequence@1.3.4
-- rrweb-cssom@0.8.0
-- safer-buffer@2.1.2
-- scheduler@0.27.0
-- section-matter@1.0.0
-- space-separated-tokens@2.0.2
-- stackback@0.0.2
-- std-env@3.10.0
-- string-width@4.2.3
-- stringify-entities@4.0.4
-- strip-ansi@6.0.1
-- strip-bom-string@1.0.0
-- strip-indent@3.0.0
-- strip-literal@3.1.0
-- styled-jsx@5.1.6
-- symbol-tree@3.2.4
-- tinybench@2.9.0
-- tinyexec@0.3.2
-- tinyglobby@0.2.16
-- tinypool@1.1.1
-- tinyrainbow@2.0.0
-- tinyspy@4.0.4
-- tldts-core@7.0.28
-- tldts@7.0.28
-- tr46@6.0.0
-- trim-lines@3.0.1
-- trough@2.2.0
-- undici-types@7.13.0
-- unist-util-is@6.0.1
-- unist-util-position@5.0.0
-- unist-util-stringify-position@4.0.0
-- unist-util-visit-parents@6.0.2
-- unist-util-visit@5.1.0
-- use-intl@4.9.1
-- use-sync-external-store@1.6.0
-- vfile-message@4.0.3
-- vfile@6.0.3
-- vite-node@3.2.4
-- vite@7.3.2
-- w3c-keyname@2.2.8
-- w3c-xmlserializer@5.0.0
-- whatwg-encoding@3.1.1
-- whatwg-mimetype@4.0.0
-- whatwg-url@15.1.0
-- why-is-node-running@2.3.0
-- wrap-ansi@6.2.0
-- ws@8.20.0
-- xmlchars@2.2.0
-- yargs@15.4.1
-- zwitch@2.0.4
+- android_system_properties
+- anyhow
+- async-lock
+- async-once-cell
+- async-trait
+- atomic-waker
+- attribute-derive
+- autocfg
+- base64
+- bitflags
+- block-buffer
+- bumpalo
+- camino
+- cc
+- cfg-if
+- chrono
+- codee
+- config
+- console_error_panic_hook
+- core-foundation-sys
+- cpufeatures
+- crc32fast
+- crypto-common
+- derive-where
+- digest
+- displaydoc
+- drain_filter_polyfill
+- either
+- equivalent
+- event-listener
+- event-listener-strategy
+- find-msvc-tools
+- flate2
+- form_urlencoded
+- futures
+- futures-channel
+- futures-core
+- futures-executor
+- futures-io
+- futures-macro
+- futures-sink
+- futures-task
+- futures-util
+- getrandom
+- gloo-net
+- gloo-utils
+- guardian
+- hashbrown
+- http
+- httparse
+- httpdate
+- iana-time-zone
+- iana-time-zone-haiku
+- idna
+- idna_adapter
+- indexmap
+- interpolator
+- inventory
+- itertools
+- itoa
+- js-sys
+- libc
+- log
+- manyhow
+- manyhow-macros
+- mime
+- num-traits
+- once_cell
+- parking
+- paste
+- pathdiff
+- percent-encoding
+- pin-project
+- pin-project-internal
+- pin-project-lite
+- ppv-lite86
+- prettyplease
+- proc-macro-error-attr2
+- proc-macro-error2
+- proc-macro-utils
+- proc-macro2
+- proc-macro2-diagnostics
+- quote
+- rand
+- rand_chacha
+- rand_core
+- regex
+- regex-automata
+- regex-lite
+- regex-syntax
+- rustc-hash
+- rustc_version
+- rustversion
+- semver
+- send_wrapper
+- serde
+- serde_core
+- serde_derive
+- serde_json
+- serde_path_to_error
+- serde_qs
+- serde_spanned
+- serde_urlencoded
+- sha1
+- sha2
+- shlex
+- smallvec
+- socket2
+- stable_deref_trait
+- syn
+- syn_derive
+- thiserror
+- thiserror-impl
+- toml
+- toml_datetime
+- toml_parser
+- tungstenite
+- typed-builder
+- typed-builder-macro
+- typenum
+- unicase
+- unicode-segmentation
+- unicode-xid
+- url
+- utf8_iter
+- utoipa
+- utoipa-gen
+- uuid
+- version_check
+- wasm-bindgen
+- wasm-bindgen-futures
+- wasm-bindgen-macro
+- wasm-bindgen-macro-support
+- wasm-bindgen-shared
+- wasm-streams
+- wasm_split_helpers
+- wasm_split_macros
+- web-sys
+- windows-core
+- windows-implement
+- windows-interface
+- windows-link
+- windows-result
+- windows-strings
+- windows-sys
+- yansi
 
-### Apache-2.0 (13 packages)
+### MIT (73 crates)
 
-- @img/sharp-linux-x64@0.34.5
-- @swc/core@1.15.30
-- @swc/counter@0.1.3
-- @swc/helpers@0.5.15
-- @swc/types@0.1.26
-- aria-query@5.3.0
-- baseline-browser-mapping@2.10.42
-- detect-libc@2.1.2
-- expect-type@1.3.0
-- playwright-core@1.53.0
-- playwright@1.53.0
-- sharp@0.34.5
-- xml-name-validator@5.0.0
+- any_spawner
+- async-stream
+- async-stream-impl
+- attribute-derive-macro
+- axum
+- axum-core
+- bytes
+- collection_literals
+- const-str
+- const_str_slice_concat
+- contracts
+- convert_case
+- convert_case_extras
+- data-encoding
+- either_of
+- erased
+- generic-array
+- html-escape
+- http-body
+- http-body-util
+- http-range-header
+- hydration_context
+- hyper
+- hyper-util
+- leptos
+- leptos_axum
+- leptos_config
+- leptos_dom
+- leptos_hot_reload
+- leptos_integration_utils
+- leptos_macro
+- leptos_meta
+- leptos_router
+- leptos_router_macro
+- leptos_server
+- mime_guess
+- mio
+- multer
+- next_tuple
+- oco_ref
+- or_poisoned
+- pulldown-cmark
+- pulldown-cmark-escape
+- quote-use
+- quote-use-macros
+- reactive_graph
+- reactive_stores
+- reactive_stores_macro
+- rstml
+- server_fn
+- server_fn_macro
+- server_fn_macro_default
+- simd-adler32
+- slab
+- spin
+- synstructure
+- tachys
+- throw_error
+- tokio
+- tokio-macros
+- tokio-tungstenite
+- tokio-util
+- tower
+- tower-http
+- tower-layer
+- tower-service
+- tracing
+- tracing-core
+- web-sdk
+- web-server
+- web-ui
+- winnow
+- zmij
 
-### ISC (13 packages)
+### Unicode-3.0 (18 crates)
 
-- @ungap/structured-clone@1.3.1
-- cliui@6.0.0
-- get-caller-file@2.0.5
-- github-slugger@2.0.0
-- picocolors@1.1.1
-- require-main-filename@2.0.0
-- saxes@6.0.0
-- semver@7.8.5
-- set-blocking@2.0.0
-- siginfo@2.0.0
-- which-module@2.0.1
-- y18n@4.0.3
-- yargs-parser@18.1.3
+- icu_collections
+- icu_locale_core
+- icu_normalizer
+- icu_normalizer_data
+- icu_properties
+- icu_properties_data
+- icu_provider
+- litemap
+- potential_utf
+- tinystr
+- writeable
+- yoke
+- yoke-derive
+- zerofrom
+- zerofrom-derive
+- zerotrie
+- zerovec
+- zerovec-derive
 
-### BSD-3-Clause (4 packages)
+### Zlib (6 crates)
 
-- intl-messageformat@11.2.1
-- source-map-js@1.2.1
-- sprintf-js@1.0.3
-- tough-cookie@6.0.1
+- const_format
+- const_format_proc_macros
+- konst
+- konst_macro_rules
+- slotmap
+- zlib-rs
 
-### BSD-2-Clause (3 packages)
+### MIT OR Unlicense (5 crates)
 
-- entities@6.0.1
-- esprima@4.0.1
-- webidl-conversions@8.0.1
+- aho-corasick
+- memchr
+- same-file
+- walkdir
+- winapi-util
 
-### MIT-0 (2 packages)
+### Apache-2.0 OR Apache-2.0 WITH LLVM-exception OR MIT (3 crates)
 
-- @csstools/color-helpers@6.0.2
-- @csstools/css-syntax-patches-for-csstree@1.1.3
+- wasi
+- wasip2
+- wit-bindgen
 
-### 0BSD (1 packages)
+### Apache-2.0 OR BSD-2-Clause OR MIT (2 crates)
 
-- tslib@2.8.1
+- zerocopy
+- zerocopy-derive
 
-### Apache-2.0 AND MIT (1 packages)
+### Apache-2.0 OR LGPL-2.1-or-later OR MIT (1 crates)
 
-- @swc/core-linux-x64-gnu@1.15.30
+- r-efi
 
-### BlueOak-1.0.0 (1 packages)
+### BSD-3-Clause (2 crates)
 
-- lru-cache@11.3.5
+- alloc-no-stdlib
+- alloc-stdlib
 
-### CC-BY-4.0 (1 packages)
+### BSD-3-Clause AND MIT (2 crates)
 
-- caniuse-lite@1.0.30001803
+- brotli
+- matchit
 
-### CC0-1.0 (1 packages)
+### (Apache-2.0 OR MIT) AND BSD-3-Clause (1 crates)
 
-- mdn-data@2.27.1
+- encoding_rs
 
-### LGPL-3.0-or-later (1 packages)
+### (Apache-2.0 OR MIT) AND Unicode-3.0 (1 crates)
 
-- @img/sharp-libvips-linux-x64@1.2.4
+- unicode-ident
+
+### 0BSD OR Apache-2.0 OR MIT (1 crates)
+
+- adler2
+
+### Apache-2.0 (1 crates)
+
+- sync_wrapper
+
+### Apache-2.0 OR BSL-1.0 (1 crates)
+
+- ryu
+
+### Apache-2.0 OR MIT OR Zlib (1 crates)
+
+- miniz_oxide
+
+### BSD-3-Clause OR MIT (1 crates)
+
+- brotli-decompressor
+
+### BSL-1.0 (1 crates)
+
+- xxhash-rust
+
+### CC0-1.0 (1 crates)
+
+- base16
 
 ## Regeneration
 

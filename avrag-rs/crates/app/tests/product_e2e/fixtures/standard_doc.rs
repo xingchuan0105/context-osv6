@@ -3,13 +3,11 @@
 //! ## Policy (L3 refactor 2026-07-10)
 //!
 //! - **One fixture file**: [`STANDARD_DOC_FIXTURE`] (`antifragile.txt`).
-//! - Bytes are identical under:
-//!   - `avrag-rs/crates/app/tests/product_e2e/fixtures/antifragile.txt`
-//!   - `frontend_next/e2e/fixtures/antifragile.txt`
+//! - Canonical bytes: `avrag-rs/crates/app/tests/product_e2e/fixtures/antifragile.txt`
 //! - **Real-LLM thin paths** (rag / multi_turn / format) share **one cold upload+ingest**
 //!   per test binary via [`shared_standard_doc_real_llm`], then respawn worker only.
-//! - Playwright journey/skills should prefer this same file when testing upload→RAG,
-//!   so queries and golden sets stay aligned (see `TEST_PYRAMID_DEDUP_MAP`).
+//! - Browser journeys testing upload→RAG should prefer this same file
+//!   (`frontend_rust/tests/browser/`), so queries and golden sets stay aligned.
 //!
 //! Chat-only and search-open-web paths do **not** need this corpus.
 

@@ -58,72 +58,9 @@ smoke_module_lists:
   manual_only: [search_real_smoke, paddle_pdf_smoke]
 
 playwright_specs:
-  - path: frontend_next/e2e/specs/skills/rag-available.spec.ts
-    layer: L4
-    capabilities: [CAP-RAG]
-    evidence: [E-P, E-Prod, E-Q]
-    citation_gate: hard
-  - path: frontend_next/e2e/specs/skills/search-available.spec.ts
-    layer: L4
-    capabilities: [CAP-SEARCH]
-    evidence: [E-P, E-Prod, E-Q]
-    citation_gate: hard
-  - path: frontend_next/e2e/specs/skills/format-output.spec.ts
-    layer: L4
-    capabilities: [CAP-FORMAT]
-    evidence: [E-P, E-Prod, E-Q]
-    citation_gate: hard
-  - path: frontend_next/e2e/specs/journey/workspace-chat.spec.ts
-    layer: L5
-    capabilities: [CAP-CHAT, CAP-SEARCH]
-    evidence: [E-P, E-Prod]
-    citation_gate: soft_search_hard_on_nightly
-  - path: frontend_next/e2e/specs/journey/workspace-upload-rag.spec.ts
-    layer: L5
-    capabilities: [CAP-RAG, CAP-INGEST]
-    evidence: [E-P, E-Prod, E-Q]
-    citation_gate: hard
-    note: txt fixture upload
-  - path: frontend_next/e2e/specs/journey/workspace-upload-pdf-rag.spec.ts
-    layer: L5
-    capabilities: [CAP-RAG, CAP-INGEST]
-    evidence: [E-P, E-Prod, E-Q]
-    citation_gate: hard
-    note: bundled phase0-mini.pdf markitdown path (fixture text contains the word LiteParse; assertions rely on it)
-  - path: frontend_next/e2e/specs/journey/workspace-crud.spec.ts
-    layer: L5
-    capabilities: [CAP-CHAT]
-    evidence: [E-P, E-Prod]
-  - path: frontend_next/e2e/specs/journey/citation-interaction.spec.ts
-    layer: L5
-    capabilities: [CAP-RAG]
-    evidence: [E-P, E-Prod, E-Q]
-    citation_gate: hard
-  - path: frontend_next/e2e/specs/journey/invite-collaboration.spec.ts
-    layer: L5
-    capabilities: [CAP-SHARE]
-    evidence: [E-P, E-Prod]
-  - path: frontend_next/e2e/specs/journey/workspace-share.spec.ts
-    layer: L5
-    capabilities: [CAP-SHARE]
-    evidence: [E-P, E-Prod]
-  - path: frontend_next/e2e/specs/journey/workspace-write.spec.ts
-    layer: L5
-    capabilities: [CAP-WRITE]
-    evidence: [E-P, E-Prod]
-    note: write mode journey — non-empty assistant answer; no citation hard gate
-  - path: frontend_next/e2e/specs/smoke/auth-flow.spec.ts
-    layer: L5
-    capabilities: [CAP-AUTH]
-    evidence: [E-P, E-Prod]
-  - path: frontend_next/e2e/specs/smoke/api-access.spec.ts
-    layer: L5
-    capabilities: [CAP-AUTH]
-    evidence: [E-P, E-Prod]
-  - path: frontend_next/e2e/specs/billing/paywall-flow.spec.ts
-    layer: L5
-    capabilities: [CAP-BILLING]
-    evidence: [E-P, E-Prod]
+  # Next.js e2e suite retired with frontend_next (X wave). The Leptos suite
+  # lives at frontend_rust/tests/browser/*.spec.ts; per-spec capability
+  # registration is pending — add entries here as coverage is verified.
 
 contract_tests:
   - id: transport-http::chat_stream_contract

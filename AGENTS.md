@@ -56,7 +56,6 @@ Read only the rows relevant to the task, before editing or executing in that are
 | Task | Required guidance |
 |---|---|
 | Backend `avrag-rs/` | [backend rules](avrag-rs/AGENTS.md) |
-| Next.js frontend `frontend_next/` | [frontend rules](frontend_next/AGENTS.md) |
 | Product navigation, shell, or monetization entries | [Product IA](docs/design/PRODUCT_IA.md) |
 | Product prompts or harness guidance, including callers outside the backend | [LLM guidance](docs/agent/llm-guidance.md) |
 | Rust builds, targets, or cache changes | [resource policy](docs/agent/rust-resources.md) |
@@ -67,6 +66,6 @@ Read only the rows relevant to the task, before editing or executing in that are
 ## Repository map
 
 - WSL root: `/home/chuan/context-osv6`; Windows can access the same checkout through WSL.
-- Backend: `avrag-rs/`; Next.js/React/TypeScript frontend: `frontend_next/`.
-- `frontend_rust/` work requires an explicit request. Desktop implementations live in `desktop/` and `desktop_gpui/`; select the requested implementation rather than inferring a migration task.
+- Backend: `avrag-rs/`; web frontend: `frontend_rust/` (Leptos SSR, `crates/web-server`).
+- Desktop implementations live in `desktop/` and `desktop_gpui/`; select the requested implementation rather than inferring a migration task. The desktop product line is cancelled — touch its subtree only when asked.
 - Current and historical document index: [docs/README.md](docs/README.md). Keep migration progress, examples, and external-repository tools out of this file.

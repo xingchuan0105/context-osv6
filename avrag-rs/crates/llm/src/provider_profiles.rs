@@ -1,4 +1,4 @@
-//! Provider metadata for diagnostic UI (mirrors `frontend_next/lib/desktop/llm-presets.ts`).
+//! Provider metadata for diagnostic UI (formerly mirrored the retired desktop presets table; this file is now the source).
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AuthStyle {

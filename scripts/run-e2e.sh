@@ -62,13 +62,8 @@ fi
 
 # ── 运行测试 ──────────────────────────────────────
 echo ""
-echo "运行 E2E 测试..."
-cd frontend_next
-
-# 默认跑 auth + functional，可传参数覆盖
-projects="${1:---project=auth --project=functional}"
-
-npx playwright test $projects --reporter=list
+echo "运行产品 E2E smoke（前端为 Leptos；浏览器套件见 frontend_rust/tests/browser）..."
+bash avrag-rs/scripts/run-product-smoke-e2e.sh
 
 echo ""
 echo -e "${GREEN}✓ E2E 测试完成${NC}"

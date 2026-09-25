@@ -1,4 +1,0 @@
-[typescript]
-# Map Rust JSON value types to TS unknown for wire payloads.
-[typescript.type_mappings]
-"Value" = "unknown"

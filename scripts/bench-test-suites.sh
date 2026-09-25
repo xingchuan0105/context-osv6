@@ -30,7 +30,6 @@ run_timed "L1 agent-loop --lib" bash -c "cd avrag-rs && cargo test -p agent-loop
 run_timed "L1 app-chat --lib" bash -c "cd avrag-rs && cargo test -p app-chat --lib -- --test-threads=4 -q"
 run_timed "L1 transport-http --lib" bash -c "cd avrag-rs && cargo test -p transport-http --lib -- --test-threads=4 -q"
 run_timed "L1 storage-pg --lib" bash -c "cd avrag-rs && cargo test -p avrag-storage-pg --lib -- --test-threads=2 -q"
-run_timed "L1 frontend tsc" bash -c "cd frontend_next && pnpm exec tsc --noEmit"
 
 echo
 echo "Note: L2 product smoke / L3 journey / L3 llm_real not auto-run here (Docker/API cost)."
