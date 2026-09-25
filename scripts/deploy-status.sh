@@ -39,7 +39,7 @@ echo "=== VPS ${VPS_MAIN_HOST} ==="
 "${SSH[@]}" bash -s <<'REMOTE'
 set +e
 echo "--- services ---"
-for s in avrag-frontend nginx why-frontend why-api; do
+for s in avrag-web-server avrag-frontend nginx why-frontend why-api; do
   printf "%-18s %s\n" "$s" "$(systemctl is-active $s 2>/dev/null || echo n/a)"
 done
 echo "--- docker (key) ---"

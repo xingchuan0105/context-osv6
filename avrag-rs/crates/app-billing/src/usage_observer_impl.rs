@@ -137,56 +137,15 @@ impl PgUsageObserver {
         self.wallet.is_some()
     }
 
-    /// Map free-text feature tags set by `LlmClient::with_feature` to billable buckets.
-    ///
-    /// Prefer **exact / prefix** matches over substring `contains`, so tags like
-    /// `planner` / `agent_loop` / `write:refine` stay deterministic.
+    /// Map free-text feature tags set by `LlmClient::with_feature` to billable
+    /// buckets. ADR-0012 §6: two buckets only — `jev*` (System One calls) to
+    /// `Jev`, every other tag (legacy or new) to `Llm`.
     pub fn map_feature(feature: &str) -> BillableFeature {
-        let f = feature.trim().to_ascii_lowercase();
-        if f.is_empty() {
-            return BillableFeature::Chat;
+        if feature.trim().to_ascii_lowercase().starts_with("jev") {
+            BillableFeature::Jev
+        } else {
+            BillableFeature::Llm
         }
-        // Exact tags first.
-        match f.as_str() {
-            "jev" | "jev_facet" | "jev_route" | "jev_judge" | "facet_compile" => {
-                return BillableFeature::Jev;
-            }
-            "summary" | "document_summary" => return BillableFeature::Summary,
-            "planner" | "plan" | "retrieval_planner" => return BillableFeature::Planner,
-            "search" | "web_search" => return BillableFeature::Search,
-            "rag" | "answer" | "internal_answer" => return BillableFeature::Answer,
-            "chat" | "agent_loop" | "heavytail_writer" => {
-                return BillableFeature::Chat;
-            }
-            "document_embedding" | "document_embedding_mm" | "embedding" => {
-                // Embeddings roll under answer/RAG product meter today.
-                return BillableFeature::Answer;
-            }
-            _ => {}
-        }
-        // Prefix tags (write phases, namespaced features).
-        if f.starts_with("jev") {
-            return BillableFeature::Jev;
-        }
-        if f.starts_with("write:") || f.starts_with("write_") {
-            return BillableFeature::Chat;
-        }
-        if f.starts_with("summary") {
-            return BillableFeature::Summary;
-        }
-        if f.starts_with("planner") || f.starts_with("plan:") {
-            return BillableFeature::Planner;
-        }
-        if f.starts_with("search") {
-            return BillableFeature::Search;
-        }
-        if f.starts_with("rag") || f.starts_with("answer") {
-            return BillableFeature::Answer;
-        }
-        if f.starts_with("embedding") || f.contains("embedding") {
-            return BillableFeature::Answer;
-        }
-        BillableFeature::Chat
     }
 
     /// Payer for wallet debit: always the **account owner** (ADR-0010 Owner-pays /
@@ -483,32 +442,37 @@ mod tests {
 
 
     #[test]
-    fn map_feature_is_deterministic_for_known_tags() {
-        assert_eq!(
-            PgUsageObserver::map_feature("summary"),
-            BillableFeature::Summary
-        );
-        assert_eq!(
-            PgUsageObserver::map_feature("planner"),
-            BillableFeature::Planner
-        );
-        // "plan" as substring of "airplane" must NOT map to planner.
-        assert_eq!(
-            PgUsageObserver::map_feature("airplane_agent"),
-            BillableFeature::Chat
-        );
-        assert_eq!(
-            PgUsageObserver::map_feature("write:refine"),
-            BillableFeature::Chat
-        );
-        assert_eq!(
-            PgUsageObserver::map_feature("document_embedding"),
-            BillableFeature::Answer
-        );
-        assert_eq!(
-            PgUsageObserver::map_feature("agent_loop"),
-            BillableFeature::Chat
-        );
+    fn map_feature_converges_to_jev_or_llm() {
+        // ADR-0012 §6: exactly two buckets — jev* tags to Jev, all else to Llm.
+        for tag in [
+            "jev",
+            "jev_facet",
+            "jev_route",
+            "jev_judge",
+            "JEV_FACET",
+        ] {
+            assert_eq!(
+                PgUsageObserver::map_feature(tag),
+                BillableFeature::Jev,
+                "{tag}"
+            );
+        }
+        for tag in [
+            "summary",
+            "planner",
+            "agent_loop",
+            "write:refine",
+            "document_embedding",
+            "chat",
+            "search",
+            "",
+        ] {
+            assert_eq!(
+                PgUsageObserver::map_feature(tag),
+                BillableFeature::Llm,
+                "{tag}"
+            );
+        }
     }
 
     struct StubUsageLimitStore;

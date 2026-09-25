@@ -248,12 +248,16 @@ impl UsageLimitStorePort for PgUsageLimitStoreAdapter {
         let mut tx = self.begin_as_owner(user_id).await?;
         let rows = sqlx::query(
             r#"
-            SELECT feature, COALESCE(SUM(usage_units), 0)::bigint AS total
+            -- ADR-0012 §6: usage displays exactly two buckets — legacy feature
+            -- strings (summary/planner/answer/search/chat/graph_extraction/
+            -- embedding) fold into llm; only jev* stays jev.
+            SELECT CASE WHEN feature LIKE 'jev%' THEN 'jev' ELSE 'llm' END AS feature,
+                   COALESCE(SUM(usage_units), 0)::bigint AS total
             FROM llm_usage_events
             WHERE owner_user_id = $1
               AND created_at >= $2
               AND billable = true
-            GROUP BY feature
+            GROUP BY 1
             "#,
         )
         .bind(user_id)

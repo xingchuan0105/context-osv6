@@ -689,31 +689,25 @@ impl Subscription {
     }
 }
 
+/// ADR-0012 §6: exactly two billable surfaces — `jev` (TypeSafe System One:
+/// facet compile, route, judge) and `llm` (everything else). Legacy feature
+/// tags (summary/planner/answer/search/chat/graph_extraction/embedding) all
+/// fold into `Llm` at `map_feature`; there is no third bucket.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BillableFeature {
-    Summary,
-    Planner,
-    Answer,
-    Search,
-    Chat,
-    GraphExtraction,
     /// Jev (TypeSafe System One) judgments: facet compile, route, judge.
-    /// Distinct meter from Llm — the product's two billable surfaces are
-    /// `jev` and `llm` (ADR-0012).
     Jev,
+    /// All other model calls: chat answers, synthesis, write phases,
+    /// embeddings, profile updates.
+    Llm,
 }
 
 impl BillableFeature {
     pub fn as_str(&self) -> &'static str {
         match self {
-            Self::Summary => "summary",
-            Self::Planner => "planner",
-            Self::Answer => "answer",
-            Self::Search => "search",
-            Self::Chat => "chat",
-            Self::GraphExtraction => "graph_extraction",
             Self::Jev => "jev",
+            Self::Llm => "llm",
         }
     }
 }

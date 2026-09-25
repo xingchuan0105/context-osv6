@@ -164,7 +164,7 @@ impl ChatContext {
                         return ProfileDelta::default();
                     }
                     self.record_llm_usage_if_available(
-                        avrag_billing::usage_limit::BillableFeature::Summary,
+                        avrag_billing::usage_limit::BillableFeature::Llm,
                         "dream_delta",
                         &response.usage,
                         "inline",

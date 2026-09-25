@@ -443,6 +443,7 @@ mod tests {
                         file_name: format!("{document_id}.txt"),
                         mime_type: "text/plain".to_string(),
                         file_size: 4,
+                        origin: "upload".to_string(),
                         status: contracts::documents::DocumentStatus::Completed,
                         chunk_count: 0,
                         created_at: now.clone(),
@@ -1267,9 +1268,10 @@ mod tests {
             filename: &str,
             file_size: u64,
             mime_type: &str,
+            origin: &str,
         ) -> Result<common::Document, AppError> {
             self.inner
-                .create_document(auth, workspace_id, filename, file_size, mime_type)
+                .create_document(auth, workspace_id, filename, file_size, mime_type, origin)
                 .await
         }
         async fn upsert_published_document(
@@ -1424,7 +1426,7 @@ mod tests {
         // artifact, both driven to Completed (mints parse versions on bindings).
         let workspace = store.create_workspace(&test_auth(), "ws", "").await.unwrap();
         let workspace_doc = store
-            .create_document(&test_auth(), Uuid::parse_str(&workspace.id).unwrap(), "ws.txt", 4, "text/plain")
+            .create_document(&test_auth(), Uuid::parse_str(&workspace.id).unwrap(), "ws.txt", 4, "text/plain", "upload")
             .await
             .unwrap();
         let session = chatmem
@@ -1872,7 +1874,7 @@ mod tests {
         );
         assert!(
             cfg.sdk_primitives.iter().any(|t| t == "web")
-                && cfg.sdk_primitives.iter().any(|t| t == "dense"),
+                && cfg.sdk_primitives.iter().any(|t| t == "lexical"),
             "dual sdk_primitives: {:?}",
             cfg.sdk_primitives
         );

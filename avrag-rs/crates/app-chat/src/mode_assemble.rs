@@ -335,8 +335,9 @@ mod tests {
         );
         assert!(
             assembled.config.sdk_primitives.contains(&"web".into())
-                && assembled.config.sdk_primitives.contains(&"dense".into())
-                && assembled.config.sdk_primitives.contains(&"grep".into()),
+                && assembled.config.sdk_primitives.contains(&"lexical".into())
+                && assembled.config.sdk_primitives.contains(&"grep".into())
+                && assembled.config.sdk_primitives.contains(&"stage_document".into()),
             "dual sdk_primitives: {:?}",
             assembled.config.sdk_primitives
         );
@@ -402,8 +403,12 @@ mod tests {
             "rag: rounds-only, no token wall"
         );
         assert_eq!(assembled.config.temperature, Some(0.4));
-        assert!(assembled.config.sdk_primitives.contains(&"dense".into()));
+        assert!(assembled.config.sdk_primitives.contains(&"lexical".into()));
         assert!(assembled.config.sdk_primitives.contains(&"grep".into()));
+        assert!(assembled
+            .config
+            .sdk_primitives
+            .contains(&"stage_document".into()));
         assert!(!assembled.config.sdk_primitives.contains(&"web".into()));
         assert_eq!(
             assembled.config.retrieve_strategy,
@@ -431,8 +436,8 @@ mod tests {
         assert!(assembled.config.sdk_primitives.contains(&"web".into()));
         assert!(assembled.config.sdk_primitives.contains(&"fetch".into()));
         assert!(
-            !assembled.config.sdk_primitives.contains(&"dense".into()),
-            "search-only must not mount dense: {:?}",
+            !assembled.config.sdk_primitives.contains(&"lexical".into()),
+            "search-only must not mount lexical: {:?}",
             assembled.config.sdk_primitives
         );
         assert!(!assembled.config.sdk_primitives.contains(&"grep".into()));
