@@ -27,10 +27,14 @@ version: "2.2"
 
 | 意图 | 优先 |
 |------|------|
-| 语义 / 概念 / 关键词 / 专名 | `client.lexical`（BM25 词面检索） |
+| 语义 / 概念 / 关键词 / 专名 | `client.route`（Jev 六轴分面路由，拿段坐标）→ `client.read` 取正文；词面回退 `client.lexical`（BM25，多主张/多实体宜拆多次并行，勿整句单一种子；同义改写可能 0 命中） |
+| 已知分面轴标签 | `client.facet(axis, label)`（posting list，六轴 34 标签闭集）→ `read` 取正文 |
 | 精确串 / ID / 文档内定位 | `client.grep` |
 | 表格 / 连续结构行 | `grep` + 表格读法（见 knowledge-base reference） |
+| 充分性判定 | `client.judge(targets, questions)`（每个 target 一次判定；证据够不够由它说了算，不要自判） |
 | 元数据 / 范围 | 宿主 doc_scope 与 skill 中已披露字段 |
+
+分面流转常见形态：`route(query)` 拿段坐标 → `read(doc_id, offset, len)` 取逐字段落 → `note(eid, quote)` 登记支撑 → `judge` 判充分 → `answer(conclusion, claims)` 校验交付。`route` 返回的是**坐标不是正文**，必须经 `read` 取正文后才算证据。
 
 可同块并行多种调用。方法签名与返回字段见 **knowledge-base** skill / `api-detail`。
 

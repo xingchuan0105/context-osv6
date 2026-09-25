@@ -44,10 +44,13 @@ impl PgvectorDataPlane {
         // Chinese queries always scored 0. Route CJK queries to the pg_bigm
         // path (LIKE per term + similarity() score); ASCII stays on
         // tsvector/ts_rank. Same return shape and backend labels either way.
-        let rows = if has_cjk(q) {
+        // CJK AND→OR fallback: multi-term AND kills queries whose terms never
+        // co-occur in one chunk (E2E-149 q23 class) — empty AND retries as OR
+        // ranked by matched-term count then similarity sum.
+        let (rows, fallback_reason) = if has_cjk(q) {
             self.search_bm25_cjk(q, owner, doc_ids, limit).await?
         } else {
-            sqlx::query_as::<_, TextChunkRow>(
+            let rows = sqlx::query_as::<_, TextChunkRow>(
                 r#"
                 SELECT chunk_id, doc_id, text, page, chunk_type, parser_backend,
                        source_locator, parse_run_id,
@@ -66,7 +69,8 @@ impl PgvectorDataPlane {
             .bind(doc_ids)
             .bind(limit)
             .fetch_all(&mut *self.tenant_tx(owner).await?)
-            .await?
+            .await?;
+            (rows, None)
         };
 
         let raw_hit_count = rows.len();
@@ -82,7 +86,7 @@ impl PgvectorDataPlane {
                 backend: "pgvector_fts".to_string(),
                 raw_hit_count,
                 hydrated_hit_count,
-                fallback_reason: None,
+                fallback_reason,
             },
         })
     }
@@ -100,7 +104,7 @@ impl PgvectorDataPlane {
         owner: Uuid,
         doc_ids: &[Uuid],
         limit: i64,
-    ) -> anyhow::Result<Vec<TextChunkRow>> {
+    ) -> anyhow::Result<(Vec<TextChunkRow>, Option<String>)> {
         let terms = split_terms(q);
         let (sql, patterns) = build_cjk_bm25_query(&terms);
         let mut query = sqlx::query_as::<_, TextChunkRow>(&sql);
@@ -110,7 +114,28 @@ impl PgvectorDataPlane {
         query = query.bind(owner);
         query = query.bind(doc_ids);
         query = query.bind(limit);
-        Ok(query.fetch_all(&mut *self.tenant_tx(owner).await?).await?)
+        let rows = query.fetch_all(&mut *self.tenant_tx(owner).await?).await?;
+        if !rows.is_empty() || terms.len() < 2 {
+            return Ok((rows, None));
+        }
+        // AND found nothing but ≥2 terms exist: retry as OR ranked by
+        // matched-term count then similarity sum. Single-term queries and
+        // non-empty AND results never reach here.
+        let (or_sql, or_patterns) = build_cjk_bm25_or_query(&terms);
+        let mut query = sqlx::query_as::<_, TextChunkRow>(&or_sql);
+        for pattern in &or_patterns {
+            query = query.bind(pattern);
+        }
+        query = query.bind(owner);
+        query = query.bind(doc_ids);
+        query = query.bind(limit);
+        let rows = query.fetch_all(&mut *self.tenant_tx(owner).await?).await?;
+        let reason = format!(
+            "cjk_and_empty_or_fallback: AND({} terms)=0, OR={} hits",
+            terms.len().min(MAX_CJK_TERMS),
+            rows.len()
+        );
+        Ok((rows, Some(reason)))
     }
 
     pub(crate) async fn count_text_chunks_impl(
@@ -302,6 +327,44 @@ fn build_cjk_bm25_query(terms: &[String]) -> (String, Vec<String>) {
     (sql, patterns)
 }
 
+/// OR fallback for the CJK path: same binds as the AND builder, but terms
+/// OR-chained and ranked by matched-term count first, similarity sum second.
+/// Only used when the AND query returns zero rows.
+fn build_cjk_bm25_or_query(terms: &[String]) -> (String, Vec<String>) {
+    let n = terms.len().min(MAX_CJK_TERMS);
+    let sim_sum = (1..=n)
+        .map(|i| format!("similarity(text, ${i})"))
+        .collect::<Vec<_>>()
+        .join(" + ");
+    let matched = (1..=n)
+        .map(|i| format!("CASE WHEN text LIKE ${i} ESCAPE '\\' THEN 1 ELSE 0 END"))
+        .collect::<Vec<_>>()
+        .join(" + ");
+    let conds = (1..=n)
+        .map(|i| format!("text LIKE ${i} ESCAPE '\\'"))
+        .collect::<Vec<_>>()
+        .join(" OR ");
+    let owner_idx = n + 1;
+    let doc_idx = n + 2;
+    let limit_idx = n + 3;
+    let sql = format!(
+        "SELECT chunk_id, doc_id, text, page, chunk_type, parser_backend,\n\
+         \x20      source_locator, parse_run_id,\n\
+         \x20      (({matched}) * 10 + ({sim_sum}))::float4 AS score\n\
+         FROM rag_text_chunks\n\
+         JOIN documents d ON d.id = rag_text_chunks.doc_id AND d.status = 'completed'\n\
+         WHERE rag_text_chunks.owner_user_id = ${owner_idx}\n\
+         \x20 AND rag_text_chunks.doc_id = ANY(${doc_idx})\n\
+         \x20 AND ({conds})\nORDER BY score DESC\nLIMIT ${limit_idx}"
+    );
+    let patterns = terms
+        .iter()
+        .take(n)
+        .map(|t| format!("%{}%", escape_like(t)))
+        .collect();
+    (sql, patterns)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -346,6 +409,18 @@ mod tests {
         assert!(sql.contains("rag_text_chunks.doc_id = ANY($4)"), "{sql}");
         assert!(sql.contains("LIMIT $5"), "{sql}");
         assert!(!sql.contains("LIMIT $3\n") && !sql.contains("LIMIT $3\r"));
+    }
+
+    #[test]
+    fn cjk_or_fallback_ranks_by_matched_count_then_similarity() {
+        let (sql, patterns) =
+            build_cjk_bm25_or_query(&["速冻机".to_string(), "年产".to_string()]);
+        assert_eq!(patterns, vec!["%速冻机%", "%年产%"]);
+        assert!(sql.contains("text LIKE $1 ESCAPE '\\' OR text LIKE $2 ESCAPE '\\'"), "{sql}");
+        assert!(sql.contains("CASE WHEN text LIKE $1"), "{sql}");
+        assert!(sql.contains("rag_text_chunks.owner_user_id = $3"), "{sql}");
+        assert!(sql.contains("rag_text_chunks.doc_id = ANY($4)"), "{sql}");
+        assert!(sql.contains("LIMIT $5"), "{sql}");
     }
 
     #[test]
