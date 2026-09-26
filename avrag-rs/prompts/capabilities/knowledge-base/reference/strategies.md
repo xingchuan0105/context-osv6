@@ -1,7 +1,7 @@
 # 检索策略层（knowledge-base/strategies）
 
 首轮随 knowledge-base 披露的**薄层**：覆盖清单、拆分并行原则、**唯一** spoke 目录（含加载触发）、默认路径、终止观察、短 gotcha。  
-Few-shot 与长 gotcha 默认在场景 spoke 中，按需 `skill_request` 加载。最小 lexical 可执行形态（FS-C1）在 knowledge-base skill 常驻。
+Few-shot 与长 gotcha 默认在场景 spoke 中，按需 `skill_request` 加载。最小检索可执行形态（FS-C1）在 knowledge-base skill 常驻。
 
 ## 多主张覆盖（轻量清单）
 
@@ -21,18 +21,18 @@ Claim checklist (copy and tick against returns):
 
 ## 拆分与换面（原则）
 
-`client.lexical(query)` 是 BM25 词面检索——命中依赖 query 与语料原文的词面重合。沙箱无 `client.dense`/`client.graph`；可控的是 query 粒度、措辞与并行次数。
+召回入口是 `client.route`（六轴软匹配）——命中依赖 query 措辞与分面判定的贴合度。沙箱无 `client.dense`/`client.graph`/`client.lexical`；可控的是 query 粒度、措辞与并行次数。
 
 | 问题形态 | 常见形态 | 读出的机制 |
 |----------|----------|------------|
-| 单主张、单实体 | `lexical("实体名 属性槽")` | 一方向 |
-| 关系型（A 与 B） | 同块两次 `lexical`，query 各贴一端 | 两侧词面各自命中 |
-| 多主张 | 每主张一次 `lexical`，同块并行 | 清单可分项打勾 |
-| 跨文档 | 每侧实体各一次 + 可选 `doc_ids`（grep） | 避免一侧淹没另一侧 |
-| 主题型定位 | `route(query)` → `read` 按坐标取段 | 分面软匹配，与词面重合无关 |
+| 单主张、单实体 | `route("实体名 属性槽")` → `read` | 一方向 |
+| 关系型（A 与 B） | 同块两次 `route`，query 各贴一端 | 两侧候选各自成池 |
+| 多主张 | 每主张一次 `route`，同块并行 | 清单可分项打勾 |
+| 跨文档 | 每侧实体各一次 + `facet` 收窄 | 避免一侧淹没另一侧 |
+| 定名 / 属性核验 | `grep(pattern, doc_ids=[候选区])` | 分面定区、词面定名 |
 | 已知分面轴标签 | `facet(axis,label)` → `read` | posting list，p 降序 |
 
-- 整句多实体作唯一 query 时词面更散；query 宜贴近语料原始术语与最短属性槽。
+- route 排序对措辞敏感：同一约束换措辞重发即投票；头部扁平把 `limit` 加深再翻。
 - 同 query 同义改写饱和时，换术语口径（全称/缩略/中英）或换 `grep` 字面 pattern 通常比再改写有效。
 - `route`/`facet` 回的是**段坐标**（`doc_id`/`offset`/`len`/`head`），不是正文——正文用 `read` 按坐标取；只有 `read`/`grep` 的逐字回传可作证据，`head` 是候选展示不是证据。
 - 行级计数、编号、日期、金额、表内字面 → `grep` 优先；`total_hits` 是行级权威计数。

@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use async_trait::async_trait;
 use avrag_code_interpreter::HostBridge;
 use contracts::auth_runtime::AuthContext;
-use contracts::{LexicalRetrievalArgs, ToolCall, ToolResult, ToolStatus};
+use contracts::{ToolCall, ToolResult, ToolStatus};
 use serde_json::{Value, json};
 use tracing::info;
 
@@ -44,10 +44,10 @@ pub struct RuntimeBridge {
     /// Evidence ledger (ADR-0012 §3.5): run-scoped, shared across the worker
     /// run's codegen blocks like `seen_chunk_aliases`.
     evidence: Arc<Mutex<super::evidence::EvidenceLedger>>,
-    /// Lexical queries that already returned 0 chunks in this run (M3,
-    /// E2E-149 q133 class): an identical resubmission is refused host-side
-    /// instead of burning another round on a known-dead query.
-    zero_hit_lexical_queries: Arc<Mutex<std::collections::HashSet<String>>>,
+    /// Literal probe patterns that already returned 0 hits in this run (M3):
+    /// an identical resubmission is refused host-side instead of burning
+    /// another round on a known-dead probe.
+    zero_hit_queries: Arc<Mutex<std::collections::HashSet<String>>>,
 }
 
 impl RuntimeBridge {
@@ -63,17 +63,17 @@ impl RuntimeBridge {
             seen_chunk_bodies: Arc::new(Mutex::new(std::collections::HashMap::new())),
             knockout_apply: None,
             evidence: Arc::new(Mutex::new(super::evidence::EvidenceLedger::default())),
-            zero_hit_lexical_queries: Arc::new(Mutex::new(std::collections::HashSet::new())),
+            zero_hit_queries: Arc::new(Mutex::new(std::collections::HashSet::new())),
         }
     }
 
-    /// Share the run's zero-hit lexical query set across codegen blocks
+    /// Share the run's zero-hit probe set across codegen blocks
     /// (agent-loop `EvidencePool` owns the Arc).
     pub fn with_zero_hit_queries(
         mut self,
         set: Arc<Mutex<std::collections::HashSet<String>>>,
     ) -> Self {
-        self.zero_hit_lexical_queries = set;
+        self.zero_hit_queries = set;
         self
     }
 
@@ -140,7 +140,7 @@ impl RuntimeBridge {
 
     fn extract_query(method: &str, args: &Value) -> Option<String> {
         match method {
-            "lexical" | "web" | "route" => args
+            "web" | "route" => args
                 .get("query")
                 .and_then(|v| v.as_str())
                 .map(str::to_owned),
@@ -216,33 +216,7 @@ impl RuntimeBridge {
     }
 
     fn method_to_tool_call(&self, method: &str, args: &Value) -> Result<ToolCall, Value> {
-        // Host-fixed top_k (A4): SDK never exposes top_k; contracts default is 10.
-        const HOST_TOP_K: usize = 10;
         match method {
-            "lexical" => {
-                let query = args
-                    .get("query")
-                    .and_then(|v| v.as_str())
-                    .ok_or_else(|| Self::bridge_error("invalid_args", "query is required"))?;
-                // Retrieval terms are the LLM's subquery seeds (jev-wiki
-                // mechanism) — whitespace split only, no tokenizer shaping.
-                let terms: Vec<String> = query.split_whitespace().map(ToOwned::to_owned).collect();
-                let terms = if terms.is_empty() {
-                    vec![query.to_string()]
-                } else {
-                    terms
-                };
-                Ok(ToolCall {
-                    tool: "lexical_retrieval".to_string(),
-                    version: "1.0".to_string(),
-                    args: serde_json::to_value(LexicalRetrievalArgs {
-                        terms,
-                        top_k: HOST_TOP_K,
-                        doc_scope: self.doc_scope.clone(),
-                    })
-                    .unwrap_or_default(),
-                })
-            }
             // grep: line-level locate + exact total_hits (A4: sole line primitive).
             // doc_ids intersect session scope (resolve_doc_ids).
             "grep" => {
@@ -573,25 +547,25 @@ impl HostBridge for RuntimeBridge {
             Err(err) => return err,
         };
 
-        // M3: an identical lexical query that already returned 0 chunks in
-        // this run is refused without dispatch — the model must change
-        // strategy (route/grep/read/facet, split seeds, reword), not replay
-        // a known-dead query.
-        if canonical == "lexical" {
-            let query = args
-                .get("query")
+        // M3: an identical literal probe that already returned 0 hits in this
+        // run is refused without dispatch — the model must change strategy
+        // (route/facet/read, reword, semantic counterpart), not replay a
+        // known-dead query. Keyed on grep (the wiki `rg` word-face channel).
+        if canonical == "grep" {
+            let pattern = args
+                .get("pattern")
                 .and_then(|v| v.as_str())
                 .map(str::trim)
                 .unwrap_or_default();
             if self
-                .zero_hit_lexical_queries
+                .zero_hit_queries
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
-                .contains(query)
+                .contains(pattern)
             {
                 let data = Self::bridge_error(
                     "duplicate_zero_hit_query",
-                    "该 query 已检索过且 0 命中，不可原句重试：换 route/grep/read/facet、拆更短的种子词、或改措辞；多轮对话先回看上文答案是否已含该数据。",
+                    "该 pattern 已检索过且 0 命中，不可原句重试：字面缺席按语义对应物改写探针、换 route/facet 换通道、或拆更短的种子词；多轮对话先回看上文答案是否已含该数据。",
                 );
                 return self.finish_local_op(canonical, &args, data);
             }
@@ -599,21 +573,21 @@ impl HostBridge for RuntimeBridge {
 
         let result = tools::dispatch(&self.runtime, &self.auth, &tool_call).await;
 
-        // M3: record lexical 0-hit queries for the duplicate guard above.
-        if canonical == "lexical" {
+        // M3: record grep 0-hit patterns for the duplicate guard above.
+        if canonical == "grep" {
             let empty = result
                 .data
                 .as_ref()
-                .and_then(|d| d.get("chunks"))
-                .and_then(|c| c.as_array())
-                .map(|a| a.is_empty())
+                .and_then(|d| d.get("total_hits"))
+                .and_then(|h| h.as_u64())
+                .map(|h| h == 0)
                 .unwrap_or(false);
             if empty {
-                if let Some(query) = args.get("query").and_then(|v| v.as_str()) {
-                    self.zero_hit_lexical_queries
+                if let Some(pattern) = args.get("pattern").and_then(|v| v.as_str()) {
+                    self.zero_hit_queries
                         .lock()
                         .unwrap_or_else(|e| e.into_inner())
-                        .insert(query.trim().to_string());
+                        .insert(pattern.trim().to_string());
                 }
             }
         }
@@ -647,7 +621,7 @@ impl HostBridge for RuntimeBridge {
         }
 
         // K2: inject retrieval-log alias (`#1 #2 …`) into chunk lists the sandbox sees.
-        const ALIASED_METHODS: &[&str] = &["lexical", "grep"];
+        const ALIASED_METHODS: &[&str] = &["grep"];
         if ALIASED_METHODS.contains(&canonical)
             && let Some(items) = data.get_mut("chunks").and_then(|v| v.as_array_mut())
         {
@@ -734,10 +708,12 @@ impl HostBridge for RuntimeBridge {
 mod tests {
     use super::*;
     use async_trait::async_trait;
+    use avrag_rag_core_ports::{JevError, JevPort, JevResponse, NoulQuestion};
     use avrag_retrieval_data_plane::{
         Bm25SearchOutput, Bm25SearchRequest, Bm25SearchTrace, ScoredChunk,
     };
     use contracts::auth_runtime::{SubjectKind, UserId};
+    use std::collections::BTreeMap;
     use uuid::Uuid;
 
     struct StubDataPlane {
@@ -787,7 +763,39 @@ mod tests {
             _auth: &AuthContext,
             _doc_ids: &[Uuid],
         ) -> anyhow::Result<usize> {
-            Ok(1)
+            Ok(10)
+        }
+
+        async fn facet_label_counts(
+            &self,
+            _auth: &AuthContext,
+            _theta: f64,
+            _doc_ids: &[Uuid],
+        ) -> anyhow::Result<Vec<avrag_retrieval_data_plane::FacetLabelCount>> {
+            Ok(vec![avrag_retrieval_data_plane::FacetLabelCount {
+                axis: "subject".to_string(),
+                label: "person".to_string(),
+                n: 1,
+            }])
+        }
+
+        async fn facet_chunk_rows(
+            &self,
+            _auth: &AuthContext,
+            _labels: &[(String, String)],
+            _theta: f64,
+            _doc_ids: &[Uuid],
+        ) -> anyhow::Result<Vec<avrag_retrieval_data_plane::FacetChunkRow>> {
+            Ok(vec![avrag_retrieval_data_plane::FacetChunkRow {
+                chunk_id: self.chunk_id,
+                doc_id: self.doc_id,
+                axis: "subject".to_string(),
+                label: "person".to_string(),
+                p: 0.9,
+                body_offset: Some(0),
+                body_len: Some(10),
+                head: Some("bridge hit head".to_string()),
+            }])
         }
 
         async fn list_text_chunks(
@@ -800,6 +808,41 @@ mod tests {
             }
             Ok(vec![stub_chunk("scan hit", self.chunk_id, self.doc_id)])
         }
+    }
+
+    /// Answers facet-label questions with a fixed probability map.
+    struct StubJev {
+        answers: BTreeMap<String, f64>,
+    }
+
+    #[async_trait]
+    impl avrag_rag_core_ports::JevPort for StubJev {
+        async fn evaluate(
+            &self,
+            _auth: &AuthContext,
+            _feature: &str,
+            _stage: &str,
+            _state: serde_json::Value,
+            _questions: &BTreeMap<String, avrag_rag_core_ports::NoulQuestion>,
+        ) -> Result<avrag_rag_core_ports::JevResponse, avrag_rag_core_ports::JevError> {
+            Ok(avrag_rag_core_ports::JevResponse {
+                model: "stub".to_string(),
+                answers: self.answers.clone(),
+                input_tokens: 1,
+                output_tokens: 1,
+            })
+        }
+    }
+
+    fn make_route_runtime() -> Arc<RagRuntime> {
+        let chunk_id = Uuid::from_u128(1);
+        let doc_id = Uuid::parse_str("00000000-0000-0000-0000-000000000010").unwrap();
+        let data_plane: Arc<dyn avrag_retrieval_data_plane::RetrievalReadPort> =
+            Arc::new(StubDataPlane { chunk_id, doc_id });
+        let config = crate::test_doubles::test_rag_config().with_jev(Some(Arc::new(StubJev {
+            answers: BTreeMap::from([("subject:person".to_string(), 0.9)]),
+        })));
+        Arc::new(RagRuntime::with_data_plane(config, data_plane))
     }
 
     fn make_runtime() -> Arc<RagRuntime> {
@@ -852,7 +895,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn duplicate_zero_hit_lexical_query_is_refused() {
+    async fn duplicate_zero_hit_grep_pattern_is_refused() {
         let data_plane: Arc<dyn avrag_retrieval_data_plane::RetrievalReadPort> =
             Arc::new(EmptyDataPlane);
         let runtime = Arc::new(RagRuntime::with_data_plane(
@@ -864,14 +907,14 @@ mod tests {
         let bridge = RuntimeBridge::new(runtime, make_auth(), doc_scope)
             .with_zero_hit_queries(Arc::clone(&shared));
 
-        let first = bridge.call("lexical", json!({"query": "不存在的词"})).await;
-        assert_eq!(first["chunks"].as_array().map(|a| a.len()), Some(0));
+        let first = bridge.call("grep", json!({"pattern": "不存在的词"})).await;
+        assert_eq!(first["total_hits"], 0);
 
-        let second = bridge.call("lexical", json!({"query": "不存在的词"})).await;
+        let second = bridge.call("grep", json!({"pattern": "不存在的词"})).await;
         assert_eq!(second["error"]["code"], "duplicate_zero_hit_query");
 
-        // A different query still dispatches (guard is per exact query).
-        let third = bridge.call("lexical", json!({"query": "别的词"})).await;
+        // A different pattern still dispatches (guard is per exact pattern).
+        let third = bridge.call("grep", json!({"pattern": "别的词"})).await;
         assert!(third.get("error").is_none(), "{third}");
         assert_eq!(shared.lock().unwrap().len(), 2);
     }
@@ -911,31 +954,25 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn runtime_bridge_lexical_returns_chunks_with_content() {
-        let runtime = make_runtime();
+    async fn runtime_bridge_route_returns_coordinate_candidates() {
+        let runtime = make_route_runtime();
         let doc_scope = vec!["00000000-0000-0000-0000-000000000010".to_string()];
         let bridge = RuntimeBridge::new(runtime, make_auth(), doc_scope);
         let data = bridge
-            .call("lexical", json!({"query": "antifragility"}))
+            .call(
+                "route",
+                json!({"query": "who is involved", "doc_ids": ["00000000-0000-0000-0000-000000000010"]}),
+            )
             .await;
-        let chunks = data["chunks"].as_array().expect("chunks array");
-        assert_eq!(chunks.len(), 1);
-        assert_eq!(chunks[0]["content"], "bridge hit");
+        assert_eq!(data["pool_size"], 1, "{data}");
+        let cands = data["candidates"].as_array().expect("candidates array");
+        assert_eq!(cands.len(), 1);
         assert_eq!(
-            chunks[0]["chunk_id"],
+            cands[0]["chunk_id"],
             "00000000-0000-0000-0000-000000000001"
         );
-    }
-
-    #[test]
-    fn lexical_ignores_caller_top_k() {
-        let runtime = make_runtime();
-        let bridge = RuntimeBridge::new(runtime, make_auth(), vec![]);
-        let call = bridge
-            .method_to_tool_call("lexical", &json!({"query": "x", "top_k": 99}))
-            .expect("tool call");
-        let args: LexicalRetrievalArgs = serde_json::from_value(call.args).unwrap();
-        assert_eq!(args.top_k, 10, "host fixes top_k; SDK must not control it");
+        assert_eq!(cands[0]["doc_id"], "00000000-0000-0000-0000-000000000010");
+        assert_eq!(cands[0]["offset"], 0);
     }
 
     #[tokio::test]
@@ -959,6 +996,7 @@ mod tests {
         let runtime = make_runtime();
         let bridge = RuntimeBridge::new(runtime, make_auth(), vec![]);
         for method in [
+            "lexical",
             "dense",
             "doc_summary",
             "struct_catalog",
@@ -976,14 +1014,17 @@ mod tests {
 
     #[tokio::test]
     async fn runtime_bridge_forces_doc_scope() {
-        let runtime = make_runtime();
+        let runtime = make_route_runtime();
         let forced_scope = vec!["00000000-0000-0000-0000-000000000099".to_string()];
         let bridge = RuntimeBridge::new(runtime, make_auth(), forced_scope.clone());
         let call = bridge
-            .method_to_tool_call("lexical", &json!({"query": "x"}))
+            .method_to_tool_call(
+                "route",
+                &json!({"query": "x", "doc_ids": ["00000000-0000-0000-0000-000000000099"]}),
+            )
             .expect("tool call");
-        let args: LexicalRetrievalArgs = serde_json::from_value(call.args).unwrap();
-        assert_eq!(args.doc_scope, forced_scope);
+        let args: contracts::RouteArgs = serde_json::from_value(call.args).unwrap();
+        assert_eq!(args.doc_ids, forced_scope);
     }
 
     #[test]
@@ -1026,14 +1067,14 @@ mod tests {
         ));
         let interpreter = avrag_code_interpreter::CodeInterpreter::new().with_timeout(10);
         let code = r#"
-chunks = await client.lexical(query="antifragility")
+hits = await client.grep(pattern="scan")
 import json
-print(json.dumps(chunks))
+print(json.dumps(hits))
 "#;
         let result = interpreter.execute_with_bridge(code, bridge).await.unwrap();
         assert!(result.success, "stderr={}", result.stderr);
         assert!(
-            result.stdout.contains("bridge hit"),
+            result.stdout.contains("scan hit"),
             "stdout={}",
             result.stdout
         );
@@ -1054,11 +1095,9 @@ print(json.dumps(chunks))
         let doc_scope = vec!["00000000-0000-0000-0000-000000000010".to_string()];
         let bridge = RuntimeBridge::new(runtime, make_auth(), doc_scope);
 
-        let l1 = bridge
-            .call("lexical", json!({"query": "antifragility"}))
-            .await;
-        let l2 = bridge.call("lexical", json!({"query": "again"})).await;
-        let l3 = bridge.call("lexical", json!({"query": "third"})).await;
+        let l1 = bridge.call("grep", json!({"pattern": "scan"})).await;
+        let l2 = bridge.call("grep", json!({"pattern": "scan"})).await;
+        let l3 = bridge.call("grep", json!({"pattern": "scan"})).await;
 
         let alias_of = |data: &Value| data["chunks"][0]["alias"].as_str().unwrap().to_string();
         assert_eq!(alias_of(&l1), "#1");
@@ -1069,10 +1108,10 @@ print(json.dumps(chunks))
         );
         assert!(
             l2["chunks"][0].get("reseen").is_some(),
-            "second lexical should mark reseen: {}",
+            "second grep should mark reseen: {}",
             l2
         );
-        assert_eq!(alias_of(&l3), "#1", "third lexical shares reseen alias");
+        assert_eq!(alias_of(&l3), "#1", "third grep shares reseen alias");
     }
 
     #[tokio::test]
@@ -1086,9 +1125,9 @@ print(json.dumps(chunks))
         let worker_b = RuntimeBridge::new(runtime, make_auth(), doc_scope)
             .with_alias_counter(Arc::clone(&counter_b));
 
-        let a1 = worker_a.call("lexical", json!({"query": "q"})).await;
-        let a2 = worker_a.call("lexical", json!({"query": "q"})).await;
-        let b1 = worker_b.call("lexical", json!({"query": "q"})).await;
+        let a1 = worker_a.call("grep", json!({"pattern": "scan"})).await;
+        let a2 = worker_a.call("grep", json!({"pattern": "scan"})).await;
+        let b1 = worker_b.call("grep", json!({"pattern": "scan"})).await;
 
         assert_eq!(a1["chunks"][0]["alias"], "#1");
         assert_eq!(
@@ -1116,8 +1155,8 @@ print(json.dumps(chunks))
         assert_eq!(g1["eid"], "e1", "{g1}");
         assert_eq!(g2["eid"], "e2", "{g2}");
         // Non-evidence ops carry no eid.
-        let l1 = bridge.call("lexical", json!({"query": "q"})).await;
-        assert!(l1.get("eid").is_none(), "{l1}");
+        let led = bridge.call("ledger", json!({})).await;
+        assert!(led.get("eid").is_none(), "{led}");
 
         // note: verbatim ≥20-char fragment of the entry content passes.
         let ok = bridge

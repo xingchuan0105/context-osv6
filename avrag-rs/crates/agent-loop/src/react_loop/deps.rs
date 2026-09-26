@@ -151,7 +151,7 @@ impl LoopRuntimeDeps {
         evidence_ledger: Arc<
             std::sync::Mutex<avrag_rag_core::runtime::evidence::EvidenceLedger>,
         >,
-        zero_hit_lexical_queries: Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
+        zero_hit_queries: Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
         session_id: Option<uuid::Uuid>,
         session_fs: Arc<super::session_fs::SessionFs>,
         client_ip: Option<String>,
@@ -182,7 +182,7 @@ impl LoopRuntimeDeps {
             .with_seen_chunk_aliases(Arc::clone(&seen_chunk_aliases))
             .with_seen_chunk_bodies(Arc::clone(&seen_chunk_bodies))
             .with_evidence_ledger(Arc::clone(&evidence_ledger))
-            .with_zero_hit_queries(Arc::clone(&zero_hit_lexical_queries));
+            .with_zero_hit_queries(Arc::clone(&zero_hit_queries));
             if let Some(ko) = knockout.clone() {
                 bridge = bridge.with_knockout_apply(Arc::new(move |data: &mut serde_json::Value| {
                     if let Ok(mut g) = ko.lock() {

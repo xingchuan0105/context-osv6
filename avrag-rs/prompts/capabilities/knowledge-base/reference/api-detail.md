@@ -34,36 +34,33 @@ seg = await client.read(cands[0]["doc_id"], cands[0]["offset"], cands[0]["len"])
 print(seg.get("text", "")[:400])
 ```
 
-**C. 词面回退：精确串 / 专名 / 编号（`lexical` + `grep` 同块并行）**
+**C. 词面探针：分面定区、词面定名（route 收窄后 `grep` 带 doc_ids 核验）**
 
 ```python
-import asyncio
-chunks, hits = await asyncio.gather(
-    client.lexical("实体名 属性槽"),
-    client.grep("关键编号或金额字面"),
-)
-print("lexical n=", len(chunks), "grep total=", hits.get("total_hits"))
-for c in chunks[:3]:
-    print(c.get("alias"), (c.get("content") or c.get("text") or "")[:120])
+# route 拿到候选区后，把题面专名/日期/数字做成 grep 探针在区内核验
+hits = await client.grep("关键编号或金额字面", doc_ids=[cands[0]["doc_id"], cands[1]["doc_id"]])
+print("grep total=", hits.get("total_hits"), "matched_by=", hits.get("matched_by"))
+for c in hits.get("chunks", [])[:3]:
+    print(c.get("chunk_id"), (c.get("text") or "")[:120])
 ```
 
-词面命中无明显赢家时宿主自动按相关性重排候选（回传带 `rerank` 标记）——直接读排前面的候选即可，不必为排序重查。
+词面/头部无明显赢家时宿主自动按相关性重排候选（回传带 `rerank` 标记）——直接读排前面的候选即可，不必为排序重查。
 
 ## 空结果、截断与失败
 
 | 观察 | 含义 |
 |------|------|
-| `lexical` 返回 `[]` | 该 query 下无片段入选；换措辞/换方法后可能仍有结果；多轮对话先回看上文答案是否已含该数据 |
+| `grep`：`total_hits=0` | 字面缺席 ≠ 语料缺席——按语义对应物改写探针、换 route/facet 换通道；泛词必带 doc_ids 在候选区内核验 |
 | `route`：`candidates=[]` | `qfacets` 全低于 theta 或该 scope 无对应分面行；换 theta/换词面/换轴面 |
 | `route`：`qfacets` 有高分但 pool=0 | 查询侧判定成立而语料侧无对应分面——主题在库内可能真的稀薄 |
-| `facet`：`n_chunks=0` | 该 `(axis,label)` 在 scope 内无 p≥theta 行；标签属闭集，写错轴/标签会被拒 |
+| `route`：头部扁平 | 合法形态——加深 `limit` 再翻；宿主会对扁平头部自动重排 |
+| `facet`：`n_chunks=0` | 该 `(axis,label)` 在 scope 内无 p≥θ 行；标签属闭集，写错轴/标签会被拒 |
 | `read`：`char_len < len` 或空 text | 窗口越过 body 末尾或坐标不命中；`total_chars` 是 body 全长 |
 | `note`：`error: quote not verbatim` | quote 非该 eid 条目的逐字片段——回该条目输出原文逐字复制（≥20 字符，空白折叠比对） |
 | `note`：`error: no ledger entry` | eid 未登记；eid 印在每条 route/facet/grep/read 返回的 `eid` 字段，或先 `ledger()` 回查 |
 | `answer`：`claim lacks note_ids/evidence` | 该 claim 无支撑；先 `note` 登记或在 claim 内联 `evidence[{eid,quote}]` |
 | `stage_document`：`workspace_required` | 会话无工作区 scope——阶段文档只落工作区；纯个人会话不能调 |
 | `stage_document`：`stage_failed` | 落库或入队失败（工作区不存在、对象存储写入失败）；分析稿还在，可换 title 重试 |
-| `grep`：`total_hits=0` | 该 pattern 无行命中；pattern 形态（如 `\| 值 \|`）常影响结果 |
 | `grep`：`matched_by=regex_fallback` | 字面 0 命中后宿主按正则重试命中；计数口径以该语义为准 |
 | `truncated=true` 或 hits 达 `max_hits` | 回传是样本，不是全库枚举；计数结论以 `total_hits` 为准，**已见** hits/content 仍是有效证据 |
 | list 非空但无目标字段 | 主题相关 ≠ 主张已覆盖 |

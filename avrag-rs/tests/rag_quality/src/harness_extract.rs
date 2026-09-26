@@ -39,6 +39,9 @@ pub const RETRIEVAL_TOOLS: &[&str] = &[
     "doc_summary",
     // 2b 起：data.chunks 为表级证据 chunk（结果集 md，chunk_id ∈ PG chunks table_evidence）。
     "struct_query",
+    // jev-wiki 导航面（2026-09-26）：read 是证据唯一逐字来源——route→read
+    // 主路径的正文必须计入召回，否则系统性低估。
+    "doc_read",
 ];
 
 /// A single chunk recovered from the retrieval layer, with rank/score for nDCG.
@@ -140,7 +143,42 @@ pub fn extract_retrieved_chunks(tool_results: &[ToolResult]) -> RetrievedChunks 
         if !RETRIEVAL_TOOLS.contains(&result.tool.as_str()) {
             continue;
         }
-        let Some(data) = &result.data else { continue };
+        let Some(data) = &result.data else {
+            continue;
+        };
+        // doc_read: one verbatim body window covering one or more chunks.
+        // Attribute the window to its first covering chunk (chunk_ids are
+        // stamped by the tool); the window text is the retrieved evidence.
+        if result.tool == "doc_read" {
+            let text = data.get("text").and_then(|v| v.as_str()).unwrap_or("");
+            if text.is_empty() {
+                continue;
+            }
+            let chunk_id = data
+                .get("chunks")
+                .and_then(|v| v.as_array())
+                .and_then(|a| a.first())
+                .and_then(|c| c.get("chunk_id"))
+                .and_then(|v| v.as_str())
+                .map(str::to_string)
+                .unwrap_or_else(|| {
+                    format!(
+                        "{}@{}",
+                        data.get("doc_id").and_then(|v| v.as_str()).unwrap_or("?"),
+                        data.get("offset").and_then(|v| v.as_i64()).unwrap_or(0)
+                    )
+                });
+            if seen.insert(chunk_id.clone()) {
+                chunks.push(RetrievedChunk {
+                    chunk_id,
+                    content: text.to_string(),
+                    score: None,
+                    rank: chunks.len(),
+                    tool: result.tool.clone(),
+                });
+            }
+            continue;
+        }
         let Some(arr) = chunk_array(data) else {
             continue;
         };

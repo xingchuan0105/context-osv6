@@ -2,7 +2,9 @@
 
 日期：2026-09-24。状态：进行中。上游决策：用户 2026-09-24 指令（本文件 §1 为其固化记录）。
 
-**裁决追加（2026-09-26，已实施，spec 同步修订）**：① `judge` op 删除（工具/SDK/bridge/提示词全链移除）；Jev 查询期用法改为**候选弹性重排**——词法召回无明确赢家（扁平分布/OR 回退堆）时一次 Jev 调用按相关性重排候选，fail-open 降级原序，计 `jev_rerank`。② verify 不做硬闸，靠 LLM 自觉（rag 模式 verify=false 维持）。③ **Lead+Workers 保留为主运行时**（开放问题 4 落定）：网络检索与三模式仍需 Lead 分配计划；jev-wiki 置换的只是 RAG Worker 检索路径；DAG 仅 stage_document 写节点。④ 记忆目标 = 指代消解（近几轮会话 + `client.history` 主动检索）+ 用户画像（Layer3）；现状即符合，长期记忆 store 为 Noop 空实现（待后续裁决）。⑤ 合成语言纪律入 lead-base：不写黑话、不写大白话，状语（中文）/副词（英文）从紧。同日另有查询词裁决：**检索词只由 LLM subquery 生成**，数据面不引入分词器整形（`3ed2f009` 撤销 jieba 方案）。
+**裁决追加（2026-09-26，已实施，spec 同步修订）**：① `judge` op 删除（工具/SDK/bridge/提示词全链移除）；Jev 查询期用法改为**候选弹性重排**。② verify 不做硬闸，靠 LLM 自觉（rag 模式 verify=false 维持）。③ **Lead+Workers 保留为主运行时**（开放问题 4 落定）：网络检索与三模式仍需 Lead 分配计划；jev-wiki 置换的只是 RAG Worker 检索路径；DAG 仅 stage_document 写节点。④ 记忆目标 = 指代消解（近几轮会话 + `client.history` 主动检索）+ 用户画像（Layer3）；现状即符合，长期记忆 store 为 Noop 空实现（待后续裁决）。⑤ 合成语言纪律入 lead-base：不写黑话、不写大白话，状语（中文）/副词（英文）从紧。同日另有查询词裁决：**检索词只由 LLM subquery 生成**，数据面不引入分词器整形（`3ed2f009` 撤销 jieba 方案）。
+
+**裁决追加二（2026-09-26 晚，jev-wiki 代码对照后拍板，已实施）**：full-149 实测（纯词法题 63% PASS 且 16 个 RETRIEVAL_MISS 全在此；route 题 93% PASS 零失手）+ llm-wiki「无页级词法索引」结论（BM25 是 CJK 召回 47% 的弱通道）→ **`lexical` 从 LLM 工具面整体移除**（SDK 注册/bridge/提示词 ~15 文件全链；数据面与宿主后备路径暂留）。召回面收敛为 jev-wiki 本形：**route 首选（头部扁平加深 limit + Jev 重排兜底）→ read 取正文；grep＝rg 词面探针（分面定区、词面定名，候选区内带 doc_ids 为标准用法）**。M3 零命中拒绝从 lexical 平移到 grep（按 pattern 键）。评测 `RETRIEVAL_TOOLS` 补 `doc_read`（read 正文计入召回）。对照物：`/home/chuan/vgi-rs` 的 wiki-explore.py / wiki-nav.md（132/149 实证实现）。
 
 进度：W0 完成（六组本地 commit）；W1 完成（`87317a38`）；W2 完成——`llm::jev` 客户端（`JEV_*` env，HK VPS 中转）、`facet_labels`/`chunk_facet`/`doc_facet` + `rag_text_chunks.body_offset/body_len`（migration 0091）、worker `facet_compile` 阶段（每 chunk 一次 34-noul 调用、失败即停止、span+sha256 复用）、`BillableFeature::Jev` 记账。待办：部署侧需填 `JEV_BASE_URL`（中继地址）。
 

@@ -105,7 +105,7 @@ pub fn is_dual_capability(mode: &ModeConfig) -> bool {
     let has_kb = mode
         .sdk_primitives
         .iter()
-        .any(|p| matches!(p.as_str(), "lexical" | "grep"));
+        .any(|p| matches!(p.as_str(), "route" | "grep"));
     has_web && has_kb
 }
 
@@ -145,9 +145,8 @@ fn action_tool_aliases(action: &str) -> &[&'static str] {
         "save" => &["session_fs_save"],
         "load" => &["session_fs_load"],
         // 检索原语：runtime 桥接按能力命名，别名表覆盖主要形态。
-        "lexical" => &["lexical_retrieval", "lexical"],
-        "grep" => &["doc_grep", "grep"],
         "route" => &["route"],
+        "grep" => &["doc_grep", "grep"],
         "facet" => &["facet"],
         "read" => &["doc_read", "read"],
         // §3.5 run-local ops + §4 stage node: bridge records them under the
@@ -187,7 +186,7 @@ pub fn required_action_attempted(action: &str, tool_results: &[ToolResult]) -> b
 const QUERY_CARD_SYSTEM_PROMPT: &str =
     include_str!("../../../../prompts/pipeline/query-card.system.md");
 
-/// 联网-only 极简题卡（无知识库面；禁止 lexical/grep）。
+/// 联网-only 极简题卡（无知识库面；禁止 route/grep）。
 const QUERY_CARD_SEARCH_SYSTEM_PROMPT: &str =
     include_str!("../../../../prompts/pipeline/query-card-search.system.md");
 
@@ -212,7 +211,7 @@ pub fn query_card_profile(mode: &ModeConfig) -> QueryCardProfile {
     let has_kb = mode
         .sdk_primitives
         .iter()
-        .any(|p| matches!(p.as_str(), "lexical" | "grep"));
+        .any(|p| matches!(p.as_str(), "route" | "grep"));
     match (has_kb, has_web) {
         (false, false) => QueryCardProfile::Off,
         (false, true) => QueryCardProfile::SearchMinimal,
@@ -320,16 +319,16 @@ mod tests {
         let card = QueryCard {
             question_type: QuestionType::RagFact,
             required_actions: vec![
-                "lexical".to_string(),
+                "route".to_string(),
                 "calculator".to_string(),
                 "web".to_string(),
                 "not_a_real_action".to_string(),
             ],
         };
         let cleaned = card.validate(&mode);
-        // lexical / calculator 均已挂载（BASE+RAG 组）；web 仅 SEARCH 组未挂载；
+        // route / calculator 均已挂载（BASE+RAG 组）；web 仅 SEARCH 组未挂载；
         // 未知动作丢弃。
-        assert!(cleaned.required_actions.contains(&"lexical".to_string()));
+        assert!(cleaned.required_actions.contains(&"route".to_string()));
         assert!(cleaned.required_actions.contains(&"calculator".to_string()));
         assert!(!cleaned.required_actions.contains(&"web".to_string()));
         assert!(!cleaned.required_actions.contains(&"not_a_real_action".to_string()));
@@ -345,10 +344,10 @@ mod tests {
         assert!(is_dual_capability(&mode));
         let card = QueryCard {
             question_type: QuestionType::RagFact,
-            required_actions: vec!["lexical".to_string()],
+            required_actions: vec!["route".to_string()],
         };
         let cleaned = card.validate(&mode);
-        assert!(cleaned.required_actions.contains(&"lexical".to_string()));
+        assert!(cleaned.required_actions.contains(&"route".to_string()));
         assert!(
             cleaned.required_actions.contains(&"web".to_string()),
             "dual product rule: host injects web: {:?}",
@@ -449,7 +448,7 @@ mod tests {
             .map(|s| s.to_string())
             .collect();
         assert_eq!(query_card_profile(&dual), QueryCardProfile::Full);
-        assert!(dual.sdk_primitives.iter().any(|p| p == "lexical"));
+        assert!(dual.sdk_primitives.iter().any(|p| p == "route"));
         assert!(dual.sdk_primitives.iter().any(|p| p == "web"));
     }
 }

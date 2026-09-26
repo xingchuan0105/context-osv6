@@ -18,6 +18,13 @@ use uuid::Uuid;
 
 use crate::RagRuntime;
 
+/// Rerank (2026-09-26 ruling — hybrid elasticity on the six-axis screen):
+/// when the soft-match head shows no clear winner, one Jev call re-judges
+/// candidate relevance and the head is reordered. Fail-open to the facet
+/// ranking — query-time enrichment, not the compile substrate.
+const RERANK_CANDIDATES: usize = 8;
+const RERANK_EXCERPT_CHARS: i64 = 400;
+
 pub async fn run(runtime: &RagRuntime, auth: &AuthContext, args: &serde_json::Value) -> ToolResult {
     let mut normalized = args.clone();
     contracts::normalize_doc_id_alias(&mut normalized);
@@ -117,25 +124,128 @@ pub async fn run(runtime: &RagRuntime, auth: &AuthContext, args: &serde_json::Va
     match result {
         Err(e) => super::error_result("route", e.to_string()),
         Ok((n_chunks, df, rows)) => {
-            let candidates = score_candidates(
+            let mut candidates = score_candidates(
                 &response.answers,
                 &df,
                 n_chunks,
                 rows,
                 args.limit as usize,
             );
+            // Elasticity: reorder a flat head by Jev relevance. Flat = the
+            // adaptive-k shape says no dominant winner among the top scores.
+            let mut rerank_meta = serde_json::json!({ "triggered": false });
+            if candidates.len() >= 2 && runtime.jev().is_some() {
+                let scores: Vec<f32> = candidates
+                    .iter()
+                    .map(|c| c["score"].as_f64().unwrap_or(0.0) as f32)
+                    .collect();
+                let flat = super::super::adaptive_k::adaptive_k(&scores).shape
+                    != super::super::adaptive_k::ScoreShape::Steep;
+                if flat {
+                    match jev_rerank_candidates(runtime, auth, &args.query, &candidates).await {
+                        Ok(p) => {
+                            let n = p.len();
+                            let mut order: Vec<usize> = (0..n).collect();
+                            order.sort_by(|&a, &b| {
+                                p[b]
+                                    .partial_cmp(&p[a])
+                                    .unwrap_or(std::cmp::Ordering::Equal)
+                                    .then_with(|| {
+                                        candidates[b]["score"]
+                                            .as_f64()
+                                            .partial_cmp(&candidates[a]["score"].as_f64())
+                                            .unwrap_or(std::cmp::Ordering::Equal)
+                                    })
+                            });
+                            candidates = order.iter().map(|&i| candidates[i].clone()).collect();
+                            for (i, c) in candidates.iter_mut().enumerate() {
+                                c["rank"] = serde_json::json!(i + 1);
+                                if i < n {
+                                    c["rerank_p"] = serde_json::json!(p[i]);
+                                }
+                            }
+                            rerank_meta =
+                                serde_json::json!({ "triggered": true, "candidates": n });
+                        }
+                        Err(e) => {
+                            rerank_meta = serde_json::json!({ "triggered": false, "error": e })
+                        }
+                    }
+                }
+            }
+            let mut data = serde_json::json!({
+                "query": args.query,
+                "theta": args.theta,
+                "qfacets": qfacets,
+                "pool_size": candidates.len(),
+                "candidates": candidates,
+                "rerank": rerank_meta,
+            });
             ok(
-                serde_json::json!({
-                    "query": args.query,
-                    "theta": args.theta,
-                    "qfacets": qfacets,
-                    "pool_size": candidates.len(),
-                    "candidates": candidates,
-                }),
+                data,
                 started.elapsed().as_millis() as u64,
             )
         }
     }
+}
+
+/// One Jev call, N candidate questions over body excerpts resolved from the
+/// candidates' own (doc_id, offset) coordinates.
+async fn jev_rerank_candidates(
+    runtime: &RagRuntime,
+    auth: &AuthContext,
+    query: &str,
+    candidates: &[serde_json::Value],
+) -> Result<Vec<f32>, String> {
+    let jev = runtime
+        .jev()
+        .ok_or_else(|| "jev port is not configured".to_string())?;
+    let strings = avrag_rag_core_ports::runtime_strings();
+    let head = candidates.len().min(RERANK_CANDIDATES);
+    let mut state = serde_json::json!({ "question": query, "candidates": [] });
+    let mut questions = BTreeMap::new();
+    for (i, cand) in candidates.iter().take(head).enumerate() {
+        let id = format!("c{i}");
+        let text = match cand["doc_id"].as_str().and_then(|s| Uuid::parse_str(s).ok()) {
+            Some(doc_id) => {
+                let offset = cand["offset"].as_i64().unwrap_or(0);
+                let window = runtime
+                    .data_plane
+                    .body_window(auth, doc_id, offset, RERANK_EXCERPT_CHARS)
+                    .await
+                    .map_err(|e| e.to_string())?;
+                super::doc_read::slice_body(&window, offset, RERANK_EXCERPT_CHARS)
+            }
+            None => cand["head"].as_str().unwrap_or_default().to_string(),
+        };
+        state["candidates"]
+            .as_array_mut()
+            .expect("candidates array")
+            .push(serde_json::json!({
+                "id": id,
+                "text": text,
+            }));
+        questions.insert(
+            id.clone(),
+            avrag_rag_core_ports::NoulQuestion::new(
+                format!("{} Candidate id: {id}.", strings.rerank_instructions),
+                strings.rerank_when_true.clone(),
+                strings.rerank_when_false.clone(),
+            ),
+        );
+    }
+    let resp = jev
+        .evaluate(auth, "jev_rerank", "rerank", state, &questions)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok((0..head)
+        .map(|i| {
+            resp.answers
+                .get(&format!("c{i}"))
+                .copied()
+                .unwrap_or(0.0) as f32
+        })
+        .collect())
 }
 
 /// Soft-match scoring: score(chunk) = Σ_k qprob(k) · chunkp(k) · idf(k)

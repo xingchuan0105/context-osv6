@@ -14,7 +14,9 @@ use super::claim_notes::{self, ClaimNoteLine};
 use super::deps::BridgeCallObs;
 
 /// Methods whose Ok payloads feed the claim board / retrieval summary.
-pub const RETRIEVAL_INTAKE_METHODS: &[&str] = &["lexical", "grep", "web", "fetch"];
+/// `route` counts as a retrieval round (its coordinate candidates feed the
+/// summary); `doc_read` verbatim windows are counted at the eval layer.
+pub const RETRIEVAL_INTAKE_METHODS: &[&str] = &["route", "grep", "web", "fetch"];
 
 /// Run-owned durable evidence memory (Messenger host side).
 #[derive(Clone)]
@@ -26,9 +28,9 @@ pub struct EvidencePool {
     /// §3.5 evidence ledger (eid registry + verbatim-checked notes) —
     /// shared into every codegen block's RuntimeBridge.
     pub ledger: Arc<std::sync::Mutex<avrag_rag_core::runtime::evidence::EvidenceLedger>>,
-    /// M3: lexical queries that already returned 0 chunks in this run —
+    /// M3: literal probe patterns that already returned 0 hits in this run —
     /// shared into every codegen block's RuntimeBridge duplicate guard.
-    pub zero_hit_lexical_queries: Arc<Mutex<HashSet<String>>>,
+    pub zero_hit_queries: Arc<Mutex<HashSet<String>>>,
     pub claim_notes: Vec<ClaimNoteLine>,
 }
 
@@ -41,7 +43,7 @@ impl EvidencePool {
             ledger: Arc::new(std::sync::Mutex::new(
                 avrag_rag_core::runtime::evidence::EvidenceLedger::default(),
             )),
-            zero_hit_lexical_queries: Arc::new(Mutex::new(HashSet::new())),
+            zero_hit_queries: Arc::new(Mutex::new(HashSet::new())),
             claim_notes: Vec::new(),
         }
     }

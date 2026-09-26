@@ -3,7 +3,7 @@
 按需加载：`{"skill_request": ["knowledge-base/strategies-codegen"]}`。  
 方法签名以 **knowledge-base** skill 为准；失败形态见本轮 `[sandbox_error]`。
 
-本文件只谈 **其余写码噪声**（依赖链、print 占窗）。最小 lexical 可执行形态（FS-C1）已在 **knowledge-base skill** 常驻。检索策略（拆分并行 / grounding）在对应 spoke。
+本文件只谈 **其余写码噪声**（依赖链、print 占窗）。最小检索可执行形态（FS-C1）已在 **knowledge-base skill** 常驻。检索策略（拆分并行 / grounding）在对应 spoke。
 
 ## 写码形态（观察）
 

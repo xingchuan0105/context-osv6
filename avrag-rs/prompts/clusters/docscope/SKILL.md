@@ -1,6 +1,6 @@
 ---
 name: docscope
-description: "Load when the user asks which documents exist in the workspace, authors/types overview, or when you need document ids to narrow retrieval without a prior content search. Skip if one lexical search already surfaces the needed docs."
+description: "Load when the user asks which documents exist in the workspace, authors/types overview, or when you need document ids to narrow retrieval without a prior content search. Skip if one route query already surfaces the needed docs."
 disclose_at: retrieve
 atomic: false
 applicable_modes: [rag]
@@ -21,7 +21,7 @@ applicable_modes: [rag]
 - 需要 `doc_id` 收窄 `grep` 范围，又不想先做内容检索
 - 内容检索回传为空，想先看清单再换查询词
 
-单文档内的具体内容：直接用 `client.lexical` / `client.grep` 通常更合适。
+单文档内的具体内容：直接用 `client.route` / `client.grep` 通常更合适。
 
 ## 加载后会看到什么
 
@@ -61,7 +61,7 @@ applicable_modes: [rag]
 文档侧的信息按粒度分两层，按需取用：
 
 1. **docscope**（本文）：整个工作区有哪些文档 + 每篇的画像概览（拿 `doc_id`）。
-2. **正文内容**：`client.lexical` / `client.grep` 的 chunk / 命中行——文档内事实的唯一证据面。
+2. **正文内容**：`client.route` 候选 / `client.grep` 的命中行——文档内事实的唯一证据面。
 
 问题落在哪层，就从哪层开始；画像字段不足时向正文下钻，不以画像推断正文。
 

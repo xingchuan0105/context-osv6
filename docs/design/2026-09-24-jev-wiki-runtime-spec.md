@@ -89,7 +89,7 @@ doc_facet(                                   -- chunk_facet 的 MAX 派生
 
 ## 3. 运行期 ops（检索工具面）
 
-工具面映射：新增 `route`、`facet`；`rg`/`read` 复用 `doc_grep`/`doc_scan` 实现面；`lexical`（BM25）为独立词法通道。dense/vgrag/graph/struct_query/doc_summary/docwiki 全部删除（升级计划 §2.2）。~~新增 judge~~（2026-09-26 裁决：judge 不作为模型可用 op 存在，其查询期角色由 §3.4 候选弹性重排承担）。
+工具面映射：新增 `route`、`facet`；`rg`/`read` 复用 `doc_grep`/`doc_scan` 实现面。**无独立 BM25 词法工具**（2026-09-26 裁决，对齐 llm-wiki「无页级词法索引」结论——BM25 层是实测弱通道，词面定位归 `grep`＝rg，语义召回归 `route`；产品侧 lexical 通道从 LLM 面移除，数据面实现留作宿主内部件）。dense/vgrag/graph/struct_query/doc_summary/docwiki 全部删除（升级计划 §2.2）。~~新增 judge~~（2026-09-26 裁决：judge 不作为模型可用 op 存在，其查询期角色由 §3.4 候选弹性重排承担）。
 
 ### 3.1 `route(query, theta=0.5, limit=50)` — 分面路由
 
@@ -108,12 +108,12 @@ doc_facet(                                   -- chunk_facet 的 MAX 派生
 
 ### 3.4 候选弹性重排（Jev rerank，2026-09-26 裁决取代 judge op）
 
-jev-wiki 无 hybrid 检索，但六面筛选可以提供 hybrid 同款的弹性：**召回无明确赢家时，宿主强制用 Jev 按相关性对候选重排**。触发与语义：
+jev-wiki 无 hybrid 检索，但六面筛选可以提供 hybrid 同款的弹性：**route 候选头部无明确赢家时，宿主强制用 Jev 按相关性对候选重排**。触发与语义：
 
-- 触发：词法召回非空且分数形态无明显赢家（扁平分布或 OR 回退堆排序）。
-- 动作：一次 Jev 调用携带 N 个候选（1 题N 问，问句 = 「该候选是否与问题相关——可能含答案或直接相关」），按相关性降序重排后回传；每条候选附 `rerank_p`。
-- 失败语义：**fail-open 降级原序**——这是查询期增强，不是编译期底物，与 §2.2 的 fail-stop 相反。feature 计 `jev` 项（`jev_rerank`）。
-- 重排成功后按新分布做自适应截断；不触发重排（有明确赢家）不调 Jev。
+- 触发：route 软匹配候选 ≥2 且头部分数形态无明显赢家（adaptive-k 非陡峭）。
+- 动作：一次 Jev 调用携带 N 个候选（1 调 N 问，候选正文按其 (doc_id, offset) 坐标取 400 字符摘要在 state 内），按相关性降序重排后回传；每条候选附 `rerank_p`。
+- 失败语义：**fail-open 降级分面原序**——这是查询期增强，不是编译期底物，与 §2.2 的 fail-stop 相反。feature 计 `jev` 项（`jev_rerank`）。
+- 与 wiki 轨的「头部扁平加深 limit 再翻 + rg 词面锁定」互补：提示词层保留加深指引，宿主层重排兜底；不触发重排（有明确赢家）不调 Jev。
 
 ### 3.5 证据台账（citation 层的产品契约）
 

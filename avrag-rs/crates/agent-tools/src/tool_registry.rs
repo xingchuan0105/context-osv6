@@ -70,6 +70,7 @@ pub static CODEGEN_SDK_METHOD_NAMES: std::sync::LazyLock<Vec<&'static str>> =
             "read_lines",
             "struct_catalog",
             "struct_query",
+            "lexical",
         ]);
         names
     });

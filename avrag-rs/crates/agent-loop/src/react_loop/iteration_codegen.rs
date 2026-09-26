@@ -71,7 +71,7 @@ impl ReActLoop {
                     &state.evidence.seen_chunk_aliases,
                     &state.evidence.seen_chunk_bodies,
                     &state.evidence.ledger,
-                    &state.evidence.zero_hit_lexical_queries,
+                    &state.evidence.zero_hit_queries,
                     &state.session_fs,
                     &state.sdk_allowed,
                     &state.knockout,
@@ -379,7 +379,7 @@ impl ReActLoop {
         evidence_ledger: &Arc<
             std::sync::Mutex<avrag_rag_core::runtime::evidence::EvidenceLedger>,
         >,
-        zero_hit_lexical_queries: &Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
+        zero_hit_queries: &Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
         session_fs: &Arc<super::session_fs::SessionFs>,
         sdk_allowed: &Arc<std::collections::HashSet<String>>,
         knockout: &crate::helpers::SharedKnockout,
@@ -424,7 +424,7 @@ impl ReActLoop {
                     Arc::clone(seen_chunk_aliases),
                     Arc::clone(seen_chunk_bodies),
                     Arc::clone(evidence_ledger),
-                    Arc::clone(zero_hit_lexical_queries),
+                    Arc::clone(zero_hit_queries),
                     session_id,
                     Arc::clone(session_fs),
                     meta_str("client_ip"),
@@ -830,7 +830,7 @@ mod tests {
         assert!(obs.contains("[sandbox_error]"), "{obs}");
         // Observational: lists available client methods (not "please use").
         assert!(
-            obs.contains("lexical") && obs.contains("grep"),
+            obs.contains("route") && obs.contains("grep"),
             "{obs}"
         );
         assert!(
@@ -875,7 +875,7 @@ mod tests {
         let r = reject_native_tool_surface("dense");
         assert_eq!(r.status, contracts::ToolStatus::Error);
         let hint = r.data.as_ref().unwrap()["hint"].as_str().unwrap();
-        assert!(hint.contains("client.lexical") || hint.contains("await client.lexical"));
+        assert!(hint.contains("client.route") || hint.contains("await client.route"));
         assert!(hint.contains("<code"));
     }
 
@@ -1086,7 +1086,7 @@ mod tests {
     fn retrieval_callouts_render_summary_and_hints() {
         let calls = vec![
             bridge_call(
-                "lexical",
+                "route",
                 "q1",
                 contracts::ToolStatus::Ok,
                 serde_json::json!({
@@ -1098,7 +1098,7 @@ mod tests {
                 }),
             ),
             bridge_call(
-                "lexical",
+                "route",
                 "q2",
                 contracts::ToolStatus::Ok,
                 serde_json::json!({
@@ -1150,7 +1150,7 @@ mod tests {
     #[test]
     fn evidence_pool_intake_accumulates_claim_notes_from_expanded() {
         let calls = vec![bridge_call(
-            "lexical",
+            "route",
             "q",
             contracts::ToolStatus::Ok,
             serde_json::json!({

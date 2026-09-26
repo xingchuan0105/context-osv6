@@ -122,26 +122,22 @@ pub const SDK_PRIMITIVES: &[SdkPrimitive] = &[
         py_return: "",
     },
     // ── Rag(知识库检索)─────────────────────────────────────────────────
-    SdkPrimitive {
-        id: "lexical",
-        capability: SdkCapability::RAG,
-        docstring: "BM25/keyword retrieval. Returns a chunk list.",
-        handler: "retrieval_lexical",
-        py_sig: "self, query",
-        py_payload: "{\"query\": query}",
-        py_return: "[\"chunks\"]",
-    },
+    // jev-wiki surface (llm-wiki.md 运行期 ops): no standalone BM25 tool —
+    // lexical location belongs to grep (原文扫描), semantic recall to route.
     SdkPrimitive {
         id: "grep",
         capability: SdkCapability::RAG,
-        docstring: "Line-level locate. pattern matches literally by default; when a literal pass \
-            yields zero hits and the pattern carries regex metacharacters (| .* + ? etc.), the \
-            host retries it once as a regular expression. matched_by in the payload states which \
-            semantics produced the result (substring / regex / regex_fallback). Returns full \
-            payload: total_hits / returned / truncated / matched_by / \
-            hits[{doc_id, line, text, before, after}] / chunks[{chunk_id, doc_id, text}] (full \
-            text of the chunks owning the hit lines). total_hits is exact (host-counted) and \
-            matches the semantics named by matched_by.",
+        docstring: "Literal line-level probe (the wiki `rg` op): 分面定区、词面\
+            定名 — the standard usage narrows region via route candidates first, \
+            then verifies named facts with doc_ids. Without doc_ids it scans the \
+            whole scope and is capped/truncated. pattern matches literally by \
+            default; when a literal pass yields zero hits and the pattern \
+            carries regex metacharacters (| .* + ? etc.), the host retries it \
+            once as a regular expression. matched_by states which semantics \
+            produced the result. Returns full payload: total_hits / returned / \
+            truncated / matched_by / hits[{doc_id, line, text, before, after}] \
+            / chunks[{chunk_id, doc_id, text}] (full text of the chunks owning \
+            the hit lines). total_hits is exact (host-counted).",
         handler: "retrieval_grep",
         py_sig: "self, pattern, doc_ids=None, regex=False, context=0, max_hits=50",
         py_payload: "{\"pattern\": pattern, \"regex\": regex, \"context\": context, \"max_hits\": max_hits, **({\"doc_ids\": doc_ids} if doc_ids is not None else {})}",
@@ -151,11 +147,15 @@ pub const SDK_PRIMITIVES: &[SdkPrimitive] = &[
     SdkPrimitive {
         id: "route",
         capability: SdkCapability::RAG,
-        docstring: "Facet routing: judges which facet labels a document answering this \
-            query would have, then soft-matches scored chunk_facet rows. Returns \
-            {query, theta, qfacets, pool_size, candidates[{rank, \
-            chunk_id, doc_id, offset, len, score, head}]}. Candidates carry body \
-            coordinates — feed them to read(doc_id, offset, len).",
+        docstring: "Facet routing — the FIRST-CHOICE recall entry: judges which \
+            facet labels a document answering this query would have, then \
+            soft-matches scored chunk_facet rows (Σ qprob·chunkp·idf, no hard \
+            intersection). Returns {query, theta, qfacets, pool_size, \
+            candidates[{rank, chunk_id, doc_id, offset, len, score, head}]}. \
+            Candidates carry body coordinates — feed them to read(doc_id, \
+            offset, len). Flat ranking is legal: when the head shows no clear \
+            winner, deepen limit (e.g. 200) and keep reading; the host \
+            re-ranks a flat head by relevance automatically.",
         handler: "retrieval_route",
         py_sig: "self, query, theta=0.5, doc_ids=None, limit=50",
         py_payload: "{\"query\": query, \"theta\": theta, \"limit\": limit, **({\"doc_ids\": doc_ids} if doc_ids is not None else {})}",
@@ -294,7 +294,7 @@ mod tests {
         let rag = ids_for(SdkCapability::RAG);
         let search = ids_for(SdkCapability::SEARCH);
         assert!(base.contains(&"save") && base.contains(&"user_context"));
-        assert!(rag.contains(&"lexical") && rag.contains(&"grep"));
+        assert!(rag.contains(&"route") && rag.contains(&"grep"));
         assert!(search.contains(&"web") && search.contains(&"fetch"));
         // Base 原语不进入检索面;rag 检索原语不进入 search 面
         for b in &base {

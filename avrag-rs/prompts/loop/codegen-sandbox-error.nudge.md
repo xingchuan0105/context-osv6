@@ -2,7 +2,7 @@
 本轮代码执行失败（连续沙箱失败 {n_fail}/{n_max}；达到上限后 retrieve 结束并进入 synthesis）。stderr 见上方块。
 
 环境事实：
-- 调用形式为 `client.方法名(...)`，须带括号。`await client.user_context` 无 `()` 不会得到本地时间。基础原语含 `calculator()`、`user_context()`、`weather_query(...)`、history、user_profile、save、load；检索面含 lexical、grep、web、fetch（以本轮挂载为准）。
+- 调用形式为 `client.方法名(...)`，须带括号。`await client.user_context` 无 `()` 不会得到本地时间。基础原语含 `calculator()`、`user_context()`、`weather_query(...)`、history、user_profile、save、load；检索面含 route、facet、grep、read（以本轮挂载为准）。
 - 问「现在几点 / 当前日期和时间」时，ok 的 `user_context` 回传写入终答；stderr / Traceback / 方法名不是终答。
 - 天气只有 `client.weather_query`：参数为 city= 城市名，或 lat= 与 lon= 成对；**无** weather_data / get_weather / weather 等其它方法名。
 - 无 top_k 参数；无 client.dense、client.graph、graph_search、struct_catalog、struct_query、doc_summary、doc_profile、dense_search、hybrid_search、client.rag 等旧别名或未挂载入口。

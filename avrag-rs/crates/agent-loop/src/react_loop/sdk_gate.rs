@@ -58,7 +58,7 @@ mod tests {
         let p = sdk_primitives_for_caps(false, false);
         assert!(p.contains(&"history"));
         assert!(p.contains(&"save"));
-        assert!(!p.contains(&"lexical"));
+        assert!(!p.contains(&"route"));
         assert!(!p.contains(&"web"));
         assert!(!p.contains(&"grep"));
     }
@@ -66,7 +66,7 @@ mod tests {
     #[test]
     fn rag_has_retrieval_not_web() {
         let p = sdk_primitives_for_caps(true, false);
-        assert!(p.contains(&"lexical"));
+        assert!(p.contains(&"route"));
         assert!(p.contains(&"grep"));
         assert!(!p.contains(&"web"));
         assert!(!p.contains(&"fetch"));
@@ -77,7 +77,7 @@ mod tests {
         let p = sdk_primitives_for_caps(false, true);
         assert!(p.contains(&"web"));
         assert!(p.contains(&"fetch"));
-        assert!(!p.contains(&"lexical"), "search-only must not mount corpus");
+        assert!(!p.contains(&"route"), "search-only must not mount corpus");
         assert!(!p.contains(&"grep"));
     }
 
@@ -86,7 +86,7 @@ mod tests {
         let p = sdk_primitives_for_caps(true, true);
         assert!(p.contains(&"grep"));
         assert!(p.contains(&"web"));
-        assert!(p.contains(&"lexical"));
+        assert!(p.contains(&"route"));
     }
 
     #[test]

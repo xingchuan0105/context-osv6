@@ -353,7 +353,7 @@ async fn rejects_codegen_sdk_method_as_native_tool_call() {
     let mut response = fake_llm_response("");
     response.tool_calls = Some(vec![
         contracts::ToolCall {
-            tool: "lexical".to_string(),
+            tool: "route".to_string(),
             version: "1".to_string(),
             args: serde_json::json!({"query": "doc_scope"}),
         },
@@ -408,7 +408,7 @@ async fn rejects_codegen_sdk_method_as_native_tool_call() {
             .messages
             .iter()
             .any(|m| m.content.contains("native_tools_closed")
-                || m.content.contains("client.lexical")
+                || m.content.contains("client.route")
                 || m.content.contains("await client.")),
         "state messages should carry rejection: {:?}",
         state
@@ -479,7 +479,7 @@ async fn codegen_without_print_leaves_model_observation_empty_but_bridge_has_chu
     request.doc_scope = vec![doc_id.to_string()];
 
     let response = fake_llm_response(
-        r#"<code language="python">chunks = await client.lexical(query="antifragility")</code>"#,
+        r#"<code language="python">hits = await client.grep(pattern="scan")</code>"#,
     );
 
     let _outcome = loop_
@@ -513,8 +513,8 @@ async fn codegen_without_print_leaves_model_observation_empty_but_bridge_has_chu
         state
             .tool_results
             .iter()
-            .any(|r| r.tool == "lexical_retrieval" && r.status == contracts::ToolStatus::Ok),
-        "bridge side-channel should record lexical_retrieval Ok even when stdout empty; tool_results: {:?}",
+            .any(|r| r.tool == "doc_grep" && r.status == contracts::ToolStatus::Ok),
+        "bridge side-channel should record doc_grep Ok even when stdout empty; tool_results: {:?}",
         state.tool_results
     );
 }
