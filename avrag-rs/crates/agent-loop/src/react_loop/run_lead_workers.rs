@@ -487,24 +487,13 @@ impl ReActLoop {
         let (rag_out, web_out) = match (rag_brief, web_brief) {
             (Some(rb), Some(wb)) => {
                 let rag_fut = async {
-                    if is_rebrief {
-                        (
-                            self.run_rag_worker_host(
-                                auth,
-                                request,
-                                rb,
-                                rebrief_tool_id,
-                                alias_offset,
-                            )
-                            .await,
-                            LlmUsage::zeroed(),
-                        )
-                    } else {
-                        self.run_rag_worker_short_sac(
-                            mode, auth, request, rb, hooks, cancel, sink, alias_offset,
-                        )
-                        .await
-                    }
+                    // 2026-09-26: the re-brief wave re-runs the model sandbox
+                    // (jev-wiki has no host-side BM25 op to fall back to).
+                    let _ = (is_rebrief, rebrief_tool_id);
+                    self.run_rag_worker_short_sac(
+                        mode, auth, request, rb, hooks, cancel, sink, alias_offset,
+                    )
+                    .await
                 };
                 let web_fut = async {
                     (
@@ -540,24 +529,13 @@ impl ReActLoop {
             }
             (Some(rb), None) => {
                 let fut = async {
-                    if is_rebrief {
-                        (
-                            self.run_rag_worker_host(
-                                auth,
-                                request,
-                                rb,
-                                rebrief_tool_id,
-                                alias_offset,
-                            )
-                            .await,
-                            LlmUsage::zeroed(),
-                        )
-                    } else {
-                        self.run_rag_worker_short_sac(
-                            mode, auth, request, rb, hooks, cancel, sink, alias_offset,
-                        )
-                        .await
-                    }
+                    // 2026-09-26: the re-brief wave re-runs the model sandbox
+                    // (jev-wiki has no host-side BM25 op to fall back to).
+                    let _ = (is_rebrief, rebrief_tool_id);
+                    self.run_rag_worker_short_sac(
+                        mode, auth, request, rb, hooks, cancel, sink, alias_offset,
+                    )
+                    .await
                 };
                 let r = match AssertUnwindSafe(fut).catch_unwind().await {
                     Ok(v) => Some(v),
@@ -945,126 +923,6 @@ impl ReActLoop {
             observation: prompt_assets::evidence_pack_observation(&pack_json),
         }
     }
-
-    /// Host-side rag leaf (re-brief path), facet-granular: one host retrieval
-    /// per facet, one pack per facet.
-    async fn run_rag_worker_host(
-        &self,
-        auth: &contracts::auth_runtime::AuthContext,
-        request: &AgentRequest,
-        brief: &TaskBrief,
-        tool_id: &str,
-        alias_offset: usize,
-    ) -> Vec<WorkerOutcome> {
-        let mut out = Vec::new();
-        let mut alias_cursor = alias_offset;
-        for facet in brief.sub_task.effective_facets() {
-            let mut fbrief = brief.clone();
-            fbrief.sub_task.id = facet.id.clone();
-            fbrief.sub_task.facets = vec![];
-            let o = self
-                .run_rag_host_leaf_one(auth, request, &fbrief, tool_id, alias_cursor)
-                .await;
-            alias_cursor +=
-                crate::helpers::selected::alias_chunk_ids_in_order(&o.tool_results).len();
-            out.push(o);
-        }
-        out
-    }
-
-    /// One host-leaf retrieval for a single (facet-scoped) brief.
-    async fn run_rag_host_leaf_one(
-        &self,
-        auth: &contracts::auth_runtime::AuthContext,
-        request: &AgentRequest,
-        brief: &TaskBrief,
-        tool_id: &str,
-        alias_offset: usize,
-    ) -> WorkerOutcome {
-        let started = Instant::now();
-        let query = brief.sub_task.objective.trim();
-
-        let mut doc_ids: Vec<String> = request.doc_scope.clone();
-        if doc_ids.is_empty() {
-            doc_ids = request
-                .metadata
-                .get("doc_ids")
-                .and_then(|v| v.as_array())
-                .map(|a| {
-                    a.iter()
-                        .filter_map(|x| x.as_str().map(str::to_string))
-                        .collect()
-                })
-                .unwrap_or_default();
-        }
-
-        let args = if tool_id == "lexical_retrieval" {
-            let terms = lexical_terms_from_query(query);
-            let mut a = json!({ "terms": terms, "top_k": 10 });
-            if !doc_ids.is_empty() {
-                a["doc_scope"] = json!(doc_ids);
-            }
-            a
-        } else {
-            let mut a = json!({ "query": query, "top_k": 10 });
-            if !doc_ids.is_empty() {
-                a["doc_scope"] = json!(doc_ids);
-            }
-            a
-        };
-
-        let tool_result = match self.deps.dispatch_rag_fallback(auth, tool_id, args).await {
-            Some(tr) => tr,
-            None => ToolResult {
-                tool: tool_id.into(),
-                version: "1.0".into(),
-                status: ToolStatus::Error,
-                data: Some(json!({ "error": "rag runtime not available" })),
-                trace: None,
-            },
-        };
-
-        let evidence = evidence_from_retrieval_tool(&tool_result, alias_offset);
-        let n = evidence.len();
-        let tool_ok = count_tool_ok(std::slice::from_ref(&tool_result));
-
-        let pack = EvidencePack {
-            schema_version: "evidence_pack_v1".into(),
-            sub_task_id: brief.sub_task.id.clone(),
-            channel: "rag".into(),
-            evidence,
-            coverage: if n > 0 {
-                Coverage::Partial
-            } else {
-                Coverage::Insufficient
-            },
-            gaps: if n == 0 {
-                format!("rag_empty_or_unavailable ({tool_id})")
-            } else {
-                String::new()
-            },
-            tool_ok_count: 0,
-        };
-        let (pack, gate) = apply_pack_gate(pack, tool_ok, Some("rag"));
-        let pack_json = serde_json::to_string_pretty(&pack).unwrap_or_else(|_| "{}".into());
-
-        tracing::info!(
-            channel = "rag",
-            tool = tool_id,
-            n_hits = n,
-            elapsed_ms = started.elapsed().as_millis() as u64,
-            coverage = pack.coverage.as_str(),
-            pack_gate = gate.kind_str(),
-            "lead_workers rag worker done"
-        );
-
-        WorkerOutcome {
-            pack,
-            pack_gate: gate,
-            tool_results: vec![tool_result],
-            observation: prompt_assets::evidence_pack_observation(&pack_json),
-        }
-    }
 }
 
 struct WorkerOutcome {
@@ -1300,18 +1158,13 @@ impl PriorToolStats {
     }
 }
 
-/// Structural tool choice for the host re-brief leaf: first **unused** tool in
-/// preference order (lexical covers query terms, grep literal patterns);
-/// lexical when both were tried. Pure function of host-known usage facts — no
-/// semantic judgment.
-fn rebrief_tool_choice(stats: PriorToolStats) -> &'static str {
-    if stats.lexical == 0 {
-        "lexical_retrieval"
-    } else if stats.grep == 0 {
-        "doc_grep"
-    } else {
-        "lexical_retrieval"
-    }
+/// Tool choice for the structural re-brief wave (2026-09-26: the host
+/// lexical fallback is retired with the lexical channel — jev-wiki has no
+/// BM25 op; an empty pack now re-runs through the model sandbox on
+/// `route`/`grep` instead of a host-side direct call that could neither
+/// find the gold (E2E-149 q005/q010) nor reflect the model's behavior).
+fn rebrief_tool_choice(_stats: PriorToolStats) -> &'static str {
+    "route"
 }
 
 /// Host structural re-brief (design W4 / D4 hard cap), facet-granular.
@@ -1519,28 +1372,6 @@ fn build_plan_context(request: &AgentRequest, caps: ActivatedCaps) -> LeadPlanCo
 // 'simple' tsvector config folds case, and the CJK LIKE path is
 // case-sensitive as written). If filtering empties the list, fall back to
 // the whole trimmed query as one term.
-fn lexical_terms_from_query(query: &str) -> Vec<String> {
-    const STOPWORDS: &[&str] = &[
-        "the", "a", "an", "of", "in", "on", "for", "to", "is", "are", "what", "which", "how",
-        "does", "do", "say", "about", "and", "or",
-    ];
-    let q = query.trim();
-    if q.is_empty() {
-        return vec![" ".into()]; // will fail empty terms — use whole query
-    }
-    let terms: Vec<String> = q
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|s| !s.is_empty())
-        .filter(|s| !STOPWORDS.contains(&s.to_lowercase().as_str()))
-        .map(str::to_string)
-        .collect();
-    if terms.is_empty() {
-        vec![q.to_string()]
-    } else {
-        terms
-    }
-}
-
 fn evidence_from_tool_results(trs: &[ToolResult], start_alias: usize) -> Vec<EvidenceItem> {
     let mut evidence = Vec::new();
     // Alias numbering mirrors helpers::selected::alias_chunk_ids_in_order exactly:
@@ -1606,10 +1437,6 @@ fn evidence_from_tool_results(trs: &[ToolResult], start_alias: usize) -> Vec<Evi
         }
     }
     evidence
-}
-
-fn evidence_from_retrieval_tool(tr: &ToolResult, start_alias: usize) -> Vec<EvidenceItem> {
-    evidence_from_tool_results(std::slice::from_ref(tr), start_alias)
 }
 
 /// Web worker host leaf payload: a real [`avrag_search::SearchResponse`] so
@@ -1879,7 +1706,7 @@ mod tests {
     }
 
     #[test]
-    fn rebrief_tool_choice_prefers_first_unused() {
+    fn rebrief_reruns_the_model_sandbox_on_route() {
         use contracts::ToolStatus;
         fn ok(tool: &str) -> ToolResult {
             ToolResult {
@@ -1890,54 +1717,21 @@ mod tests {
                 trace: None,
             }
         }
-        // 全未用 → lexical
-        assert_eq!(rebrief_tool_choice(prior_tool_stats(&[])), "lexical_retrieval");
-        // lexical 已用且空 → grep（死路场景：不再复读 lexical）
+        // 2026-09-26: host lexical fallback retired — every re-brief state
+        // (nothing used / lexical dead / all used / error-only) re-runs the
+        // model sandbox, which reaches route/grep itself.
+        assert_eq!(rebrief_tool_choice(prior_tool_stats(&[])), "route");
         assert_eq!(
-            rebrief_tool_choice(prior_tool_stats(&[ok("lexical_retrieval"), ok("lexical_retrieval")])),
-            "doc_grep"
+            rebrief_tool_choice(prior_tool_stats(&[ok("route")])),
+            "route"
         );
-        // 全用过 → lexical
-        assert_eq!(
-            rebrief_tool_choice(prior_tool_stats(&[
-                ok("lexical_retrieval"),
-                ok("doc_grep"),
-            ])),
-            "lexical_retrieval"
-        );
-        // Error 不计入「已用」
-        let mut err = ok("lexical_retrieval");
+        let mut err = ok("doc_grep");
         err.status = ToolStatus::Error;
-        assert_eq!(rebrief_tool_choice(prior_tool_stats(&[err])), "lexical_retrieval");
+        assert_eq!(rebrief_tool_choice(prior_tool_stats(&[err])), "route");
     }
 
     #[test]
     fn max_rebrief_waves_is_one() {        assert_eq!(MAX_REBRIEF_WAVES, 1);
-    }
-
-    #[test]
-    fn lexical_terms_split() {
-        assert_eq!(lexical_terms_from_query("foo bar"), vec!["foo", "bar"]);
-        assert_eq!(lexical_terms_from_query("中文查询"), vec!["中文查询"]);
-    }
-
-    #[test]
-    fn lexical_terms_drop_stopwords_from_natural_question() {
-        let terms = lexical_terms_from_query("What does the deployment guide say about redis?");
-        for t in ["deployment", "guide", "redis"] {
-            assert!(terms.iter().any(|x| x == t), "missing {t}: {terms:?}");
-        }
-        for t in ["what", "What", "does", "the", "about"] {
-            assert!(!terms.iter().any(|x| x == t), "kept {t}: {terms:?}");
-        }
-    }
-
-    #[test]
-    fn lexical_terms_all_stopwords_falls_back_to_whole_query() {
-        assert_eq!(
-            lexical_terms_from_query("what is the?"),
-            vec!["what is the?"]
-        );
     }
 
     #[test]

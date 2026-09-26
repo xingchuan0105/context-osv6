@@ -61,7 +61,34 @@ fn build_doc_line_views(
 
 /// 返回命中行所属 chunk 的去重列表（首见序）——证据平面食粮：全文、chunk_id、
 /// doc_id、page。hydration/recall/citation 全部经既有 chunks 通道复用。
-fn chunks_json_for_hits(
+/// 每块附带 `next`（同文档下一块的坐标与开头，E2E-149 q003：节标题收尾、
+/// 清单在下一块时，命中块本身不足以支撑主张）。
+async fn chunks_json_for_hits(
+    runtime: &RagRuntime,
+    auth: &AuthContext,
+    hit_chunk_ids: &[Uuid],
+    views: &BTreeMap<Uuid, DocLines>,
+) -> Vec<serde_json::Value> {
+    let mut out = chunk_rows_for_hits(hit_chunk_ids, views);
+    for row in out.iter_mut() {
+        let Some(cid) = row["chunk_id"].as_str().and_then(|s| Uuid::parse_str(s).ok()) else {
+            continue;
+        };
+        if let Ok(Some(next)) = runtime.data_plane.next_chunk(auth, cid).await {
+            row["next"] = json!({
+                "chunk_id": next.chunk_id.to_string(),
+                "doc_id": next.doc_id.to_string(),
+                "offset": next.body_offset,
+                "len": next.body_len,
+                "head": next.head,
+            });
+        }
+    }
+    out
+}
+
+/// Shared row builder (dedup by chunk_id, first-seen order preserved).
+fn chunk_rows_for_hits(
     hit_chunk_ids: &[Uuid],
     views: &BTreeMap<Uuid, DocLines>,
 ) -> Vec<serde_json::Value> {
@@ -302,7 +329,7 @@ pub async fn run_grep(
         hit_chunk_ids,
         truncated,
     } = scan;
-    let chunks = chunks_json_for_hits(&hit_chunk_ids, &views);
+    let chunks = chunks_json_for_hits(runtime, auth, &hit_chunk_ids, &views).await;
 
     ToolResult {
         tool: "doc_grep".to_string(),
@@ -370,7 +397,7 @@ pub async fn run_read_lines(
             json!({ "line": from + i + 1, "text": clip(l), "chunk_id": cid.to_string() })
         })
         .collect();
-    let chunks = chunks_json_for_hits(&range_chunk_ids, &views);
+    let chunks = chunk_rows_for_hits(&range_chunk_ids, &views);
 
     ToolResult {
         tool: "doc_read_lines".to_string(),
@@ -470,7 +497,7 @@ mod tests {
             chunk(DOC, 2, 1, "hit two\nhit three"),
         ]);
         let ids = [Uuid::from_u128(2), Uuid::from_u128(1), Uuid::from_u128(2)];
-        let chunks = chunks_json_for_hits(&ids, &views);
+        let chunks = chunk_rows_for_hits(&ids, &views);
         assert_eq!(chunks.len(), 2, "dedup by chunk_id");
         assert_eq!(chunks[0]["chunk_id"], Uuid::from_u128(2).to_string());
         assert_eq!(chunks[1]["chunk_id"], Uuid::from_u128(1).to_string());

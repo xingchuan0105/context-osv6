@@ -10,10 +10,10 @@ mod search;
 
 use async_trait::async_trait;
 use avrag_retrieval_data_plane::{
-    Bm25SearchOutput, Bm25SearchRequest, BodyWindow, DocumentExportMeta, DocumentFacetBatch,
-    DocumentIndexBatch, DocumentIndexExport, ExportDocumentRequest, FacetChunkRow,
-    FacetLabelCount, FacetPosting, FacetReuseRow, IndexWriteReport, RetrievalDataPlane,
-    RetrievalExportPort, RetrievalReadPort, ScoredChunk,
+    Bm25SearchOutput, Bm25SearchRequest, BodyWindow, ChunkNeighbor, DocumentExportMeta,
+    DocumentFacetBatch, DocumentIndexBatch, DocumentIndexExport, ExportDocumentRequest,
+    FacetChunkRow, FacetLabelCount, FacetPosting, FacetReuseRow, IndexWriteReport,
+    RetrievalDataPlane, RetrievalExportPort, RetrievalReadPort, ScoredChunk,
 };
 use contracts::auth_runtime::AuthContext;
 use sqlx::PgPool;
@@ -115,6 +115,14 @@ impl RetrievalReadPort for PgvectorDataPlane {
         len: i64,
     ) -> anyhow::Result<BodyWindow> {
         self.body_window_impl(auth, doc_id, offset, len).await
+    }
+
+    async fn next_chunk(
+        &self,
+        auth: &AuthContext,
+        chunk_id: Uuid,
+    ) -> anyhow::Result<Option<ChunkNeighbor>> {
+        self.next_chunk_impl(auth, chunk_id).await
     }
 }
 

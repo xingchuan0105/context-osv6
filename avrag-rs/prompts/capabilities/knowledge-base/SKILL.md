@@ -26,7 +26,7 @@ version: "7.1"
 |------|------|-------------|
 | 分面路由 | `await client.route(query, theta=0.5, doc_ids=None, limit=50)` | **首选召回入口**：查询侧六轴分面判定 + 软匹配打分；返回 `candidates[{rank, chunk_id, doc_id, offset, len, score, head}]`——**坐标不是正文**，正文走 `read`。排序扁平合法：头部没命中把 `limit` 加深（如 200）再翻；宿主会对扁平头部自动按相关性重排 |
 | 分面清单 | `await client.facet(axis, label, theta=0.5, doc_ids=None, limit=100)` | 已知 `(axis,label)` 的 posting list；六轴 subject/domain/form/time/space/relation、34 标签闭集 |
-| 词面探针 | `await client.grep(pattern, doc_ids=None, regex=False, context=0, max_hits=50)` | 分面定区、词面定名：**标准用法带 route 候选的 `doc_ids`** 在区内逐篇核验；不带 `doc_ids` 全域扫限量截断。字面 0 命中且含正则元字符时宿主自动按正则重试一次；`total_hits`=命中**行**数，`chunks[]`=命中行所属 chunk 全文；**0=字面缺席 ≠ 语料缺席**——按语义对应物改写探针再判 |
+| 词面探针 | `await client.grep(pattern, doc_ids=None, regex=False, context=0, max_hits=50)` | 分面定区、词面定名：**标准用法带 route 候选的 `doc_ids`** 在区内逐篇核验；不带 `doc_ids` 全域扫限量截断。字面 0 命中且含正则元字符时宿主自动按正则重试一次；`total_hits`=命中**行**数，`chunks[]`=命中行所属 chunk 全文（带 `next` = 同文档下一块坐标）；**0=字面缺席 ≠ 语料缺席**——按语义对应物改写探针再判 |
 | 段读 | `await client.read(doc_id, offset, len=0)` | canonical body 字符窗；直接消费 route/facet 的 `(offset,len)` 坐标，`len=0` 自动窗口；证据只认这里与 grep 的逐字回传 |
 | 台账 | `await client.ledger()` | 本轮证据台账：route/facet/grep/read 输出自动登记 `{eid, op, args, doc_ids, excerpt}` + 已登记 notes；拿不准出处先回查 |
 | 登记 | `await client.note(eid, quote, supports="")` | 把台账条目的原文登记为支撑：`eid` 印在每条取证工具返回的 `eid` 字段；`quote` 必须是该条目内容里的**逐字片段**（≥20 字符，空白折叠比对，不得凭记忆改写）；返回 `ok nN` |
@@ -38,7 +38,7 @@ version: "7.1"
 
 **返回形状：** `route` → `{query, qfacets, pool_size, candidates[]}`；`grep` → `{total_hits, matched_by, hits[], chunks[], truncated}`；`facet` → `{facet, theta, n_chunks, chunks[]}`；`read` → `{doc_id, offset, char_len, total_chars, text}`。取证四法（route/facet/grep/read）的返回均带 `eid` 字段。
 
-分面流转常见形态：`route(query)` 拿段坐标 → `read(doc_id, offset, len)` 取逐字段落 → `note(eid, quote)` 登记支撑 → `answer(conclusion, claims)` 校验交付 → 有归纳产出时 `stage_document(title, markdown)` 落库回检索面。`route` 返回的是**坐标不是正文**，必须经 `read` 取正文后才算证据；头部扁平/词面 0 命中时先加深 limit、换 facet 轴或按语义对应物改写 grep 探针，不要据此收工。
+分面流转常见形态：`route(query)` 拿段坐标 → `read(doc_id, offset, len)` 取逐字段落 → `note(eid, quote)` 登记支撑 → `answer(conclusion, claims)` 校验交付 → 有归纳产出时 `stage_document(title, markdown)` 落库回检索面。`route` 返回的是**坐标不是正文**，必须经 `read` 取正文后才算证据；**命中块结尾断在节标题或半句时（块带 `next` 字段），按 `next` 的 `offset`/`len` 续读下一块**——同一份清单/表格常被切块截断；头部扁平/词面 0 命中时先加深 limit、换 facet 轴或按语义对应物改写 grep 探针，不要据此收工。
 
 空结果 / 截断 / 失败对照表、回传块格式：见 **api-detail**（首轮或沙箱错误后披露；也可 `{"skill_request":["knowledge-base/api-detail"]}`）。
 

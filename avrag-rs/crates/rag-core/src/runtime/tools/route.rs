@@ -131,6 +131,7 @@ pub async fn run(runtime: &RagRuntime, auth: &AuthContext, args: &serde_json::Va
                 rows,
                 args.limit as usize,
             );
+            attach_next_candidates(runtime, auth, &mut candidates).await;
             // Elasticity: reorder a flat head by Jev relevance. Flat = the
             // adaptive-k shape says no dominant winner among the top scores.
             let mut rerank_meta = serde_json::json!({ "triggered": false });
@@ -313,6 +314,30 @@ fn score_candidates(
             })
         })
         .collect()
+}
+
+/// Same continuation hint as `doc_grep`: the chunk right after each
+/// candidate, so a hit ending on a section heading can be read onward
+/// (E2E-149 q003).
+async fn attach_next_candidates(
+    runtime: &RagRuntime,
+    auth: &AuthContext,
+    candidates: &mut [serde_json::Value],
+) {
+    for c in candidates.iter_mut() {
+        let Some(cid) = c["chunk_id"].as_str().and_then(|s| Uuid::parse_str(s).ok()) else {
+            continue;
+        };
+        if let Ok(Some(next)) = runtime.data_plane.next_chunk(auth, cid).await {
+            c["next"] = serde_json::json!({
+                "chunk_id": next.chunk_id.to_string(),
+                "doc_id": next.doc_id.to_string(),
+                "offset": next.body_offset,
+                "len": next.body_len,
+                "head": next.head,
+            });
+        }
+    }
 }
 
 fn ok(data: serde_json::Value, elapsed_ms: u64) -> ToolResult {

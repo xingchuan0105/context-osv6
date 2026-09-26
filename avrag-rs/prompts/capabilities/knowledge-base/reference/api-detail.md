@@ -56,6 +56,7 @@ for c in hits.get("chunks", [])[:3]:
 | `route`：头部扁平 | 合法形态——加深 `limit` 再翻；宿主会对扁平头部自动重排 |
 | `facet`：`n_chunks=0` | 该 `(axis,label)` 在 scope 内无 p≥θ 行；标签属闭集，写错轴/标签会被拒 |
 | `read`：`char_len < len` 或空 text | 窗口越过 body 末尾或坐标不命中；`total_chars` 是 body 全长 |
+| 命中块结尾断在节标题/半句（块带 `next` 字段） | 语义在切块处断裂——清单/表格正文在下一块 | `read(doc_id, next.offset, next.len)` 续读；`route`/`grep` 的命中块都带 `next` |
 | `note`：`error: quote not verbatim` | quote 非该 eid 条目的逐字片段——回该条目输出原文逐字复制（≥20 字符，空白折叠比对） |
 | `note`：`error: no ledger entry` | eid 未登记；eid 印在每条 route/facet/grep/read 返回的 `eid` 字段，或先 `ledger()` 回查 |
 | `answer`：`claim lacks note_ids/evidence` | 该 claim 无支撑；先 `note` 登记或在 claim 内联 `evidence[{eid,quote}]` |

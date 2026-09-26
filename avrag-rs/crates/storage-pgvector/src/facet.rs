@@ -1,7 +1,7 @@
 use crate::{PgvectorDataPlane, owner_uuid};
 use avrag_retrieval_data_plane::{
-    BodyWindow, BodyWindowChunk, DocumentFacetBatch, FacetChunkRow, FacetLabelCount,
-    FacetPosting, FacetReuseRow,
+    BodyWindow, BodyWindowChunk, ChunkNeighbor, DocumentFacetBatch, FacetChunkRow,
+    FacetLabelCount, FacetPosting, FacetReuseRow,
 };
 use contracts::auth_runtime::{AuthContext, UserId};
 use serde_json::Value;
@@ -275,6 +275,59 @@ impl PgvectorDataPlane {
             .into_iter()
             .map(|(axis, label, n)| FacetLabelCount { axis, label, n })
             .collect())
+    }
+
+    /// The chunk immediately following `chunk_id` in body order (E2E-149
+    /// q003): a section heading ends one chunk and its list starts in the
+    /// next, so grep/route hits carry the continuation coordinates.
+    pub(crate) async fn next_chunk_impl(
+        &self,
+        auth: &AuthContext,
+        chunk_id: Uuid,
+    ) -> anyhow::Result<Option<ChunkNeighbor>> {
+        let owner = owner_uuid(auth);
+        let mut tx = self.tenant_tx(owner).await?;
+        let row: Option<(i64,)> = sqlx::query_as(
+            r#"
+            SELECT body_offset
+            FROM rag_text_chunks
+            WHERE owner_user_id = $1 AND chunk_id = $2
+              AND body_offset IS NOT NULL
+            "#,
+        )
+        .bind(owner)
+        .bind(chunk_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        let Some((offset,)) = row else {
+            return Ok(None);
+        };
+        let next: Option<(Uuid, Uuid, i64, i64, String)> = sqlx::query_as(
+            r#"
+            SELECT c.chunk_id, c.doc_id, c.body_offset, c.body_len, LEFT(c.text, 160)
+            FROM rag_text_chunks c
+            JOIN documents d ON d.id = c.doc_id AND d.status = 'completed'
+            WHERE c.owner_user_id = $1 AND c.doc_id = (
+                    SELECT doc_id FROM rag_text_chunks
+                    WHERE owner_user_id = $1 AND chunk_id = $2
+                )
+              AND c.body_offset > $3
+            ORDER BY c.body_offset
+            LIMIT 1
+            "#,
+        )
+        .bind(owner)
+        .bind(chunk_id)
+        .bind(offset)
+        .fetch_optional(&mut *tx)
+        .await?;
+        Ok(next.map(|(cid, doc_id, body_offset, body_len, head)| ChunkNeighbor {
+            chunk_id: cid,
+            doc_id,
+            body_offset,
+            body_len,
+            head,
+        }))
     }
 
     /// Canonical-body window for `doc_read`: chunks covering

@@ -266,6 +266,18 @@ pub struct BodyWindow {
     pub chunks: Vec<BodyWindowChunk>,
 }
 
+/// The chunk immediately following `chunk_id` in body order (E2E-149 q003:
+/// a section heading ends one chunk and its list starts in the next, so the
+/// continuation coordinates must travel with the hit).
+#[derive(Debug, Clone)]
+pub struct ChunkNeighbor {
+    pub chunk_id: Uuid,
+    pub doc_id: Uuid,
+    pub body_offset: i64,
+    pub body_len: i64,
+    pub head: String,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct IndexWriteReport {
     pub text_chunk_count: usize,
@@ -430,6 +442,15 @@ pub trait RetrievalReadPort: Send + Sync {
         _len: i64,
     ) -> anyhow::Result<BodyWindow> {
         Ok(BodyWindow::default())
+    }
+
+    /// The chunk right after `chunk_id` in body order (default: none).
+    async fn next_chunk(
+        &self,
+        _auth: &AuthContext,
+        _chunk_id: Uuid,
+    ) -> anyhow::Result<Option<ChunkNeighbor>> {
+        Ok(None)
     }
 }
 
