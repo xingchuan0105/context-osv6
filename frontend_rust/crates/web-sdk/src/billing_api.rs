@@ -86,24 +86,29 @@ pub fn order_status_url(base_url: &str, order_id: &str) -> String {
     )
 }
 
+// 2026-09-26: the backend wraps every billing payload in the
+// `{success, data}` envelope, but these parsers deserialized the raw body —
+// so `/pricing` failed with "invalid type: map, expected a sequence" and the
+// wallet showed "余额 未知". They now share `parse_direct_or_envelope`
+// (defined below), which accepts both shapes.
 pub fn parse_billing_plans(body: &[u8]) -> Result<BillingPlansResponse, TransportError> {
-    serde_json::from_slice(body).map_err(TransportError::from)
+    parse_direct_or_envelope(body)
 }
 
 pub fn parse_wallet_balance(body: &[u8]) -> Result<WalletBalanceResponse, TransportError> {
-    serde_json::from_slice(body).map_err(TransportError::from)
+    parse_direct_or_envelope(body)
 }
 
 pub fn parse_topup_packs(body: &[u8]) -> Result<Vec<TopupPack>, TransportError> {
-    serde_json::from_slice(body).map_err(TransportError::from)
+    parse_direct_or_envelope(body)
 }
 
 pub fn parse_checkout_response(body: &[u8]) -> Result<CheckoutResponse, TransportError> {
-    serde_json::from_slice(body).map_err(TransportError::from)
+    parse_direct_or_envelope(body)
 }
 
 pub fn parse_order_status(body: &[u8]) -> Result<BillingOrderStatusResponse, TransportError> {
-    serde_json::from_slice(body).map_err(TransportError::from)
+    parse_direct_or_envelope(body)
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -186,17 +191,85 @@ pub fn parse_usage_forecast(body: &[u8]) -> Result<UsageForecastResponse, Transp
     parse_direct_or_envelope(body)
 }
 
+/// Accepts both payload shapes the billing routes can return: the
+/// `ApiResponse` envelope the transport layer produces (`{success, data}`
+/// — the shape `/api/v1/billing/*` actually sends) and a bare object
+/// (older/adapter responses). `ok` is the admin-API spelling of `success`;
+/// either marker with a `data` member means the payload is nested.
 fn parse_direct_or_envelope<T: serde::de::DeserializeOwned>(
     body: &[u8],
 ) -> Result<T, TransportError> {
     if let Ok(value) = serde_json::from_slice::<serde_json::Value>(body) {
-        if value.get("ok").and_then(serde_json::Value::as_bool) == Some(true) {
-            if let Some(data) = value.get("data") {
-                return serde_json::from_value(data.clone()).map_err(TransportError::from);
-            }
+        let marked = value.get("ok").and_then(serde_json::Value::as_bool) == Some(true)
+            || value.get("success").and_then(serde_json::Value::as_bool) == Some(true);
+        if marked
+            && let Some(data) = value.get("data")
+        {
+            return serde_json::from_value(data.clone()).map_err(TransportError::from);
         }
         serde_json::from_value(value).map_err(TransportError::from)
     } else {
         serde_json::from_slice(body).map_err(TransportError::from)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The live `/api/v1/billing/*` shape: `ApiResponse::success` serializes
+    /// `{success, data, ok}`-style envelopes that the raw deserializer used
+    /// to reject (E2E g5-live-smoke J3).
+    const PLANS_ENVELOPE: &str = r#"{"success":true,"data":{"plans":[
+        {"plan_id":"free","name":"Free","description":"d","price_label_cny":"",
+         "interval":"month","current":true}
+    ],"current_plan_id":"free"}}"#;
+
+    #[test]
+    fn plans_parse_unwraps_success_envelope() {
+        let parsed: BillingPlansResponse = parse_billing_plans(PLANS_ENVELOPE.as_bytes())
+            .expect("envelope must unwrap");
+        assert_eq!(parsed.current_plan_id, "free");
+        assert_eq!(parsed.plans.len(), 1);
+        assert_eq!(parsed.plans[0].plan_id, "free");
+    }
+
+    #[test]
+    fn plans_parse_accepts_ok_spelling_envelope() {
+        let body = PLANS_ENVELOPE.replace("\"success\"", "\"ok\"");
+        let parsed: BillingPlansResponse =
+            parse_billing_plans(body.as_bytes()).expect("ok spelling must unwrap");
+        assert_eq!(parsed.plans.len(), 1);
+    }
+
+    #[test]
+    fn plans_parse_still_accepts_bare_object() {
+        let bare = r#"{"plans":[{"plan_id":"free","name":"Free","description":"d",
+            "price_label_cny":"","interval":"month"}],"current_plan_id":"free"}"#;
+        let parsed: BillingPlansResponse =
+            parse_billing_plans(bare.as_bytes()).expect("bare object must still parse");
+        assert_eq!(parsed.plans.len(), 1);
+    }
+
+    #[test]
+    fn wallet_parse_unwraps_envelope() {
+        let body = r#"{"success":true,"data":{"user_id":"u1","balance_fen":100000,
+            "lifetime_paid_topup_fen":0}}"#;
+        let parsed: WalletBalanceResponse =
+            parse_wallet_balance(body.as_bytes()).expect("wallet envelope must unwrap");
+        assert_eq!(parsed.balance_fen, 100000);
+        assert_eq!(parsed.user_id, "u1");
+    }
+
+    #[test]
+    fn topup_packs_parse_unwraps_array_in_data() {
+        // The regression signature: `plans` inside `data` is an array, but the
+        // top level is a map — deserializing the raw body demanded a sequence.
+        let body = r#"{"success":true,"data":[{"pack_id":"p1","amount_fen":5000,
+            "amount_yuan":50,"label_cny":"¥50"}]}"#;
+        let packs: Vec<TopupPack> =
+            parse_topup_packs(body.as_bytes()).expect("array-in-data must unwrap");
+        assert_eq!(packs.len(), 1);
+        assert_eq!(packs[0].pack_id, "p1");
     }
 }
