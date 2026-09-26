@@ -1023,7 +1023,6 @@ dependencies = [
  "anyhow",
  "async-trait",
  "avrag-retrieval-data-plane",
- "common",
  "contracts",
  "serde",
  "serde_json",

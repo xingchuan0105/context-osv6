@@ -10,7 +10,6 @@ anyhow.workspace = true
 async-trait.workspace = true
 contracts = { path = "../../../contracts" }
 avrag-retrieval-data-plane = { path = "../retrieval-data-plane" }
-common = { path = "../common" }
 
 serde.workspace = true
 serde_json.workspace = true

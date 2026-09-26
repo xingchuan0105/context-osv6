@@ -224,7 +224,9 @@ impl RuntimeBridge {
                     .get("query")
                     .and_then(|v| v.as_str())
                     .ok_or_else(|| Self::bridge_error("invalid_args", "query is required"))?;
-                let terms = common::text_segment::split_lexical_terms(query);
+                // Retrieval terms are the LLM's subquery seeds (jev-wiki
+                // mechanism) — whitespace split only, no tokenizer shaping.
+                let terms: Vec<String> = query.split_whitespace().map(ToOwned::to_owned).collect();
                 let terms = if terms.is_empty() {
                     vec![query.to_string()]
                 } else {
