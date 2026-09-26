@@ -4,7 +4,6 @@ pub mod doc_read;
 pub mod doc_scan;
 pub mod facet;
 pub mod index_lookup;
-pub mod judge;
 pub mod lexical;
 pub mod route;
 
@@ -20,7 +19,6 @@ pub async fn dispatch(runtime: &RagRuntime, auth: &AuthContext, call: &ToolCall)
         "lexical_retrieval" => lexical::run(runtime, auth, &call.args).await,
         "route" => route::run(runtime, auth, &call.args).await,
         "facet" => facet::run(runtime, auth, &call.args).await,
-        "judge" => judge::run(runtime, auth, &call.args).await,
         "doc_read" => doc_read::run(runtime, auth, &call.args).await,
         "index_lookup" => index_lookup::run(runtime, auth, &call.args).await,
         "doc_metadata" => doc_metadata::run(runtime, auth, &call.args).await,

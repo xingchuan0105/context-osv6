@@ -364,29 +364,6 @@ impl RuntimeBridge {
                     .unwrap_or_default(),
                 })
             }
-            // judge: sufficiency judgement. Scope = the session doc_scope itself
-            // (host-injected); per-target doc_ids are validated inside the tool.
-            "judge" => Ok(ToolCall {
-                tool: "judge".to_string(),
-                version: "1.0".to_string(),
-                args: serde_json::to_value(contracts::JudgeArgs {
-                    targets: args
-                        .get("targets")
-                        .and_then(|v| v.as_array().cloned())
-                        .unwrap_or_default(),
-                    questions: args
-                        .get("questions")
-                        .and_then(|v| v.as_object().cloned())
-                        .map(|m| m.into_iter().collect())
-                        .unwrap_or_default(),
-                    task: args
-                        .get("task")
-                        .and_then(|v| v.as_str())
-                        .map(str::to_owned),
-                    doc_ids: self.doc_scope.clone(),
-                })
-                .unwrap_or_default(),
-            }),
             // Non-retrieval SaC ports are owned by the composite host (agent-loop).
             "web" | "fetch" | "history" | "user_profile" | "save" | "load"
             | "user_context" | "calculator" | "weather_query" => Err(Self::bridge_error(
@@ -444,7 +421,7 @@ impl RuntimeBridge {
             }
             // Jev-wiki ops return object payloads (coordinates/results), not
             // chunk lists — pass through verbatim.
-            "route" | "facet" | "doc_read" | "judge" => data.clone(),
+            "route" | "facet" | "doc_read" => data.clone(),
             _ => json!({ "chunks": data }),
         }
     }

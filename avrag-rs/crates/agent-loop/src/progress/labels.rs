@@ -5,8 +5,8 @@ pub fn product_action_for_bridge_method(method: &str) -> Option<&'static str> {
     match method {
         "lexical" | "lexical_search" => Some("关键词检索"),
         "grep" => Some("行级检索"),
-        "route" | "facet" => Some("分面检索"),
-        "judge" => Some("证据判定"),
+        "route" => Some("分面检索"),
+        "facet" => Some("分面清单"),
         "stage_document" => Some("写阶段文档"),
         "web" => Some("网页搜索"),
         "fetch" => Some("读取网页"),

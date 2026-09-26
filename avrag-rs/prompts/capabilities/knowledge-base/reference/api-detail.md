@@ -11,7 +11,7 @@ description: >-
 
 相互独立的 `client.*` 调用在**同一代码块**内并行发出是默认形态（同块 `asyncio.gather`）。同块内各方法空/非空彼此独立；存在依赖时（如 `grep` 的 `doc_ids` 来自 docscope）按顺序 await。
 
-宿主 `<loop_budget round baseline_rounds max_rounds>` 描述 retrieve 回合进度：常见基线 2 为软参考（如进度 3/2 表示已超过基线）；`route` / `grep` 等不依赖前序回传的调用适合首块一次扇出，消费其坐标的 `read` 与后续判定进下一回合。
+宿主 `<loop_budget round baseline_rounds max_rounds>` 描述 retrieve 回合进度：常见基线 2 为软参考（如进度 3/2 表示已超过基线）；`route` / `grep` 等不依赖前序回传的调用适合首块一次扇出，消费其坐标的 `read` 进下一回合。
 
 ## 最小可成功首块（示例形态）
 
@@ -47,15 +47,7 @@ for c in chunks[:3]:
     print(c.get("alias"), (c.get("content") or c.get("text") or "")[:120])
 ```
 
-**D. 充分性判定：收尾前让 judge 确认证据够不够（每个 target 一次判定）**
-
-```python
-verd = await client.judge(
-    [{"doc_id": cands[0]["doc_id"], "offset": cands[0]["offset"]}],
-    {"q1": "这段是否给出 2020 年的营业收入数字？"},
-)
-print(verd.get("results"))
-```
+词面命中无明显赢家时宿主自动按相关性重排候选（回传带 `rerank` 标记）——直接读排前面的候选即可，不必为排序重查。
 
 ## 空结果、截断与失败
 
@@ -66,7 +58,6 @@ print(verd.get("results"))
 | `route`：`qfacets` 有高分但 pool=0 | 查询侧判定成立而语料侧无对应分面——主题在库内可能真的稀薄 |
 | `facet`：`n_chunks=0` | 该 `(axis,label)` 在 scope 内无 p≥theta 行；标签属闭集，写错轴/标签会被拒 |
 | `read`：`char_len < len` 或空 text | 窗口越过 body 末尾或坐标不命中；`total_chars` 是 body 全长 |
-| `judge`：`results[i].error` | 该 target 解析或判定失败（越界 doc_id、坏 questions 形态）；单点失败不影响其他 target |
 | `note`：`error: quote not verbatim` | quote 非该 eid 条目的逐字片段——回该条目输出原文逐字复制（≥20 字符，空白折叠比对） |
 | `note`：`error: no ledger entry` | eid 未登记；eid 印在每条 route/facet/grep/read 返回的 `eid` 字段，或先 `ledger()` 回查 |
 | `answer`：`claim lacks note_ids/evidence` | 该 claim 无支撑；先 `note` 登记或在 claim 内联 `evidence[{eid,quote}]` |

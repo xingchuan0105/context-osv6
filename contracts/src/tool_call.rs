@@ -188,21 +188,6 @@ pub struct FacetArgs {
     pub doc_ids: Vec<String>,
 }
 
-/// judge: sufficiency judgement — one Jev call per resolved target excerpt
-/// (spec §3.4). Targets are `{doc_id, offset?}` or `{text}`; questions map
-/// question-id → noul wording (string or `{instructions, true, false}`).
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct JudgeArgs {
-    pub targets: Vec<serde_json::Value>,
-    pub questions: std::collections::HashMap<String, serde_json::Value>,
-    #[serde(default)]
-    pub task: Option<String>,
-    /// Resolved scope (host-injected); targets outside it are dropped.
-    #[serde(default)]
-    pub doc_ids: Vec<String>,
-}
-
 /// doc_read: canonical-body character window — consumes the (offset, len)
 /// coordinates emitted by route/facet (spec §3.3). `len=0` → auto window.
 #[derive(Debug, Clone, Serialize, Deserialize)]

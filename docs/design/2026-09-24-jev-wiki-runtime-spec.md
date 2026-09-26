@@ -2,7 +2,9 @@
 
 日期：2026-09-24。状态：待评审（W0 冻结对象）。上游：`docs/plans/2026-09-24-online-retrieval-runtime-upgrade.md`（决策记录与波次）；范式来源与评测实测：`docs/vgi/llm-wiki.md`（本文件是其产品化规格，评测轨细节不重复）。
 
-本规格定义产品侧唯一检索范式：编译期 Jev 分面 + 词法索引；运行期 route/facet/rg/read/judge 导航 + 证据台账；会话 DAG（搜索 → 归纳 → 下一阶段文档）。embedding / summary / triplet / struct_tables 不在本规格内（删除面见升级计划 §5）。
+**修订（2026-09-26 用户裁决五条，已实施）**：① `judge` op 删除（工具与提示词全链移除）；Jev 的查询期用法改为**候选弹性重排**——召回无明确赢家时宿主强制按相关性重排候选（原理同 hybrid：六面筛选提供弹性，见 §3.4）。② verify 不做硬闸，靠 LLM 自觉。③ 主运行时维持 **Lead+Workers**（网络检索与三模式仍需 Lead 分配计划）；jev-wiki 置换的是 RAG Worker 检索路径，DAG 仅落地 stage_document 写节点。④ 记忆目标 = 指代消解（近几轮 + 主动检索历史）+ 用户画像。⑤ 合成加语言纪律（无黑话/无大白话，状语·副词从紧）。
+
+本规格定义产品侧唯一检索范式：编译期 Jev 分面 + 词法索引；运行期 route/facet/rg/read 导航 + 候选弹性重排（§3.4）+ 证据台账；会话 DAG（搜索 → 归纳 → 下一阶段文档）。embedding / summary / triplet / struct_tables 不在本规格内（删除面见升级计划 §5）。
 
 ## 1. 术语与边界
 
@@ -87,7 +89,7 @@ doc_facet(                                   -- chunk_facet 的 MAX 派生
 
 ## 3. 运行期 ops（检索工具面）
 
-工具面映射：新增 `route`、`facet`、`judge`；`rg`/`read` 复用 `doc_grep`/`doc_scan` 实现面；`lexical`（BM25）为独立词法通道。dense/vgrag/graph/struct_query/doc_summary/docwiki 全部删除（升级计划 §2.2）。
+工具面映射：新增 `route`、`facet`；`rg`/`read` 复用 `doc_grep`/`doc_scan` 实现面；`lexical`（BM25）为独立词法通道。dense/vgrag/graph/struct_query/doc_summary/docwiki 全部删除（升级计划 §2.2）。~~新增 judge~~（2026-09-26 裁决：judge 不作为模型可用 op 存在，其查询期角色由 §3.4 候选弹性重排承担）。
 
 ### 3.1 `route(query, theta=0.5, limit=50)` — 分面路由
 
@@ -104,9 +106,14 @@ doc_facet(                                   -- chunk_facet 的 MAX 派生
 - `rg`：规范正文的字面/正则扫描；带 `doc_ids` 在 route 候选区内逐篇核验是标准用法；无 doc_ids 的全域扫描限量返回并声明截断。
 - `read`：按 `body_span` 直取段原文，返回逐字文本 + 出处（doc_id、offset/len、`source_locator` 的 page/bbox 供 UI 回跳）。
 
-### 3.4 `judge(targets, questions)` — sufficiency 判定
+### 3.4 候选弹性重排（Jev rerank，2026-09-26 裁决取代 judge op）
 
-对已收集证据（台账条目）判定「证据齐不齐」：充分 → 收口作答；不足 → 返回缺口方向（哪条约束无证据），驱动下一轮检索。判据是证据覆盖不是相关度排序。
+jev-wiki 无 hybrid 检索，但六面筛选可以提供 hybrid 同款的弹性：**召回无明确赢家时，宿主强制用 Jev 按相关性对候选重排**。触发与语义：
+
+- 触发：词法召回非空且分数形态无明显赢家（扁平分布或 OR 回退堆排序）。
+- 动作：一次 Jev 调用携带 N 个候选（1 题N 问，问句 = 「该候选是否与问题相关——可能含答案或直接相关」），按相关性降序重排后回传；每条候选附 `rerank_p`。
+- 失败语义：**fail-open 降级原序**——这是查询期增强，不是编译期底物，与 §2.2 的 fail-stop 相反。feature 计 `jev` 项（`jev_rerank`）。
+- 重排成功后按新分布做自适应截断；不触发重排（有明确赢家）不调 Jev。
 
 ### 3.5 证据台账（citation 层的产品契约）
 
@@ -125,7 +132,7 @@ route/facet/rg/read  →  llm 综合（claims+台账）→  stage_document 落�
                                           走 §2 管线 → 可检索/可分享
 ```
 
-- **搜索节点**：route 起手，facet 收窄，rg/read 取证据入台账，judge 判充分性；不足则带缺口回喂（有轮次/deadline 上限，超时按已有证据进归纳）。
+- **搜索节点**：route 起手，facet 收窄，rg/read 取证据入台账；不足则带缺口回喂（有轮次/deadline 上限，超时按已有证据进归纳）。不设硬性 verify/judge 闸（2026-09-26 裁决②：靠模型自觉）。
 - **归纳分析节点**：llm 调用（记 llm 项），输入 = 台账 + claims，输出结构化分析稿。
 - **下一阶段文档节点**：分析稿落库为 workspace 文档（普通 document + `origin=dag_stage` 元数据标记），经 §2 管线切分编译——成为可检索、可分享的普通文档。DAG 产物与用户上传文档同权。
 - DAG 与既有 Lead+Workers 会话的边界见 §8 开放问题；本规格只锁定 DAG 节点的输入输出契约。
@@ -144,7 +151,7 @@ route/facet/rg/read  →  llm 综合（claims+台账）→  stage_document 落�
 
 | 调用 | 计费项 |
 |---|---|
-| facet 编译（每 chunk 1 调）、route 判定（每题 1 调）、judge sufficiency | **jev** |
+| facet 编译（每 chunk 1 调）、route 判定（每题 1 调）、候选弹性重排（`jev_rerank`） | **jev** |
 | 归纳分析、文档生成、会话作答、其余模型调用 | **llm** |
 
 钱包 hold/debit、Creem/Alipay 充值、用量流水结构不变；`map_feature` 把旧标签（search/rag/chat/summary/…）全量重映射到两项，无第三桶。
@@ -182,7 +189,7 @@ route/facet/rg/read  →  llm 综合（claims+台账）→  stage_document 落�
 | A5 | Jev 编译失败 | ingestion 任务失败（可重试类随重试重跑）；文档不进入 `ready`；失败调用不扣钱包 | worker facet 失败测试 |
 | A6 | DAG 一轮 | stage_document 落库并经 §2 管线后可被 route 命中 | 会话 DAG 集成测试 |
 | A7 | 质量门 | E2E-149 golden set 在新运行时 ≥132/149，附 gold_read→PASS 分解（llm-wiki 旧产物基线） | E2E 评测（长任务，需批准） |
-| A8 | 计费 | facet/route/judge 调用产生 jev 流水；归纳/作答产生 llm 流水；无第三类 feature 残留 | app-billing 测试 |
+| A8 | 计费 | facet/route/rerank 调用产生 jev 流水；归纳/作答产生 llm 流水；无第三类 feature 残留 | app-billing 测试 |
 | A9 | 按 key 区分（P0） | contextlm key 调平台 Jev 端点：流水带 `api_key_id` 归属 owner 钱包；官方 `apikey_*` key 被拒；并发帽内 N+1 调排队、溢出 429+Retry-After；key A 的会话/资源对 key B 不可见 | transport-http 契约测试 + app-billing 测试 |
 
 ## 9. Worked example — workspace 内三篇文档
@@ -199,7 +206,7 @@ route/facet/rg/read  →  llm 综合（claims+台账）→  stage_document 落�
 
 ## 10. 开放问题（随实现拍板，不阻塞 W0 冻结）
 
-1. DAG 与 Lead+Workers 的关系：取代覆盖度裁决，还是新 agent_type 并存（升级计划 §6-4）。
+1. ~~DAG 与 Lead+Workers 的关系~~：**已裁决（2026-09-26）**——Lead+Workers 保留为主运行时（网络检索与三模式仍需 Lead 分配计划）；jev-wiki 置换的是 RAG Worker 检索路径，DAG 仅落地 `stage_document` 写节点，不建独立 DAG 执行运行时。
 2. 存量文档迁移：一次性 reindex 批任务（倾向）vs 懒重建（升级计划 §6-5）。
 3. stage_document 的 UI/分享语义细节（类型标记已锁定，展示形态待定）。
 4. ~~Jev 供应降级口径~~：**已定**——失败即停止，不降级、无第二判定供应；Jev 端点走香港 VPS 中转。

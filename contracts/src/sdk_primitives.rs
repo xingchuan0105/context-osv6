@@ -186,19 +186,6 @@ pub const SDK_PRIMITIVES: &[SdkPrimitive] = &[
         py_payload: "{\"doc_id\": doc_id, \"offset\": offset, \"len\": len}",
         py_return: "",
     },
-    SdkPrimitive {
-        id: "judge",
-        capability: SdkCapability::RAG,
-        docstring: "Sufficiency judgement over collected evidence: one System One \
-            call per target. targets = [{\"doc_id\": id, \"offset\": n?}] or \
-            [{\"text\": excerpt}]; questions = {qid: \"question\"} or {qid: \
-            {\"instructions\": .., \"true\": .., \"false\": ..}}. Returns \
-            {results[{target, answers|error}]}.",
-        handler: "retrieval_judge",
-        py_sig: "self, targets, questions, task=None",
-        py_payload: "{\"targets\": targets, \"questions\": questions, **({\"task\": task} if task is not None else {})}",
-        py_return: "",
-    },
     // ── Evidence ledger (ADR-0012 spec §3.5) — run-scoped citation state ──
     SdkPrimitive {
         id: "ledger",

@@ -149,7 +149,6 @@ fn action_tool_aliases(action: &str) -> &[&'static str] {
         "grep" => &["doc_grep", "grep"],
         "route" => &["route"],
         "facet" => &["facet"],
-        "judge" => &["judge"],
         "read" => &["doc_read", "read"],
         // §3.5 run-local ops + §4 stage node: bridge records them under the
         // canonical method name (no ToolResult.tool alias needed).

@@ -30,7 +30,7 @@ applicable_modes: [rag, search]
 
 1. 读 `[retrieval_worklog]` 与各 `[evidence_pack]`。  
 2. 有回传支撑的主张作答；缺口与冲突见 agent-base「事实与不确定」；充分揭露见 `[coverage_gotcha_synth]`。  
-3. 用户主气泡自然语言。
+3. 用户主气泡自然语言。语言纪律：不写黑话，不写大白话；状语（中文）与副词（英文）从紧——每句保留必要的限定，删去堆叠的修饰。
 
 ## 与宿主的关系
 

@@ -81,7 +81,6 @@ pub const SAC_SUPERSEDED_NATIVE_TOOLS: &[&str] = &[
     "lexical_retrieval",
     "route",
     "facet",
-    "judge",
     "doc_read",
     "index_lookup",
     "doc_metadata",

@@ -275,16 +275,19 @@ fn parse_facet_catalog(md: &str) -> Result<FacetCatalog, String> {
     })
 }
 
-// ── Runtime observation strings (judge defaults + evidence gates) ─────────
+// ── Runtime observation strings (rerank defaults + evidence gates) ────────
 
 /// Model-facing wording lives in `prompts/jev/runtime.md`; code substitutes
 /// `{eid}`/`{eids}`/`{min}` placeholders — never authors the prose inline.
 const RUNTIME_MD: &str = include_str!("../../../prompts/jev/runtime.md");
 
 pub struct RuntimeStrings {
-    /// Bare-string `judge` questions lift into noul with these criteria.
-    pub judge_when_true: String,
-    pub judge_when_false: String,
+    /// Rerank noul wording (`rerank-defaults` block): relevance judgement over
+    /// recall candidates when no score winner exists (2026-09-26 ruling —
+    /// replaces the retired `judge` op).
+    pub rerank_instructions: String,
+    pub rerank_when_true: String,
+    pub rerank_when_false: String,
     /// Evidence-ledger gate observations (`{eid}`/`{eids}`/`{min}` placeholders).
     pub note_no_entry: String,
     pub note_ambiguous: String,
@@ -298,9 +301,9 @@ pub fn runtime_strings() -> &'static RuntimeStrings {
     STRINGS.get_or_init(|| parse_runtime_strings(RUNTIME_MD).expect("runtime.md malformed"))
 }
 
-/// Parse `prompts/jev/runtime.md`: named fenced blocks. `judge-defaults`
-/// carries `true:`/`false:` lines; the `note-*` blocks are single-line
-/// observation strings.
+/// Parse `prompts/jev/runtime.md`: named fenced blocks. `rerank-defaults`
+/// carries `instructions:`/`true:`/`false:` lines; the `note-*` blocks are
+/// single-line observation strings.
 fn parse_runtime_strings(md: &str) -> Result<RuntimeStrings, String> {
     let mut blocks: BTreeMap<String, String> = BTreeMap::new();
     let mut current: Option<String> = None;
@@ -339,10 +342,11 @@ fn parse_runtime_strings(md: &str) -> Result<RuntimeStrings, String> {
             .map(str::to_string)
             .ok_or_else(|| format!("runtime.md: `{key}` line missing"))
     };
-    let judge = take_block("judge-defaults")?;
+    let rerank = take_block("rerank-defaults")?;
     Ok(RuntimeStrings {
-        judge_when_true: field(&judge, "true:")?,
-        judge_when_false: field(&judge, "false:")?,
+        rerank_instructions: field(&rerank, "instructions:")?,
+        rerank_when_true: field(&rerank, "true:")?,
+        rerank_when_false: field(&rerank, "false:")?,
         note_no_entry: take_block("note-no-entry")?,
         note_ambiguous: take_block("note-ambiguous")?,
         note_short_quote: take_block("note-short-quote")?,

@@ -1,19 +1,21 @@
 # Jev runtime observations
 
-Model-facing strings for the Jev Wiki runtime surface (`judge` defaults and
+Model-facing strings for the Jev Wiki runtime surface (`rerank` defaults and
 the evidence-ledger gates `note`/`answer`). All wording is third-person
 environment observation — the runtime reports state; the model decides the
 next action. `{eid}` / `{eids}` / `{min}` are substituted by code.
 
-## Judge defaults
+## Rerank defaults
 
-`judge` questions arrive as `id → string` or `id → noul object`. A bare
-string lifts into the default noul shape: instructions are the caller's
-string, and the criterion wording comes from this block.
+Query-time candidate rerank (2026-09-26 ruling — hybrid elasticity): when a
+recall channel returns matches without a clear score winner, the host asks
+System One one noul question per candidate, keyed `c0..cN` against
+`state.candidates` / `state.question`.
 
-```judge-defaults
-true: the statement holds for this evidence
-false: it does not
+```rerank-defaults
+instructions: For the candidate passage carrying this question's id in state.candidates: judge whether it is relevant to state.question — i.e. it plausibly contains the answer or directly bears on it.
+true: relevant — plausibly contains the answer or key evidence for the question
+false: tangential or unrelated to the question
 ```
 
 ## Ledger observations
