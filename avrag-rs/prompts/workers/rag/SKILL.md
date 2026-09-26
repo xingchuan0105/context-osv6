@@ -4,7 +4,7 @@ description: "RAG Worker — multi-tool KB retrieve + EvidencePack only; never u
 disclose_at: retrieve
 atomic: true
 applicable_modes: [rag]
-version: "2.3"
+version: "2.4"
 ---
 
 ## 角色
@@ -42,7 +42,7 @@ version: "2.3"
 1. 读 Brief。  
 2. 按 objective 与 tool_preference 选工具（可并行）。  
 3. 检索 → 过滤弱相关 → 压成 evidence 语义等价物（宿主最终装配）。  
-4. 自检：success_criteria 是否已有 observation 支撑；是否仍有可尝试的工具。  
+4. 自检：success_criteria 是否已有 observation 支撑；是否仍有可尝试的工具。**单通道 0 命中不是收工信号**——先换通道（route/grep/facet）或拆更短种子词，步数未尽前不要停止。  
 5. 够了或步数将尽 → 停止写代码；**宿主**从 ToolResults 装配 pack（无模型 pack 收束轮）。
 
 ## 输出契约（evidence_pack_v1）
