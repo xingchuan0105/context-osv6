@@ -449,7 +449,8 @@ mod tests {
     impl HostBridge for StubBridge {
         async fn call(&self, method: &str, _args: serde_json::Value) -> serde_json::Value {
             match method {
-                "lexical" => json!({
+                "grep" => json!({
+                    "total_hits": 1,
                     "chunks": [{
                         "chunk_id": "00000000-0000-4000-8000-000000000001",
                         "doc_id": "00000000-0000-4000-8000-000000000010",
@@ -463,12 +464,12 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn bridge_lexical_returns_chunks_in_stdout() {
+    async fn bridge_grep_returns_chunks_in_stdout() {
         let interpreter = CodeInterpreter::new().with_timeout(10);
         let code = r#"
-chunks = await client.lexical(query="x")
+hits = await client.grep(pattern="x")
 import json
-print(json.dumps(chunks))
+print(json.dumps(hits))
 "#;
         let result = interpreter
             .execute_with_bridge(code, std::sync::Arc::new(StubBridge))

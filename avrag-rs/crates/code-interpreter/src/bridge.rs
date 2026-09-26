@@ -127,7 +127,7 @@ def _rpc(method, args):
     return box["data"]
 
 class _Client:
-    """SaC SDK: dense/lexical; grep for line-level; web/fetch; memory; no topk."""
+    """SaC SDK: route/facet/grep/read; web/fetch; memory; no topk."""
 {methods}
 # Module-level aliases (design §5 examples use bare save/load).
 async def save(path, data):
@@ -1013,14 +1013,21 @@ mod bridge_shim_tests {
                 "user_context",
                 "calculator",
                 "weather_query",
-                "lexical",
                 "grep",
+                "route",
+                "facet",
+                "read",
+                "ledger",
+                "note",
+                "answer",
+                "stage_document",
                 "web",
                 "fetch",
             ]
         );
         // Removed anchors: no dense/graph/struct/doc_summary/read_lines/aggregators.
         for banned in [
+            "lexical",
             "dense",
             "graph",
             "graph_search",
