@@ -11,11 +11,30 @@ description: >-
 
 相互独立的 `client.*` 调用在**同一代码块**内并行发出是默认形态（同块 `asyncio.gather`）。同块内各方法空/非空彼此独立；存在依赖时（如 `grep` 的 `doc_ids` 来自 docscope）按顺序 await。
 
-宿主 `<loop_budget round baseline_rounds max_rounds>` 描述 retrieve 回合进度：常见基线 2 为软参考（如进度 3/2 表示已超过基线）；不依赖前序回传的 lexical/grep 适合首块一次扇出，有依赖链的步骤再进下一回合。
+宿主 `<loop_budget round baseline_rounds max_rounds>` 描述 retrieve 回合进度：常见基线 2 为软参考（如进度 3/2 表示已超过基线）；`route` / `grep` 等不依赖前序回传的调用适合首块一次扇出，消费其坐标的 `read` 与后续判定进下一回合。
 
 ## 最小可成功首块（示例形态）
 
-**A. 独立检索同块并行（无依赖）**
+**A. 语义 / 概念 / 关系类问题：`route` 拿段坐标（默认入口）**
+
+```python
+res = await client.route("Y冷冻设备公司 2020 营业收入")
+cands = res.get("candidates", [])
+print("route n=", len(cands), "pool=", res.get("pool_size"))
+for c in cands[:3]:
+    print(c.get("rank"), c.get("doc_id"), c.get("offset"), c.get("len"), (c.get("head") or "")[:60])
+```
+
+**B. 坐标 → 正文（有依赖：route/facet 返回后再执行）**
+
+```python
+# doc_id/offset/len 来自 route/facet 的 candidates——坐标不是正文，
+# 逐字正文只能经 read 取回后才算证据。
+seg = await client.read(cands[0]["doc_id"], cands[0]["offset"], cands[0]["len"])
+print(seg.get("text", "")[:400])
+```
+
+**C. 词面回退：精确串 / 专名 / 编号（`lexical` + `grep` 同块并行）**
 
 ```python
 import asyncio
@@ -28,30 +47,21 @@ for c in chunks[:3]:
     print(c.get("alias"), (c.get("content") or c.get("text") or "")[:120])
 ```
 
-**B. 关系型：双端 lexical 并行**
+**D. 充分性判定：收尾前让 judge 确认证据够不够（每个 target 一次判定）**
 
 ```python
-import asyncio
-side_a, side_b = await asyncio.gather(
-    client.lexical("实体甲"),
-    client.lexical("实体乙"),
+verd = await client.judge(
+    [{"doc_id": cands[0]["doc_id"], "offset": cands[0]["offset"]}],
+    {"q1": "这段是否给出 2020 年的营业收入数字？"},
 )
-print("side_a n=", len(side_a), "| side_b n=", len(side_b))
-```
-
-**C. 有依赖：docscope 先拿 doc_id 再 grep**
-
-```python
-# doc_id 来自 docscope 注入或上一轮回传后再 grep（勿对未知 doc_id 盲调）
-hits = await client.grep("注册号", doc_ids=["<doc_id>"])
-print(hits.get("total_hits"))
+print(verd.get("results"))
 ```
 
 ## 空结果、截断与失败
 
 | 观察 | 含义 |
 |------|------|
-| `lexical` 返回 `[]` | 该 query 下无片段入选；换措辞/换方法后可能仍有结果 |
+| `lexical` 返回 `[]` | 该 query 下无片段入选；换措辞/换方法后可能仍有结果；多轮对话先回看上文答案是否已含该数据 |
 | `route`：`candidates=[]` | `qfacets` 全低于 theta 或该 scope 无对应分面行；换 theta/换词面/换轴面 |
 | `route`：`qfacets` 有高分但 pool=0 | 查询侧判定成立而语料侧无对应分面——主题在库内可能真的稀薄 |
 | `facet`：`n_chunks=0` | 该 `(axis,label)` 在 scope 内无 p≥theta 行；标签属闭集，写错轴/标签会被拒 |

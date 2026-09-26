@@ -62,7 +62,22 @@ pub async fn run(runtime: &RagRuntime, auth: &AuthContext, args: &serde_json::Va
             let scores: Vec<f32> = chunks.iter().map(|c| c.score).collect();
             let adaptive = super::super::adaptive_k::adaptive_k(&scores);
             let longlist = chunks.clone();
-            chunks.truncate(adaptive.k);
+            // M2 (E2E-149 q046): the OR-fallback ranking is a word-count heap —
+            // its steep gap (token-stuffed title chunk vs body chunks) is not
+            // evidence of relevance, so the wide cut replaces the gap cut.
+            let or_fallback = degrade_trace.iter().any(|d| {
+                matches!(
+                    &d.reason,
+                    contracts::chat::DegradeReason::Other(s)
+                        if s.contains("cjk_and_empty_or_fallback")
+                )
+            });
+            let keep = if or_fallback {
+                super::super::adaptive_k::K_MAX.min(chunks.len())
+            } else {
+                adaptive.k
+            };
+            chunks.truncate(keep);
             chunks = crate::merge::finalize_evidence_package(
                 runtime.content_store().as_deref(),
                 auth,
@@ -206,7 +221,7 @@ async fn zero_hit_data_hint(
         .collect();
     if zeros.len() == counts.len() {
         format!(
-            "0 命中：{detail}——全部词在 scope 内均不存在，按查无流程处理（不要换措辞重试同类查询）。"
+            "0 命中：{detail}——全部词在 scope 内均不存在，按查无流程处理（不要换措辞重试同类查询）；多轮对话先回看上文答案是否已含该数据。"
         )
     } else if !zeros.is_empty() {
         format!(

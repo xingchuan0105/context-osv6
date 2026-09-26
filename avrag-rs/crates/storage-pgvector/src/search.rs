@@ -283,14 +283,12 @@ fn escape_like(s: &str) -> String {
     out
 }
 
-/// Whitespace-split the query into terms (empties dropped).
+/// Term shaping for the CJK/LIKE path: delegates to the shared
+/// `split_lexical_terms` (jieba segmentation of ≥6-char CJK clauses,
+/// particle-edge stripping, dedupe) — whole-clause patterns were a
+/// guaranteed 0-hit (E2E-149 q133/q134 class).
 fn split_terms(query: &str) -> Vec<String> {
-    query
-        .split_whitespace()
-        .map(str::trim)
-        .filter(|t| !t.is_empty())
-        .map(str::to_string)
-        .collect()
+    common::text_segment::split_lexical_terms(query)
 }
 
 /// Build the CJK bm25 query: `$1..$n` are the `%term%` LIKE patterns
@@ -393,6 +391,17 @@ mod tests {
         assert_eq!(split_terms("速冻机  年产 "), vec!["速冻机", "年产"]);
         assert_eq!(split_terms("营销"), vec!["营销"]);
         assert!(split_terms("   ").is_empty());
+    }
+
+    #[test]
+    fn long_cjk_clauses_segment_into_like_anchors() {
+        // q133 class: a whole clause as one pattern is a guaranteed 0-hit.
+        let terms = split_terms("检索Y冷冻设备公司2020年营业收入 并核对2019年收入减少金额");
+        assert!(
+            terms.contains(&"冷冻".to_string()) || terms.contains(&"冷冻设备".to_string()),
+            "{terms:?}"
+        );
+        assert!(terms.iter().all(|t| t.chars().count() <= 8), "{terms:?}");
     }
 
     #[test]

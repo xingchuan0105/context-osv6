@@ -44,6 +44,10 @@ pub struct RuntimeBridge {
     /// Evidence ledger (ADR-0012 §3.5): run-scoped, shared across the worker
     /// run's codegen blocks like `seen_chunk_aliases`.
     evidence: Arc<Mutex<super::evidence::EvidenceLedger>>,
+    /// Lexical queries that already returned 0 chunks in this run (M3,
+    /// E2E-149 q133 class): an identical resubmission is refused host-side
+    /// instead of burning another round on a known-dead query.
+    zero_hit_lexical_queries: Arc<Mutex<std::collections::HashSet<String>>>,
 }
 
 impl RuntimeBridge {
@@ -59,7 +63,18 @@ impl RuntimeBridge {
             seen_chunk_bodies: Arc::new(Mutex::new(std::collections::HashMap::new())),
             knockout_apply: None,
             evidence: Arc::new(Mutex::new(super::evidence::EvidenceLedger::default())),
+            zero_hit_lexical_queries: Arc::new(Mutex::new(std::collections::HashSet::new())),
         }
+    }
+
+    /// Share the run's zero-hit lexical query set across codegen blocks
+    /// (agent-loop `EvidencePool` owns the Arc).
+    pub fn with_zero_hit_queries(
+        mut self,
+        set: Arc<Mutex<std::collections::HashSet<String>>>,
+    ) -> Self {
+        self.zero_hit_lexical_queries = set;
+        self
     }
 
     /// Share the run's evidence ledger across codegen blocks (agent-loop
@@ -209,7 +224,7 @@ impl RuntimeBridge {
                     .get("query")
                     .and_then(|v| v.as_str())
                     .ok_or_else(|| Self::bridge_error("invalid_args", "query is required"))?;
-                let terms: Vec<String> = query.split_whitespace().map(ToOwned::to_owned).collect();
+                let terms = common::text_segment::split_lexical_terms(query);
                 let terms = if terms.is_empty() {
                     vec![query.to_string()]
                 } else {
@@ -579,7 +594,50 @@ impl HostBridge for RuntimeBridge {
             Err(err) => return err,
         };
 
+        // M3: an identical lexical query that already returned 0 chunks in
+        // this run is refused without dispatch — the model must change
+        // strategy (route/grep/read/facet, split seeds, reword), not replay
+        // a known-dead query.
+        if canonical == "lexical" {
+            let query = args
+                .get("query")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .unwrap_or_default();
+            if self
+                .zero_hit_lexical_queries
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .contains(query)
+            {
+                let data = Self::bridge_error(
+                    "duplicate_zero_hit_query",
+                    "该 query 已检索过且 0 命中，不可原句重试：换 route/grep/read/facet、拆更短的种子词、或改措辞；多轮对话先回看上文答案是否已含该数据。",
+                );
+                return self.finish_local_op(canonical, &args, data);
+            }
+        }
+
         let result = tools::dispatch(&self.runtime, &self.auth, &tool_call).await;
+
+        // M3: record lexical 0-hit queries for the duplicate guard above.
+        if canonical == "lexical" {
+            let empty = result
+                .data
+                .as_ref()
+                .and_then(|d| d.get("chunks"))
+                .and_then(|c| c.as_array())
+                .map(|a| a.is_empty())
+                .unwrap_or(false);
+            if empty {
+                if let Some(query) = args.get("query").and_then(|v| v.as_str()) {
+                    self.zero_hit_lexical_queries
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .insert(query.trim().to_string());
+                }
+            }
+        }
 
         self.captured_results
             .lock()
@@ -776,6 +834,67 @@ mod tests {
 
     fn make_auth() -> AuthContext {
         AuthContext::new(UserId::new(Uuid::from_u128(9)), SubjectKind::System)
+    }
+
+    struct EmptyDataPlane;
+
+    #[async_trait]
+    impl avrag_retrieval_data_plane::RetrievalReadPort for EmptyDataPlane {
+        async fn search_bm25(
+            &self,
+            _request: Bm25SearchRequest,
+        ) -> anyhow::Result<Bm25SearchOutput> {
+            Ok(Bm25SearchOutput {
+                chunks: vec![],
+                trace: Bm25SearchTrace {
+                    backend: "stub".to_string(),
+                    raw_hit_count: 0,
+                    hydrated_hit_count: 0,
+                    fallback_reason: None,
+                },
+            })
+        }
+
+        async fn count_text_chunks(
+            &self,
+            _auth: &AuthContext,
+            _doc_ids: &[Uuid],
+        ) -> anyhow::Result<usize> {
+            Ok(0)
+        }
+
+        async fn list_text_chunks(
+            &self,
+            _auth: &AuthContext,
+            _doc_ids: &[Uuid],
+        ) -> anyhow::Result<Vec<ScoredChunk>> {
+            Ok(vec![])
+        }
+    }
+
+    #[tokio::test]
+    async fn duplicate_zero_hit_lexical_query_is_refused() {
+        let data_plane: Arc<dyn avrag_retrieval_data_plane::RetrievalReadPort> =
+            Arc::new(EmptyDataPlane);
+        let runtime = Arc::new(RagRuntime::with_data_plane(
+            crate::test_doubles::test_rag_config(),
+            data_plane,
+        ));
+        let doc_scope = vec!["00000000-0000-0000-0000-000000000010".to_string()];
+        let shared = Arc::new(std::sync::Mutex::new(std::collections::HashSet::new()));
+        let bridge = RuntimeBridge::new(runtime, make_auth(), doc_scope)
+            .with_zero_hit_queries(Arc::clone(&shared));
+
+        let first = bridge.call("lexical", json!({"query": "不存在的词"})).await;
+        assert_eq!(first["chunks"].as_array().map(|a| a.len()), Some(0));
+
+        let second = bridge.call("lexical", json!({"query": "不存在的词"})).await;
+        assert_eq!(second["error"]["code"], "duplicate_zero_hit_query");
+
+        // A different query still dispatches (guard is per exact query).
+        let third = bridge.call("lexical", json!({"query": "别的词"})).await;
+        assert!(third.get("error").is_none(), "{third}");
+        assert_eq!(shared.lock().unwrap().len(), 2);
     }
 
     #[test]

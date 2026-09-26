@@ -71,6 +71,7 @@ impl ReActLoop {
                     &state.evidence.seen_chunk_aliases,
                     &state.evidence.seen_chunk_bodies,
                     &state.evidence.ledger,
+                    &state.evidence.zero_hit_lexical_queries,
                     &state.session_fs,
                     &state.sdk_allowed,
                     &state.knockout,
@@ -378,6 +379,7 @@ impl ReActLoop {
         evidence_ledger: &Arc<
             std::sync::Mutex<avrag_rag_core::runtime::evidence::EvidenceLedger>,
         >,
+        zero_hit_lexical_queries: &Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
         session_fs: &Arc<super::session_fs::SessionFs>,
         sdk_allowed: &Arc<std::collections::HashSet<String>>,
         knockout: &crate::helpers::SharedKnockout,
@@ -422,6 +424,7 @@ impl ReActLoop {
                     Arc::clone(seen_chunk_aliases),
                     Arc::clone(seen_chunk_bodies),
                     Arc::clone(evidence_ledger),
+                    Arc::clone(zero_hit_lexical_queries),
                     session_id,
                     Arc::clone(session_fs),
                     meta_str("client_ip"),

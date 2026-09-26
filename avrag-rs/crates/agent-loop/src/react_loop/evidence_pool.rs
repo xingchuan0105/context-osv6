@@ -26,6 +26,9 @@ pub struct EvidencePool {
     /// §3.5 evidence ledger (eid registry + verbatim-checked notes) —
     /// shared into every codegen block's RuntimeBridge.
     pub ledger: Arc<std::sync::Mutex<avrag_rag_core::runtime::evidence::EvidenceLedger>>,
+    /// M3: lexical queries that already returned 0 chunks in this run —
+    /// shared into every codegen block's RuntimeBridge duplicate guard.
+    pub zero_hit_lexical_queries: Arc<Mutex<HashSet<String>>>,
     pub claim_notes: Vec<ClaimNoteLine>,
 }
 
@@ -38,6 +41,7 @@ impl EvidencePool {
             ledger: Arc::new(std::sync::Mutex::new(
                 avrag_rag_core::runtime::evidence::EvidenceLedger::default(),
             )),
+            zero_hit_lexical_queries: Arc::new(Mutex::new(HashSet::new())),
             claim_notes: Vec::new(),
         }
     }

@@ -44,7 +44,9 @@ pub struct AdaptiveK {
 
 const WINDOW: usize = 8;
 const K_MIN: usize = 1;
-const K_MAX: usize = 5;
+/// Wide-cut ceiling — also used when a caller distrusts the score shape
+/// (e.g. the CJK OR-fallback's word-count heap, see tools/lexical.rs).
+pub const K_MAX: usize = 5;
 const FLAT_ABS: f32 = 0.02;
 const FLAT_REL: f32 = 0.03;
 const GAP_RATIO: f32 = 0.4;
