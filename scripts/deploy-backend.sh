@@ -227,8 +227,6 @@ text = p.read_text()
 updates = {
     "MARKITDOWN_BIN": "markitdown",
     "ANYDOC_BIN": "anydoc-extract",
-    # Must match STRUCT_STORE_ROOT in run-avrag-containers.sh (rw mount + mkdir).
-    "STRUCT_STORE_DIR": "/data/avrag/struct_store",
     # Jev egress goes through the loopback nginx relay (jev-relay.conf).
     "JEV_BASE_URL": "http://127.0.0.1:8091",
 }
