@@ -1,4 +1,5 @@
 use super::{AccountMenu, NotificationBell};
+use crate::components::icons::{ContextOsMark, Icon, IconView};
 use crate::i18n::use_i18n;
 use crate::routes::dest;
 use leptos::prelude::*;
@@ -79,7 +80,7 @@ fn trap_navigation(event: leptos::ev::KeyboardEvent, state: NavigationState) {
 
 #[component]
 fn PanelIcon() -> impl IntoView {
-    view! { <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg> }
+    view! { <IconView kind=Icon::Sidebar/> }
 }
 
 #[component]
@@ -92,19 +93,21 @@ pub fn NavigationRail(state: NavigationState, children: Children) -> impl IntoVi
         <aside class="app-navigation" id="chat-session-drawer" data-testid="session-list"
             aria-label=move || i18n.t("chat.sessionsListLabel") on:keydown=move |ev| trap_navigation(ev, state)>
             <div class="app-navigation-head">
-                <a href=dest::CHAT class="app-navigation-brand" data-testid="app-topbar-brand">"Context-OS"</a>
+                <a href=dest::CHAT class="app-navigation-brand" data-testid="app-topbar-brand">
+                    <ContextOsMark size=20/><span>"Context-OS"</span>
+                </a>
                 <button type="button" class="app-icon-button" id="navigation-collapse" data-testid="navigation-collapse"
                     aria-label=move || i18n.t("chat.sessionsToggle") on:click=move |_| state.toggle()><PanelIcon/></button>
             </div>
             <nav class="app-navigation-shortcuts" aria-label=move || i18n.t("navigation.primary")>
                 <a class="app-navigation-destination" href=dest::CHAT title=move || i18n.t("navigation.chat")
                     aria-current=move || location.pathname.get().starts_with("/chat").then_some("page")>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 3V6a2 2 0 0 1 2-2Z"/></svg>
+                    <IconView kind=Icon::Chat/>
                     <span>{move || i18n.t("navigation.chat")}</span>
                 </a>
                 <a class="app-navigation-destination" href=dest::DASHBOARD title=move || i18n.t("navigation.workspace")
                     aria-current=move || location.pathname.get().starts_with("/dashboard").then_some("page")>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 7V4h7l2 3h9v13H3z"/></svg>
+                    <IconView kind=Icon::Workspace/>
                     <span>{move || i18n.t("navigation.workspace")}</span>
                 </a>
             </nav>

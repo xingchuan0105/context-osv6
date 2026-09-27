@@ -1,4 +1,5 @@
 use crate::api_base::poc_api_base;
+use crate::components::icons::{Icon, IconView};
 use crate::i18n::{t_now, use_i18n};
 use leptos::prelude::*;
 use web_sdk::BrowserRestClient;
@@ -39,6 +40,7 @@ pub fn MessageActions(
                 aria-label=move || i18n.t("chat.copyAnswer")
                 on:click=on_copy
             >
+                {move || if copied.get() { view! { <IconView kind=Icon::Check size=14/> }.into_any() } else { view! { <IconView kind=Icon::Copy size=14/> }.into_any() }}
                 {move || {
                     if copied.get() {
                         i18n.t("workspaceChatCodeCopied")
@@ -75,6 +77,7 @@ pub fn MessageActions(
                             )
                         }
                     >
+                        <IconView kind=Icon::ThumbUp size=14/>
                         {move || i18n.t("chat.feedbackUpShort")}
                     </button>
                     <button
@@ -101,6 +104,7 @@ pub fn MessageActions(
                             )
                         }
                     >
+                        <IconView kind=Icon::ThumbDown size=14/>
                         {move || i18n.t("chat.feedbackDownShort")}
                     </button>
                 }

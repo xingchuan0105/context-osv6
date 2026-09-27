@@ -1,3 +1,4 @@
+use crate::components::icons::{Icon, IconView};
 use crate::i18n::use_i18n;
 use contracts::chat::TurnAttachment;
 use leptos::prelude::*;
@@ -127,9 +128,7 @@ pub fn TurnAttachmentTray(
                 title=move || i18n.t("chat.attachmentHint")
                 disabled=move || disabled.get() || busy.get()
                 on:click=move |_| { if let Some(el) = input.get() { el.click(); } }>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="m21 11-8 8a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8l8-8"/>
-                </svg>
+                <IconView kind=Icon::Attach size=16/>
             </button>
             <span class="chat-attachment-scope">{move || i18n.t("chat.attachmentScope")}</span>
             </div>

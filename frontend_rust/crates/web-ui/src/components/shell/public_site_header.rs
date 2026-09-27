@@ -1,3 +1,4 @@
+use crate::components::icons::ContextOsMark;
 use crate::i18n::{UiLocale, lookup};
 use crate::routes::dest;
 use leptos::prelude::*;
@@ -37,13 +38,7 @@ pub fn PublicSiteHeader(
         <header class="mkt-chrome" data-testid="marketing-chrome">
             <div class="mkt-chrome-inner">
                 <a class="app-top-bar-brand" href=dest::CHAT data-testid="mkt-brand-lockup">
-                    <img
-                        class="app-top-bar-mark"
-                        src="/brand/context-os-mark.svg"
-                        alt=""
-                        width="28"
-                        height="28"
-                    />
+                    <ContextOsMark size=28/>
                     <span class="app-top-bar-wordmark">"Context-OS"</span>
                 </a>
                 <nav class="mkt-chrome-nav" aria-label=t("marketingChrome.navAria")>

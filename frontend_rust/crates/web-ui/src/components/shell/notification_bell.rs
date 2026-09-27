@@ -1,4 +1,5 @@
 use crate::api_base::poc_api_base;
+use crate::components::icons::{Icon, IconView};
 use crate::i18n::use_i18n;
 use leptos::prelude::*;
 use web_sdk::{read_browser_auth, BrowserRestClient, NotificationRow};
@@ -70,6 +71,7 @@ pub fn NotificationBell() -> impl IntoView {
                 data-testid="notification-bell"
                 on:click=on_open
             >
+                <IconView kind=Icon::Bell size=16/>
                 {move || i18n.t("notifications.trigger")}
                 {move || {
                     let unread = items

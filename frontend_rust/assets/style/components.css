@@ -74,7 +74,14 @@ summary {
 }
 
 .settings-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
     transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.admin-panel-btn > svg {
+    margin-left: 0.35rem;
 }
 
 .settings-btn-save {

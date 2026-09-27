@@ -4,6 +4,7 @@ pub mod billing;
 pub mod chat;
 pub mod dashboard;
 pub mod help;
+pub mod icons;
 pub mod integrations;
 pub mod legal;
 pub mod marketing;

@@ -1,5 +1,6 @@
 // Adapted from Rust/UI Input Prompt; see frontend_rust/THIRD_PARTY.md.
 use crate::components::chat::{ModelRoleBadge, ScopeBar, TurnAttachmentTray};
+use crate::components::icons::{Icon, IconView};
 use crate::components::ui::{Button, ButtonVariant};
 use crate::i18n::use_i18n;
 use leptos::prelude::*;
@@ -118,19 +119,19 @@ pub fn ChatComposer(
                         <Button variant=ButtonVariant::Secondary test_id="retry-button"
                             on_click=Callback::new(move |_| { on_retry.run(()); focus(); })>
                             <span class="sr-only">{move || i18n.t("chat.retry")}</span>
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2 6"/></svg>
+                            <IconView kind=Icon::Retry size=18/>
                         </Button>
                     </Show>
                     <Show when=move || streaming.get() fallback=move || view! {
                         <Button button_type="submit" disabled=send_disabled test_id="send-button">
                             <span class="sr-only">{move || i18n.t("workspaceSend")}</span>
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
+                            <IconView kind=Icon::Send/>
                         </Button>
                     }>
                         <Button test_id="stop-button"
                             on_click=Callback::new(move |_| { on_stop.run(()); focus(); })>
                             <span class="sr-only">{move || i18n.t("workspaceChatStop")}</span>
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                            <IconView kind=Icon::Stop/>
                         </Button>
                     </Show>
                 </div>

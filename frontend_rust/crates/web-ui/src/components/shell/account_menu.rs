@@ -1,4 +1,5 @@
 use crate::api_base::poc_api_base;
+use crate::components::icons::{Icon, IconView};
 use crate::i18n::{UiLocale, UiTheme, use_i18n};
 use crate::routes::dest;
 use leptos::prelude::*;
@@ -58,6 +59,7 @@ pub fn AccountMenu() -> impl IntoView {
                     }
                 }
             >
+                <IconView kind=Icon::User size=16/>
                 {move || i18n.t("dashboardAccountLink")}
             </button>
             <Show when=move || open.get()>

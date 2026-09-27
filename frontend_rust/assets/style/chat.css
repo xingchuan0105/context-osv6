@@ -215,6 +215,9 @@
 }
 
 .chat-action-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
     background: transparent;
     border: 1px solid var(--cos-border);
     border-radius: var(--radius-pill);
