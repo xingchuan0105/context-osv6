@@ -40,8 +40,9 @@ use crate::components::ui::{ToastHost, provide_toaster};
 use crate::i18n::{Tx, provide_i18n};
 use leptos::prelude::*;
 use leptos_config::LeptosOptions;
-use leptos_meta::{HashedStylesheet, MetaTags, provide_meta_context};
+use leptos_meta::{HashedStylesheet, Html, MetaTags, provide_meta_context};
 use leptos_router::components::{Route, Router, Routes};
+use leptos_router::hooks::use_location;
 use leptos_router::path;
 
 #[component]
@@ -58,6 +59,9 @@ pub fn App() -> impl IntoView {
         <AuthBootstrap/>
         <ToastHost/>
         <Router>
+            <Html {..} lang=move || {
+                if use_location().pathname.get().starts_with("/en") { "en" } else { "zh-CN" }
+            }/>
             <Routes fallback=|| {
                 view! {
                     <main class="chat-not-found">
@@ -145,10 +149,11 @@ pub fn shell(options: LeptosOptions) -> impl IntoView {
     let turnstile_site_key = std::env::var("TURNSTILE_SITE_KEY").unwrap_or_default();
     view! {
         <!DOCTYPE html>
-        <html lang="zh-CN">
+        <html>
             <head>
                 <meta charset="utf-8"/>
                 <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <link rel="icon" href="/brand/context-os-mark.svg" type="image/svg+xml"/>
                 <meta name="turnstile-site-key" content=turnstile_site_key/>
                 <HashedStylesheet id="leptos" options=options.clone()/>
                 <link rel="stylesheet" href="/style/app.css"/>
