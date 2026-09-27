@@ -121,9 +121,9 @@ pub fn ChatComposer(
                             <button
                                 type="button"
                                 class=move || match speech.phase() {
-                                    VoicePhase::Recording => "chat-voice-button is-listening",
-                                    VoicePhase::Transcribing => "chat-voice-button is-busy",
-                                    VoicePhase::Idle => "chat-voice-button",
+                                    VoicePhase::Recording => "cos-icon-btn is-listening",
+                                    VoicePhase::Transcribing => "cos-icon-btn is-busy",
+                                    VoicePhase::Idle => "cos-icon-btn",
                                 }
                                 data-testid="voice-input-button"
                                 aria-label=move || i18n.t("chat.voiceInput")

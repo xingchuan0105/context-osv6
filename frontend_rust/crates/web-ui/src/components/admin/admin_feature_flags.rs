@@ -200,7 +200,7 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
                                             <span class="admin-actions">
                                                 <button
                                                     type="button"
-                                                    class="admin-table-link"
+                                                    class="cos-btn cos-btn--sm"
                                                     data-testid=format!("admin-flag-approve-{}", req.id)
                                                     on:click=move |_| on_review(req_id.clone(), true)
                                                 >
@@ -208,7 +208,7 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    class="admin-table-danger"
+                                                    class="cos-btn cos-btn--sm cos-btn--danger"
                                                     data-testid=format!("admin-flag-reject-{}", req.id)
                                                     on:click=move |_| on_review(req_id_reject.clone(), false)
                                                 >
@@ -280,7 +280,7 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
                     </label>
                     <button
                         type="submit"
-                        class="admin-panel-btn"
+                        class="cos-btn cos-btn--sm"
                         data-testid="admin-flag-req-submit"
                         disabled=move || busy.get()
                     >

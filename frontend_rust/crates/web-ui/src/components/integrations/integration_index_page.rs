@@ -23,10 +23,10 @@ pub fn IntegrationIndexPage() -> impl IntoView {
                     <h1 class="pub-title">{shared.index_h1}</h1>
                     <p class="pub-muted">{shared.author_line}</p>
                     <p class="pub-muted">{updated}</p>
-                    <div class="pub-btn-row">
-                        <a href="/help/api-access/agents" class="pub-btn">{shared.button_agents}</a>
-                        <a href="/desktop" class="pub-btn">{shared.button_desktop}</a>
-                        <a href="/pricing" class="pub-btn">{shared.button_pricing}</a>
+                    <div class="cos-btn-row">
+                        <a href="/help/api-access/agents" class="cos-btn">{shared.button_agents}</a>
+                        <a href="/desktop" class="cos-btn">{shared.button_desktop}</a>
+                        <a href="/pricing" class="cos-btn">{shared.button_pricing}</a>
                     </div>
                 </header>
 

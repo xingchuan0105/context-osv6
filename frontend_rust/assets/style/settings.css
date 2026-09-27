@@ -69,20 +69,6 @@
     color: var(--cos-text);
 }
 
-.settings-logout-btn {
-    padding: 0.375rem 0.75rem;
-    border: 1px solid var(--cos-border);
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--cos-text-secondary);
-    font-size: 0.8125rem;
-    cursor: pointer;
-}
-
-.settings-logout-btn:hover {
-    color: var(--cos-error);
-    border-color: var(--cos-error);
-}
 
 .settings-nav {
     display: flex;
@@ -219,15 +205,6 @@
     cursor: pointer;
 }
 
-.settings-btn-revoke {
-    padding: 0.375rem 0.75rem;
-    border: 1px solid var(--cos-border);
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--cos-error);
-    font-size: 0.8125rem;
-    cursor: pointer;
-}
 
 .settings-error {
     width: 100%;

@@ -46,7 +46,7 @@ pub fn InvitePage() -> impl IntoView {
                             view! {
                                 <button
                                     type="button"
-                                    class="auth-submit-btn"
+                                    class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block"
                                     data-testid="accept-invite-btn"
                                     disabled=move || busy.get()
                                     on:click=move |_| {
@@ -79,7 +79,7 @@ pub fn InvitePage() -> impl IntoView {
                             view! {
                                 <div class="invite-guest-prompt">
                                     <p>{move || i18n.t("invite.loginHint")}</p>
-                                    <a href=login_href class="auth-submit-btn" data-testid="invite-login-btn">
+                                    <a href=login_href class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block" data-testid="invite-login-btn">
                                         {move || i18n.t("invite.login")}
                                     </a>
                                 </div>

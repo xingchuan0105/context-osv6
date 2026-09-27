@@ -74,20 +74,8 @@
     color: var(--cos-text-secondary);
 }
 
-.auth-submit-btn {
-    padding: 0.625rem 1rem;
-    border: 1px solid var(--cos-border);
-    border-radius: var(--radius-pill);
-    background: var(--cos-cta-bg);
-    color: var(--cos-cta-fg);
-    font-size: 0.875rem;
-    cursor: pointer;
+.auth-card .cos-btn {
     margin-top: 0.5rem;
-}
-
-.auth-submit-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
 }
 
 .auth-error {

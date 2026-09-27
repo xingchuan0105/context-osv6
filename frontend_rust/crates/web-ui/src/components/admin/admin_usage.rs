@@ -91,7 +91,7 @@ pub fn AdminUsagePage() -> impl IntoView {
                         <option value="30d">{move || i18n.t("admin.period.30d")}</option>
                         <option value="90d">{move || i18n.t("admin.period.90d")}</option>
                     </select>
-                    <button type="submit" class="admin-panel-btn" data-testid="admin-usage-submit">
+                    <button type="submit" class="cos-btn cos-btn--sm" data-testid="admin-usage-submit">
                         "查询用量"
                     </button>
                 </form>

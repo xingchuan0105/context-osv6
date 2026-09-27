@@ -122,7 +122,7 @@ pub fn AdminAccountsPage() -> impl IntoView {
                                             <td>
                                                 <a
                                                     href=detail_href
-                                                    class="admin-table-link"
+                                                    class="cos-btn cos-btn--sm"
                                                     data-testid="admin-account-detail-link"
                                                 >
                                                     "详情"
@@ -138,7 +138,7 @@ pub fn AdminAccountsPage() -> impl IntoView {
                 <div class="admin-pager" data-testid="admin-accounts-pager">
                     <button
                         type="button"
-                        class="admin-pager-btn"
+                        class="cos-btn cos-btn--sm"
                         data-testid="admin-accounts-prev"
                         disabled=move || prev_disabled.get()
                         on:click=move |_| page.update(|p| *p = p.saturating_sub(1))
@@ -150,7 +150,7 @@ pub fn AdminAccountsPage() -> impl IntoView {
                     </span>
                     <button
                         type="button"
-                        class="admin-pager-btn"
+                        class="cos-btn cos-btn--sm"
                         data-testid="admin-accounts-next"
                         disabled=move || next_disabled.get()
                         on:click=move |_| page.update(|p| *p += 1)
@@ -297,7 +297,7 @@ pub fn AdminAccountDetailPage() -> impl IntoView {
                     <div class="admin-actions">
                         <button
                             type="button"
-                            class="admin-panel-btn"
+                            class="cos-btn cos-btn--sm"
                             data-testid="admin-account-block-btn"
                             disabled=move || busy.get()
                             on:click=on_toggle_block
@@ -310,10 +310,10 @@ pub fn AdminAccountDetailPage() -> impl IntoView {
                                 }
                             }}
                         </button>
-                        <a href=users_href class="admin-panel-btn" data-testid="admin-account-users-link">
+                        <a href=users_href class="cos-btn cos-btn--sm" data-testid="admin-account-users-link">
                             "查看用户"
                         </a>
-                        <a href=usage_href class="admin-panel-btn" data-testid="admin-account-usage-link">
+                        <a href=usage_href class="cos-btn cos-btn--sm" data-testid="admin-account-usage-link">
                             "查询用量"
                         </a>
                     </div>

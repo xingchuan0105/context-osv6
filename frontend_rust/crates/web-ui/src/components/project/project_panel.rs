@@ -436,7 +436,7 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                             </span>
                             <button
                                 type="button"
-                                class="rail-btn-new-note"
+                                class="cos-btn cos-btn--sm"
                                 data-testid="open-upload"
                                 on:click=move |_| store.show_upload.set(true)
                             >
@@ -449,7 +449,7 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                         </p>
                         <div class="chat-session-error" hidden=move || store.load_error.get().is_none() data-testid="workbench-load-error">
                             <p role="alert" class="chat-error">{move || store.load_error.get()}</p>
-                            <button type="button" class="chat-action-button"
+                            <button type="button" class="cos-btn cos-btn--sm"
                                 on:click=move |_| store.refresh_gen.update(|n| *n += 1)>
                                 {move || i18n.t("common.retry")}
                             </button>
@@ -492,14 +492,16 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                                 </button>
                                                 <span class="rail-doc-status">{move || i18n.t(status_key)}</span>
                                             </div>
-                                            <button
-                                                type="button"
-                                                class="rail-doc-delete"
-                                                data-testid="delete-doc-btn" disabled=move || store.busy.get()
-                                                on:click=move |_| on_delete_doc(doc_id.clone())
-                                            >
-                                                {move || i18n.t("dashboardActionDelete")}
-                                            </button>
+                                            <span class="cos-row-actions">
+                                                <button
+                                                    type="button"
+                                                    class="cos-btn cos-btn--sm cos-btn--danger"
+                                                    data-testid="delete-doc-btn" disabled=move || store.busy.get()
+                                                    on:click=move |_| on_delete_doc(doc_id.clone())
+                                                >
+                                                    {move || i18n.t("dashboardActionDelete")}
+                                                </button>
+                                            </span>
                                         </li>
                                     }
                                 }
@@ -513,7 +515,7 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                             <span class="rail-section-title">{move || i18n.t("workbench.notesTab")}</span>
                             <button
                                 type="button"
-                                class="rail-btn-new-note"
+                                class="cos-btn cos-btn--sm"
                                 data-testid="btn-new-note"
                                 on:click=move |_| store.is_creating_note.set(true)
                             >
@@ -532,11 +534,11 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                 />
                                 <NoteEditor value=store.new_note_content/>
                                 <div class="rail-note-form-actions">
-                                    <button type="button" class="dashboard-btn-cancel"
+                                    <button type="button" class="cos-btn"
                                         on:click=move |_| store.is_creating_note.set(false)>
                                         {move || i18n.t("commonCancel")}
                                     </button>
-                                    <button type="submit" class="dashboard-btn-confirm"
+                                    <button type="submit" class="cos-btn cos-btn--primary"
                                         data-testid="submit-note-btn" disabled=move || store.busy.get()>
                                         {move || i18n.t("workbench.saveNote")}
                                     </button>
@@ -555,14 +557,16 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                                 <span class="rail-note-title">{note.title}</span>
                                                 <p class="rail-note-preview">{note.preview}</p>
                                             </div>
-                                            <button
-                                                type="button"
-                                                class="rail-note-delete"
-                                                data-testid="delete-note-btn" disabled=move || store.busy.get()
-                                                on:click=move |_| on_delete_note(note_id.clone())
-                                            >
-                                                {move || i18n.t("dashboardActionDelete")}
-                                            </button>
+                                            <span class="cos-row-actions">
+                                                <button
+                                                    type="button"
+                                                    class="cos-btn cos-btn--sm cos-btn--danger"
+                                                    data-testid="delete-note-btn" disabled=move || store.busy.get()
+                                                    on:click=move |_| on_delete_note(note_id.clone())
+                                                >
+                                                    {move || i18n.t("dashboardActionDelete")}
+                                                </button>
+                                            </span>
                                         </li>
                                     }
                                 }

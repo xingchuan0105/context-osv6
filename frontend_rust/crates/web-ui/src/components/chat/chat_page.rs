@@ -645,10 +645,10 @@ pub fn ChatPage(
                     {pinned.then(|| view! { <IconView kind=Icon::Pin size=12 class="rail-session-pin"/> })}
                     <span class="rail-session-title">{title.clone()}</span>
                 </button>
-                <span class="rail-session-actions">
+                <span class="cos-row-actions">
                     <button
                         type="button"
-                        class="rail-session-action"
+                        class="cos-icon-btn cos-icon-btn--sm"
                         data-testid="pin-session"
                         aria-label=move || i18n.t(if pinned { "workspaceUnpinSessionAction" } else { "workspacePinSessionAction" })
                         disabled=move || rail_action_busy.get()
@@ -672,7 +672,7 @@ pub fn ChatPage(
                     ><IconView kind=Icon::Pin size=14/></button>
                     <button
                         type="button"
-                        class="rail-session-action"
+                        class="cos-icon-btn cos-icon-btn--sm"
                         data-testid="rename-session"
                         aria-label=move || i18n.t("nav.renameSession")
                         disabled=move || rail_action_busy.get()
@@ -683,7 +683,7 @@ pub fn ChatPage(
                     ><IconView kind=Icon::Pencil size=14/></button>
                     <button
                         type="button"
-                        class="rail-session-action rail-action-danger"
+                        class="cos-icon-btn cos-icon-btn--sm cos-icon-btn--danger"
                         data-testid="delete-session"
                         aria-label=move || i18n.t("dashboardActionDelete")
                         disabled=move || rail_action_busy.get()
@@ -736,7 +736,7 @@ pub fn ChatPage(
             <NavigationRail state=navigation on_search=open_search>
                 <button
                     type="button"
-                    class="chat-new-chat"
+                    class="cos-btn cos-btn--block"
                     data-testid="new-chat-button"
                     on:click=start_new
                 >
@@ -766,7 +766,7 @@ pub fn ChatPage(
                         </button>
                         <button
                             type="button"
-                            class="rail-nav-add app-icon-button"
+                            class="cos-icon-btn cos-icon-btn--sm"
                             data-testid="new-project-button"
                             aria-label=move || i18n.t("nav.newProject")
                             title=move || i18n.t("nav.newProject")
@@ -808,7 +808,7 @@ pub fn ChatPage(
                         {move || workspaces_error.get().map(|message| view! {
                             <div class="chat-session-error" data-testid="projects-error">
                                 <p class="chat-error" role="alert">{message}</p>
-                                <button type="button" class="chat-action-button" data-testid="projects-retry"
+                                <button type="button" class="cos-btn cos-btn--sm" data-testid="projects-retry"
                                     on:click=move |_| workspaces_gen.update(|n| *n += 1)>
                                     {move || i18n.t("chat.retry")}
                                 </button>
@@ -848,7 +848,7 @@ pub fn ChatPage(
                                             }>
                                                 <button
                                                     type="button"
-                                                    class="rail-project-expand"
+                                                    class="cos-icon-btn cos-icon-btn--sm"
                                                     aria-expanded=move || expanded_projects.get().contains(&pid_expanded).to_string()
                                                     aria-controls=format!("rail-project-sessions-{pid_ctl}")
                                                     aria-label=move || i18n.t("nav.expandProject")
@@ -888,9 +888,9 @@ pub fn ChatPage(
                                                 >
                                                     {name}
                                                 </button>
-                                                <span class="rail-session-actions">
+                                                <span class="cos-row-actions">
                                                     <a
-                                                        class="rail-session-action"
+                                                        class="cos-icon-btn cos-icon-btn--sm"
                                                         href=format!("/dashboard/{pid_share}/share")
                                                         aria-label=move || i18n.t("navigation.share")
                                                         title=move || i18n.t("navigation.share")
@@ -898,7 +898,7 @@ pub fn ChatPage(
                                                     ><IconView kind=Icon::External size=14/></a>
                                                     <button
                                                         type="button"
-                                                        class="rail-session-action"
+                                                        class="cos-icon-btn cos-icon-btn--sm"
                                                         data-testid="rename-project"
                                                         aria-label=move || i18n.t("nav.renameProject")
                                                         disabled=move || rail_action_busy.get()
@@ -909,7 +909,7 @@ pub fn ChatPage(
                                                     ><IconView kind=Icon::Pencil size=14/></button>
                                                     <button
                                                         type="button"
-                                                        class="rail-session-action rail-action-danger"
+                                                        class="cos-icon-btn cos-icon-btn--sm cos-icon-btn--danger"
                                                         data-testid="delete-project"
                                                         aria-label=move || i18n.t("nav.deleteProject")
                                                         disabled=move || rail_action_busy.get()
@@ -981,7 +981,7 @@ pub fn ChatPage(
                                         <p class="chat-error" role="alert">{message}</p>
                                         <button
                                             type="button"
-                                            class="chat-action-button"
+                                            class="cos-btn cos-btn--sm"
                                             data-testid="session-retry"
                                             on:click=move |_| {
                                                 spawn_refresh_sessions(
@@ -1019,7 +1019,7 @@ pub fn ChatPage(
                                 <p class="chat-error" role="alert">{message}</p>
                                 <button
                                     type="button"
-                                    class="chat-action-button"
+                                    class="cos-btn cos-btn--sm"
                                     data-testid="history-retry"
                                     on:click=move |_| {
                                         let Some(session_id) = route_session_id.get_untracked() else {
@@ -1080,7 +1080,7 @@ pub fn ChatPage(
                                         );
                                     }
                                 }/>
-                            <button type="button" class="app-icon-button" data-testid="workspace-quick-add"
+                            <button type="button" class="cos-icon-btn" data-testid="workspace-quick-add"
                                 title=move || i18n.t("workbench.uploadFile") aria-label=move || i18n.t("workbench.uploadFile")
                                 disabled=move || project_store.busy.get()
                                 on:click=move |_| {
@@ -1527,12 +1527,12 @@ pub fn ChatPage(
                         on:input=move |ev| rename_project_value.set(event_target_value(&ev))
                     />
                     <div class="cos-btn-row">
-                        <button type="button" class="dashboard-btn-cancel" on:click=move |_| rename_project.set(None)>
+                        <button type="button" class="cos-btn" on:click=move |_| rename_project.set(None)>
                             {move || i18n.t("commonCancel")}
                         </button>
                         <button
                             type="button"
-                            class="dashboard-btn-confirm"
+                            class="cos-btn cos-btn--primary"
                             data-testid="rename-project-confirm"
                             disabled=move || rail_action_busy.get()
                             on:click=move |_| {
@@ -1576,12 +1576,12 @@ pub fn ChatPage(
                         delete_project.get().map(|ws| i18n.tf("nav.deleteProjectConfirm", &[("name", &project_display(&i18n, &ws))]))
                     }}</p>
                     <div class="cos-btn-row">
-                        <button type="button" class="dashboard-btn-cancel" on:click=move |_| delete_project.set(None)>
+                        <button type="button" class="cos-btn" on:click=move |_| delete_project.set(None)>
                             {move || i18n.t("commonCancel")}
                         </button>
                         <button
                             type="button"
-                            class="dashboard-btn-confirm rail-action-danger"
+                            class="cos-btn cos-btn--danger"
                             data-testid="delete-project-confirm"
                             disabled=move || rail_action_busy.get()
                             on:click=move |_| {
@@ -1627,12 +1627,12 @@ pub fn ChatPage(
                         on:input=move |ev| rename_session_value.set(event_target_value(&ev))
                     />
                     <div class="cos-btn-row">
-                        <button type="button" class="dashboard-btn-cancel" on:click=move |_| rename_session.set(None)>
+                        <button type="button" class="cos-btn" on:click=move |_| rename_session.set(None)>
                             {move || i18n.t("commonCancel")}
                         </button>
                         <button
                             type="button"
-                            class="dashboard-btn-confirm"
+                            class="cos-btn cos-btn--primary"
                             data-testid="rename-session-confirm"
                             disabled=move || rail_action_busy.get()
                             on:click=move |_| {
@@ -1772,7 +1772,7 @@ fn message_view(
                 view! {
                     <button
                         type="button"
-                        class="chat-action-button"
+                        class="cos-btn cos-btn--sm"
                         data-testid="edit-user-message"
                         on:click=move |_| composer.set(edit_text.clone())
                     >
@@ -2000,7 +2000,7 @@ fn web_sources_button(
         view! {
             <button
                 type="button"
-                class="chat-action-button"
+                class="cos-btn cos-btn--sm"
                 data-testid="web-sources-button"
                 on:click=move |_| open.set(true)
             >

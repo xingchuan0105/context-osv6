@@ -44,12 +44,12 @@ pub fn HelpAgentApiPageView(locale: &'static str) -> impl IntoView {
                     <h1 class="pub-title">"Context OS Agent API"</h1>
                     <p class="pub-muted">"Product: Context OS · Brand: ContextLM · Operator: Xing Chuan"</p>
                     <p class="pub-muted">{format!("Page copy last updated: {AGENT_DOC_UPDATED}")}</p>
-                    <div class="pub-btn-row">
-                        <a href="/help/api-access" class="pub-btn">"Human guide"</a>
-                        <a href="/help/faq" class="pub-btn">"FAQ"</a>
-                        <a href="/help/compare" class="pub-btn">"Compare"</a>
-                        <a href="/integrations" class="pub-btn">"Integrations"</a>
-                        <a href="/help" class="pub-btn">"Help"</a>
+                    <div class="cos-btn-row">
+                        <a href="/help/api-access" class="cos-btn">"Human guide"</a>
+                        <a href="/help/faq" class="cos-btn">"FAQ"</a>
+                        <a href="/help/compare" class="cos-btn">"Compare"</a>
+                        <a href="/integrations" class="cos-btn">"Integrations"</a>
+                        <a href="/help" class="cos-btn">"Help"</a>
                     </div>
                 </header>
                 <article

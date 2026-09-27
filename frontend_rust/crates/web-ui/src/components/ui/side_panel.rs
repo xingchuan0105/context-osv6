@@ -43,7 +43,7 @@ pub fn SidePanel(open: RwSignal<bool>, title: Signal<String>, children: Children
                 #[cfg(not(target_arch = "wasm32"))]
                 let _ = ev;
             }>
-            <header class="app-side-panel-header"><h2>{move || title.get()}</h2><button type="button" class="app-icon-button" data-testid="workspace-panel-close" aria-label=move || i18n.t("appModal.close") on:click=move |_| open.set(false)>"×"</button></header>
+            <header class="app-side-panel-header"><h2>{move || title.get()}</h2><button type="button" class="cos-icon-btn" data-testid="workspace-panel-close" aria-label=move || i18n.t("appModal.close") on:click=move |_| open.set(false)>"×"</button></header>
             {children()}
         </dialog>
     }

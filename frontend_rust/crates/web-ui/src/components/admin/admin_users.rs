@@ -108,7 +108,7 @@ pub fn AdminUsersPage() -> impl IntoView {
                         prop:value=move || owner_input.get()
                         on:input=move |ev| owner_input.set(event_target_value(&ev))
                     />
-                    <button type="submit" class="admin-panel-btn" data-testid="admin-owner-submit">
+                    <button type="submit" class="cos-btn cos-btn--sm" data-testid="admin-owner-submit">
                         "查询用户"
                     </button>
                 </form>
@@ -156,7 +156,7 @@ pub fn AdminUsersPage() -> impl IntoView {
                                             <td>
                                                 <button
                                                     type="button"
-                                                    class="admin-table-danger"
+                                                    class="cos-btn cos-btn--sm cos-btn--danger"
                                                     data-testid=format!("admin-user-delete-{}", user_id2)
                                                     on:click=move |_| on_delete(user_id2.clone())
                                                 >

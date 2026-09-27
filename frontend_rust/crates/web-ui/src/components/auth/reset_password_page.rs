@@ -80,7 +80,7 @@ pub fn ResetPasswordRequestPage() -> impl IntoView {
                     }}
                     <button
                         type="submit"
-                        class="auth-submit-btn"
+                        class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block"
                         data-testid="reset-request-submit"
                         disabled=move || loading.get()
                     >
@@ -176,7 +176,7 @@ pub fn ResetPasswordVerifyPage() -> impl IntoView {
                     }}
                     <button
                         type="submit"
-                        class="auth-submit-btn"
+                        class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block"
                         data-testid="reset-verify-submit"
                         disabled=move || loading.get()
                     >
@@ -298,7 +298,7 @@ pub fn ResetPasswordConfirmPage() -> impl IntoView {
                     <Show when=move || !success.get()>
                         <button
                             type="submit"
-                            class="auth-submit-btn"
+                            class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block"
                             data-testid="reset-confirm-submit"
                             disabled=move || loading.get()
                         >

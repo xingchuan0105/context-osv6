@@ -66,21 +66,21 @@ pub fn PublicSiteHeader(
                     <span class="mkt-lang" role="group" aria-label="Language">
                         <a
                             href=move || lang_zh.get()
-                            class=if !en { "mkt-lang-btn is-active" } else { "mkt-lang-btn" }
+                            class=if !en { "cos-btn cos-btn--sm is-active" } else { "cos-btn cos-btn--sm" }
                             data-testid="mkt-lang-zh-CN"
                         >
                             {t("workspaceLanguageChinese")}
                         </a>
                         <a
                             href=move || lang_en.get()
-                            class=if en { "mkt-lang-btn is-active" } else { "mkt-lang-btn" }
+                            class=if en { "cos-btn cos-btn--sm is-active" } else { "cos-btn cos-btn--sm" }
                             data-testid="mkt-lang-en"
                         >
                             "EN"
                         </a>
                     </span>
                     <a
-                        class="mkt-nav-enter"
+                        class="cos-btn cos-btn--sm cos-btn--primary"
                         href=dest::CHAT
                         data-testid="mkt-nav-enter-app"
                     >

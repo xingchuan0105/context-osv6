@@ -1,4 +1,7 @@
-/* Help, integrations, legal, desktop product */
+/* Help,
+integrations,
+legal,
+desktop product */
 
 /* ---------- E3.5 应用内帮助 (help) ---------- */
 
@@ -137,27 +140,8 @@
     text-decoration: underline;
 }
 
-.pub-btn-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
 
-.pub-btn {
-    display: inline-flex;
-    align-items: center;
-    border: 1px solid var(--cos-border);
-    background: var(--cos-surface);
-    color: var(--cos-text);
-    border-radius: var(--radius-pill);
-    padding: 0.375rem 0.75rem;
-    font-size: 0.8125rem;
-    text-decoration: none;
-}
 
-.pub-btn:hover {
-    border-color: var(--cos-accent, var(--cos-border));
-}
 
 .pub-card {
     display: flex;
@@ -262,9 +246,7 @@
     font-size: 0.8125rem;
     line-height: 1.5;
     margin: 0;
-}
-
-/* Agent 文档渲染正文（markdown → HTML） */
+}/* Agent 文档渲染正文（markdown → HTML） */
 .pub-doc-body h1,
 .pub-doc-body h2,
 .pub-doc-body h3 {
@@ -281,9 +263,7 @@
     line-height: 1.6;
     font-size: 0.9rem;
     color: var(--cos-text);
-}
-
-.pub-doc-body ul,
+}.pub-doc-body ul,
 .pub-doc-body ol {
     line-height: 1.7;
     margin: 0.35rem 0 0.65rem;
@@ -299,9 +279,7 @@
     width: 100%;
     border-collapse: collapse;
     margin: 0.75rem 0;
-}
-
-.pub-doc-body th,
+}.pub-doc-body th,
 .pub-doc-body td {
     text-align: left;
     border-bottom: 1px solid var(--cos-border);
@@ -342,9 +320,7 @@
 .legal-title {
     font-size: 1.3rem;
     margin: 0;
-}
-
-.legal-updated,
+}.legal-updated,
 .legal-version {
     color: var(--cos-text-subtle);
     font-size: 0.8125rem;
@@ -448,9 +424,7 @@
     line-height: 1.7;
     font-size: 0.9rem;
     color: var(--cos-text);
-}
-
-.legal-document ul,
+}.legal-document ul,
 .legal-document ol {
     line-height: 1.7;
     margin: 0.35rem 0 0.65rem;
@@ -466,9 +440,7 @@
     width: 100%;
     border-collapse: collapse;
     margin: 0.75rem 0;
-}
-
-.legal-document th,
+}.legal-document th,
 .legal-document td {
     text-align: left;
     border-bottom: 1px solid var(--cos-border);

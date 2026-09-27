@@ -1,4 +1,7 @@
-/* App top bar, menus, marketing chrome, product footer. */
+/* App top bar,
+menus,
+marketing chrome,
+product footer. */
 
 .app-top-bar-brand {
     display: inline-flex;
@@ -73,25 +76,6 @@
     gap: 0.125rem;
 }
 
-.app-menu-item {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-    text-align: left;
-    border: 0;
-    background: transparent;
-    color: var(--cos-text);
-    text-decoration: none;
-    font: inherit;
-    padding: 0.45rem 0.65rem;
-    border-radius: var(--radius-pill);
-    cursor: pointer;
-}
-
-.app-menu-item:hover,
-.app-menu-item:focus-visible {
-    background: var(--cos-surface-hover);
-}
 
 .app-menu-flyout {
     display: flex;
@@ -163,7 +147,7 @@
     padding: 0;
 }
 
-.app-notify-item-btn {
+.app-notify-item .cos-btn {
     display: flex;
     flex-direction: column;
     gap: 0.2rem;
@@ -181,7 +165,7 @@
     background: var(--cos-bg-secondary);
 }
 
-.app-notify-item-btn span {
+.app-notify-item .cos-btn span {
     color: var(--cos-text-muted);
     font-size: var(--font-size-caption);
 }
@@ -209,9 +193,7 @@
 .product-chrome-footer a {
     color: var(--cos-text-muted);
     text-decoration: none;
-}
-
-.product-chrome-footer a:hover,
+}.product-chrome-footer a:hover,
 .product-chrome-footer a:focus-visible {
     color: var(--cos-accent);
     text-decoration: underline;
@@ -243,9 +225,7 @@
 .mkt-nav-link {
     color: var(--cos-text-secondary);
     text-decoration: none;
-}
-
-.mkt-nav-link.is-active,
+}.mkt-nav-link.is-active,
 .mkt-nav-link:hover {
     color: var(--cos-text);
 }
@@ -255,31 +235,21 @@
     gap: 0.25rem;
 }
 
-.mkt-lang-btn {
+.mkt-lang .cos-btn {
     color: var(--cos-text-muted);
     text-decoration: none;
     padding: 0.15rem 0.4rem;
     border-radius: var(--radius-pill);
+    min-height: 0;
+    border: 0;
+    font-size: 0.75rem;
 }
 
-.mkt-lang-btn.is-active {
+.mkt-lang .cos-btn.is-active {
     color: var(--cos-text);
     background: var(--cos-bg-secondary);
 }
 
-.mkt-nav-enter {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.35rem 0.85rem;
-    border-radius: var(--radius-button);
-    background: var(--cos-cta-bg);
-    color: var(--cos-cta-fg);
-    text-decoration: none;
-}
-
-.mkt-nav-enter:hover {
-    background: var(--cos-cta-hover);
-}
 
 .chat-workspaces {
     display: flex;

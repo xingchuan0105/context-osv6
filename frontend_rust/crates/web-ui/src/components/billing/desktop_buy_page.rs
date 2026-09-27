@@ -22,7 +22,7 @@ pub fn DesktopBuyPage() -> impl IntoView {
                             {move || i18n.t("desktopBuy.freeBody")}
                         </p>
                         <div class="desktop-buy-actions">
-                            <a href="/pricing" class="auth-submit-btn" data-testid="goto-cloud-pricing">
+                            <a href="/pricing" class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block" data-testid="goto-cloud-pricing">
                                 {move || i18n.t("desktopBuy.upgradeCta")}
                             </a>
                             <a href="/desktop" class="dashboard-chat-link">

@@ -70,6 +70,7 @@ test.describe('项目工作台控制台与持久资料/笔记（E3.2）', () => 
     await expect(docItem).toHaveAttribute('data-status', 'completed');
     await expect(docItem).toContainText('就绪');
 
+    await docItem.hover();
     await docItem.getByTestId('delete-doc-btn').click();
     await expect(page.getByTestId('workspace-doc-item')).toHaveCount(0, { timeout: 15_000 });
 

@@ -24,12 +24,8 @@
 .rail-session-item .rail-session-open .rail-session-pin { flex-shrink: 0; color: var(--cos-accent); }
 .rail-session-search svg { flex-shrink: 0; }
 .rail-session-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rail-session-actions { display: flex; gap: 2px; flex-shrink: 0; opacity: 0; visibility: hidden; transition: opacity 120ms ease; }
-.rail-session-item:hover .rail-session-actions,
-.rail-session-item:focus-within .rail-session-actions { opacity: 1; visibility: visible; }
-.rail-session-action { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--cos-text-muted); cursor: pointer; }
-.rail-session-action:hover:not(:disabled) { background: var(--cos-surface-hover); color: var(--cos-text); }
-.rail-session-action:disabled { opacity: 0.5; cursor: default; }
+.rail-session-item:hover .cos-row-actions,
+.rail-session-item:focus-within .cos-row-actions { opacity: 1; visibility: visible; }
 .rail-session-search { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 0 8px; border: 1px solid var(--cos-border); border-radius: var(--radius-sm); background: var(--cos-surface); color: var(--cos-text-muted); }
 .rail-session-search:focus-within { border-color: var(--cos-accent); }
 .rail-session-search-input { flex: 1; min-width: 0; padding: 6px 0; border: 0; background: transparent; color: var(--cos-text); font: inherit; font-size: 13px; outline: none; }
@@ -54,7 +50,6 @@
 .app-navigation { width: 248px; flex-shrink: 0; display: flex; flex-direction: column; padding: 0 12px 12px; background: var(--cos-bg-secondary); }
 .app-navigation-head { height: 52px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; }
 .app-navigation-brand { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--cos-text); text-decoration: none; font-size: 18px; padding-left: 8px; white-space: nowrap; }
-.app-icon-button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; flex-shrink: 0; }
 .app-navigation-content { flex: 1; min-height: 0; overflow-y: auto; padding-top: 12px; }
 .app-navigation-account { flex-shrink: 0; padding-top: 12px; }
 .app-navigation-account .app-top-bar-capsule { width: 100%; min-height: 44px; border: 0; background: transparent; justify-content: flex-start; }
@@ -65,7 +60,7 @@
 .app-context-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-navigation-toggle, .app-navigation-dismiss { display: none; }
 .app-layout .chat-scope-mode { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.app-navigation .chat-new-chat, .app-navigation .chat-session-item { border: 0; border-radius: var(--radius-control); background: transparent; min-height: 44px; padding: 10px; justify-content: flex-start; gap: 10px; }
+.app-navigation .cos-btn, .app-navigation .chat-session-item { border: 0; border-radius: var(--radius-control); background: transparent; min-height: 44px; padding: 10px; justify-content: flex-start; gap: 10px; }
 .app-navigation .chat-session-item[data-current="true"] { background: var(--cos-surface-hover); }
 .app-navigation .chat-session-items { margin-top: 24px; }
 .app-layout[data-navigation-collapsed="true"] .app-navigation { width: 60px; padding-left: 8px; padding-right: 8px; }
@@ -107,21 +102,17 @@
 .rail-nav-head { display: flex; align-items: center; gap: 4px; padding: 0 4px; }
 .rail-nav-toggle { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; min-height: 32px; padding: 0 4px; border: 0; background: transparent; color: var(--cos-text-muted); font: inherit; font-size: 12px; letter-spacing: 0.04em; text-align: left; cursor: pointer; border-radius: var(--radius-sm); }
 .rail-nav-toggle:hover { color: var(--cos-text); }
-.rail-nav-add { width: 28px; height: 28px; border-radius: var(--radius-sm); color: var(--cos-text-muted); }
-.rail-nav-add:hover:not(:disabled) { background: var(--cos-surface-hover); color: var(--cos-text); }
 
 .rail-project-items { list-style: none; margin: 2px 0 0; padding: 0; }
 .rail-project { margin: 0; }
 .rail-project-row { display: flex; align-items: center; gap: 2px; border-radius: var(--radius-sm); }
 .rail-project-row:hover, .rail-project-row:focus-within { background: var(--cos-surface-hover); }
 .rail-project-row[data-current="true"] { background: var(--cos-surface-hover); }
-.rail-project-expand { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 32px; padding: 0; border: 0; background: transparent; color: var(--cos-text-muted); cursor: pointer; flex-shrink: 0; border-radius: var(--radius-sm); }
 .rail-project-name { flex: 1; min-width: 0; min-height: 32px; padding: 0 4px; border: 0; background: transparent; color: var(--cos-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rail-project-row .rail-session-actions { opacity: 0; visibility: hidden; }
-.rail-project-row:hover .rail-session-actions, .rail-project-row:focus-within .rail-session-actions { opacity: 1; visibility: visible; }
+.rail-project-row .cos-row-actions { opacity: 0; visibility: hidden; }
+.rail-project-row:hover .cos-row-actions, .rail-project-row:focus-within .cos-row-actions { opacity: 1; visibility: visible; }
 .rail-project-sessions { list-style: none; margin: 0; padding: 0 0 0 26px; }
 .rail-project-sessions .rail-session-open { min-height: 32px; padding: 4px 8px; font-size: 13px; }
-.rail-action-danger:hover:not(:disabled) { color: var(--cos-danger); }
 
 /* ── 全局搜索面板 ── */
 .search-palette { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100vw - 32px)); height: fit-content; max-height: 70dvh; padding: 0; border: 1px solid var(--cos-border); border-radius: var(--radius-control); background: var(--cos-bg-secondary); color: var(--cos-text); overflow: hidden; }

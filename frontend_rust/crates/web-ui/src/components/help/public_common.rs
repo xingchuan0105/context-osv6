@@ -43,7 +43,7 @@ pub fn PublicPageHeader(
             <h1 class="pub-title">{title}</h1>
             <p class="pub-muted">{author}</p>
             <p class="pub-muted">{updated}</p>
-            <div class="pub-btn-row">{buttons}</div>
+            <div class="cos-btn-row">{buttons}</div>
         </header>
     }
 }

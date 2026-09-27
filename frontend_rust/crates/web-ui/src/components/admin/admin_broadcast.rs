@@ -101,7 +101,7 @@ pub fn AdminBroadcastPage() -> impl IntoView {
                     </label>
                     <button
                         type="submit"
-                        class="admin-panel-btn"
+                        class="cos-btn cos-btn--sm"
                         data-testid="admin-broadcast-submit"
                         disabled=move || busy.get()
                     >

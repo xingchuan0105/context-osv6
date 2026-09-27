@@ -84,7 +84,7 @@ pub fn UpgradeSuccessPage() -> impl IntoView {
                             <button type="button" data-testid="payment-refresh" disabled=move || loading.get()
                                 on:click=move |_| refresh.update(|n| *n += 1)>{move || i18n.t("payment.refresh")}</button>
                         </Show>
-                        <a href="/chat" class="auth-submit-btn" data-testid="back-to-chat-btn">
+                        <a href="/chat" class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block" data-testid="back-to-chat-btn">
                             {move || i18n.t("upgradeSuccess.chatCta")}
                         </a>
                     </div>

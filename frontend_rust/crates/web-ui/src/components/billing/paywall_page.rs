@@ -16,7 +16,7 @@ pub fn PaywallPage() -> impl IntoView {
                         {move || i18n.t("paywall.body")}
                     </p>
                     <div class="paywall-actions">
-                        <a href="/pricing" class="auth-submit-btn" data-testid="goto-pricing-btn">
+                        <a href="/pricing" class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block" data-testid="goto-pricing-btn">
                             {move || i18n.t("paywall.pricingCta")}
                         </a>
                         <a href="/pricing#topup" class="dashboard-chat-link" data-testid="goto-topup-btn">

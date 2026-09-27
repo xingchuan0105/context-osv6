@@ -210,12 +210,12 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
                             })
                             .collect_view()}
                     </select>
-                    <button type="submit" class="admin-panel-btn" data-testid="admin-audit-submit">
+                    <button type="submit" class="cos-btn cos-btn--sm" data-testid="admin-audit-submit">
                         "查询"
                     </button>
                     <button
                         type="button"
-                        class="admin-panel-btn"
+                        class="cos-btn cos-btn--sm"
                         data-testid="admin-audit-csv"
                         on:click=on_export
                     >
@@ -272,7 +272,7 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
                 <div class="admin-pager" data-testid="admin-audit-pager">
                     <button
                         type="button"
-                        class="admin-pager-btn"
+                        class="cos-btn cos-btn--sm"
                         data-testid="admin-audit-prev"
                         disabled=move || prev_disabled.get()
                         on:click=on_prev
@@ -284,7 +284,7 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
                     </span>
                     <button
                         type="button"
-                        class="admin-pager-btn"
+                        class="cos-btn cos-btn--sm"
                         data-testid="admin-audit-next"
                         on:click=on_next
                     >

@@ -372,7 +372,7 @@ pub fn LegalLicensesPageView(locale: &'static str) -> impl IntoView {
                                     "Context-OS服务端与Web客户端以自研为主；整体分发遵守MIT许可证。"
                                 }}
                             </p>
-                            <a href=project_href class="pub-btn">
+                            <a href=project_href class="cos-btn">
                                 {if en { "View the full MIT license" } else { "查看MIT许可证全文" }}
                             </a>
                         </section>
@@ -431,11 +431,11 @@ pub fn LegalLicensesPageView(locale: &'static str) -> impl IntoView {
                         </section>
                         <section>
                             <h2 class="pub-h2">{if en { "Full list" } else { "完整清单" }}</h2>
-                            <div class="pub-btn-row">
-                                <a href=third_party_href class="pub-btn">
+                            <div class="cos-btn-row">
+                                <a href=third_party_href class="cos-btn">
                                     {if en { "View full third-party notices" } else { "查看完整第三方声明" }}
                                 </a>
-                                <a href="/legal/third-party-notices.md" download class="pub-btn">
+                                <a href="/legal/third-party-notices.md" download class="cos-btn">
                                     {if en { "Download Markdown" } else { "下载Markdown" }}
                                 </a>
                             </div>
@@ -531,8 +531,8 @@ pub fn LegalThirdPartyPageView(locale: &'static str) -> impl IntoView {
                                     {format!("{}: {total}+", if en { "Total components" } else { "组件总数" })}
                                 </p>
                             </div>
-                            <div class="pub-btn-row">
-                                <a href="/legal/third-party-notices.md" download class="pub-btn">
+                            <div class="cos-btn-row">
+                                <a href="/legal/third-party-notices.md" download class="cos-btn">
                                     {if en { "Download .md" } else { "下载 .md" }}
                                 </a>
                             </div>

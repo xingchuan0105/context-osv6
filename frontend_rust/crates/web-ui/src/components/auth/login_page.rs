@@ -126,7 +126,7 @@ pub fn LoginPage() -> impl IntoView {
                     }}
                     <button
                         type="submit"
-                        class="auth-submit-btn"
+                        class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block"
                         data-testid="login-submit"
                         disabled=move || loading.get()
                     >

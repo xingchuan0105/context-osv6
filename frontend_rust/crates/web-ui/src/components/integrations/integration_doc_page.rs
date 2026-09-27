@@ -11,7 +11,7 @@ pub fn IntegrationDocPage(slug: &'static str) -> impl IntoView {
         None => view! {
             <main class="pub-shell" data-testid="integrations-unknown">
                 <p class="pub-muted">"未找到该集成页。"</p>
-                <a href="/integrations" class="pub-btn">"返回全部集成"</a>
+                <a href="/integrations" class="cos-btn">"返回全部集成"</a>
             </main>
         }
         .into_any(),
@@ -66,11 +66,11 @@ fn render_doc(doc: &'static crate::components::help::public_content::Integration
                     <p class="pub-subtitle">{doc.subtitle}</p>
                     <h1 class="pub-title">{doc.h1}</h1>
                     <p class="pub-muted">{shared.author_line}</p>
-                    <div class="pub-btn-row">
-                        <a href="/help/api-access/agents" class="pub-btn">{shared.button_agents}</a>
-                        <a href="/desktop" class="pub-btn">{shared.button_desktop}</a>
-                        <a href="/pricing" class="pub-btn">{shared.button_pricing}</a>
-                        <a href="/integrations" class="pub-btn">{shared.back_label}</a>
+                    <div class="cos-btn-row">
+                        <a href="/help/api-access/agents" class="cos-btn">{shared.button_agents}</a>
+                        <a href="/desktop" class="cos-btn">{shared.button_desktop}</a>
+                        <a href="/pricing" class="cos-btn">{shared.button_pricing}</a>
+                        <a href="/integrations" class="cos-btn">{shared.back_label}</a>
                     </div>
                 </header>
 

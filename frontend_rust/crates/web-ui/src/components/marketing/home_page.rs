@@ -127,12 +127,12 @@ pub fn ProductHomePage(locale: &'static str) -> impl IntoView {
                     })
                     .collect_view()}
 
-                <div class="pub-btn-row">
-                    <a href="/chat" class="pub-btn">{t.cta_enter}</a>
-                    <a href="/pricing" class="pub-btn">{t.cta_pricing}</a>
-                    <a href="/help/api-access/agents" class="pub-btn">{t.cta_agents}</a>
-                    <a href="/help/faq" class="pub-btn">{t.cta_faq}</a>
-                    <a href="/help/compare" class="pub-btn">{t.cta_compare}</a>
+                <div class="cos-btn-row">
+                    <a href="/chat" class="cos-btn">{t.cta_enter}</a>
+                    <a href="/pricing" class="cos-btn">{t.cta_pricing}</a>
+                    <a href="/help/api-access/agents" class="cos-btn">{t.cta_agents}</a>
+                    <a href="/help/faq" class="cos-btn">{t.cta_faq}</a>
+                    <a href="/help/compare" class="cos-btn">{t.cta_compare}</a>
                 </div>
 
                 <p class="pub-muted" data-testid="home-redirect-hint">{t.entering}</p>

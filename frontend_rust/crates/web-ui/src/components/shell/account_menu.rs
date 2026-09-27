@@ -106,7 +106,7 @@ pub fn AccountMenu() -> impl IntoView {
                                 </div>
                             </Show>
                             <a
-                                class="app-menu-item"
+                                class="cos-menu-item"
                                 href=dest::PRICING
 
                                 data-testid="account-membership-cta"
@@ -115,7 +115,7 @@ pub fn AccountMenu() -> impl IntoView {
                                 {move || i18n.t("upgradeModal.title")}
                             </a>
                             <a
-                                class="app-menu-item"
+                                class="cos-menu-item"
                                 href=dest::SETTINGS
 
                                 data-testid="account-settings-link"
@@ -124,7 +124,7 @@ pub fn AccountMenu() -> impl IntoView {
                                 {move || i18n.t("appPrimaryNav.settings")}
                             </a>
                             <a
-                                class="app-menu-item"
+                                class="cos-menu-item"
                                 href=dest::HELP
 
                                 data-testid="account-help-link"
@@ -132,12 +132,12 @@ pub fn AccountMenu() -> impl IntoView {
                             >
                                 {move || i18n.t("accountMenu.help")}
                             </a>
-                            <a class="app-menu-item" href=dest::LEGAL data-testid="account-legal-link" on:click=move |_| open.set(false)>
+                            <a class="cos-menu-item" href=dest::LEGAL data-testid="account-legal-link" on:click=move |_| open.set(false)>
                                 {move || i18n.t("productChrome.legalCenter")}
                             </a>
                             <Show when=move || show_admin.get()>
                                 <a
-                                    class="app-menu-item"
+                                    class="cos-menu-item"
                                     href="/admin"
 
                                     data-testid="account-admin-link"
@@ -148,7 +148,7 @@ pub fn AccountMenu() -> impl IntoView {
                             </Show>
                             <button
                                 type="button"
-                                class="app-menu-item"
+                                class="cos-menu-item"
 
                                 data-testid="account-theme-toggle" aria-expanded=move || flyout.get() == Some("theme")
                                 on:click=move |_| {
@@ -163,7 +163,7 @@ pub fn AccountMenu() -> impl IntoView {
                                 <div class="app-menu-flyout"  data-testid="account-theme-menu">
                                     <button
                                         type="button"
-                                        class="app-menu-item"
+                                        class="cos-menu-item"
                                         data-testid="account-theme-system"
                                         on:click=move |_| {
                                             i18n.set_theme(UiTheme::System);
@@ -177,7 +177,7 @@ pub fn AccountMenu() -> impl IntoView {
                                     </button>
                                     <button
                                         type="button"
-                                        class="app-menu-item"
+                                        class="cos-menu-item"
                                         data-testid="account-theme-light"
                                         on:click=move |_| {
                                             i18n.set_theme(UiTheme::Light);
@@ -191,7 +191,7 @@ pub fn AccountMenu() -> impl IntoView {
                                     </button>
                                     <button
                                         type="button"
-                                        class="app-menu-item"
+                                        class="cos-menu-item"
                                         data-testid="account-theme-dark"
                                         on:click=move |_| {
                                             i18n.set_theme(UiTheme::Dark);
@@ -207,7 +207,7 @@ pub fn AccountMenu() -> impl IntoView {
                             </Show>
                             <button
                                 type="button"
-                                class="app-menu-item"
+                                class="cos-menu-item"
 
                                 data-testid="account-locale-toggle" aria-expanded=move || flyout.get() == Some("locale")
                                 on:click=move |_| {
@@ -222,7 +222,7 @@ pub fn AccountMenu() -> impl IntoView {
                                 <div class="app-menu-flyout"  data-testid="account-locale-menu">
                                     <button
                                         type="button"
-                                        class="app-menu-item"
+                                        class="cos-menu-item"
                                         data-testid="account-locale-zh-CN"
                                         on:click=move |_| {
                                             i18n.set_locale(UiLocale::ZhCn);
@@ -236,7 +236,7 @@ pub fn AccountMenu() -> impl IntoView {
                                     </button>
                                     <button
                                         type="button"
-                                        class="app-menu-item"
+                                        class="cos-menu-item"
                                         data-testid="account-locale-en"
                                         on:click=move |_| {
                                             i18n.set_locale(UiLocale::En);
@@ -253,7 +253,7 @@ pub fn AccountMenu() -> impl IntoView {
                             <Show when=move || signed_in>
                                 <button
                                     type="button"
-                                    class="app-menu-item"
+                                    class="cos-menu-item"
 
                                     data-testid="account-logout"
                                     on:click=move |_| {
@@ -272,7 +272,7 @@ pub fn AccountMenu() -> impl IntoView {
                             </Show>
                             <Show when=move || !signed_in>
                                 <a
-                                    class="app-menu-item"
+                                    class="cos-menu-item"
                                     href="/login"
 
                                     data-testid="account-login-link"

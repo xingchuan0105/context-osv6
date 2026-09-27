@@ -100,11 +100,11 @@ pub fn NavigationRail(
                     <ContextOsMark size=20/><span>"Context-OS"</span>
                 </a>
                 {on_search.map(|open_search| view! {
-                    <button type="button" class="app-icon-button" id="navigation-search" data-testid="navigation-search"
+                    <button type="button" class="cos-icon-btn" id="navigation-search" data-testid="navigation-search"
                         aria-label=move || i18n.t("nav.search") title=move || i18n.t("nav.search")
                         on:click=move |_| open_search.run(())><IconView kind=Icon::Search/></button>
                 })}
-                <button type="button" class="app-icon-button" id="navigation-collapse" data-testid="navigation-collapse"
+                <button type="button" class="cos-icon-btn" id="navigation-collapse" data-testid="navigation-collapse"
                     aria-label=move || i18n.t("chat.sessionsToggle") on:click=move |_| state.toggle()><PanelIcon/></button>
             </div>
             <div class="app-navigation-content">{children()}</div>
@@ -118,7 +118,7 @@ pub fn ContextTopBar(state: NavigationState, title: Signal<String>, #[prop(optio
     let i18n = use_i18n();
     view! {
         <header class="app-context-bar" data-testid="app-top-bar">
-            <button type="button" id="navigation-toggle" class="app-icon-button app-navigation-toggle" data-testid="chat-rail-toggle"
+            <button type="button" id="navigation-toggle" class="cos-icon-btn cos-icon-btn--lg app-navigation-toggle" data-testid="chat-rail-toggle"
                 aria-controls="chat-session-drawer" aria-expanded=move || state.open.get()
                 aria-label=move || i18n.t("chat.sessionsToggle") on:click=move |_| state.toggle()><PanelIcon/></button>
             <span class="app-context-title">{move || title.get()}</span>

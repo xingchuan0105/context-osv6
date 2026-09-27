@@ -36,7 +36,7 @@ pub fn SettingsPage() -> impl IntoView {
                 </div>
                 <button
                     type="button"
-                    class="settings-logout-btn"
+                    class="cos-btn cos-btn--danger"
                     data-testid="settings-logout"
                     hidden=move || token.get().is_empty()
                     on:click=on_logout

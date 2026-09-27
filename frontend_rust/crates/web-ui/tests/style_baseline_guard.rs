@@ -177,6 +177,101 @@ fn test_style_baseline_guard_rules() {
     );
 }
 
+/// §5.5 按钮系统禁名单：旧按钮类已全部收敛到 cos-btn/cos-icon-btn/cos-menu-item，
+/// 守卫防止绕过组件/基座重新引入碎片化类名。
+#[test]
+fn test_button_class_denylist() {
+    const BANNED: &[&str] = &[
+        "ui-button",
+        "app-icon-button",
+        "app-menu-item",
+        "app-notify-item-btn",
+        "chat-action-button",
+        "chat-new-chat",
+        "chat-voice-button",
+        "rail-session-action",
+        "rail-session-actions",
+        "rail-action-danger",
+        "rail-btn-new-note",
+        "rail-doc-delete",
+        "rail-note-delete",
+        "rail-project-expand",
+        "rail-nav-add",
+        "dashboard-btn-confirm",
+        "dashboard-btn-cancel",
+        "dashboard-create-btn",
+        "auth-submit-btn",
+        "admin-panel-btn",
+        "admin-pager-btn",
+        "admin-table-danger",
+        "admin-table-link",
+        "admin-account-block-btn",
+        "app-notify-item-btn",
+        "settings-btn-revoke",
+        "settings-logout-btn",
+        "pub-btn",
+        "pub-btn-row",
+        "mkt-nav-enter",
+        "mkt-lang-btn",
+        "topup-pack-btn",
+        "topup-provider-btn",
+    ];
+
+    let corpus = StyleCorpus::load();
+    let class_re = regex_lite::Regex::new(r#"class\s*=\s*(?:move\s*\|\|)?[^;]*"#).unwrap();
+
+    let mut violations = Vec::new();
+    for file in &corpus.rs_files {
+        let content = fs::read_to_string(file).unwrap_or_default();
+        for (i, line) in content.lines().enumerate() {
+            let trimmed = line.trim();
+            // data-testid 行为钩子允许保留同名（如 admin-account-block-btn）
+            if trimmed.starts_with("data-testid") || trimmed.contains("data-testid=") {
+                continue;
+            }
+            for name in BANNED {
+                let needle = format!("\"{name}\"");
+                let spaced = format!(" {name} ");
+                let quoted = format!(" {name}\"");
+                let head = format!("\"{name} ");
+                let contains = trimmed.contains(&needle)
+                    || trimmed.contains(&spaced)
+                    || trimmed.contains(&quoted)
+                    || trimmed.contains(&head);
+                if contains && class_re.is_match(trimmed) {
+                    violations.push(format!(
+                        "{}:{} -> {name} in {}",
+                        file.display(),
+                        i + 1,
+                        trimmed
+                    ));
+                }
+            }
+        }
+    }
+
+    for file in &corpus.css_files {
+        let content = strip_css_comments(&fs::read_to_string(file).unwrap_or_default());
+        for (i, line) in content.lines().enumerate() {
+            for name in BANNED {
+                if line.contains(&format!(".{name}")) {
+                    violations.push(format!(
+                        "{}:{} -> .{name} in {}",
+                        file.display(),
+                        i + 1,
+                        line.trim()
+                    ));
+                }
+            }
+        }
+    }
+
+    assert!(
+        violations.is_empty(),
+        "Found banned button class names:\n{violations:#?}"
+    );
+}
+
 #[test]
 fn test_no_dangling_css_variables() {
     let corpus = StyleCorpus::load();

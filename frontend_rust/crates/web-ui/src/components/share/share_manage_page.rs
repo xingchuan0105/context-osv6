@@ -179,7 +179,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                                         <span class="share-link-text" data-testid="share-url">{format!("{}/shared/kb/{tok}", origin.get())}</span>
                                         <button
                                             type="button"
-                                            class="dashboard-btn-confirm"
+                                            class="cos-btn cos-btn--primary"
                                             data-testid="copy-share-btn"
                                             on:click=on_copy_link
                                         >
@@ -188,7 +188,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                                     </div>
                                     <button
                                         type="button"
-                                        class="settings-btn-revoke"
+                                        class="cos-btn cos-btn--danger cos-btn--sm"
                                         data-testid="revoke-share-btn"
                                         disabled=move || busy.get() || loading.get()
                                         on:click=on_revoke_share
@@ -203,7 +203,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                                 <div class="share-inactive-box">
                                     <button
                                         type="button"
-                                        class="dashboard-create-btn"
+                                        class="cos-btn cos-btn--primary"
                                         data-testid="create-share-btn"
                                         disabled=move || busy.get()
                                         on:click=on_create_share

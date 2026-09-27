@@ -122,7 +122,7 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                 <div class="pricing-interval" data-testid="interval-toggle">
                     <button
                         type="button"
-                        class=move || if interval.get() == "month" { "topup-pack-btn is-active" } else { "topup-pack-btn" }
+                        class=move || if interval.get() == "month" { "cos-btn cos-btn--sm is-active" } else { "cos-btn cos-btn--sm" }
                         data-testid="interval-month"
                         on:click=move |_| interval.set("month".to_string())
                     >
@@ -130,7 +130,7 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                     </button>
                     <button
                         type="button"
-                        class=move || if interval.get() == "year" { "topup-pack-btn is-active" } else { "topup-pack-btn" }
+                        class=move || if interval.get() == "year" { "cos-btn cos-btn--sm is-active" } else { "cos-btn cos-btn--sm" }
                         data-testid="interval-year"
                         on:click=move |_| interval.set("year".to_string())
                     >
@@ -147,7 +147,7 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                         <div class="topup-providers-row">
                             <button
                                 type="button"
-                                class=move || if selected_provider.get() == "alipay" { "topup-provider-btn is-active" } else { "topup-provider-btn" }
+                                class=move || if selected_provider.get() == "alipay" { "cos-btn cos-btn--sm is-active" } else { "cos-btn cos-btn--sm" }
                                 data-testid="provider-alipay"
                                 on:click=move |_| selected_provider.set("alipay".to_string())
                             >
@@ -155,7 +155,7 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                             </button>
                             <button
                                 type="button"
-                                class=move || if selected_provider.get() == "creem" { "topup-provider-btn is-active" } else { "topup-provider-btn" }
+                                class=move || if selected_provider.get() == "creem" { "cos-btn cos-btn--sm is-active" } else { "cos-btn cos-btn--sm" }
                                 data-testid="provider-creem"
                                 on:click=move |_| selected_provider.set("creem".to_string())
                             >
@@ -258,9 +258,9 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                                                 type="button"
                                                 class=move || {
                                                     if selected_pack.get() == id {
-                                                        "topup-pack-btn is-active"
+                                                        "cos-btn cos-btn--sm is-active"
                                                     } else {
-                                                        "topup-pack-btn"
+                                                        "cos-btn cos-btn--sm"
                                                     }
                                                 }
                                                 data-testid=test_id
@@ -278,7 +278,7 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                     <div class="topup-action-row">
                         <button
                             type="button"
-                            class="auth-submit-btn"
+                            class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block"
                             data-testid="btn-start-topup"
                             disabled=move || catalog_loading.get() || selected_pack.get().is_empty()
                             aria-disabled=move || loading.get()

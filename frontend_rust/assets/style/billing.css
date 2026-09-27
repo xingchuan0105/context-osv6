@@ -1,4 +1,6 @@
-/* Pricing, top-up, paywall */
+/* Pricing,
+top-up,
+paywall */
 
 /* E3.4 Pricing & Billing 样式 */
 .pricing-shell {
@@ -103,9 +105,7 @@
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
-}
-
-.topup-pack-selector,
+}.topup-pack-selector,
 .topup-provider-selector {
     display: flex;
     flex-direction: column;
@@ -115,28 +115,13 @@
 .topup-label {
     font-size: 0.8125rem;
     color: var(--cos-text-secondary);
-}
-
-.topup-packs-row,
+}.topup-packs-row,
 .topup-providers-row {
     display: flex;
     gap: 0.75rem;
     flex-wrap: wrap;
-}
-
-.topup-pack-btn,
-.topup-provider-btn {
-    padding: 0.5rem 1rem;
-    border: 1px solid var(--cos-border);
-    border-radius: var(--radius-pill);
-    background: var(--cos-bg-secondary);
-    color: var(--cos-text);
-    font-size: 0.875rem;
-    cursor: pointer;
-}
-
-.topup-pack-btn.is-active,
-.topup-provider-btn.is-active {
+}.topup-packs-row .cos-btn.is-active,
+.topup-providers-row .cos-btn.is-active {
     border-color: var(--cos-primary);
     background: var(--cos-surface);
     color: var(--cos-primary);
@@ -152,9 +137,7 @@
     border: 1px solid var(--cos-border);
     border-radius: var(--cos-radius-sm);
     font-size: 0.875rem;
-}
-
-.paywall-body,
+}.paywall-body,
 .success-order-details,
 .desktop-buy-info {
     display: flex;
@@ -168,9 +151,7 @@
     color: var(--cos-text-secondary);
     line-height: 1.5;
     margin: 0;
-}
-
-.paywall-actions,
+}.paywall-actions,
 .success-actions,
 .desktop-buy-actions {
     display: flex;

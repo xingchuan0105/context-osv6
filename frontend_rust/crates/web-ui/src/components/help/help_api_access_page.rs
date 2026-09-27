@@ -44,12 +44,12 @@ pub fn HelpApiAccessPageView(locale: &'static str) -> impl IntoView {
                             <p class="pub-muted">{c.updated}</p>
                             <p class="pub-muted">{c.evidence_line}</p>
                         </div>
-                        <div class="pub-btn-row">
-                            <a href="/help" class="pub-btn">{c.back_help}</a>
-                            <a href="/help/api-access/agents" class="pub-btn">{c.agent_docs}</a>
-                            <a href="/help/faq" class="pub-btn">{c.cta_faq}</a>
-                            <a href="/help/compare" class="pub-btn">{c.cta_compare}</a>
-                            <a href="/integrations" class="pub-btn">{c.cta_integrations}</a>
+                        <div class="cos-btn-row">
+                            <a href="/help" class="cos-btn">{c.back_help}</a>
+                            <a href="/help/api-access/agents" class="cos-btn">{c.agent_docs}</a>
+                            <a href="/help/faq" class="cos-btn">{c.cta_faq}</a>
+                            <a href="/help/compare" class="cos-btn">{c.cta_compare}</a>
+                            <a href="/integrations" class="cos-btn">{c.cta_integrations}</a>
                         </div>
                     </div>
                 </header>
@@ -73,8 +73,8 @@ pub fn HelpApiAccessPageView(locale: &'static str) -> impl IntoView {
                             .map(|step| view! { <li>{*step}</li> })
                             .collect_view()}
                     </ol>
-                    <div class="pub-btn-row">
-                        <a href="/help/api-access/agents" class="pub-btn">{c.agent_docs}</a>
+                    <div class="cos-btn-row">
+                        <a href="/help/api-access/agents" class="cos-btn">{c.agent_docs}</a>
                     </div>
                 </section>
             </div>

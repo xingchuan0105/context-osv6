@@ -42,7 +42,7 @@ pub fn MessageActions(
         <div class="chat-message-actions" data-testid="message-actions">
             <button
                 type="button"
-                class="chat-action-button"
+                class="cos-btn cos-btn--sm"
                 data-testid="copy-answer-button"
                 aria-label=move || i18n.t("chat.copyAnswer")
                 on:click=on_copy
@@ -64,9 +64,9 @@ pub fn MessageActions(
                         type="button"
                         class=move || {
                             if rating.get() == Some("up") {
-                                "chat-action-button is-active"
+                                "cos-btn cos-btn--sm is-active"
                             } else {
-                                "chat-action-button"
+                                "cos-btn cos-btn--sm"
                             }
                         }
                         data-testid="feedback-up"
@@ -91,9 +91,9 @@ pub fn MessageActions(
                         type="button"
                         class=move || {
                             if rating.get() == Some("down") {
-                                "chat-action-button is-active"
+                                "cos-btn cos-btn--sm is-active"
                             } else {
-                                "chat-action-button"
+                                "cos-btn cos-btn--sm"
                             }
                         }
                         data-testid="feedback-down"
@@ -120,7 +120,7 @@ pub fn MessageActions(
                 view! {
                     <button
                         type="button"
-                        class="chat-action-button"
+                        class="cos-btn cos-btn--sm"
                         data-testid="regenerate-answer-button"
                         aria-label=move || i18n.t("chat.regenerateAnswer")
                         hidden=move || regenerate_visible.is_some_and(|visible| !visible.get())

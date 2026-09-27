@@ -184,7 +184,7 @@ pub fn AdminShell(
                         view! {
                             <section class="admin-panel" data-testid="admin-login-required">
                                 <p class="admin-empty-text">{move || i18n.t("admin.gate.loginRequired")}</p>
-                                <a href=login_href class="admin-panel-btn" data-testid="admin-login-link">
+                                <a href=login_href class="cos-btn cos-btn--sm" data-testid="admin-login-link">
                                     {move || i18n.t("admin.goLogin")}
                                 </a>
                             </section>
@@ -201,7 +201,7 @@ pub fn AdminShell(
                                 <p class="admin-empty-text">
                                     {move || i18n.t("admin.gate.forbidden")}
                                 </p>
-                                <a href="/chat" class="admin-panel-btn">{move || i18n.t("admin.backToDashboard")}</a>
+                                <a href="/chat" class="cos-btn cos-btn--sm">{move || i18n.t("admin.backToDashboard")}</a>
                             </section>
                         }
                             .into_any()

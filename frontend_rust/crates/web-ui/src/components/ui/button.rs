@@ -18,8 +18,8 @@ pub fn Button(
     children: Children,
 ) -> impl IntoView {
     let class = match variant {
-        ButtonVariant::Primary => "ui-button ui-button-primary",
-        ButtonVariant::Secondary => "ui-button ui-button-secondary",
+        ButtonVariant::Primary => "cos-btn cos-btn--primary cos-btn--lg",
+        ButtonVariant::Secondary => "cos-btn cos-btn--lg",
     };
     view! {
         <button

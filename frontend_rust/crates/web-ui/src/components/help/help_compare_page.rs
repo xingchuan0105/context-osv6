@@ -40,10 +40,10 @@ pub fn HelpComparePageView(locale: &'static str) -> impl IntoView {
                     updated=compare_updated_line(locale)
                     author=author_line(locale)
                     buttons=view! {
-                            <a href="/help/faq" class="pub-btn">{c.button_faq}</a>
-                            <a href="/help/api-access/agents" class="pub-btn">{c.button_agents}</a>
-                            <a href="/pricing" class="pub-btn">{c.button_pricing}</a>
-                            <a href="/desktop" class="pub-btn">{c.button_desktop}</a>
+                            <a href="/help/faq" class="cos-btn">{c.button_faq}</a>
+                            <a href="/help/api-access/agents" class="cos-btn">{c.button_agents}</a>
+                            <a href="/pricing" class="cos-btn">{c.button_pricing}</a>
+                            <a href="/desktop" class="cos-btn">{c.button_desktop}</a>
                         }
                         .into_any()
                 />

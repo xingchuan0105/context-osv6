@@ -135,7 +135,7 @@ pub fn NotificationBell() -> impl IntoView {
                                                 >
                                                     <button
                                                         type="button"
-                                                        class="app-notify-item-btn"
+                                                        class="cos-btn cos-btn--sm cos-btn--block"
                                                         on:click=move |_| {
                                                             let tok = if token.get_untracked().is_empty() {
                                                                 read_browser_auth().map(|a| a.token).unwrap_or_default()
