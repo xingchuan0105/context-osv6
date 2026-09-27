@@ -27,8 +27,8 @@ test.describe('G5 感知走查截图（Rust fixture）', () => {
   test('八个关键页面截图', async ({ page }) => {
     const shots: Array<[string, string, string, boolean]> = [
       ['/chat', 'chat-canvas', 'chat.png', true],
-      ['/dashboard', 'dashboard-overview', 'dashboard.png', true],
-      ['/dashboard/ws-materials', 'workspace-workbench', 'workbench.png', true],
+      ['/chat/p/ws-materials', 'chat-canvas', 'project.png', true],
+      ['/chat/p/ws-materials?panel=sources', 'workspace-side-rail', 'workbench.png', true],
       ['/settings', 'settings-page', 'settings.png', true],
       ['/pricing', 'pricing-page', 'pricing.png', true],
       ['/login', 'login-email', 'login.png', false],

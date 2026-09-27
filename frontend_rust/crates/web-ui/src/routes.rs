@@ -10,8 +10,6 @@ pub struct RouteFamily {
 
 pub const ROUTE_FAMILIES: &[RouteFamily] = &[
     RouteFamily { id: "chat", href: "/chat" },
-    RouteFamily { id: "dashboard", href: "/dashboard" },
-    RouteFamily { id: "share-traffic", href: "/dashboard/analytics" },
     RouteFamily { id: "settings", href: "/settings" },
 
     RouteFamily { id: "billing", href: "/settings?tab=billing" },
@@ -29,8 +27,6 @@ pub const ROUTE_FAMILIES: &[RouteFamily] = &[
 /// Canonical in-app destinations used by shell chrome (PRODUCT_IA §4).
 pub mod dest {
     pub const CHAT: &str = "/chat";
-    pub const DASHBOARD: &str = "/dashboard";
-    pub const SHARE_TRAFFIC: &str = "/dashboard/analytics";
     pub const SETTINGS: &str = "/settings";
     pub const PRICING: &str = "/pricing";
     pub const TOPUP: &str = "/pricing#topup";
@@ -45,8 +41,6 @@ pub mod dest {
 
 pub const SHELL_ENTRY_HREFS: &[&str] = &[
     dest::CHAT,
-    dest::DASHBOARD,
-    dest::SHARE_TRAFFIC,
     dest::SETTINGS,
     dest::PRICING,
     dest::TOPUP,

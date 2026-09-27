@@ -153,7 +153,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
         <div class="settings-shell category-layout share-categories" data-testid="workspace-share-page">
             <header class="settings-header">
                 <div class="settings-header-left">
-                    <a href=move || format!("/dashboard/{}", workspace_id.get()) class="settings-back-link">
+                    <a href=move || format!("/chat/p/{}", workspace_id.get()) class="settings-back-link">
                         {move || i18n.t("share.backWorkbench")}
                     </a>
                     <h1 class="settings-title">{move || i18n.t("share.centerTitle")}</h1>

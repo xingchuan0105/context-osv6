@@ -118,7 +118,7 @@ test.describe('工作区邀请加入页面（E3.3）', () => {
     await expect(acceptBtn).toBeVisible();
     await acceptBtn.click();
 
-    await expect(page).toHaveURL(/\/dashboard\/ws-materials$/);
+    await expect(page).toHaveURL(/\/chat\/p\/ws-materials$/);
     expect(accepted).toBe(true);
 
     expect(errors).toEqual([]);

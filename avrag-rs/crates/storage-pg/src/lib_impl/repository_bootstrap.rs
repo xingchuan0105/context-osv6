@@ -331,6 +331,28 @@ impl BootstrapRepository {
         row.map(map_notebook).transpose()
     }
 
+    /// Claims the workspace title only while it is still blank — used by
+    /// session auto-naming to name an unnamed project from its first query.
+    /// A manual rename (non-empty title) always wins and is never clobbered.
+    pub async fn claim_workspace_title(
+        &self,
+        context: &AuthContext,
+        workspace_id: Uuid,
+        title: &str,
+    ) -> Result<bool, PgStorageError> {
+        let mut tx = self.pool.begin(context).await?;
+        let result = sqlx::query(
+            "update workspaces set title = $2, updated_at = now() where id = $1 and owner_user_id = $3 and btrim(title) = ''",
+        )
+        .bind(workspace_id)
+        .bind(title)
+        .bind(context.user_id().into_uuid())
+        .execute(tx.inner())
+        .await?;
+        tx.commit().await?;
+        Ok(result.rows_affected() > 0)
+    }
+
     pub async fn delete_workspace(
         &self,
         context: &AuthContext,

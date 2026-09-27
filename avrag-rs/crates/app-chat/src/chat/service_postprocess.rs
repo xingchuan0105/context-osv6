@@ -231,6 +231,16 @@ impl ChatContext {
             let _ = chat_persistence
                 .update_session(&self.auth, session_uuid, Some(&title), None)
                 .await;
+            // Project auto-naming: an unnamed workspace claims the same derived
+            // title (conditional claim — a manual rename always wins).
+            if let Some(store) = self.storage.document_store()
+                && let Some(ws) = session.workspace_id.as_deref()
+                && let Ok(ws_uuid) = Uuid::parse_str(ws)
+            {
+                let _ = store
+                    .claim_workspace_title(&self.auth, ws_uuid, &title)
+                    .await;
+            }
         }
 
         let _ = self

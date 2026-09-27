@@ -629,6 +629,7 @@ mod tests {
             description: String::new(),
             created_at: now_rfc3339(),
             updated_at: now_rfc3339(),
+            last_active_at: now_rfc3339(),
             document_count: 0,
             status_summary: Default::default(),
             shared: false,
@@ -1230,6 +1231,14 @@ mod tests {
         ) -> Result<Option<Workspace>, AppError> {
             self.inner.update_workspace(auth, workspace_id, name, description).await
         }
+        async fn claim_workspace_title(
+            &self,
+            auth: &AuthContext,
+            workspace_id: Uuid,
+            title: &str,
+        ) -> Result<bool, AppError> {
+            self.inner.claim_workspace_title(auth, workspace_id, title).await
+        }
         async fn delete_workspace(
             &self,
             auth: &AuthContext,
@@ -1775,6 +1784,7 @@ mod tests {
             description: String::new(),
             created_at: now_rfc3339(),
             updated_at: now_rfc3339(),
+            last_active_at: now_rfc3339(),
             document_count: 0,
             status_summary: Default::default(),
             shared: false,
@@ -1896,6 +1906,7 @@ mod tests {
             description: String::new(),
             created_at: now_rfc3339(),
             updated_at: now_rfc3339(),
+            last_active_at: now_rfc3339(),
             document_count: 0,
             status_summary: Default::default(),
             shared: false,
@@ -2074,6 +2085,7 @@ mod tests {
             description: String::new(),
             created_at: now_rfc3339(),
             updated_at: now_rfc3339(),
+            last_active_at: now_rfc3339(),
             document_count: 0,
             status_summary: Default::default(),
             shared: false,

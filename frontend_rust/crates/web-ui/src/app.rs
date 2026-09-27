@@ -13,9 +13,6 @@ use crate::components::billing::{
 };
 use crate::components::chat::ChatCanvasModel;
 use crate::components::chat::chat_page::ChatPage;
-use crate::components::dashboard::{
-    DashboardOverviewPage, GlobalAnalyticsPage, WorkspaceAnalyzePage, WorkspaceWorkbenchPage,
-};
 use crate::components::help::{
     EnHelpApiAccessPage, EnHelpAgentApiPage, EnHelpComparePage, EnHelpFaqPage, HelpApiAccessPage,
     HelpAgentApiPage, HelpComparePage, HelpFaqPage, HelpPage, HelpWritePage,
@@ -43,6 +40,7 @@ use leptos_config::LeptosOptions;
 use leptos_meta::{HashedStylesheet, Html, MetaTags, provide_meta_context};
 use leptos_router::components::{Route, Router, Routes};
 use leptos_router::hooks::use_location;
+use leptos_router::params::Params;
 use leptos_router::path;
 
 #[component]
@@ -72,13 +70,16 @@ pub fn App() -> impl IntoView {
             }>
                 <Route path=path!("/") view=|| view! { <crate::components::shell::public_layout::PublicLayout><HomePage/></crate::components::shell::public_layout::PublicLayout> }/>
                 <Route path=path!("/chat/:session_id?") view=|| view! { <ChatPage/> }/>
-                <Route path=path!("/dashboard") view=DashboardOverviewPage/>
-                <Route path=path!("/dashboard/analytics") view=GlobalAnalyticsPage/>
-                <Route path=path!("/dashboard/:workspace_id/analyze") view=WorkspaceAnalyzePage/>
+                <Route path=path!("/chat/p/:workspace_id/:session_id?") view=|| view! { <ChatPage/> }/>
+                // 旧 dashboard 壳已并入 chat 侧栏；对象页（分享）保持 canonical。
+                // 全局/工作区分析页随 dashboard 退役（无入口），旧链重定向回 chat。
+                <Route path=path!("/dashboard") view=DashboardRedirect/>
+                <Route path=path!("/dashboard/analytics") view=DashboardRedirect/>
+                <Route path=path!("/dashboard/:workspace_id/analyze") view=DashboardRedirect/>
                 <Route path=path!("/dashboard/:workspace_id/share/access-logs") view=WorkspaceShareLogsPage/>
                 <Route path=path!("/dashboard/:workspace_id/share/analytics") view=WorkspaceShareAnalyticsPage/>
                 <Route path=path!("/dashboard/:workspace_id/share") view=WorkspaceSharePage/>
-                <Route path=path!("/dashboard/:workspace_id") view=WorkspaceWorkbenchPage/>
+                <Route path=path!("/dashboard/:workspace_id") view=DashboardRedirect/>
                 <Route path=path!("/shared/kb/:token") view=SharedKbPage/>
                 <Route path=path!("/shared/u/:user_id") view=SharedUserPage/>
                 <Route path=path!("/invite/:workspace_id/:member_id") view=InvitePage/>
@@ -141,6 +142,54 @@ pub fn App() -> impl IntoView {
             </Routes>
         </Router>
     }
+}
+
+#[derive(Params, PartialEq, Clone, Debug)]
+struct DashboardParams {
+    workspace_id: Option<String>,
+}
+
+/// /dashboard → /chat；/dashboard/:id → /chat/p/:id。
+/// 旧查询语义平移：?session=sid → /chat/p/:id/:sid；?source=did → ?panel=sources&source=did。
+#[component]
+fn DashboardRedirect() -> impl IntoView {
+    let params = leptos_router::hooks::use_params::<DashboardParams>();
+    let navigate = leptos_router::hooks::use_navigate();
+    let location = use_location();
+    Effect::new(move |_| {
+        let _ = location.pathname.get();
+        let _ = location.search.get();
+        let wid = params.read().as_ref().ok().and_then(|p| p.workspace_id.clone());
+        let search = location.search.get_untracked();
+        let get_q = |key: &str| -> Option<String> {
+            #[cfg(target_arch = "wasm32")]
+            {
+                web_sys::UrlSearchParams::new_with_str(&search).ok()?.get(key)
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let _ = (key, &search);
+                None
+            }
+        };
+        let session = get_q("session");
+        let source = get_q("source");
+        let target = match wid {
+            None => "/chat".to_string(),
+            Some(id) => {
+                let mut url = match session {
+                    Some(sid) => format!("/chat/p/{id}/{sid}"),
+                    None => format!("/chat/p/{id}"),
+                };
+                if let Some(source_id) = source {
+                    url.push_str(&format!("?panel=sources&source={source_id}"));
+                }
+                url
+            }
+        };
+        navigate(&target, leptos_router::NavigateOptions { replace: true, ..Default::default() });
+    });
+    view! { <main class="chat-canvas"><p class="chat-sessions-hint">"…"</p></main> }
 }
 
 /// SSR HTML 外壳：包含可读的页面骨架与表单语义（由 App SSR 输出），

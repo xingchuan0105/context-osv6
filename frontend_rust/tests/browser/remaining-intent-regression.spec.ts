@@ -44,19 +44,18 @@ test('workspace load failure is recoverable and does not claim an empty knowledg
   let fail = true;
   await page.route('**/api/v1/documents?workspace_id=ws-materials', route => fail
     ? route.fulfill({ status: 503, body: 'documents unavailable' }) : route.continue());
-  await page.goto('/dashboard/ws-materials');
+  await page.goto('/chat/p/ws-materials?panel=sources');
   await expect(page.getByTestId('workbench-load-error')).toBeVisible();
   await expect(page.getByTestId('sources-empty')).not.toBeVisible();
   fail = false;
   await page.getByTestId('workbench-load-error').getByRole('button').click();
-  await page.getByTestId('workspace-open-sources').click();
   await expect(page.getByTestId('workspace-doc-item').first()).toBeVisible();
   await expect(page.getByTestId('workbench-load-error')).not.toBeVisible();
 });
 
 test('document preview opens actual content and Escape restores focus', async ({ page }) => {
   await page.route('**/api/v1/documents/*/content', route => route.fulfill({ json: { content: 'A real document preview', summary: null } }));
-  await page.goto('/dashboard/ws-materials');
+  await page.goto('/chat/p/ws-materials');
   const open = page.getByTestId('preview-doc').first();
   await page.getByTestId('workspace-open-sources').click();
   await open.click();
@@ -76,7 +75,7 @@ test('document preview opens actual content and Escape restores focus', async ({
 
 test('failed source import keeps the dialog and text for retry', async ({ page }) => {
   await page.route('**/api/v1/workspaces/ws-materials/sources/paste', route => route.fulfill({ status: 503, body: 'import failed' }));
-  await page.goto('/dashboard/ws-materials');
+  await page.goto('/chat/p/ws-materials');
   await page.getByTestId('workspace-open-sources').click();
   await page.getByTestId('preview-doc').first().waitFor();
   await page.getByTestId('open-upload').click();
@@ -93,7 +92,7 @@ test('failed file transfer never calls upload completion or reports success', as
   let completed = 0;
   await page.route('**/upload/*', route => route.fulfill({ status: 503, body: 'transfer failed' }));
   await page.route('**/api/v1/documents/*/complete-upload', route => { completed++; return route.continue(); });
-  await page.goto('/dashboard/ws-materials');
+  await page.goto('/chat/p/ws-materials');
   await page.getByTestId('workspace-open-sources').click();
   await page.getByTestId('preview-doc').first().waitFor();
   await page.getByTestId('open-upload').click();
@@ -106,7 +105,7 @@ test('failed file transfer never calls upload completion or reports success', as
 
 test('notification failure has retry, not an empty inbox message', async ({ page }) => {
   await page.route('**/api/v1/notifications', route => route.fulfill({ status: 503, body: 'notifications unavailable' }));
-  await page.goto('/dashboard/ws-materials');
+  await page.goto('/chat/p/ws-materials');
   await expect(page.getByTestId('workspace-quick-add')).toBeEnabled();
   await page.getByTestId('notification-bell').click();
   await expect(page.getByTestId('notification-error')).toBeVisible();
@@ -142,13 +141,15 @@ test('pin waits for the write and refreshes only after the server confirms it', 
       await route.fulfill({ json: { ...storedSession, pinned: true } });
     } else await route.continue();
   });
-  await page.goto('/dashboard/ws-materials');
-  const pin = page.getByTestId('pin-session').first();
+  await page.goto('/chat/p/ws-materials');
+  const row = page.locator('.rail-project-sessions').getByTestId('session-item').filter({ hasText: '合金强度分析' });
+  await row.hover();
+  const pin = row.getByTestId('pin-session');
   await pin.click();
   await expect(pin).toBeDisabled();
   expect(pinned).toBe(false);
   release();
-  await expect(pin).toContainText(/取消置顶|Unpin/);
+  await expect(row.getByTestId('open-session').locator('.rail-session-pin')).toBeVisible();
 });
 
 test('sharing labels follow the account language setting', async ({ page }) => {
@@ -161,12 +162,8 @@ test('sharing labels follow the account language setting', async ({ page }) => {
   await expect(page.getByTestId('revoke-share-btn')).toHaveText('Stop sharing');
 });
 
-test('global analytics labels summed UV and suppresses incomplete totals', async ({ page }) => {
+test('旧全局分析路由并入 chat', async ({ page }) => {
   await page.goto('/dashboard/analytics');
-  await expect(page.getByTestId('analytics-visitors')).toBeVisible();
-  await expect(page.getByText(/跨库未去重|not deduplicated across workspaces/)).toBeVisible();
-  await page.route('**/api/v1/workspaces/*/share/analytics', route => route.fulfill({ status: 503, body: 'statistics unavailable' }));
-  await page.reload();
-  await expect(page.getByTestId('page-error')).toBeVisible();
-  await expect(page.getByTestId('analytics-visitors')).not.toBeVisible();
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByTestId('chat-canvas')).toBeVisible();
 });

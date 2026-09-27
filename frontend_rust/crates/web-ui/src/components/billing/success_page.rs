@@ -87,9 +87,6 @@ pub fn UpgradeSuccessPage() -> impl IntoView {
                         <a href="/chat" class="auth-submit-btn" data-testid="back-to-chat-btn">
                             {move || i18n.t("upgradeSuccess.chatCta")}
                         </a>
-                        <a href="/dashboard" class="dashboard-chat-link">
-                            {move || i18n.t("upgradeSuccess.dashboardCta")}
-                        </a>
                     </div>
                 </div>
             </main>

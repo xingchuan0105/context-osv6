@@ -85,6 +85,19 @@ impl DocumentStorePort for PgDocumentStoreAdapter {
             .map_err(map_pg_error)
     }
 
+    async fn claim_workspace_title(
+        &self,
+        auth: &AuthContext,
+        workspace_id: Uuid,
+        title: &str,
+    ) -> Result<bool, AppError> {
+        self.repo
+            .bootstrap()
+            .claim_workspace_title(auth, workspace_id, title)
+            .await
+            .map_err(map_pg_error)
+    }
+
     async fn delete_workspace(
         &self,
         auth: &AuthContext,

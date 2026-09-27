@@ -54,38 +54,32 @@ test.describe('G5 PRODUCT_IA §1 旅程（fixture）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('J1 建库并进入工作台', async ({ page }) => {
+  test('J1 建项目并进入项目页', async ({ page }) => {
     const errors = collectPageErrors(page);
-    await gotoApp(page, '/dashboard');
-    await expect(page.getByTestId('workspace-card').filter({ hasText: '材料研发' })).toBeVisible({
+    await gotoApp(page, '/chat');
+    await expect(page.getByTestId('project-item').filter({ hasText: '材料研发' })).toBeVisible({
       timeout: 15_000,
     });
-    await page.getByTestId('create-workspace-btn').click();
-    await expect(page.getByRole('dialog', { name: '新建工作区' })).toBeVisible();
-    await page.getByTestId('new-workspace-name').fill('G5 建库');
-    await page.getByTestId('submit-create-workspace').click();
-    await expect(page).toHaveURL(/\/dashboard\/ws-/);
-    await expect(page.getByTestId('workspace-workbench')).toBeVisible();
+    await page.getByTestId('new-project-button').click();
+    await expect(page).toHaveURL(/\/chat\/p\/ws-/);
+    await expect(page.getByTestId('chat-canvas')).toBeVisible();
+    await expect(page.getByTestId('workspace-side-rail')).toBeVisible();
+    await page.getByTestId('workspace-panel-close').click();
     await expect(page.getByTestId('workspace-side-rail')).toBeHidden();
     await page.getByTestId('workspace-open-sources').click();
     await expect(page.getByTestId('workspace-side-rail')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
-  test('J2 BYOK 闭环', async ({ page }) => {
+  test('J2 设置页无 providers 入口（BYOK 已退役）', async ({ page }) => {
     const errors = collectPageErrors(page);
     await gotoApp(page, '/login?next=/settings', '');
     await page.getByTestId('login-email').fill('dave@example.com');
     await page.getByTestId('login-password').fill('pass123456');
     await page.getByTestId('login-submit').click();
     await expect(page).toHaveURL(/\/settings$/);
-    await page.getByTestId('tab-providers').click();
-    await expect(page.getByTestId('providers-panel')).toBeVisible();
-    await page.getByTestId('input-quick_chat').fill('sk-g5-byok');
-    await page.getByTestId('save-quick_chat').click();
-    await expect(page.getByTestId('status-quick_chat')).toContainText('已配置');
-    await page.getByTestId('revoke-quick_chat').click();
-    await expect(page.getByTestId('input-quick_chat')).toBeVisible();
+    await expect(page.getByTestId('tab-providers')).toHaveCount(0);
+    await expect(page.getByTestId('tab-billing')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -116,9 +110,8 @@ test.describe('G5 PRODUCT_IA §1 旅程（fixture）', () => {
     const errors = collectPageErrors(page);
     await gotoApp(page, '/dashboard/ws-materials/share/analytics');
     await expect(page.getByTestId('share-analytics-page')).toBeVisible();
-    await gotoApp(page, '/dashboard/analytics');
-    await expect(page.getByTestId('global-analytics-page')).toBeVisible();
-    await expect(page.getByTestId('analytics-views')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('share-analytics-page')).toContainText('总公开浏览量', { timeout: 15_000 });
+    await expect(page.getByTestId('share-analytics-page')).toContainText('45');
     expect(errors).toEqual([]);
   });
 

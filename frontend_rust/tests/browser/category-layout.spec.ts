@@ -31,9 +31,9 @@ for (const width of [390, 1280]) {
       }
       await page.goto('/settings?tab=billing');
       await expect(page.getByTestId('billing-goto-pricing')).toHaveAttribute('href', '/pricing');
-      await page.goto('/settings?tab=providers');
+      await page.goto('/settings?tab=security');
       await expect(page.locator('.settings-content')).toBeVisible();
-      await expect(page.getByTestId('tab-providers')).toHaveAttribute('aria-current', 'page');
+      await expect(page.getByTestId('tab-security')).toHaveAttribute('aria-current', 'page');
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
       await page.screenshot({path:`/tmp/context-rust-w3-visual/settings-${width}-${theme}.png`, animations:'disabled'});
       await page.goto('/settings/usage');
@@ -60,7 +60,7 @@ for (const width of [390, 1280]) {
       await page.locator('.settings-back-link').click();
       await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share$/);
       await page.locator('.settings-back-link').click();
-      await expect(page).toHaveURL(/\/dashboard\/ws-materials$/);
+      await expect(page).toHaveURL(/\/chat\/p\/ws-materials$/);
     });
   }
 }

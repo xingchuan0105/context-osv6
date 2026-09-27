@@ -43,11 +43,11 @@ pub fn HelpPage() -> impl IntoView {
                     <a href="/desktop/buy" class="admin-panel-btn">"获取客户端"<IconView kind=Icon::ArrowRight size=14/></a>
                 </section>
                 <section class="help-card" data-testid="help-card-dashboard">
-                    <h2 class="help-card-title">"工作区与知识库"</h2>
+                    <h2 class="help-card-title">"项目与知识库"</h2>
                     <p class="help-card-desc">
-                        "创建工作区、上传持久资料与笔记，并通过分享中心生成公开只读链接。"
+                        "创建项目、上传持久资料与笔记，并通过分享中心生成公开只读链接。"
                     </p>
-                    <a href="/dashboard" class="admin-panel-btn">"打开工作台"<IconView kind=Icon::ArrowRight size=14/></a>
+                    <a href="/chat" class="admin-panel-btn">"打开对话"<IconView kind=Icon::ArrowRight size=14/></a>
                 </section>
             </main>
         </div>

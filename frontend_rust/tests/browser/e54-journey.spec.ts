@@ -35,22 +35,28 @@ test.describe('E5.4 业务页真数据与交互件', () => {
     expect(errors).toEqual([]);
   });
 
-  test('工作区总览 tabs / 搜索弹窗 / 三态', async ({ page }) => {
+  test('项目分区 / 全局搜索面板 / 折叠态', async ({ page }) => {
     const errors = collectPageErrors(page);
-    await gotoApp(page, '/dashboard');
-    await expect(page.getByTestId('workspace-card')).toBeVisible({ timeout: 15_000 });
-    await page.getByTestId('dash-tab-favorites').click();
-    await expect(page.getByTestId('page-empty')).toBeVisible();
-    await page.getByTestId('dash-tab-all').click();
-    await page.getByTestId('dash-search-open').click();
-    await expect(page.getByTestId('dashboard-search-dialog')).toBeVisible();
+    await gotoApp(page, '/chat');
+    await expect(page.getByTestId('rail-projects-section')).toBeVisible();
+    await expect(page.getByTestId('project-item').first()).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId('projects-section-toggle').click();
+    await expect(page.getByTestId('project-item').first()).toBeHidden();
+    await page.getByTestId('projects-section-toggle').click();
+    await expect(page.getByTestId('project-item').first()).toBeVisible();
+    await page.getByTestId('navigation-search').click();
+    await expect(page.getByTestId('search-palette-input')).toBeVisible();
+    await page.getByTestId('search-palette-input').fill('材料');
+    await expect(page.getByTestId('search-palette-item').first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('search-palette')).toBeHidden();
     expect(errors).toEqual([]);
   });
 
-  test('工作台上传弹窗三 tab', async ({ page }) => {
+  test('项目上传弹窗三 tab', async ({ page }) => {
     const errors = collectPageErrors(page);
-    await gotoApp(page, '/dashboard/ws-materials');
-    await expect(page.getByTestId('workspace-workbench')).toBeVisible();
+    await gotoApp(page, '/chat/p/ws-materials');
+    await expect(page.getByTestId('chat-canvas')).toBeVisible();
     await page.getByTestId('workspace-open-sources').click();
     await page.getByTestId('open-upload').click();
     await expect(page.getByTestId('upload-dialog')).toBeVisible();

@@ -55,7 +55,6 @@ fn GlobalNavigation() -> impl IntoView {
     view! {
         <nav class="application-destinations">
             <a href=dest::CHAT>{move || i18n.t("navigation.chat")}</a>
-            <a href=dest::DASHBOARD data-testid="all-workspaces-link">{move || i18n.t("navigation.workspace")}</a>
         </nav>
         <p class="chat-sessions-hint">{move || i18n.t("navigation.history")}</p>
         <Show when=move || error.get()>
@@ -63,7 +62,7 @@ fn GlobalNavigation() -> impl IntoView {
         </Show>
         <ul class="chat-session-items">
             <For each=move || sessions.get() key=|session| session.id.clone() children=move |session| {
-                let href = session.workspace_id.as_ref().map(|wid| format!("/dashboard/{wid}?session={}", session.id)).unwrap_or_else(|| format!("/chat/{}", session.id));
+                let href = session.workspace_id.as_ref().map(|wid| format!("/chat/p/{wid}/{}", session.id)).unwrap_or_else(|| format!("/chat/{}", session.id));
                 let title = session.title.unwrap_or_else(|| i18n.t("chat.untitled"));
                 view! { <li><a class="application-session" href=href>{title}{session.workspace_name.map(|name| view! { <small>{name}</small> })}</a></li> }
             }/>

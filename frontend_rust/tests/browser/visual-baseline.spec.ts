@@ -63,17 +63,17 @@ for (const theme of ['light', 'dark']) {
         await page.mouse.click(width - 2, 400);
         await expect(dismiss).toBeHidden();
       }
-      await page.goto('/dashboard');
-      await page.getByTestId('create-workspace-btn').click();
-      const dialog = page.getByTestId('create-workspace-dialog');
+      if (width === 390) await page.getByTestId('chat-rail-toggle').click();
+      await page.getByTestId('navigation-search').click();
+      const dialog = page.getByTestId('search-palette');
       await expect(dialog).toBeVisible();
       await expect(dialog).toHaveCSS('border-radius', '8px');
       expect(await dialog.evaluate(el => getComputedStyle(el, '::backdrop').backgroundColor)).toBe('rgba(0, 0, 0, 0.4)');
       expect((await dialog.boundingBox())!.width).toBeLessThanOrEqual(width - 16);
-      await page.screenshot({ path: `${output}/${theme}-${width}-create-dialog.png`, fullPage: true, animations: 'disabled' });
+      await page.screenshot({ path: `${output}/${theme}-${width}-search-palette.png`, fullPage: true, animations: 'disabled' });
       await page.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
-      await expect(page.getByTestId('create-workspace-btn')).toBeFocused();
+      await expect(page.getByTestId('navigation-search')).toBeFocused();
     });
 
     test(`all routes: ${theme} ${width}px`, async ({ page, request }) => {

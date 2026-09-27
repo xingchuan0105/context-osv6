@@ -304,7 +304,7 @@ pub fn DesktopProductPage(locale: &'static str) -> impl IntoView {
                 <div class="pub-btn-row">
                     <a href="/pricing" class="pub-btn">{t.buy_cta}</a>
                     <a href="/help/api-access" class="pub-btn">{t.learn_more}</a>
-                    <a href="/dashboard" class="pub-btn">{t.open_saas}</a>
+                    <a href="/chat" class="pub-btn">{t.open_saas}</a>
                 </div>
                 <LegalFooterLinks locale=locale/>
             </div>

@@ -77,15 +77,17 @@ test.describe('E5.5 i18n + responsive', () => {
     expect(errors).toEqual([]);
   });
 
-  test('移动视口 dashboard 旅程', async ({ page }) => {
+  test('移动视口项目抽屉旅程', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const errors = collectPageErrors(page);
-    await gotoApp(page, '/dashboard');
-    await expect(page.getByTestId('dashboard-overview')).toBeVisible();
-    await expect(page.getByTestId('create-workspace-btn')).toBeVisible();
-    await expect(page.getByTestId('workspace-card').first()).toBeVisible({ timeout: 15_000 });
-    await page.getByTestId('dash-tab-favorites').click();
-    await expect(page.getByTestId('page-empty')).toBeVisible();
+    await gotoApp(page, '/chat');
+    await page.getByTestId('chat-rail-toggle').click();
+    await expect(page.getByTestId('session-list')).toBeVisible();
+    await expect(page.getByTestId('rail-projects-section')).toBeVisible();
+    await expect(page.getByTestId('new-project-button')).toBeVisible();
+    await expect(page.getByTestId('project-item').first()).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId('projects-section-toggle').click();
+    await expect(page.getByTestId('project-item').first()).toBeHidden();
     expect(errors).toEqual([]);
   });
 });

@@ -4,7 +4,9 @@ pub mod notification_bell;
 pub mod public_footer;
 pub mod navigation;
 pub mod application_layout;
+pub mod search_palette;
 pub use application_layout::ApplicationLayout;
+pub use search_palette::SearchPalette;
 
 pub use navigation::{ContextTopBar, NavigationRail, NavigationState};
 

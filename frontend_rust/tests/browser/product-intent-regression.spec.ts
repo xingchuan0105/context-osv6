@@ -31,7 +31,7 @@ test('profile save persists the server response and preserves other profile fiel
   expect(writes).toBe(1);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('avrag.auth.v1')!).user.full_name)).toBe('New Name');
   // Navigate away and back without reseeding localStorage; readback uses the saved account.
-  await page.getByTestId('tab-providers').click();
+  await page.getByTestId('tab-billing').click();
   await page.getByTestId('tab-profile').click();
   await expect(page.getByTestId('profile-name')).toHaveValue('New Name');
 });
@@ -59,7 +59,7 @@ test('failed invitation acceptance stays on the invitation and supports retry', 
   await expect(page.getByTestId('invite-error')).toBeVisible();
   await expect(page).toHaveURL(/\/invite\/ws-materials\/mem-99$/);
   await page.getByTestId('accept-invite-btn').click();
-  await expect(page).toHaveURL(/\/dashboard\/ws-materials$/);
+  await expect(page).toHaveURL(/\/chat\/p\/ws-materials$/);
   expect(attempts).toBe(2);
 });
 
@@ -86,34 +86,8 @@ test('payment without order and verification failure never claim success', async
   await expect(page.getByTestId('upgrade-success-page')).not.toContainText('支付成功');
 });
 
-test('saving and revoking one LLM provider preserves another provider with the same purpose', async ({ page }) => {
-  await setup(page);
-  const agent = { id: 'server-agent-id', provider: 'deepseek', purpose: 'llm', model_hint: 'deepseek-v4-flash', is_active: true, revoked_at: null };
-  let secrets = [agent];
-  await page.route('**/api/v1/settings/provider-secrets', async route => {
-    if (route.request().method() === 'PUT') {
-      const body = route.request().postDataJSON();
-      expect(body.provider).toBe('bailian');
-      secrets = [...secrets, { ...agent, id: 'server-parse-id', provider: body.provider, model_hint: body.model_hint }];
-    }
-    await route.fulfill({ json: { secrets } });
-  });
-  await page.route('**/api/v1/settings/provider-secrets/server-parse-id', async route => {
-    expect(route.request().method()).toBe('DELETE');
-    secrets = secrets.filter(secret => secret.id !== 'server-parse-id');
-    await route.fulfill({ json: { ok: true } });
-  });
-  await page.goto('/settings?tab=providers');
-  await expect(page.getByTestId('status-agent_llm')).toBeVisible();
-  await page.getByTestId('input-parse_llm').fill('fixture-placeholder-key');
-  await page.getByTestId('save-parse_llm').click();
-  await expect(page.getByTestId('status-parse_llm')).toBeVisible();
-  await expect(page.getByTestId('status-agent_llm')).toBeVisible();
-  await page.getByTestId('revoke-parse_llm').click();
-  await expect(page.getByTestId('input-parse_llm')).toBeVisible();
-  await expect(page.getByTestId('status-agent_llm')).toBeVisible();
-  expect(secrets).toEqual([agent]);
-});
+// BYOK 已退役：provider-secrets 端点与 providers 面板一并删除，
+// 回归断言见 auth-settings-journey「providers 入口消失」用例。
 
 test('clipboard rejection reports failure and leaves a full address for manual copying', async ({ page }) => {
   await setup(page);
@@ -132,7 +106,7 @@ test('workspace selection enters the request without conversation file uploads',
   page.on('request', request => {
     if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/chat')) body = request.postDataJSON();
   });
-  await page.goto('/dashboard/ws-materials');
+  await page.goto('/chat/p/ws-materials');
   await expect(page.getByTestId('scope-cap-rag')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('turn-attachment-tray')).toHaveCount(0);
   await page.getByTestId('workspace-open-sources').click();
@@ -149,7 +123,7 @@ test('workspace selection enters the request without conversation file uploads',
 test('a workspace session opened on chat moves to its canonical workspace', async ({ page }) => {
   await setup(page);
   await page.goto('/chat/sess-ws-901');
-  await expect(page).toHaveURL(/\/dashboard\/ws-materials\?session=sess-ws-901$/);
+  await expect(page).toHaveURL(/\/chat\/p\/ws-materials\/sess-ws-901$/);
   await expect(page.getByTestId('scope-cap-rag')).toBeVisible();
   await expect(page.getByTestId('turn-attachment-tray')).toHaveCount(0);
 });

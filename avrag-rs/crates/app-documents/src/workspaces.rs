@@ -51,13 +51,8 @@ impl DocumentContext {
         analytics: &AnalyticsServiceCtx,
         req: CreateWorkspaceRequest,
     ) -> Result<Workspace, AppError> {
-        if req.name.trim().is_empty() {
-            return Err(AppError::validation(
-                "name_required",
-                "notebook name is required",
-            ));
-        }
-
+        // Empty name is allowed: the project renders as "untitled" and is
+        // back-filled from the first query in it (see claim_workspace_title).
         let store = require_document_store(storage)?;
         let notebook = store
             .create_workspace(auth, req.name.trim(), req.description.trim())

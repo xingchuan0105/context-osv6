@@ -84,9 +84,12 @@ fn PanelIcon() -> impl IntoView {
 }
 
 #[component]
-pub fn NavigationRail(state: NavigationState, children: Children) -> impl IntoView {
+pub fn NavigationRail(
+    state: NavigationState,
+    #[prop(optional)] on_search: Option<Callback<()>>,
+    children: Children,
+) -> impl IntoView {
     let i18n = use_i18n();
-    let location = leptos_router::hooks::use_location();
     view! {
         <button class="app-navigation-dismiss" data-testid="chat-rail-dismiss" hidden=move || !state.open.get()
             aria-label=move || i18n.t("chat.sessionsDismiss") tabindex="-1" on:click=move |_| state.close()/>
@@ -96,21 +99,14 @@ pub fn NavigationRail(state: NavigationState, children: Children) -> impl IntoVi
                 <a href=dest::CHAT class="app-navigation-brand" data-testid="app-topbar-brand">
                     <ContextOsMark size=20/><span>"Context-OS"</span>
                 </a>
+                {on_search.map(|open_search| view! {
+                    <button type="button" class="app-icon-button" id="navigation-search" data-testid="navigation-search"
+                        aria-label=move || i18n.t("nav.search") title=move || i18n.t("nav.search")
+                        on:click=move |_| open_search.run(())><IconView kind=Icon::Search/></button>
+                })}
                 <button type="button" class="app-icon-button" id="navigation-collapse" data-testid="navigation-collapse"
                     aria-label=move || i18n.t("chat.sessionsToggle") on:click=move |_| state.toggle()><PanelIcon/></button>
             </div>
-            <nav class="app-navigation-shortcuts" aria-label=move || i18n.t("navigation.primary")>
-                <a class="app-navigation-destination" href=dest::CHAT title=move || i18n.t("navigation.chat")
-                    aria-current=move || location.pathname.get().starts_with("/chat").then_some("page")>
-                    <IconView kind=Icon::Chat/>
-                    <span>{move || i18n.t("navigation.chat")}</span>
-                </a>
-                <a class="app-navigation-destination" href=dest::DASHBOARD title=move || i18n.t("navigation.workspace")
-                    aria-current=move || location.pathname.get().starts_with("/dashboard").then_some("page")>
-                    <IconView kind=Icon::Workspace/>
-                    <span>{move || i18n.t("navigation.workspace")}</span>
-                </a>
-            </nav>
             <div class="app-navigation-content">{children()}</div>
             <div class="app-navigation-account"><AccountMenu/></div>
         </aside>

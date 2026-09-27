@@ -132,6 +132,7 @@ pub fn map_notebook(row: PgRow) -> Result<Workspace, PgStorageError> {
     let status_summary: std::collections::HashMap<String, i64> =
         serde_json::from_value(status_summary_json).unwrap_or_default();
     let shared: bool = row.try_get("shared").unwrap_or(false);
+    let last_active_at: Option<DateTime<Utc>> = row.try_get("last_active_at").ok();
     Ok(Workspace {
         id: id.to_string(),
         owner_user_id: owner_user_id.to_string(),
@@ -141,6 +142,9 @@ pub fn map_notebook(row: PgRow) -> Result<Workspace, PgStorageError> {
         description,
         created_at: created_at.to_rfc3339(),
         updated_at: updated_at.to_rfc3339(),
+        last_active_at: last_active_at
+            .map(|value| value.to_rfc3339())
+            .unwrap_or_else(|| updated_at.to_rfc3339()),
         document_count,
         status_summary,
         shared,

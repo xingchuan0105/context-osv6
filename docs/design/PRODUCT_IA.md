@@ -10,6 +10,8 @@
 
 **2026-09-10 GPUI D3 知识路径**：原生左栏按「个人聊天」「工作区」排列，工作区入口先到总览；进入对象后展示该工作区会话和「工作区新对话」。顶栏「资料」「笔记」直接打开对应面板，「添加资料」直接选择文件，取消不展开。资料按上传/处理中/可检索/失败显示，问答限定当前工作区，个人聊天不携带工作区或 RAG 能力。资料面板收起保留任务和笔记草稿；离开未保存笔记时确认。引用在回答旁有可打开的来源入口，使用现有鉴权接口读取原文。原生页面复用已有 Workspace API，不新增知识容器或业务接口。
 
+**2026-09-27 Chat 唯一入口与项目侧栏修订（优先于 2026-09-08 双壳模型）**：`/chat` 成为登录后唯一入口壳。左栏改为混排两段式——「项目」分区在上（项目行可折叠，展开嵌套该项目会话；项目按最近活跃排序），「聊天」分区在下（仅个人会话，即 `workspace_id` 为空者）。工作区在 UI 文案中改称「项目」（实体不变，T7 不动）。点击项目进入 `/chat/p/:projectId` 项目上下文并打开右侧「内容源/笔记」面板；`/dashboard` 总览页退役并入侧栏（重定向 `/chat`），`/dashboard/:id` 工作台退役（重定向 `/chat/p/:id`），分享中心 `/dashboard/:id/share` 保持 canonical。rail 头部放全局搜索图标（等价 Cmd/Ctrl+K）。个人聊天附件语义不变（仅当轮上下文、不索引）。设计全文见 `docs/design/2026-09-27-chat-single-entry-project-rail.md`。
+
 **2026-09-08 用户意图修订（优先于旧 Chat-first 会话文件方案）**：个人 `/chat` 是快速聊天，不提供知识库检索。附件保留，但只作为当前轮的直接上下文，不进入检索索引、不自动作为后续轮资料。持久知识库问答在工作区完成。以下为目标产品契约；Rust 现有实现仍有差异，见 `docs/design/2026-09-08-rust-product-intent-audit.md`，不能以旧交互测试通过视为已对齐。
 
 ---
@@ -97,13 +99,16 @@ Client (desktop) — 同能力本机形态；本机工作区对外分享 = 先 P
 ### 3.3 登录后 App（无永久「百科侧栏」）
 
 ```text
-/chat                             新对话（登录默认；workspace_id 为空）
-/chat/:sessionId                  继续普通对话
-/dashboard                        工作区总览（持久知识容器）
-/dashboard/analytics               分享访问 · 跨库汇总（横切；工具栏入口，非列表筛选 tab）
-/dashboard/:id                     工作区（对话 / 来源 / …）
-/dashboard/:id?session=:sid        工作区并选中会话（Cmd+K / 外链深链）
-/dashboard/:id?source=:src         工作区并打开文档 viewer（Cmd+K 命中；打开后剥离 query）
+/chat                             唯一入口壳 · 新对话（登录默认；左栏=项目+聊天混排）
+/chat/:sessionId                  继续个人对话
+/chat/p/:projectId                项目上下文（项目新对话 + 右侧内容源/笔记面板）
+/chat/p/:projectId/:sessionId     项目内指定对话
+/chat/p/:projectId?panel=sources|notes   项目并打开指定面板 tab
+/dashboard                        → redirect 至 /chat（总览并入侧栏，2026-09-27）
+/dashboard/analytics               分享访问 · 跨库汇总（横切对象页；项目溢出菜单入口）
+/dashboard/:id                     → redirect 至 /chat/p/:id（工作台并入 chat 壳）
+/dashboard/:id?session=:sid        → redirect 至 /chat/p/:id/:sid（旧链兼容）
+/dashboard/:id?source=:src         → redirect 至 /chat/p/:id?panel=sources&source=:src（文档 viewer 在面板内打开；打开后剥离 query）
 /dashboard/:id/share               分享中心 = 单库分享设置（链接/邀请 + API 密钥——API 视为一种分享方法）+ 访问趋势 + 访客活动（canonical 对象级）+「分享者主页」全局开关（owner 级，控制 /shared/u/:userId 与分享页入口）
 /dashboard/:id/share/analytics     → 301/redirect 至 share（兼容旧链）
 /dashboard/:id/analyze             → redirect 至 share（兼容旧链；禁止再实现第二套分析页）
@@ -129,12 +134,14 @@ Client (desktop) — 同能力本机形态；本机工作区对外分享 = 先 P
 
 | 任务 | Canonical | 允许的入口（只 deep-link） |
 |------|-----------|---------------------------|
-| 新建普通对话 | `/chat` | 登录成功、品牌、全局栏「新对话」、空状态 |
-| 继续普通对话 | `/chat/:sessionId` | 全局最近、Cmd/Ctrl+K、全局搜索 |
-| 进入工作区 | `/dashboard/:id` | 全局栏 Workspaces、工作区总览卡片、最近会话来源标签 |
-| 继续工作区对话 | `/dashboard/:id?session=:sid` | 工作区会话栏、混排最近、Cmd/Ctrl+K、全局搜索 |
-| 移动对话到工作区 | 当前对话内「移动到工作区」动作 | 上下文胶囊、对话菜单；只影响后续轮次，不自动入库附件 |
-| 将聊天附件加入工作区 | 附件上的显式「加入工作区资料」动作（待实现核对） | 仅在真实保存与索引路径完成后提供；当前轮附件不自动转为工作区资料 |
+| 新建对话 | `/chat`（个人）或 `/chat/p/:id`（项目内，顶部「新对话」按上下文归属） | 登录成功、品牌、rail「新对话」、空状态 |
+| 继续个人对话 | `/chat/:sessionId` | 聊天分区、rail 搜索面板、Cmd/Ctrl+K |
+| 新建项目 | rail「项目」分区「+ 新建」 | 侧栏头部按钮；可空名创建，首 query 自动命名，溢出菜单改名 |
+| 进入项目 | `/chat/p/:id` | rail 项目行、搜索面板、Cmd/Ctrl+K；进入即开右栏内容源 tab |
+| 继续项目对话 | `/chat/p/:id/:sid` | 项目行展开嵌套会话、搜索面板、Cmd/Ctrl+K |
+| 管理项目内容源/笔记 | `/chat/p/:id?panel=sources|notes`（右侧面板） | 项目行点击默认开 sources；面板内切 tab |
+| 移动对话到项目 | 会话行溢出菜单「移动到项目」 | 只影响后续轮次归属，不自动入库附件（P2，见设计文档 §11） |
+| 聊天附件 | 仅当轮上下文（J0 不变） | 不提供「加入项目资料」快捷动作——入库唯一入口是项目面板上传（2026-09-27 已决） |
 | 升级会员 | `/pricing`（档位区） | 顶栏分享组「升级」、升级弹窗「详情」、paywall、分享转化「升级」；档位区选择真实方案直接购买，与余额充值分别结账 |
 | 充值余额 | `/pricing#topup` | 升级弹窗充值 CTA、分享转化充值、产品地图、设置账单可链回 |
 | 下载/了解客户端 | `/desktop` | Dashboard 工具栏「客户端」、footer、help、产品地图 |
@@ -144,8 +151,7 @@ Client (desktop) — 同能力本机形态；本机工作区对外分享 = 先 P
 | 分享数据（单库） | `/dashboard/:id/share`（页内 insights / 活动） | 汇总下钻、顶栏分享组「访问」、旧 `/analyze` 与 `/share/analytics` |
 | API 密钥管理 | `/dashboard/:id/share`（API 区块；一种分享方法） | 分享弹窗内同一区块 |
 | 上手 / 产品地图 | **弹窗**（Dashboard 入口）或 `/help` 长文 | 顶栏「上手」、空状态、账户→帮助 |
-| 工作区总览 | `/dashboard` | 全局栏 Workspaces、footer、工作区上下文返回链 |
-| 快速跳转 | **Cmd/Ctrl+K** 命令面板 | 登录后 App shell；条目仅链到本节 Canonical；普通会话 → `/chat/:sid`；工作区会话 → `/dashboard/:id?session=`；文档 → `?source=`（打开后剥离）。全局搜索走同一 `/search` 索引（会话/工作区/资料分组） |
+| 快速跳转 | **Cmd/Ctrl+K** 命令面板（rail 头部搜索图标等价入口） | 登录后 App shell；条目仅链到本节 Canonical；个人会话 → `/chat/:sid`；项目 → `/chat/p/:id`；项目会话 → `/chat/p/:id/:sid`；文档 → `?source=`（打开后剥离） |
 
 **禁止**: 在设置账单再实现第二套充值 checkout（可保留余额展示 + 链到 `#topup`）。  
 **禁止**: 升级弹窗内完成支付（仅营销说明 + 跳转 canonical）。

@@ -3,21 +3,25 @@ use crate::components::chat::{
     ChatCanvasModel, ChatComposer, MessageActions, PreparedUserTurn,
 };
 use crate::components::icons::{Icon, IconView};
-use crate::components::shell::{ContextTopBar, NavigationRail, NavigationState};
+use crate::components::project::{ProjectPanel, ProjectStore};
+use crate::components::shell::{ContextTopBar, NavigationRail, NavigationState, SearchPalette};
+use crate::components::ui::AppDialog;
+#[cfg(target_arch = "wasm32")]
+use crate::components::ui::Toaster;
 use crate::i18n::use_i18n;
-use crate::routes::dest;
 use crate::reducer::{ActivityEntry, TurnStatus};
 use crate::session::{ConversationMessage, MessageRole, messages_from_wire};
-use contracts::workspaces::ChatSession;
+use contracts::workspaces::{ChatSession, Workspace};
 use futures_util::StreamExt;
 use leptos::prelude::*;
 use leptos_router::NavigateOptions;
 use leptos_router::hooks::{query_signal, use_location, use_navigate, use_params};
 use leptos_router::params::Params;
+use std::collections::HashSet;
 use web_sdk::{
-    BrowserHttpTransport, BrowserRestClient, Capability, ChatClient, CitationView, SourceCard,
-    activities_for_display, capabilities_to_wire, progress_folded, progress_summary_label,
-    render_assistant_answer,
+    BrowserHttpTransport, BrowserRestClient, Capability, ChatClient, CitationView,
+    SESSION_FILE_ACCEPT, SourceCard, activities_for_display, capabilities_to_wire,
+    progress_folded, progress_summary_label, render_assistant_answer,
 };
 
 #[derive(Params, PartialEq, Clone, Debug)]
@@ -39,6 +43,13 @@ pub fn ChatPage(
     #[prop(optional)] share_challenge: Option<crate::components::share::turnstile::ShareChallenge>,
 ) -> impl IntoView {
     let is_shared = share_source.is_some();
+    // 项目上下文把知识域挂到 ProjectStore；embedded（分享页/外部宿主）不挂。
+    // Route 分支差异保证 /chat 与 /chat/p/* 间切换时整体 remount，
+    // 因此 knowledge_chat 作为挂载期常量即可。
+    let embedded = share_source.is_some() || knowledge_scope.is_some();
+    let project_store = ProjectStore::new();
+    let knowledge_scope = knowledge_scope.or((!embedded).then(|| project_store.knowledge_scope));
+    let selected_scope = selected_scope.or((!embedded).then(|| project_store.selected_scope));
     let model = if is_shared { expect_context::<SharedChatModel>().0 } else { expect_context::<RwSignal<ChatCanvasModel>>() };
     if is_shared { on_cleanup(move || model.update(|m| { m.cancel(); })); }
     let token = expect_context::<RwSignal<String>>();
@@ -64,7 +75,23 @@ pub fn ChatPage(
     let files_blocked = RwSignal::new(false);
     let attachments = RwSignal::new(Vec::<contracts::chat::TurnAttachment>::new());
     let attachment_error = RwSignal::new(false);
-    let knowledge_chat = knowledge_scope.is_some();
+    // 项目领域信号：rail 分区、搜索面板、右侧面板共用一份已加载列表。
+    let workspaces = RwSignal::new(Vec::<Workspace>::new());
+    let workspaces_loading = RwSignal::new(false);
+    let workspaces_error = RwSignal::new(None::<String>);
+    let workspaces_gen = RwSignal::new(0_u64);
+    let palette_open = RwSignal::new(false);
+    let projects_collapsed = persisted_flag("context-os.rail.projects.collapsed");
+    let chats_collapsed = persisted_flag("context-os.rail.chats.collapsed");
+    let expanded_projects = RwSignal::new(load_expanded_projects());
+    let rename_project = RwSignal::new(None::<String>);
+    let rename_project_value = RwSignal::new(String::new());
+    let delete_project = RwSignal::new(None::<Workspace>);
+    let rename_session = RwSignal::new(None::<String>);
+    let rename_session_value = RwSignal::new(String::new());
+    let rail_action_busy = RwSignal::new(false);
+    let rail_action_error = RwSignal::new(None::<String>);
+    let (panel_param, set_panel_param) = query_signal::<String>("panel");
     let ready_count = RwSignal::new(0_usize);
     let capabilities = RwSignal::new(Vec::<Capability>::new());
     let capabilities_manual = RwSignal::new(false);
@@ -90,6 +117,14 @@ pub fn ChatPage(
             .and_then(|p| p.session_id.clone());
         p_sid.or_else(|| session_query.get())
     });
+
+    // 挂载期常量：/chat 与 /chat/p/* 是不同 route 分支，切换即 remount。
+    let knowledge_chat = route_workspace_id.get_untracked().is_some() || embedded;
+    #[cfg(target_arch = "wasm32")]
+    let current_wid = Signal::derive(move || route_workspace_id.get().unwrap_or_default());
+    #[cfg(target_arch = "wasm32")]
+    let toaster = expect_context::<Toaster>();
+    let quick_file_input = NodeRef::<leptos::html::Input>::new();
 
     Effect::new(move |_| {
         if model.with(|m| matches!(m.live_turn().status, TurnStatus::Streaming)) {
@@ -239,6 +274,7 @@ pub fn ChatPage(
             model,
             Some(token_value.clone()),
             Some((sessions_error, sessions_loading)),
+            Some(workspaces_gen),
         );
         let session_id = route_session_id.get_untracked();
         let Some(session_id) = session_id else {
@@ -263,6 +299,68 @@ pub fn ChatPage(
         }
     });
 
+    // 当前路由项目自动展开：经深链/会话跳转进入项目时，嵌套列表不应停留在折叠态。
+    Effect::new(move |_| {
+        if let Some(wid) = route_workspace_id.get() {
+            expanded_projects.update(|set| {
+                if set.insert(wid) {
+                    persist_expanded(set);
+                }
+            });
+        }
+    });
+
+    // 项目列表：与会话同源的已加载数据，供 rail 分区与搜索面板共用。
+    Effect::new(move |_| {
+        if is_shared { return; }
+        let tok = token.get();
+        let generation = workspaces_gen.get();
+        if tok.is_empty() {
+            workspaces.set(Vec::new());
+            workspaces_loading.set(false);
+            workspaces_error.set(None);
+            return;
+        }
+        workspaces_loading.set(true);
+        workspaces_error.set(None);
+        leptos::task::spawn_local(async move {
+            let result = BrowserRestClient::new(&poc_api_base(), Some(tok.clone()))
+                .list_workspaces()
+                .await;
+            if token.try_get_untracked().as_deref() != Some(tok.as_str())
+                || workspaces_gen.try_get_untracked() != Some(generation)
+            {
+                return;
+            }
+            match result {
+                Ok(list) => workspaces.set(list.workspaces),
+                Err(err) => workspaces_error.set(Some(err.to_string())),
+            }
+            workspaces_loading.set(false);
+        });
+    });
+
+    // 右侧面板 URL 同步：?panel=sources|notes 是唯一开关事实源，
+    // 深链/项目行点击/顶栏切换都经它，SidePanel 本地关闭则清 query。
+    Effect::new(move |_| {
+        match panel_param.get().as_deref() {
+            Some("notes") => {
+                project_store.active_tab.set("notes");
+                project_store.panel_open.set(true);
+            }
+            Some(_) => {
+                project_store.active_tab.set("sources");
+                project_store.panel_open.set(true);
+            }
+            None => project_store.panel_open.set(false),
+        }
+    });
+    Effect::new(move |_| {
+        if !project_store.panel_open.get() && panel_param.get_untracked().is_some() {
+            set_panel_param.set(None);
+        }
+    });
+
     // A workspace session opened through an old /chat URL belongs in its workspace.
     let navigate_workspace_session = navigate.clone();
     Effect::new(move |_| {
@@ -274,7 +372,7 @@ pub fn ChatPage(
                 .then(|| active.workspace_id.clone()).flatten()
         });
         if let Some(workspace) = destination {
-            navigate_workspace_session(&format!("/dashboard/{workspace}?session={requested}"), NavigateOptions { replace: true, scroll: false, ..Default::default() });
+            navigate_workspace_session(&format!("/chat/p/{workspace}/{requested}"), NavigateOptions { replace: true, scroll: false, ..Default::default() });
         }
     });
 
@@ -362,7 +460,7 @@ pub fn ChatPage(
             composer.set(String::new());
             attachments.set(Vec::new());
             follow_bottom.set(true);
-            spawn_chat_stream(model, turn, current_token(), navigate.clone());
+            spawn_chat_stream(model, turn, current_token(), navigate.clone(), Some(workspaces_gen));
         }
     };
 
@@ -393,7 +491,7 @@ pub fn ChatPage(
                     }).collect());
                 }
                 follow_bottom.set(true);
-                spawn_chat_stream(model, turn, current_token(), navigate.clone());
+                spawn_chat_stream(model, turn, current_token(), navigate.clone(), Some(workspaces_gen));
             }
         }
     };
@@ -432,7 +530,7 @@ pub fn ChatPage(
             history_load_gen.update(|n| *n += 1);
             if let Some(ws_id) = route_workspace_id.get_untracked() {
                 navigate(
-                    &format!("/dashboard/{ws_id}"),
+                    &format!("/chat/p/{ws_id}"),
                     NavigateOptions {
                         scroll: false,
                         ..Default::default()
@@ -459,8 +557,11 @@ pub fn ChatPage(
             navigation.open.set(false);
             if session.scope_kind == contracts::workspaces::ConversationScopeKind::Workspace {
                 if let Some(ws_id) = &session.workspace_id {
+                    // 面板开着时带 ?panel 续上，关闭态不带参数。
+                    let panel = panel_param.get_untracked().unwrap_or_default();
+                    let suffix = if panel.is_empty() { String::new() } else { format!("?panel={panel}") };
                     navigate(
-                        &format!("/dashboard/{}?session={}", ws_id, session.id),
+                        &format!("/chat/p/{}/{}{}", ws_id, session.id, suffix),
                         NavigateOptions {
                             scroll: false,
                             ..Default::default()
@@ -500,28 +601,139 @@ pub fn ChatPage(
         })
     };
 
-    let show_app_bar = Signal::derive(move || route_workspace_id.get().is_none());
+    // 会话行：个人区与项目嵌套区共用。pin 直接翻转；rename 走对话框；
+    // delete 直接执行，删除当前会话时导航回容器页。
+    let navigate_rows = navigate.clone();
+    let session_row: Callback<ChatSession, AnyView> = Callback::new(move |session: ChatSession| {
+        let sid = session.id.clone();
+        let current_sid = sid.clone();
+        let current_sid2 = sid.clone();
+        let sid_pin = sid.clone();
+        let sid_rename = sid.clone();
+        let sid_delete = sid.clone();
+        let ws_of_session = session.workspace_id.clone();
+        let session_for_open = session.clone();
+        let navigate = navigate_rows.clone();
+        let title = session
+            .title
+            .as_deref()
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+            .map(str::to_string)
+            .unwrap_or_else(|| i18n.t("chat.untitled"));
+        let pinned = session.pinned;
+        view! {
+            <li class="rail-session-item" data-testid="session-item" data-session-id=sid.clone()>
+                <button
+                    type="button"
+                    class="rail-session-open chat-session-item"
+                    data-testid="open-session"
+                    aria-current=move || {
+                        model.with(|m| m.manager().active.session_id.as_deref() == Some(current_sid.as_str()))
+                            .then_some("page")
+                    }
+                    data-current=move || {
+                        model.with(|m| m.manager().active.session_id.as_deref() == Some(current_sid2.as_str()))
+                            .to_string()
+                    }
+                    disabled=move || is_streaming()
+                    on:click={
+                        let open_session = open_session.clone();
+                        move |_| open_session(session_for_open.clone())
+                    }
+                >
+                    {pinned.then(|| view! { <IconView kind=Icon::Pin size=12 class="rail-session-pin"/> })}
+                    <span class="rail-session-title">{title.clone()}</span>
+                </button>
+                <span class="rail-session-actions">
+                    <button
+                        type="button"
+                        class="rail-session-action"
+                        data-testid="pin-session"
+                        aria-label=move || i18n.t(if pinned { "workspaceUnpinSessionAction" } else { "workspacePinSessionAction" })
+                        disabled=move || rail_action_busy.get()
+                        on:click=move |_| {
+                            let tok = token.get_untracked();
+                            if tok.is_empty() || rail_action_busy.get_untracked() { return; }
+                            rail_action_busy.set(true);
+                            rail_action_error.set(None);
+                            let sid = sid_pin.clone();
+                            leptos::task::spawn_local(async move {
+                                let result = BrowserRestClient::new(&poc_api_base(), Some(tok.clone()))
+                                    .update_session(&sid, None, Some(!pinned))
+                                    .await;
+                                rail_action_busy.set(false);
+                                match result {
+                                    Ok(_) => spawn_refresh_sessions(model, Some(tok), None, Some(workspaces_gen)),
+                                    Err(err) => rail_action_error.set(Some(err.to_string())),
+                                }
+                            });
+                        }
+                    ><IconView kind=Icon::Pin size=14/></button>
+                    <button
+                        type="button"
+                        class="rail-session-action"
+                        data-testid="rename-session"
+                        aria-label=move || i18n.t("nav.renameSession")
+                        disabled=move || rail_action_busy.get()
+                        on:click=move |_| {
+                            rename_session_value.set(title.clone());
+                            rename_session.set(Some(sid_rename.clone()));
+                        }
+                    ><IconView kind=Icon::Pencil size=14/></button>
+                    <button
+                        type="button"
+                        class="rail-session-action rail-action-danger"
+                        data-testid="delete-session"
+                        aria-label=move || i18n.t("dashboardActionDelete")
+                        disabled=move || rail_action_busy.get()
+                        on:click=move |_| {
+                            let tok = token.get_untracked();
+                            if tok.is_empty() || rail_action_busy.get_untracked() { return; }
+                            rail_action_busy.set(true);
+                            rail_action_error.set(None);
+                            let sid = sid_delete.clone();
+                            let ws_id = ws_of_session.clone();
+                            let navigate = navigate.clone();
+                            leptos::task::spawn_local(async move {
+                                let result = BrowserRestClient::new(&poc_api_base(), Some(tok.clone()))
+                                    .delete_session(&sid)
+                                    .await;
+                                rail_action_busy.set(false);
+                                match result {
+                                    Ok(()) => {
+                                        spawn_refresh_sessions(model, Some(tok), None, Some(workspaces_gen));
+                                        let still_current = model.with_untracked(|m| {
+                                            m.manager().active.session_id.as_deref() == Some(sid.as_str())
+                                        });
+                                        if still_current {
+                                            let dest = ws_id.map(|w| format!("/chat/p/{w}")).unwrap_or_else(|| "/chat".to_string());
+                                            navigate(&dest, NavigateOptions { scroll: false, ..Default::default() });
+                                        }
+                                    }
+                                    Err(err) => rail_action_error.set(Some(err.to_string())),
+                                }
+                            });
+                        }
+                    ><IconView kind=Icon::Trash size=14/></button>
+                </span>
+            </li>
+        }
+        .into_any()
+    });
+
+    // embedded（分享页/外部宿主）不挂应用壳；项目上下文是独立壳，照常显示。
+    let show_app_bar = Signal::derive(move || !embedded);
+
+    let open_search = Callback::new(move |_| palette_open.set(true));
 
     view! {
         <div class=move || if show_app_bar.get() { "app-layout" } else { "chat-embed" }
             data-navigation-open=move || navigation.open.get().to_string()
             data-navigation-collapsed=move || navigation.collapsed.get().to_string()>
         <div class="chat-shell">
-            {(!knowledge_chat).then(|| view! {
-            <NavigationRail state=navigation>
-                {move || {
-                    route_workspace_id.get().map(|ws_id| {
-                        view! {
-                            <div class="chat-workspace-banner" data-testid="workspace-banner">
-                                <span class="chat-workspace-label">{i18n.t("chat.workspaces")}</span>
-                                <span class="chat-workspace-id">{ws_id}</span>
-                                <a href="/chat" class="chat-workspace-back" data-testid="back-to-personal">
-                                    {i18n.t("chat.backToPersonal")}
-                                </a>
-                            </div>
-                        }
-                    })
-                }}
+            {let navigate = navigate.clone(); (!embedded).then(move || view! {
+            <NavigationRail state=navigation on_search=open_search>
                 <button
                     type="button"
                     class="chat-new-chat"
@@ -531,85 +743,275 @@ pub fn ChatPage(
                     <IconView kind=Icon::Plus/>
                     {move || i18n.t("chat.newConversation")}
                 </button>
-                <div class="chat-workspaces" data-testid="chat-workspaces">
-                    <a href=dest::DASHBOARD class="chat-workspaces-all" data-testid="all-workspaces-link">
-                        <IconView kind=Icon::Workspace/>
-                        {move || i18n.t("navigation.workspace")}
-                    </a>
-                </div>
-                <p class="chat-sessions-hint">{move || i18n.t("navigation.history")}</p>
-                <Show when=move || token.with(|value| value.is_empty())>
-                    <p class="chat-sessions-hint" data-testid="session-auth-hint">{move || i18n.t("chat.signInToLoadSessions")}</p>
-                </Show>
-                <Show when=move || sessions_loading.get()>
-                    <p class="chat-sessions-hint" data-testid="session-loading">{move || i18n.t("chat.sessionsLoading")}</p>
-                </Show>
-                <Show when=move || {
-                    !token.with(|value| value.is_empty())
-                        && !sessions_loading.get()
-                        && sessions_error.get().is_none()
-                        && model.with(|m| m.manager().session_list.is_empty())
-                }>
-                    <p class="chat-sessions-hint" data-testid="session-empty">{move || i18n.t("chat.noSessions")}</p>
-                </Show>
-                {move || {
-                    sessions_error.get().map(|message| {
-                        view! {
-                            <div class="chat-session-error" data-testid="session-list-error">
-                                <p class="chat-error" role="alert">{message}</p>
-                                <button
-                                    type="button"
-                                    class="chat-action-button"
-                                    data-testid="session-retry"
-                                    on:click=move |_| {
-                                        spawn_refresh_sessions(
-                                            model,
-                                            current_token(),
-                                            Some((sessions_error, sessions_loading)),
-                                        );
+                {move || rail_action_error.get().map(|message| {
+                    view! { <p role="alert" class="chat-error" data-testid="rail-action-error">{message}</p> }
+                })}
+
+                // ── 项目分区（知识库容器，项目会话嵌套其下） ──
+                <section class="rail-nav-section" data-testid="rail-projects-section">
+                    <div class="rail-nav-head">
+                        <button
+                            type="button"
+                            class="rail-nav-toggle"
+                            aria-expanded=move || (!projects_collapsed.get()).to_string()
+                            aria-controls="rail-projects-list"
+                            data-testid="projects-section-toggle"
+                            on:click=move |_| {
+                                projects_collapsed.update(|v| *v = !*v);
+                                persist_flag("context-os.rail.projects.collapsed", projects_collapsed.get_untracked());
+                            }
+                        >
+                            {move || view! { <IconView kind=if projects_collapsed.get() { Icon::ChevronRight } else { Icon::ChevronDown } size=12/> }}
+                            <span>{move || i18n.t("nav.projects")}</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="rail-nav-add app-icon-button"
+                            data-testid="new-project-button"
+                            aria-label=move || i18n.t("nav.newProject")
+                            title=move || i18n.t("nav.newProject")
+                            disabled=move || rail_action_busy.get()
+                            on:click={
+                                let navigate = navigate.clone();
+                                move |_| {
+                                let tok = token.get_untracked();
+                                if tok.is_empty() || rail_action_busy.get_untracked() { return; }
+                                rail_action_busy.set(true);
+                                rail_action_error.set(None);
+                                let navigate = navigate.clone();
+                                leptos::task::spawn_local(async move {
+                                    let result = BrowserRestClient::new(&poc_api_base(), Some(tok))
+                                        .create_workspace("", "")
+                                        .await;
+                                    rail_action_busy.set(false);
+                                    match result {
+                                        Ok(resp) => {
+                                            workspaces_gen.update(|n| *n += 1);
+                                            navigate(
+                                                &format!("/chat/p/{}?panel=sources", resp.workspace.id),
+                                                NavigateOptions { scroll: false, ..Default::default() },
+                                            );
+                                        }
+                                        Err(err) => rail_action_error.set(Some(err.to_string())),
                                     }
-                                >
+                                });
+                                }
+                            }
+                        >
+                            <IconView kind=Icon::Plus size=14/>
+                        </button>
+                    </div>
+                    <div id="rail-projects-list" hidden=move || projects_collapsed.get()>
+                        <Show when=move || workspaces_loading.get()>
+                            <p class="chat-sessions-hint" data-testid="projects-loading">{move || i18n.t("common.loading")}</p>
+                        </Show>
+                        {move || workspaces_error.get().map(|message| view! {
+                            <div class="chat-session-error" data-testid="projects-error">
+                                <p class="chat-error" role="alert">{message}</p>
+                                <button type="button" class="chat-action-button" data-testid="projects-retry"
+                                    on:click=move |_| workspaces_gen.update(|n| *n += 1)>
                                     {move || i18n.t("chat.retry")}
                                 </button>
                             </div>
-                        }
-                    })
-                }}
-                <ul class="chat-session-items">
-                    <For
-                        each=move || model.with(|m| m.manager().session_list.clone())
-                        key=|session| session.id.clone()
-                        children=move |session| {
-                            let item_session = session.clone();
-                            let current_id = session.id.clone();
-                            let open_session = open_session.clone();
-                            view! {
-                                <li>
-                                    <button
-                                        type="button"
-                                        class="chat-session-item"
-                                        data-testid="session-item"
-                                        data-session-id=session.id.clone()
-                                        data-current=move || {
-                                            if model.with(|m| {
-                                                m.manager().active.session_id.as_deref()
-                                                    == Some(current_id.as_str())
-                                            }) {
-                                                "true"
-                                            } else {
-                                                "false"
-                                            }
-                                        }
-                                        disabled=move || is_streaming()
-                                        on:click=move |_| open_session(item_session.clone())
-                                    >
-                                        {session_label(&session)}
-                                    </button>
-                                </li>
+                        })}
+                        <Show when=move || {
+                            !token.with(|v| v.is_empty())
+                                && !workspaces_loading.get()
+                                && workspaces_error.get().is_none()
+                                && workspaces.get().is_empty()
+                        }>
+                            <p class="chat-sessions-hint" data-testid="projects-empty">{move || i18n.t("nav.projectsEmpty")}</p>
+                        </Show>
+                        <ul class="rail-project-items">
+                            <For
+                                each=move || workspaces.get()
+                                key=|ws| (ws.id.clone(), ws.name.clone(), ws.title.clone())
+                                children=move |ws| {
+                                    let pid = ws.id.clone();
+                                    let name = project_display(&i18n, &ws);
+                                    let pid_current = pid.clone();
+                                    let pid_expanded = pid.clone();
+                                    let pid_ctl = pid.clone();
+                                    let pid_icon = pid.clone();
+                                    let pid_nav = pid.clone();
+                                    let pid_list = pid.clone();
+                                    let pid_hidden = pid.clone();
+                                    let pid_each = pid.clone();
+                                    let pid_share = pid.clone();
+                                    let pid_rename = pid.clone();
+                                    let name_rename = name.clone();
+                                    let ws_for_delete = ws.clone();
+                                    view! {
+                                        <li class="rail-project" data-testid="project-item" data-project-id=pid.clone()>
+                                            <div class="rail-project-row" data-current=move || {
+                                                (route_workspace_id.get().as_deref() == Some(pid_current.as_str())).to_string()
+                                            }>
+                                                <button
+                                                    type="button"
+                                                    class="rail-project-expand"
+                                                    aria-expanded=move || expanded_projects.get().contains(&pid_expanded).to_string()
+                                                    aria-controls=format!("rail-project-sessions-{pid_ctl}")
+                                                    aria-label=move || i18n.t("nav.expandProject")
+                                                    data-testid="project-expand"
+                                                    on:click={
+                                                        let pid_toggle = pid.clone();
+                                                        move |_| {
+                                                            expanded_projects.update(|set| {
+                                                                if !set.insert(pid_toggle.clone()) { set.remove(&pid_toggle); }
+                                                            });
+                                                            persist_expanded(&expanded_projects.get_untracked());
+                                                        }
+                                                    }
+                                                >
+                                                    {move || {
+                                                        let open = expanded_projects.get().contains(&pid_icon);
+                                                        view! { <IconView kind=if open { Icon::ChevronDown } else { Icon::ChevronRight } size=12/> }
+                                                    }}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="rail-project-name"
+                                                    data-testid="project-open"
+                                                    on:click={
+                                                        let navigate = navigate.clone();
+                                                        let pid_nav = pid_nav.clone();
+                                                        move |_| {
+                                                            navigation.open.set(false);
+                                                            expanded_projects.update(|set| { set.insert(pid_nav.clone()); });
+                                                            persist_expanded(&expanded_projects.get_untracked());
+                                                            navigate(
+                                                                &format!("/chat/p/{pid_nav}?panel=sources"),
+                                                                NavigateOptions { scroll: false, ..Default::default() },
+                                                            );
+                                                        }
+                                                    }
+                                                >
+                                                    {name}
+                                                </button>
+                                                <span class="rail-session-actions">
+                                                    <a
+                                                        class="rail-session-action"
+                                                        href=format!("/dashboard/{pid_share}/share")
+                                                        aria-label=move || i18n.t("navigation.share")
+                                                        title=move || i18n.t("navigation.share")
+                                                        data-testid="share-project"
+                                                    ><IconView kind=Icon::External size=14/></a>
+                                                    <button
+                                                        type="button"
+                                                        class="rail-session-action"
+                                                        data-testid="rename-project"
+                                                        aria-label=move || i18n.t("nav.renameProject")
+                                                        disabled=move || rail_action_busy.get()
+                                                        on:click=move |_| {
+                                                            rename_project_value.set(name_rename.clone());
+                                                            rename_project.set(Some(pid_rename.clone()));
+                                                        }
+                                                    ><IconView kind=Icon::Pencil size=14/></button>
+                                                    <button
+                                                        type="button"
+                                                        class="rail-session-action rail-action-danger"
+                                                        data-testid="delete-project"
+                                                        aria-label=move || i18n.t("nav.deleteProject")
+                                                        disabled=move || rail_action_busy.get()
+                                                        on:click=move |_| delete_project.set(Some(ws_for_delete.clone()))
+                                                    ><IconView kind=Icon::Trash size=14/></button>
+                                                </span>
+                                            </div>
+                                            <ul
+                                                class="rail-project-sessions"
+                                                id=format!("rail-project-sessions-{pid_list}")
+                                                hidden=move || !expanded_projects.get().contains(&pid_hidden)
+                                            >
+                                                <For
+                                                    each=move || model.with(|m| {
+                                                        m.manager().session_list.iter()
+                                                            .filter(|s| s.workspace_id.as_deref() == Some(pid_each.as_str()))
+                                                            .cloned()
+                                                            .collect::<Vec<_>>()
+                                                    })
+                                                    key=|session| (session.id.clone(), session.pinned, session.title.clone())
+                                                    children=move |session| session_row.run(session)
+                                                />
+                                            </ul>
+                                        </li>
+                                    }
+                                }
+                            />
+                        </ul>
+                    </div>
+                </section>
+
+                // ── 聊天分区（个人会话，workspace_id 为空） ──
+                <section class="rail-nav-section" data-testid="rail-chats-section">
+                    <div class="rail-nav-head">
+                        <button
+                            type="button"
+                            class="rail-nav-toggle"
+                            aria-expanded=move || (!chats_collapsed.get()).to_string()
+                            aria-controls="rail-chats-list"
+                            data-testid="chats-section-toggle"
+                            on:click=move |_| {
+                                chats_collapsed.update(|v| *v = !*v);
+                                persist_flag("context-os.rail.chats.collapsed", chats_collapsed.get_untracked());
                             }
-                        }
-                    />
-                </ul>
+                        >
+                            {move || view! { <IconView kind=if chats_collapsed.get() { Icon::ChevronRight } else { Icon::ChevronDown } size=12/> }}
+                            <span>{move || i18n.t("nav.chats")}</span>
+                        </button>
+                    </div>
+                    <div id="rail-chats-list" hidden=move || chats_collapsed.get()>
+                        <Show when=move || token.with(|value| value.is_empty())>
+                            <p class="chat-sessions-hint" data-testid="session-auth-hint">{move || i18n.t("chat.signInToLoadSessions")}</p>
+                        </Show>
+                        <Show when=move || sessions_loading.get()>
+                            <p class="chat-sessions-hint" data-testid="session-loading">{move || i18n.t("chat.sessionsLoading")}</p>
+                        </Show>
+                        <Show when=move || {
+                            !token.with(|value| value.is_empty())
+                                && !sessions_loading.get()
+                                && sessions_error.get().is_none()
+                                && model.with(|m| m.manager().session_list.iter().all(|s| s.workspace_id.is_some()))
+                        }>
+                            <p class="chat-sessions-hint" data-testid="session-empty">{move || i18n.t("chat.noSessions")}</p>
+                        </Show>
+                        {move || {
+                            sessions_error.get().map(|message| {
+                                view! {
+                                    <div class="chat-session-error" data-testid="session-list-error">
+                                        <p class="chat-error" role="alert">{message}</p>
+                                        <button
+                                            type="button"
+                                            class="chat-action-button"
+                                            data-testid="session-retry"
+                                            on:click=move |_| {
+                                                spawn_refresh_sessions(
+                                                    model,
+                                                    current_token(),
+                                                    Some((sessions_error, sessions_loading)),
+                                                    Some(workspaces_gen),
+                                                );
+                                            }
+                                        >
+                                            {move || i18n.t("chat.retry")}
+                                        </button>
+                                    </div>
+                                }
+                            })
+                        }}
+                        <ul class="chat-session-items">
+                            <For
+                                each=move || model.with(|m| {
+                                    m.manager().session_list.iter()
+                                        .filter(|s| s.workspace_id.is_none())
+                                        .cloned()
+                                        .collect::<Vec<_>>()
+                                })
+                                key=|session| (session.id.clone(), session.pinned, session.title.clone())
+                                children=move |session| session_row.run(session)
+                            />
+                        </ul>
+                    </div>
+                </section>
                 {move || {
                     history_error.get().map(|message| {
                         view! {
@@ -651,7 +1053,82 @@ pub fn ChatPage(
             })}
             <div class="app-layout-main" inert=move || navigation.open.get()>
             <Show when=move || show_app_bar.get()>
-                <ContextTopBar state=navigation title=Signal::derive(move || i18n.t("chat.pageTitle"))/>
+                <ContextTopBar state=navigation title=Signal::derive(move || {
+                    match route_workspace_id.get() {
+                        Some(wid) => workspaces
+                            .get()
+                            .iter()
+                            .find(|w| w.id == wid)
+                            .map(|w| project_display(&i18n, w))
+                            .or_else(|| project_store.current.get().map(|w| project_display(&i18n, &w)))
+                            .unwrap_or_else(|| i18n.t("nav.untitledProject")),
+                        None => i18n.t("chat.pageTitle"),
+                    }
+                })>
+                    {move || route_workspace_id.get().map(|wid| {
+                        let share_href = format!("/dashboard/{wid}/share");
+                        view! {
+                            <input type="file" hidden node_ref=quick_file_input accept=SESSION_FILE_ACCEPT data-testid="workspace-quick-file-input"
+                                on:change=move |_| {
+                                    #[cfg(target_arch = "wasm32")]
+                                    if quick_file_input.get().and_then(|i| i.files()).is_some_and(|f| f.length() > 0) {
+                                        project_store.active_tab.set("sources");
+                                        project_store.panel_open.set(true);
+                                        set_panel_param.set(Some("sources".to_string()));
+                                        crate::components::project::project_panel::start_file_upload(
+                                            token, current_wid, quick_file_input, toaster, project_store,
+                                        );
+                                    }
+                                }/>
+                            <button type="button" class="app-icon-button" data-testid="workspace-quick-add"
+                                title=move || i18n.t("workbench.uploadFile") aria-label=move || i18n.t("workbench.uploadFile")
+                                disabled=move || project_store.busy.get()
+                                on:click=move |_| {
+                                    if let Some(input) = quick_file_input.get() { input.set_value(""); input.click(); }
+                                }>
+                                <IconView kind=Icon::Plus size=16/>
+                            </button>
+                            <button
+                                type="button"
+                                class="workbench-panel-entry"
+                                data-testid="workspace-open-sources"
+                                aria-expanded=move || (project_store.panel_open.get() && project_store.active_tab.get() == "sources").to_string()
+                                on:click=move |_| {
+                                    if project_store.panel_open.get() && project_store.active_tab.get() == "sources" {
+                                        set_panel_param.set(None);
+                                    } else {
+                                        set_panel_param.set(Some("sources".to_string()));
+                                    }
+                                }
+                            >
+                                {move || i18n.t("navigation.sources")}
+                                <span class="workbench-pending" data-testid="source-pending-indicator"
+                                    hidden=move || !project_store.busy.get() && !project_store.documents.get().iter().any(|d| d.status != "completed")>"•"</span>
+                            </button>
+                            <button
+                                type="button"
+                                class="workbench-panel-entry"
+                                data-testid="workspace-open-notes"
+                                aria-expanded=move || (project_store.panel_open.get() && project_store.active_tab.get() == "notes").to_string()
+                                on:click=move |_| {
+                                    if project_store.panel_open.get() && project_store.active_tab.get() == "notes" {
+                                        set_panel_param.set(None);
+                                    } else {
+                                        set_panel_param.set(Some("notes".to_string()));
+                                    }
+                                }
+                            >
+                                {move || i18n.t("navigation.notes")}
+                                <span class="workbench-pending" data-testid="note-draft-indicator"
+                                    hidden=move || project_store.new_note_title.get().is_empty() && project_store.new_note_content.get().is_empty()
+                                    title=move || i18n.t("workbench.noteDraft") aria-label=move || i18n.t("workbench.noteDraft")>"•"</span>
+                            </button>
+                            <a href=share_href class="workbench-analyze-link" data-testid="goto-share">
+                                {move || i18n.t("navigation.share")}
+                            </a>
+                        }
+                    })}
+                </ContextTopBar>
             </Show>
             <main
                 class=move || {
@@ -1023,31 +1500,222 @@ pub fn ChatPage(
                     }}
                 </Show>
             </main>
+            <Show when=move || !embedded && route_workspace_id.get().is_some()>
+                <ProjectPanel
+                    store=project_store
+                    workspace_id=Signal::derive(move || route_workspace_id.get().unwrap_or_default())
+                />
+            </Show>
             </div>
+            {let navigate = navigate.clone(); (!embedded).then(move || view! {
+                <SearchPalette
+                    open=palette_open
+                    projects=Signal::derive(move || workspaces.get())
+                    sessions=Signal::derive(move || model.with(|m| m.manager().session_list.clone()))
+                />
+                // 项目改名
+                <AppDialog
+                    open=Signal::derive(move || rename_project.get().is_some())
+                    title_key="nav.renameProject"
+                    test_id="rename-project-dialog"
+                    on_close=Callback::new(move |_| rename_project.set(None))
+                >
+                    <input
+                        type="text"
+                        data-testid="rename-project-input"
+                        prop:value=move || rename_project_value.get()
+                        on:input=move |ev| rename_project_value.set(event_target_value(&ev))
+                    />
+                    <div class="cos-btn-row">
+                        <button type="button" class="dashboard-btn-cancel" on:click=move |_| rename_project.set(None)>
+                            {move || i18n.t("commonCancel")}
+                        </button>
+                        <button
+                            type="button"
+                            class="dashboard-btn-confirm"
+                            data-testid="rename-project-confirm"
+                            disabled=move || rail_action_busy.get()
+                            on:click=move |_| {
+                                let Some(pid) = rename_project.get_untracked() else { return; };
+                                let name = rename_project_value.get().trim().to_string();
+                                if name.is_empty() { return; }
+                                let description = workspaces.with_untracked(|list| {
+                                    list.iter().find(|w| w.id == pid).map(|w| w.description.clone()).unwrap_or_default()
+                                });
+                                let tok = token.get_untracked();
+                                if tok.is_empty() { return; }
+                                rail_action_busy.set(true);
+                                leptos::task::spawn_local(async move {
+                                    let result = BrowserRestClient::new(&poc_api_base(), Some(tok))
+                                        .update_workspace(&pid, &name, &description)
+                                        .await;
+                                    rail_action_busy.set(false);
+                                    match result {
+                                        Ok(_) => {
+                                            workspaces_gen.update(|n| *n += 1);
+                                            project_store.refresh_gen.update(|n| *n += 1);
+                                            rename_project.set(None);
+                                        }
+                                        Err(err) => rail_action_error.set(Some(err.to_string())),
+                                    }
+                                });
+                            }
+                        >
+                            {move || i18n.t("commonSave")}
+                        </button>
+                    </div>
+                </AppDialog>
+                // 项目删除（二次确认；删除当前项目时退回 /chat）
+                <AppDialog
+                    open=Signal::derive(move || delete_project.get().is_some())
+                    title_key="nav.deleteProject"
+                    test_id="delete-project-dialog"
+                    on_close=Callback::new(move |_| delete_project.set(None))
+                >
+                    <p class="chat-error">{move || {
+                        delete_project.get().map(|ws| i18n.tf("nav.deleteProjectConfirm", &[("name", &project_display(&i18n, &ws))]))
+                    }}</p>
+                    <div class="cos-btn-row">
+                        <button type="button" class="dashboard-btn-cancel" on:click=move |_| delete_project.set(None)>
+                            {move || i18n.t("commonCancel")}
+                        </button>
+                        <button
+                            type="button"
+                            class="dashboard-btn-confirm rail-action-danger"
+                            data-testid="delete-project-confirm"
+                            disabled=move || rail_action_busy.get()
+                            on:click=move |_| {
+                                let Some(ws) = delete_project.get_untracked() else { return; };
+                                let tok = token.get_untracked();
+                                if tok.is_empty() { return; }
+                                rail_action_busy.set(true);
+                                let navigate = navigate.clone();
+                                leptos::task::spawn_local(async move {
+                                    let result = BrowserRestClient::new(&poc_api_base(), Some(tok.clone()))
+                                        .delete_workspace(&ws.id)
+                                        .await;
+                                    rail_action_busy.set(false);
+                                    match result {
+                                        Ok(()) => {
+                                            delete_project.set(None);
+                                            workspaces_gen.update(|n| *n += 1);
+                                            spawn_refresh_sessions(model, Some(tok), None, Some(workspaces_gen));
+                                            if route_workspace_id.get_untracked().as_deref() == Some(ws.id.as_str()) {
+                                                navigate("/chat", NavigateOptions { scroll: false, ..Default::default() });
+                                            }
+                                        }
+                                        Err(err) => rail_action_error.set(Some(err.to_string())),
+                                    }
+                                });
+                            }
+                        >
+                            {move || i18n.t("commonConfirmDelete")}
+                        </button>
+                    </div>
+                </AppDialog>
+                // 会话改名
+                <AppDialog
+                    open=Signal::derive(move || rename_session.get().is_some())
+                    title_key="nav.renameSession"
+                    test_id="rename-session-dialog"
+                    on_close=Callback::new(move |_| rename_session.set(None))
+                >
+                    <input
+                        type="text"
+                        data-testid="rename-session-input"
+                        prop:value=move || rename_session_value.get()
+                        on:input=move |ev| rename_session_value.set(event_target_value(&ev))
+                    />
+                    <div class="cos-btn-row">
+                        <button type="button" class="dashboard-btn-cancel" on:click=move |_| rename_session.set(None)>
+                            {move || i18n.t("commonCancel")}
+                        </button>
+                        <button
+                            type="button"
+                            class="dashboard-btn-confirm"
+                            data-testid="rename-session-confirm"
+                            disabled=move || rail_action_busy.get()
+                            on:click=move |_| {
+                                let Some(sid) = rename_session.get_untracked() else { return; };
+                                let title = rename_session_value.get().trim().to_string();
+                                if title.is_empty() { return; }
+                                let tok = token.get_untracked();
+                                if tok.is_empty() { return; }
+                                rail_action_busy.set(true);
+                                leptos::task::spawn_local(async move {
+                                    let result = BrowserRestClient::new(&poc_api_base(), Some(tok.clone()))
+                                        .update_session(&sid, Some(&title), None)
+                                        .await;
+                                    rail_action_busy.set(false);
+                                    match result {
+                                        Ok(_) => {
+                                            spawn_refresh_sessions(model, Some(tok), None, Some(workspaces_gen));
+                                            rename_session.set(None);
+                                        }
+                                        Err(err) => rail_action_error.set(Some(err.to_string())),
+                                    }
+                                });
+                            }
+                        >
+                            {move || i18n.t("commonSave")}
+                        </button>
+                    </div>
+                </AppDialog>
+            })}
         </div>
         </div>
     }
 }
 
-fn session_label(session: &ChatSession) -> String {
-    let i18n = use_i18n();
-    let base = session
-        .title
-        .as_deref()
-        .map(str::trim)
-        .filter(|title| !title.is_empty())
-        .map(|title| title.to_string())
-        .unwrap_or_else(|| i18n.t("chat.untitled"));
-    if session.scope_kind == contracts::workspaces::ConversationScopeKind::Workspace {
-        let fallback = i18n.t("chat.workspaces");
-        let ws_name = session
-            .workspace_name
-            .as_deref()
-            .unwrap_or(fallback.as_str());
-        format!("[{ws_name}] {base}")
-    } else {
-        base
+fn project_display(i18n: &crate::i18n::I18n, ws: &Workspace) -> String {
+    crate::components::project::project_display_name(i18n, ws)
+}
+
+/// localStorage 持久化的布尔开关（首读在客户端 Effect 内做，SSR 安全）。
+fn persisted_flag(key: &'static str) -> RwSignal<bool> {
+    let flag = RwSignal::new(false);
+    Effect::new(move |_| {
+        #[cfg(target_arch = "wasm32")]
+        if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+            flag.set(storage.get_item(key).ok().flatten().as_deref() == Some("true"));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        let _ = key;
+    });
+    flag
+}
+
+fn persist_flag(key: &str, value: bool) {
+    #[cfg(target_arch = "wasm32")]
+    if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+        let _ = storage.set_item(key, &value.to_string());
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = (key, value);
+}
+
+fn load_expanded_projects() -> HashSet<String> {
+    #[cfg(target_arch = "wasm32")]
+    if let Some(raw) = web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item("context-os.rail.projects.expanded").ok().flatten())
+    {
+        if let Ok(ids) = serde_json::from_str::<HashSet<String>>(&raw) {
+            return ids;
+        }
+    }
+    HashSet::new()
+}
+
+fn persist_expanded(set: &HashSet<String>) {
+    #[cfg(target_arch = "wasm32")]
+    if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+        if let Ok(raw) = serde_json::to_string(set) {
+            let _ = storage.set_item("context-os.rail.projects.expanded", &raw);
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = set;
 }
 
 fn message_view(
@@ -1474,6 +2142,7 @@ fn spawn_chat_stream(
     turn: PreparedUserTurn,
     token: Option<String>,
     navigate: impl Fn(&str, NavigateOptions) + Clone + 'static,
+    ws_gen: Option<RwSignal<u64>>,
 ) {
     leptos::task::spawn_local(async move {
         let is_shared = turn.request.source_type.as_deref() == Some("share");
@@ -1508,7 +2177,7 @@ fn spawn_chat_stream(
                 });
             }
         }
-        if !is_shared { spawn_refresh_sessions(model, token, None); }
+        if !is_shared { spawn_refresh_sessions(model, token, None, ws_gen); }
     });
 }
 
@@ -1516,6 +2185,7 @@ fn spawn_refresh_sessions(
     model: RwSignal<ChatCanvasModel>,
     token: Option<String>,
     report: Option<(RwSignal<Option<String>>, RwSignal<bool>)>,
+    workspaces_gen: Option<RwSignal<u64>>,
 ) {
     let Some(token) = token.filter(|value| !value.is_empty()) else {
         return;
@@ -1528,6 +2198,9 @@ fn spawn_refresh_sessions(
         match client.list_sessions().await {
             Ok(list) => {
                 model.update(|m| m.replace_session_list(list.sessions));
+                if let Some(gen_signal) = workspaces_gen {
+                    gen_signal.update(|n| *n += 1);
+                }
                 if let Some((error, loading)) = report {
                     error.set(None);
                     loading.set(false);
@@ -1611,7 +2284,7 @@ fn maybe_navigate_to_session(
         return;
     };
     let target = if let Some(ws_id) = workspace_id {
-        format!("/dashboard/{ws_id}?session={session_id}")
+        format!("/chat/p/{ws_id}/{session_id}")
     } else {
         format!("/chat/{session_id}")
     };

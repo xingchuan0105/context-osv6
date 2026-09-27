@@ -89,6 +89,7 @@ impl DocumentStorePort for RecordingDocumentStore {
             shared: false,
             created_at: now_rfc3339(),
             updated_at: now_rfc3339(),
+            last_active_at: now_rfc3339(),
         }])
     }
 
@@ -117,6 +118,15 @@ impl DocumentStorePort for RecordingDocumentStore {
         _description: Option<&str>,
     ) -> Result<Option<Workspace>, AppError> {
         Ok(None)
+    }
+
+    async fn claim_workspace_title(
+        &self,
+        _auth: &AuthContext,
+        _workspace_id: Uuid,
+        _title: &str,
+    ) -> Result<bool, AppError> {
+        Ok(false)
     }
 
     async fn delete_workspace(

@@ -46,7 +46,7 @@ pub fn guard(workspace: Signal<String>, dirty: Signal<bool>) {
             let Some(href) = link.get_attribute("href") else { return; };
             let Ok(base) = window.location().href() else { return; };
             let Ok(url) = web_sys::Url::new_with_base(&href, &base) else { return; };
-            if url.pathname() == format!("/dashboard/{}", workspace.get_untracked()) && url.origin() == window.location().origin().unwrap_or_default() { return; }
+            if url.pathname() == format!("/chat/p/{}", workspace.get_untracked()) && url.origin() == window.location().origin().unwrap_or_default() { return; }
             if !window.confirm_with_message(&crate::i18n::t_now("workbench.unsavedNote")).unwrap_or(false) {
                 ev.prevent_default(); ev.stop_immediate_propagation();
             }

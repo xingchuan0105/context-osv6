@@ -17,7 +17,7 @@ function collectPageErrors(page: Page, allow: RegExp[] = []) {
   return errors;
 }
 
-async function gotoDashboard(page: Page, path = '/dashboard') {
+async function gotoDashboard(page: Page, path = '/chat') {
   await seedNextAuth(page, 'poc-test-token');
   await page.addInitScript((base) => {
     (window as unknown as { __POC_CHAT_API_BASE__: string }).__POC_CHAT_API_BASE__ = base;
@@ -25,48 +25,41 @@ async function gotoDashboard(page: Page, path = '/dashboard') {
   await page.goto(path, { waitUntil: 'domcontentloaded' });
 }
 
-test.describe('工作区概览与创建（E3.2）', () => {
+test.describe('项目分区与创建（E3.2）', () => {
   test.beforeEach(async ({ request }) => {
     await request.post(`${FIXTURE_BASE}/admin/reset`);
   });
 
-  test('展示工作区卡片，支持弹窗创建新工作区并跳转工作台', async ({ page }) => {
+  test('侧栏展示项目行，新建项目直达项目页并打开资料面板', async ({ page }) => {
     const errors = collectPageErrors(page);
-    await gotoDashboard(page, '/dashboard');
+    await gotoDashboard(page, '/chat');
 
-    // 1. 验证既有工作区卡片展示
-    const card = page.getByTestId('workspace-card').filter({ hasText: '材料研发' });
-    await expect(card).toBeVisible({ timeout: 15_000 });
-    await expect(card).toContainText('材料研发知识库');
-    await expect(card).toContainText('1 篇资料');
+    // 1. 项目分区展示既有项目
+    const item = page.getByTestId('project-item').filter({ hasText: '材料研发' });
+    await expect(item).toBeVisible({ timeout: 15_000 });
+    await expect(item).toContainText('材料研发知识库');
 
-    // 2. 点击新建工作区
-    await page.getByTestId('create-workspace-btn').click();
-    await expect(page.getByRole('dialog', { name: '新建工作区' })).toBeVisible();
-
-    await page.getByTestId('new-workspace-name').fill('深海探测器资料库');
-    await page.getByTestId('new-workspace-desc').fill('耐压壳体与动力推进');
-    await page.getByTestId('submit-create-workspace').click();
-
-    // 3. 创建成功后自动跳转到该新工作台
-    await expect(page).toHaveURL(/\/dashboard\/ws-/);
-    await expect(page.getByTestId('workspace-workbench')).toBeVisible();
+    // 2. 新建项目：自动命名占位，直达 /chat/p/:id?panel=sources
+    await page.getByTestId('new-project-button').click();
+    await expect(page).toHaveURL(/\/chat\/p\/ws-/);
+    await expect(page.getByTestId('chat-canvas')).toBeVisible();
+    await expect(page.getByTestId('workspace-side-rail')).toBeVisible();
 
     expect(errors).toEqual([]);
   });
 });
 
-test.describe('工作区工作台控制台与持久资料/笔记（E3.2）', () => {
+test.describe('项目工作台控制台与持久资料/笔记（E3.2）', () => {
   test.beforeEach(async ({ request }) => {
     await request.post(`${FIXTURE_BASE}/admin/reset`);
   });
 
   test('按需打开资料与笔记，支持删除文档与添加笔记', async ({ page }) => {
     const errors = collectPageErrors(page);
-    await gotoDashboard(page, '/dashboard/ws-materials');
+    await gotoDashboard(page, '/chat/p/ws-materials');
 
-    // 1. 验证工作台外壳与侧栏
-    await expect(page.getByTestId('workspace-workbench')).toBeVisible();
+    // 1. 验证 chat 外壳与项目侧栏
+    await expect(page.getByTestId('chat-canvas')).toBeVisible();
     await expect(page.getByTestId('workspace-side-rail')).not.toBeVisible();
     await page.getByTestId('workspace-open-sources').click();
     await expect(page.getByTestId('workspace-side-rail')).toBeVisible();
@@ -98,19 +91,17 @@ test.describe('工作区工作台控制台与持久资料/笔记（E3.2）', () 
   });
 });
 
-test.describe('工作区深度分析与全局统计（E3.2）', () => {
-  test('切片健康度分析页与全局分享流量统计页正常渲染', async ({ page }) => {
+test.describe('旧 dashboard 路由重定向（E3.2）', () => {
+  test('/dashboard/:id/analyze 与 /dashboard/analytics 归入新 IA', async ({ page }) => {
     const errors = collectPageErrors(page);
 
-    // 1. /analyze 重定向到分享中心
+    // 1. 旧 /dashboard/:id/analyze 重定向到项目页
     await gotoDashboard(page, '/dashboard/ws-materials/analyze');
-    await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/chat\/p\/ws-materials$/, { timeout: 15_000 });
 
-    // 2. 访问全局分析页，数字来自 API
+    // 2. 旧全局分析页并入 chat
     await gotoDashboard(page, '/dashboard/analytics');
-    await expect(page.getByTestId('global-analytics-page')).toBeVisible();
-    await expect(page.getByTestId('analytics-views')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId('global-analytics-page')).not.toContainText('128');
+    await expect(page).toHaveURL(/\/chat$/, { timeout: 15_000 });
 
     expect(errors).toEqual([]);
   });

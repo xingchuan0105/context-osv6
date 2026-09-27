@@ -111,8 +111,8 @@ test.describe('密码重置流程（E3.1）', () => {
   });
 });
 
-test.describe('设置页与自备密钥 BYOK 配置闭环（E3.1）', () => {
-  test('配置 Quick Chat 自备密钥后状态切换为已配置，可成功移除，登出清理凭据', async ({
+test.describe('设置页（E3.1，BYOK 已退役）', () => {
+  test('providers 入口消失，各设置分区可达，登出清理凭据', async ({
     page,
   }) => {
     const errors = collectPageErrors(page);
@@ -124,27 +124,18 @@ test.describe('设置页与自备密钥 BYOK 配置闭环（E3.1）', () => {
 
     await expect(page).toHaveURL(/\/settings$/);
     await expect(page.getByTestId('profile-panel')).toBeVisible();
-    await page.getByTestId('tab-providers').click();
-    await expect(page.getByTestId('providers-panel')).toBeVisible();
+    // BYOK 退役：无 providers tab，深链回落 profile
+    await expect(page.getByTestId('tab-providers')).toHaveCount(0);
+    await page.goto('/settings?tab=providers');
+    await expect(page.getByTestId('profile-panel')).toBeVisible();
 
-    // 1. 录入 Quick Chat 自备 API Key
-    const input = page.getByTestId('input-quick_chat');
-    await expect(input).toBeVisible();
-    await input.fill('sk-bailian-custom-key-xyz');
-    await page.getByTestId('save-quick_chat').click();
+    // 其余分区仍可切换
+    await page.getByTestId('tab-billing').click();
+    await expect(page.getByTestId('billing-panel')).toBeVisible();
+    await page.getByTestId('tab-security').click();
+    await expect(page.getByTestId('security-panel')).toBeVisible();
 
-    // 2. 状态变为已配置，出现移除按钮
-    const status = page.getByTestId('status-quick_chat');
-    await expect(status).toBeVisible();
-    await expect(status).toContainText('已配置 (自备密钥)');
-    const revokeBtn = page.getByTestId('revoke-quick_chat');
-    await expect(revokeBtn).toBeVisible();
-
-    // 3. 移除密钥
-    await revokeBtn.click();
-    await expect(page.getByTestId('input-quick_chat')).toBeVisible();
-
-    // 4. 退出登录
+    // 退出登录
     await page.getByTestId('settings-logout').click();
     await expect(page).toHaveURL(/\/login$/);
 

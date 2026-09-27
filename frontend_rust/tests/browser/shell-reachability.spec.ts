@@ -6,8 +6,6 @@ const FIXTURE_BASE = `http://127.0.0.1:${Number(process.env.POC_FIXTURE_PORT || 
 
 const CANONICAL = [
   '/chat',
-  '/dashboard',
-  '/dashboard/analytics',
   '/settings',
   '/pricing',
   '/pricing#topup',
@@ -52,12 +50,14 @@ async function collectChromeHrefs(page: Page): Promise<Set<string>> {
 }
 
 test.describe('E5.2 全局壳可达性', () => {
-  test('/chat 顶栏与 Workspaces 入口齐备', async ({ page }) => {
+  test('/chat 顶栏与项目/聊天分区入口齐备', async ({ page }) => {
     await seedNextAuth(page, 'fixture-token');
     await page.addInitScript(base => { (window as any).__POC_CHAT_API_BASE__ = base; }, FIXTURE_BASE);
     await page.goto(`${WEB_BASE}/chat`, { waitUntil: 'networkidle' });
     await expect(page.getByTestId('app-top-bar')).toBeVisible();
-    await expect(page.getByTestId('all-workspaces-link')).toHaveAttribute('href', '/dashboard');
+    await expect(page.getByTestId('rail-projects-section')).toBeVisible();
+    await expect(page.getByTestId('rail-chats-section')).toBeVisible();
+    await expect(page.getByTestId('navigation-search')).toBeVisible();
     await expect(page.getByTestId('app-topbar-share-menu')).toHaveCount(0);
     await page.getByTestId('dashboard-account-menu-trigger').click();
     await expect(page.getByTestId('account-settings-link')).toHaveAttribute('href', '/settings');
@@ -68,8 +68,7 @@ test.describe('E5.2 全局壳可达性', () => {
     await seedNextAuth(page, 'fixture-token');
     const starts = [
       '/chat',
-      '/dashboard',
-      '/dashboard/ws-materials',
+      '/chat/p/ws-materials',
       '/settings',
       '/pricing',
       '/help',
@@ -90,7 +89,7 @@ test.describe('E5.2 全局壳可达性', () => {
       if (missing.length === 0) {
         continue;
       }
-      const hops = ['/dashboard', '/help', '/settings', '/legal'].filter(href => first.has(href));
+      const hops = ['/chat', '/help', '/settings', '/legal'].filter(href => first.has(href));
       expect(hops.length, `no second-hop from ${start}`).toBeGreaterThan(0);
       const union = new Set(first);
       for (const hop of hops) {

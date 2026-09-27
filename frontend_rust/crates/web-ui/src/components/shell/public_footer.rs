@@ -15,7 +15,7 @@ pub fn PublicFooter() -> impl IntoView {
                     {move || i18n.t("productChrome.brandHomeShort")}
                 </a>
                 <span aria-hidden="true">"·"</span>
-                <a href=dest::DASHBOARD>{move || i18n.t("productChrome.productHome")}</a>
+                <a href=dest::CHAT>{move || i18n.t("productChrome.productHome")}</a>
                 <span aria-hidden="true">"·"</span>
                 <a href=dest::HELP>{move || i18n.t("productChrome.help")}</a>
                 <span aria-hidden="true">"·"</span>

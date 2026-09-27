@@ -700,7 +700,8 @@ mod tests {
                     status_summary: Default::default(),
                     shared: false,
                     created_at: now.clone(),
-                    updated_at: now,
+                    updated_at: now.clone(),
+                    last_active_at: now,
                 },
             );
         }
@@ -798,7 +799,8 @@ mod tests {
                     status_summary: Default::default(),
                     shared: false,
                     created_at: now.clone(),
-                    updated_at: now,
+                    updated_at: now.clone(),
+                    last_active_at: now,
                 },
             );
         }

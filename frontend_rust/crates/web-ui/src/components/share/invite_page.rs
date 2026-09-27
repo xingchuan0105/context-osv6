@@ -61,7 +61,7 @@ pub fn InvitePage() -> impl IntoView {
                                         leptos::task::spawn_local(async move {
                                             let client = web_sdk::BrowserRestClient::new(&crate::api_base::poc_api_base(), Some(tok));
                                             match client.accept_workspace_invite(&wid, &mid).await {
-                                                Ok(()) => navigate(&format!("/dashboard/{wid}"), NavigateOptions::default()),
+                                                Ok(()) => navigate(&format!("/chat/p/{wid}"), NavigateOptions::default()),
                                                 Err(err) => error.set(Some(i18n.tf("invite.failed", &[("error", &err.to_string())]))),
                                             }
                                             busy.set(false);

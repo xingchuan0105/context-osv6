@@ -134,7 +134,7 @@ pub fn AdminShell(
         <div class="admin-shell" data-testid=test_id>
             <header class="admin-header">
                 <div class="admin-header-left">
-                    <a href="/dashboard" class="admin-back-link">{move || i18n.t("admin.backToDashboard")}</a>
+                    <a href="/chat" class="admin-back-link">{move || i18n.t("admin.backToDashboard")}</a>
                     <h1 class="admin-title">{move || i18n.t(title)}</h1>
                 </div>
             </header>
@@ -201,7 +201,7 @@ pub fn AdminShell(
                                 <p class="admin-empty-text">
                                     {move || i18n.t("admin.gate.forbidden")}
                                 </p>
-                                <a href="/dashboard" class="admin-panel-btn">{move || i18n.t("admin.backToDashboard")}</a>
+                                <a href="/chat" class="admin-panel-btn">{move || i18n.t("admin.backToDashboard")}</a>
                             </section>
                         }
                             .into_any()

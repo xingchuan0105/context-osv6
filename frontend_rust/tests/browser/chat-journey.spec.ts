@@ -197,7 +197,8 @@ test.describe('浏览器凭据（W1）', () => {
     await gotoChat(page, FIXTURE_BASE, '/chat', 'poc-test-token');
     await expect(page.getByTestId('poc-token-input')).toHaveCount(0);
     await expect(page.getByTestId('session-item')).toHaveCount(2);
-    await expect(page.getByTestId('session-item').first()).toContainText('夹具会话');
+    await expect(page.locator('.rail-project-sessions').getByTestId('session-item')).toContainText('合金强度分析');
+    await expect(page.locator('#rail-chats-list').getByTestId('session-item')).toContainText('夹具会话');
     await expect(page.getByTestId('session-auth-hint')).toHaveCount(0);
   });
 });
@@ -437,12 +438,13 @@ test.describe('模型角色与 BYOK 状态（W2.6）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('检测到 quick_chat 自备密钥时显示 (自定义密钥)', async ({ page }) => {
+  test('BYOK 已退役：载荷带自备密钥标记时徽标仍显示平台模型', async ({ page }) => {
     const errors = collectPageErrors(page);
     await gotoChat(page, `${FIXTURE_BASE}/case/byok`, '/chat', 'poc-test-token');
     const badge = page.getByTestId('model-role-badge');
     await expect(badge).toBeVisible();
-    await expect(badge).toContainText('对话 · qwen3.8-flash (自定义密钥)');
+    await expect(badge).not.toContainText('自定义密钥');
+    await expect(badge).toContainText('对话 · qwen3.8-flash');
     expect(errors).toEqual([]);
   });
 });
@@ -499,23 +501,26 @@ test.describe('Workspace 最小 Shell 与归属隔离（W2.8）', () => {
     const errors = collectPageErrors(page);
     await gotoChat(page, FIXTURE_BASE, '/chat', 'poc-test-token');
 
-    // 1. 会话列表区分归属
+    // 1. 会话归属：个人会话在聊天分区，工作区会话嵌在项目行下
     const personalItem = page.getByTestId('session-item').filter({ hasText: '夹具会话' });
-    const wsItem = page.getByTestId('session-item').filter({ hasText: '[材料研发]' });
+    const project = page.getByTestId('project-item').filter({ hasText: '材料研发' });
     await expect(personalItem).toBeVisible();
+    await expect(project).toBeVisible();
+    await project.getByTestId('project-expand').click();
+    const wsItem = page
+      .locator('.rail-project-sessions')
+      .getByTestId('session-item')
+      .filter({ hasText: '合金强度分析' });
     await expect(wsItem).toBeVisible();
-    await expect(wsItem).toContainText('合金强度分析');
 
-    // 2. 点击工作区会话导航至 /dashboard/:ws?session=:sid
-    await wsItem.click();
-    await expect(page).toHaveURL(/\/dashboard\/ws-materials\?session=sess-ws-901$/);
+    // 2. 点击项目内会话导航至 /chat/p/:wid/:sid
+    await wsItem.getByTestId('open-session').click();
+    await expect(page).toHaveURL(/\/chat\/p\/ws-materials\/sess-ws-901$/);
 
-    // 3. 工作区使用自己的标题和会话列表，不重复个人聊天侧栏。
-    await expect(page.getByTestId('workspace-workbench')).toBeVisible();
-    await expect(page.getByTestId('workspace-sessions')).toHaveCount(1);
-    await expect(page.getByTestId('session-list')).toHaveCount(1);
-    await expect(page.getByTestId('session-list')).not.toContainText('夹具会话');
-    await expect(page.getByTestId('workspace-sessions')).toContainText('合金强度分析');
+    // 3. 项目会话仍在项目分区，个人会话留在聊天分区。
+    await expect(page.getByTestId('chat-canvas')).toBeVisible();
+    await expect(page.locator('.rail-project-sessions')).toContainText('合金强度分析');
+    await expect(page.getByTestId('rail-chats-section')).toContainText('夹具会话');
     await expect(page.getByTestId('model-role-badge')).toContainText('工作区 Agent');
 
     // 4. 工作区内发问自动携带 workspace_id
@@ -585,11 +590,12 @@ test.describe('浏览器聊天旅程（Gate C/D）', () => {
     // URL 在收到服务端 session id 后落地，且流不被打断
     await expect(page).toHaveURL(/\/chat\/sess-900$/);
 
-    // 区域分离：activity / reasoning / citations 各自区域，不进主气泡
-    await expect(page.getByTestId('activity-region')).toContainText('组织长篇回答');
-
     // 完整答案：尾部 marker 出现且总长度 ≥3000 字
     await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 60_000 });
+
+    // 区域分离：activity 折叠进进度区，展开后仍可回看活动步骤
+    await page.getByTestId('progress-toggle').click();
+    await expect(page.getByTestId('activity-steps')).toContainText('组织长篇回答');
     const liveAnswer = assistantAnswer(page).locator('.chat-message-content');
     await expect(liveAnswer).toContainText('退化成早已演练过的常规操作。');
     // Done 后推理摘要 / 来源卡折叠进消息本体
@@ -652,9 +658,9 @@ test.describe('浏览器聊天旅程（Gate C/D）', () => {
     await page.getByTestId('composer-input').fill('需要鉴权的请求');
     await page.getByTestId('send-button').click();
 
-    const alert = page.getByRole('alert');
+    const alert = page.getByTestId('chat-error');
     await expect(alert).toBeVisible({ timeout: 15_000 });
-    await expect(alert).toContainText('unauthorized');
+    await expect(alert).toHaveAttribute('title', /unauthorized/);
     // 错误不进入答案主气泡
     await expect(page.getByTestId('live-answer')).toHaveText('');
 
@@ -668,9 +674,9 @@ test.describe('浏览器聊天旅程（Gate C/D）', () => {
     await page.getByTestId('composer-input').fill('坏帧测试');
     await page.getByTestId('send-button').click();
 
-    const alert = page.getByRole('alert');
+    const alert = page.getByTestId('chat-error');
     await expect(alert).toBeVisible({ timeout: 15_000 });
-    await expect(alert).toContainText('framing');
+    await expect(alert).toHaveAttribute('title', /framing/);
 
     expect(errors).toEqual([]);
   });
@@ -807,8 +813,9 @@ test.describe('Chat 呈现（E5.3 / G5.3）', () => {
     await page.getByTestId('composer-input').fill('锁导航');
     await page.getByTestId('send-button').click();
     await expect(page.getByTestId('live-answer')).toContainText('慢速片段', { timeout: 15_000 });
-    await expect(page.getByTestId('session-item').first()).toBeDisabled();
-    await page.getByTestId('session-item').first().click({ force: true });
+    const locked = page.locator('#rail-chats-list').getByTestId('open-session').first();
+    await expect(locked).toBeDisabled();
+    await locked.click({ force: true });
     await expect(page).not.toHaveURL(/sess-900/);
     await page.getByTestId('stop-button').click();
     expect(errors).toEqual([]);

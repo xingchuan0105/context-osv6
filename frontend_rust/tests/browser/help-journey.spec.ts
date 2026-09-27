@@ -20,7 +20,7 @@ test.describe('应用内帮助中心（E3.5）', () => {
 
     await expect(page.getByTestId('help-page')).toBeVisible();
     await expect(page.getByTestId('help-card-write')).toBeVisible();
-    await expect(page.getByTestId('help-card-providers')).toBeVisible();
+    await expect(page.getByTestId('help-card-api-access')).toBeVisible();
     await expect(page.getByTestId('help-card-pricing')).toBeVisible();
     await expect(page.getByTestId('help-card-desktop')).toBeVisible();
     await expect(page.getByTestId('help-card-dashboard')).toBeVisible();

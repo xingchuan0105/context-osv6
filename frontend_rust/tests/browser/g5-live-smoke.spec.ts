@@ -47,21 +47,22 @@ test.describe('G5 live smoke（真实 avrag-api）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('J1 工作台总览可打开', async ({ page, request }) => {
+  test('J1 项目分区可打开', async ({ page, request }) => {
     const errors = collectPageErrors(page);
     const token = await obtainLiveJwt(request);
-    await gotoLive(page, '/dashboard', token);
-    await expect(page.getByTestId('dashboard-overview')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId('create-workspace-btn')).toBeVisible();
+    await gotoLive(page, '/chat', token);
+    await expect(page.getByTestId('chat-canvas')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('rail-projects-section')).toBeVisible();
+    await expect(page.getByTestId('new-project-button')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
-  test('J2 设置 Provider 面板', async ({ page, request }) => {
+  test('J2 设置页无 providers 入口', async ({ page, request }) => {
     const errors = collectPageErrors(page);
     const token = await obtainLiveJwt(request);
-    await gotoLive(page, '/settings?tab=providers', token);
+    await gotoLive(page, '/settings', token);
     await expect(page.getByTestId('settings-page')).toBeVisible();
-    await expect(page.getByTestId('providers-panel')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('tab-providers')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 
@@ -74,20 +75,17 @@ test.describe('G5 live smoke（真实 avrag-api）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('J4/J5 分享中心或全局分析可打开', async ({ page, request }) => {
+  test('J4/J5 项目分享中心可打开', async ({ page, request }) => {
     const errors = collectPageErrors(page, [/Failed to load resource/]);
     const token = await obtainLiveJwt(request);
-    await gotoLive(page, '/dashboard', token);
-    await expect(page.getByTestId('dashboard-overview')).toBeVisible({ timeout: 15_000 });
-    const card = page.getByTestId('workspace-card').first();
-    if (await card.isVisible()) {
-      await card.locator('a').first().click();
-      await expect(page.getByTestId('workspace-workbench')).toBeVisible({ timeout: 15_000 });
-      await page.getByTestId('goto-analyze').click();
+    await gotoLive(page, '/chat', token);
+    const project = page.getByTestId('project-item').first();
+    if (await project.isVisible()) {
+      await project.getByTestId('project-open').click();
+      await expect(page.getByTestId('chat-canvas')).toBeVisible({ timeout: 15_000 });
+      await page.getByTestId('goto-share').click();
       await expect(page).toHaveURL(/\/share/, { timeout: 15_000 });
     }
-    await gotoLive(page, '/dashboard/analytics', token);
-    await expect(page.getByTestId('global-analytics-page')).toBeVisible({ timeout: 15_000 });
     expect(errors).toEqual([]);
   });
 

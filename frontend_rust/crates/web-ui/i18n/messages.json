@@ -39,6 +39,58 @@
     "en": "New workspace chat",
     "zh": "工作区新对话"
   },
+  "nav.projects": {
+    "en": "Projects",
+    "zh": "项目"
+  },
+  "nav.chats": {
+    "en": "Chats",
+    "zh": "聊天"
+  },
+  "nav.newProject": {
+    "en": "New project",
+    "zh": "新建项目"
+  },
+  "nav.untitledProject": {
+    "en": "Untitled project",
+    "zh": "未命名项目"
+  },
+  "nav.projectsEmpty": {
+    "en": "No projects yet",
+    "zh": "还没有项目"
+  },
+  "nav.expandProject": {
+    "en": "Expand project",
+    "zh": "展开项目"
+  },
+  "nav.renameProject": {
+    "en": "Rename project",
+    "zh": "重命名项目"
+  },
+  "nav.deleteProject": {
+    "en": "Delete project",
+    "zh": "删除项目"
+  },
+  "nav.deleteProjectConfirm": {
+    "en": "Delete project \"{name}\"? Its conversations and sources will be removed.",
+    "zh": "删除项目「{name}」？其中的会话与资料将一并移除。"
+  },
+  "nav.renameSession": {
+    "en": "Rename conversation",
+    "zh": "重命名会话"
+  },
+  "nav.search": {
+    "en": "Search",
+    "zh": "搜索"
+  },
+  "nav.searchPlaceholder": {
+    "en": "Search projects or chats",
+    "zh": "搜索项目或会话"
+  },
+  "nav.noResults": {
+    "en": "No results",
+    "zh": "无结果"
+  },
   "workbench.unsavedNote": {
     "en": "This note is not saved to the workspace. Leave this page? Its draft can be recovered in this browser tab.",
     "zh": "笔记尚未保存到工作区。确定离开？草稿可在此浏览器标签页中恢复。"
@@ -108,8 +160,8 @@
     "zh": "已统计工作区"
   },
   "share.backWorkbench": {
-    "en": "← Back to workspace",
-    "zh": "← 返回工作台"
+    "en": "← Back to project",
+    "zh": "← 返回项目"
   },
   "share.centerTitle": {
     "en": "Workspace sharing",
@@ -516,8 +568,8 @@
     "zh": "当前账号无权访问管理后台。该区域仅限平台管理员使用。"
   },
   "admin.backToDashboard": {
-    "en": "← Back to dashboard",
-    "zh": "← 返回工作台"
+    "en": "← Back to chats",
+    "zh": "← 返回对话"
   },
   "admin.goLogin": {
     "en": "Sign in",
@@ -3672,8 +3724,8 @@
     "zh": "隐私政策"
   },
   "productChrome.productHome": {
-    "en": "Dashboard",
-    "zh": "工作台"
+    "en": "Chat",
+    "zh": "对话"
   },
   "productChrome.terms": {
     "en": "Terms",
@@ -6111,10 +6163,6 @@
     "en": "Start chatting",
     "zh": "开始使用对话"
   },
-  "upgradeSuccess.dashboardCta": {
-    "en": "Open dashboard",
-    "zh": "进入工作台"
-  },
   "upgradeSuccess.order": {
     "en": "Order {id}",
     "zh": "订单号：{id}"
@@ -6252,8 +6300,8 @@
     "zh": "添加文本"
   },
   "workbench.backAll": {
-    "en": "← All workspaces",
-    "zh": "← 全部工作区"
+    "en": "← All chats",
+    "zh": "← 全部会话"
   },
   "workbench.docCount": {
     "en": "{count}",

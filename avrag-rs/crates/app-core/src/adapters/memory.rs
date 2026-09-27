@@ -39,7 +39,8 @@ impl WorkspaceStore for MemoryWorkspaceStore {
             title: req.name,
             description: req.description,
             created_at: now.clone(),
-            updated_at: now,
+            updated_at: now.clone(),
+            last_active_at: now,
             document_count: 0,
             status_summary: std::collections::HashMap::new(),
             shared: false,
@@ -123,7 +124,8 @@ impl DocumentStorePort for MemoryDocumentStore {
             status_summary: std::collections::HashMap::new(),
             shared: false,
             created_at: now.clone(),
-            updated_at: now,
+            updated_at: now.clone(),
+            last_active_at: now,
         };
         let mut state = self.state.write().await;
         state
@@ -157,6 +159,26 @@ impl DocumentStorePort for MemoryDocumentStore {
         }
         notebook.updated_at = now_rfc3339();
         Ok(Some(notebook.clone()))
+    }
+
+    async fn claim_workspace_title(
+        &self,
+        auth: &AuthContext,
+        workspace_id: Uuid,
+        title: &str,
+    ) -> Result<bool, AppError> {
+        let mut state = self.state.write().await;
+        let key = workspace_id.to_string();
+        let Some(notebook) = state.workspaces.get_mut(&key) else {
+            return Ok(false);
+        };
+        if !org_matches(auth, &notebook.owner_user_id) || !notebook.title.trim().is_empty() {
+            return Ok(false);
+        }
+        notebook.name = title.to_string();
+        notebook.title = title.to_string();
+        notebook.updated_at = now_rfc3339();
+        Ok(true)
     }
 
     async fn delete_workspace(

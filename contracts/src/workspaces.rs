@@ -11,6 +11,10 @@ pub struct Workspace {
     pub description: String,
     pub created_at: String,
     pub updated_at: String,
+    /// 最近活跃：max(自身编辑, 会话活动, 资料上传)。列表查询计算列；
+    /// 未返回时由序列端 fallback 到 updated_at。
+    #[serde(default)]
+    pub last_active_at: String,
     #[serde(default)]
     pub document_count: i64,
     #[serde(default)]

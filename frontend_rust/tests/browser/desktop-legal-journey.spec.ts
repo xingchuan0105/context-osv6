@@ -38,10 +38,10 @@ test.describe('桌面产品页与重定向（E4.2）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('/setup 旧深链重定向到 /settings?tab=providers', async ({ page }) => {
+  test('/setup 旧深链重定向到 /settings', async ({ page }) => {
     const errors = collectPageErrors(page);
     await page.goto('/setup', { waitUntil: 'domcontentloaded' });
-    await expect(page).toHaveURL(/\/settings\?tab=providers$/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/settings$/, { timeout: 15_000 });
     expect(errors).toEqual([]);
   });
 

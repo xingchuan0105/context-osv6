@@ -18,14 +18,10 @@ async function signIn(page:Page, request:APIRequestContext) {
 }
 async function newWorkspace(page:Page, request:APIRequestContext) {
   await signIn(page, request);
-  await page.goto('/dashboard', {waitUntil:'networkidle'});
-  await page.getByTestId('create-workspace-btn').click();
-  const name = `UI acceptance ${Date.now()}`;
-  await page.getByTestId('new-workspace-name').fill(name);
-  await page.getByTestId('new-workspace-desc').fill('Synthetic data for local acceptance; safe to remove.');
-  await page.getByTestId('submit-create-workspace').click();
-  await expect(page).toHaveURL(/\/dashboard\/[0-9a-f-]+$/);
-  await expect(page.locator('.app-context-title')).toHaveText(name);
+  await page.goto('/chat', {waitUntil:'networkidle'});
+  await page.getByTestId('new-project-button').click();
+  await expect(page).toHaveURL(/\/chat\/p\/[0-9a-f-]+/);
+  await expect(page.locator('.app-context-title')).not.toHaveText('');
   return page.url();
 }
 
@@ -148,18 +144,20 @@ test('real workspace note persists and uploaded source becomes searchable', asyn
   await page.getByTestId('send-button').click();
   await expect(page.getByTestId('status-line')).toHaveText('已完成',{timeout:120000});
   await expect(assistantAnswer(page)).toContainText('Amber Dock');
-  await expect(page.getByTestId('workspace-session-item')).toHaveCount(1);
+  const nested = page.locator('.rail-project-sessions');
+  await expect(nested.getByTestId('session-item')).toHaveCount(1);
   await page.screenshot({path:`${evidence}/workspace-answer.png`});
   await page.reload({waitUntil:'networkidle'});
-  await expect(page.getByTestId('workspace-session-item')).toHaveCount(1);
+  await expect(nested.getByTestId('session-item')).toHaveCount(1);
   await expect(page.getByTestId('chat-canvas')).toContainText('Amber Dock');
 });
 
 test('real share opens anonymously and revocation invalidates the link', async ({page, request, browser}) => {
   const workspace = await newWorkspace(page, request);
   console.log('Acceptance share workspace:', workspace);
+  const workspaceId = new URL(workspace).pathname.split('/').at(-1);
   try {
-  await page.goto(`${workspace}/share`, {waitUntil:'networkidle'});
+  await page.goto(`/dashboard/${workspaceId}/share`, {waitUntil:'networkidle'});
   await page.getByTestId('create-share-btn').click();
   await expect(page.getByTestId('share-url')).toBeVisible();
   const share = await page.getByTestId('share-url').innerText();
