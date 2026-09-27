@@ -1,5 +1,6 @@
 use web_sdk::{
-    ActivityEntry, TurnStatus, activities_for_display, progress_folded, progress_summary_label,
+    ActivityEntry, ChatTurnState, TurnStatus, activities_for_display, progress_folded,
+    progress_summary_label,
 };
 
 fn entry(title: &str, detail: Option<&str>) -> ActivityEntry {
@@ -10,16 +11,33 @@ fn entry(title: &str, detail: Option<&str>) -> ActivityEntry {
     }
 }
 
+fn turn(status: TurnStatus, answer_started: bool) -> ChatTurnState {
+    ChatTurnState {
+        status,
+        answer_started,
+        ..ChatTurnState::default()
+    }
+}
+
 #[test]
 fn live_is_not_folded_terminal_is() {
-    assert!(!progress_folded(&TurnStatus::Streaming));
-    assert!(!progress_folded(&TurnStatus::Idle));
-    assert!(progress_folded(&TurnStatus::Done));
-    assert!(progress_folded(&TurnStatus::Cancelled));
-    assert!(progress_folded(&TurnStatus::Error {
-        code: "x".into(),
-        message: "y".into(),
-    }));
+    assert!(!progress_folded(&turn(TurnStatus::Streaming, false)));
+    assert!(!progress_folded(&turn(TurnStatus::Idle, false)));
+    assert!(progress_folded(&turn(TurnStatus::Done, true)));
+    assert!(progress_folded(&turn(TurnStatus::Cancelled, false)));
+    assert!(progress_folded(&turn(
+        TurnStatus::Error {
+            code: "x".into(),
+            message: "y".into(),
+        },
+        false
+    )));
+}
+
+#[test]
+fn answer_started_folds_progress_while_streaming() {
+    // 答案开始渲染后推理/活动区折叠；post-answer 推理增量不再抢占展开区
+    assert!(progress_folded(&turn(TurnStatus::Streaming, true)));
 }
 
 #[test]

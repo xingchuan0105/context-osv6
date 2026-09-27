@@ -660,6 +660,8 @@ async fn stream_prose_hybrid(
     // Bytes already painted to the user bubble (prefix of `full_answer`).
     let mut painted_len = 0usize;
     let mut live = false;
+    // reasoning 通道套摘要闸门：live delta 与非流式 emit 同口径 160 字
+    let mut reasoning_throttle = reasoning_emit::ReasoningSummaryThrottle::new();
 
     let response = loop {
         tokio::select! {
@@ -697,9 +699,11 @@ async fn stream_prose_hybrid(
             }
             reasoning = reasoning_rx.recv() => {
                 if let Some(reasoning) = reasoning {
-                    let _ = sink
-                        .emit(AgentEvent::ReasoningSummaryDelta { text: reasoning })
-                        .await;
+                    if let Some(text) = reasoning_throttle.take(&reasoning) {
+                        let _ = sink
+                            .emit(AgentEvent::ReasoningSummaryDelta { text })
+                            .await;
+                    }
                 }
             }
             result = &mut stream => {
@@ -722,9 +726,11 @@ async fn stream_prose_hybrid(
         }
     }
     while let Ok(reasoning) = reasoning_rx.try_recv() {
-        let _ = sink
-            .emit(AgentEvent::ReasoningSummaryDelta { text: reasoning })
-            .await;
+        if let Some(text) = reasoning_throttle.take(&reasoning) {
+            let _ = sink
+                .emit(AgentEvent::ReasoningSummaryDelta { text })
+                .await;
+        }
     }
 
     // Prefer stream-assembled text; fall back to response.content if deltas were empty.

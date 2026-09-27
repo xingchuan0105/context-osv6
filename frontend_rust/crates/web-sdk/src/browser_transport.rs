@@ -125,10 +125,92 @@ mod wasm_fetch {
             });
 
         Ok(Box::pin(abortable_event_stream(
-            events_from_byte_stream(byte_stream),
+            events_from_byte_stream(heartbeat_guard(byte_stream)),
             cancellation,
             controller,
         )))
+    }
+
+    /// 后端 SSE KeepAlive 注释每 15s 一帧（transport-http chat handler），
+    /// 字节级空闲超时要明显大于该间隔；keepalive 字节会重置计时，只有真正
+    /// 死流（无任何字节）才触发。
+    const SSE_IDLE_TIMEOUT_MS: i32 = 45_000;
+
+    /// 字节级空闲守卫：任意字节到达（含 keepalive 注释）都重置计时；超时产出
+    /// 一次 `HeartbeatTimeout` 并终止——事件级计时会把「活着但沉默」的工具期
+    /// 误判为死流，所以挂点在字节流而非 ChatEvent 流上。
+    fn heartbeat_guard<S>(bytes: S) -> impl Stream<Item = Result<Vec<u8>, TransportError>>
+    where
+        S: Stream<Item = Result<Vec<u8>, TransportError>>,
+    {
+        async_stream::stream! {
+            let bytes = bytes;
+            pin_mut!(bytes);
+            loop {
+                let next = bytes.next();
+                let timer = IdleTimer::new();
+                pin_mut!(next);
+                pin_mut!(timer);
+                match select(next, timer).await {
+                    Either::Left((Some(chunk), _)) => yield chunk,
+                    Either::Left((None, _)) => return,
+                    Either::Right(_) => {
+                        yield Err(TransportError::HeartbeatTimeout);
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    /// 可清理的单次定时器：select 落败时 Drop 注销 setTimeout，
+    /// 避免每个 chunk 留一个最多挂 45s 的 pending 定时器。
+    /// 无 window 时 Promise 永不 resolve，守卫静默失效。
+    struct IdleTimer {
+        future: JsFuture,
+        handle: i32,
+    }
+
+    impl IdleTimer {
+        fn new() -> Self {
+            let mut handle = 0_i32;
+            let promise = js_sys::Promise::new(&mut |resolve, _| {
+                if let Some(window) = web_sys::window() {
+                    if let Ok(id) = window
+                        .set_timeout_with_callback_and_timeout_and_arguments_0(
+                            &resolve,
+                            SSE_IDLE_TIMEOUT_MS,
+                        )
+                    {
+                        handle = id;
+                    }
+                }
+            });
+            Self {
+                future: JsFuture::from(promise),
+                handle,
+            }
+        }
+    }
+
+    impl std::future::Future for IdleTimer {
+        type Output = ();
+        fn poll(
+            mut self: std::pin::Pin<&mut Self>,
+            cx: &mut std::task::Context<'_>,
+        ) -> std::task::Poll<Self::Output> {
+            std::pin::Pin::new(&mut self.future).poll(cx).map(|_| ())
+        }
+    }
+
+    impl Drop for IdleTimer {
+        fn drop(&mut self) {
+            if self.handle != 0 {
+                if let Some(window) = web_sys::window() {
+                    window.clear_timeout_with_handle(self.handle);
+                }
+            }
+        }
     }
 
     /// 消费回路：取消信号与事件流竞争。取消时真正 abort 底层 Fetch，

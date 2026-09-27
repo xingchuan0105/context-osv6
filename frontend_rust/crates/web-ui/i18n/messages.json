@@ -1479,9 +1479,61 @@
     "en": "Chat",
     "zh": "对话"
   },
+  "chat.errorReason.cancelled": {
+    "en": "Cancelled",
+    "zh": "已取消"
+  },
+  "chat.errorReason.empty_body": {
+    "en": "Empty response from server",
+    "zh": "服务未返回内容"
+  },
+  "chat.errorReason.forbidden": {
+    "en": "No permission for this action",
+    "zh": "没有权限执行此操作"
+  },
+  "chat.errorReason.framing": {
+    "en": "Malformed stream data",
+    "zh": "数据格式异常"
+  },
+  "chat.errorReason.heartbeat_timeout": {
+    "en": "Connection timed out; please retry",
+    "zh": "连接超时，请重试"
+  },
+  "chat.errorReason.http_status": {
+    "en": "Server returned an error",
+    "zh": "服务返回异常"
+  },
+  "chat.errorReason.interrupted": {
+    "en": "Connection interrupted; please retry",
+    "zh": "连接中断，请重试"
+  },
+  "chat.errorReason.network": {
+    "en": "Network error; please retry",
+    "zh": "网络连接异常，请重试"
+  },
+  "chat.errorReason.payment_required": {
+    "en": "Quota exceeded or payment required",
+    "zh": "额度不足或需要付费"
+  },
+  "chat.errorReason.rate_limited": {
+    "en": "Rate limited; retry shortly",
+    "zh": "请求过于频繁，请稍后重试"
+  },
+  "chat.errorReason.serialization": {
+    "en": "Failed to parse response",
+    "zh": "数据解析失败"
+  },
+  "chat.errorReason.unauthorized": {
+    "en": "Session expired; sign in again",
+    "zh": "登录已过期，请重新登录"
+  },
+  "chat.errorReason.unavailable": {
+    "en": "Transport unavailable",
+    "zh": "当前环境不可用"
+  },
   "chat.requestFailed": {
-    "en": "Request failed ({code}): {message}",
-    "zh": "请求失败（{code}）：{message}"
+    "en": "Request failed: {reason}",
+    "zh": "请求失败：{reason}"
   },
   "chat.retry": {
     "en": "Retry",
@@ -1538,6 +1590,10 @@
   "chat.statusDone": {
     "en": "Done",
     "zh": "已完成"
+  },
+  "chat.statusReasoning": {
+    "en": "Reasoning…",
+    "zh": "正在推理…"
   },
   "chat.statusStreaming": {
     "en": "Generating…",

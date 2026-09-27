@@ -2,6 +2,7 @@ use crate::api_base::poc_api_base;
 use crate::components::chat::{
     ChatCanvasModel, ChatComposer, MessageActions, PreparedUserTurn,
 };
+use crate::components::icons::{Icon, IconView};
 use crate::components::shell::{ContextTopBar, NavigationRail, NavigationState};
 use crate::i18n::use_i18n;
 use crate::routes::dest;
@@ -94,6 +95,20 @@ pub fn ChatPage(
     Effect::new(move |_| {
         if model.with(|m| matches!(m.live_turn().status, TurnStatus::Streaming)) {
             progress_expanded.set(false);
+        }
+    });
+
+    // 附件超限提示随输入/附件删减实时清除；只清不置位——置位语义
+    // 属于「发送尝试被拒」，非超限时不预提示。
+    Effect::new(move |_| {
+        let total = composer.get().len()
+            + attachments
+                .get()
+                .iter()
+                .map(|f| f.text.len() + f.filename.len())
+                .sum::<usize>();
+        if total <= contracts::chat::MAX_TURN_CONTEXT_BYTES {
+            attachment_error.set(false);
         }
     });
 
@@ -504,12 +519,12 @@ pub fn ChatPage(
                     data-testid="new-chat-button"
                     on:click=start_new
                 >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    <IconView kind=Icon::Plus/>
                     {move || i18n.t("chat.newConversation")}
                 </button>
                 <div class="chat-workspaces" data-testid="chat-workspaces">
                     <a href=dest::DASHBOARD class="chat-workspaces-all" data-testid="all-workspaces-link">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 7V4h7l2 3h9v13H3z"/></svg>
+                        <IconView kind=Icon::Workspace/>
                         {move || i18n.t("navigation.workspace")}
                     </a>
                 </div>
@@ -589,9 +604,37 @@ pub fn ChatPage(
                 {move || {
                     history_error.get().map(|message| {
                         view! {
-                            <p class="chat-error" role="alert" data-testid="session-error">
-                                {message}
-                            </p>
+                            <div class="chat-session-error" data-testid="session-error">
+                                <p class="chat-error" role="alert">{message}</p>
+                                <button
+                                    type="button"
+                                    class="chat-action-button"
+                                    data-testid="history-retry"
+                                    on:click=move |_| {
+                                        let Some(session_id) = route_session_id.get_untracked() else {
+                                            return;
+                                        };
+                                        let token_value = token.get_untracked();
+                                        if token_value.is_empty() {
+                                            return;
+                                        }
+                                        let epoch = model.with_untracked(|m| {
+                                            m.manager().conversation_epoch
+                                        });
+                                        spawn_load_history(
+                                            model,
+                                            session_id,
+                                            epoch,
+                                            token_value,
+                                            history_error,
+                                            history_loading,
+                                            history_load_gen,
+                                        );
+                                    }
+                                >
+                                    {move || i18n.t("chat.retry")}
+                                </button>
+                            </div>
                         }
                     })
                 }}
@@ -698,11 +741,24 @@ pub fn ChatPage(
                     {move || {
                         match model.with(|m| m.live_turn().status.clone()) {
                             TurnStatus::Error { code, message } => {
+                                // 已知 transport code 走本地化文案；未知 code 透传服务端
+                                // message。原始 code+message 留在 title 供诊断。
+                                let reason_key = format!("chat.errorReason.{code}");
+                                let reason = if crate::i18n::catalog_has(&reason_key) {
+                                    crate::i18n::t_now(&reason_key)
+                                } else {
+                                    message.clone()
+                                };
                                 Some(view! {
-                                    <p class="chat-error" role="alert" data-testid="chat-error">
+                                    <p
+                                        class="chat-error"
+                                        role="alert"
+                                        data-testid="chat-error"
+                                        title=format!("{code}: {message}")
+                                    >
                                         {crate::i18n::tf_now(
                                             "chat.requestFailed",
-                                            &[("code", &code), ("message", &message)],
+                                            &[("reason", &reason)],
                                         )}
                                     </p>
                                 })
@@ -716,14 +772,14 @@ pub fn ChatPage(
                             class="chat-activity"
                             aria-label=move || i18n.t("chat.progressLabel")
                             aria-live=move || {
-                                if model.with(|m| progress_folded(&m.live_turn().status)) {
+                                if model.with(|m| progress_folded(m.live_turn())) {
                                     "off"
                                 } else {
                                     "polite"
                                 }
                             }
                             data-collapsed=move || {
-                                if model.with(|m| progress_folded(&m.live_turn().status))
+                                if model.with(|m| progress_folded(m.live_turn()))
                                     && !progress_expanded.get()
                                 {
                                     "true"
@@ -734,7 +790,7 @@ pub fn ChatPage(
                             data-testid="activity-region"
                         >
                             <Show when=move || {
-                                model.with(|m| progress_folded(&m.live_turn().status))
+                                model.with(|m| progress_folded(m.live_turn()))
                             }>
                                 <button
                                     type="button"
@@ -767,12 +823,12 @@ pub fn ChatPage(
                                 </button>
                             </Show>
                             <Show when=move || {
-                                !model.with(|m| progress_folded(&m.live_turn().status))
+                                !model.with(|m| progress_folded(m.live_turn()))
                             }>
                                 <h2>{move || i18n.t("chat.progressLabel")}</h2>
                             </Show>
                             <Show when=move || {
-                                !model.with(|m| progress_folded(&m.live_turn().status))
+                                !model.with(|m| progress_folded(m.live_turn()))
                                     || progress_expanded.get()
                             }>
                                 <ul data-testid="activity-steps">
@@ -808,7 +864,7 @@ pub fn ChatPage(
                     })>
                         {move || {
                             let text = model.with(|m| m.live_turn().reasoning_summary.clone());
-                            if model.with(|m| progress_folded(&m.live_turn().status)) {
+                            if model.with(|m| progress_folded(m.live_turn())) {
                                 view! {
                                     <details
                                         class="chat-reasoning"
@@ -1070,7 +1126,13 @@ fn status_line(model: &ChatCanvasModel) -> String {
     let i18n = use_i18n();
     match model.live_turn().status {
         TurnStatus::Idle => String::new(),
-        TurnStatus::Streaming => i18n.t("chat.statusStreaming"),
+        TurnStatus::Streaming => {
+            if model.live_turn().answer_started || !model.live_turn().answer_text.is_empty() {
+                i18n.t("chat.statusStreaming")
+            } else {
+                i18n.t("chat.statusReasoning")
+            }
+        }
         TurnStatus::Done => i18n.t("chat.statusDone"),
         TurnStatus::Cancelled => i18n.t("chat.statusCancelled"),
         TurnStatus::Error { .. } => String::new(),
@@ -1408,6 +1470,11 @@ fn spawn_chat_stream(
                         }
                     }
                 }
+                // EOF 无终态（断网/代理截断/后端提前关闭）：收束为 Error，
+                // 避免 turn 永停 Streaming、scope 泄漏、部分答案丢失终态。
+                model.update(|m| {
+                    m.on_stream_ended(scope);
+                });
             }
             Err(error) => {
                 model.update(|m| {
@@ -1484,6 +1551,12 @@ fn spawn_load_history(
                 );
                 if applied {
                     history_error.set(None);
+                } else {
+                    // 正常拒绝（用户已切走/新一轮加载在途）不需要打扰用户；
+                    // 留一条可诊断日志，便于追查「空白转录」类反馈。
+                    leptos::logging::warn!(
+                        "chat history dropped by apply_history guard: session_id={session_id} epoch={epoch}"
+                    );
                 }
             }
             Err(error) => {

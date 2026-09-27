@@ -151,12 +151,22 @@ impl ReActLoop {
 
             break llm_response;
         };
-        record_reasoning(
-            sink,
-            &mut state.reasoning_acc,
-            llm_response.reasoning_content.as_deref(),
-        )
-        .await;
+        // 流式路径的 reasoning delta 已在 call_retrieve_llm_stream 实时发出
+        // （reasoning_rx select + 排空）；此处若再 emit 会把同一段推理在答案
+        // 画完后整段回放一遍，只累积进 reasoning_acc 供持久化。
+        if prefer_prose_stream {
+            reasoning_emit::accumulate_reasoning(
+                &mut state.reasoning_acc,
+                llm_response.reasoning_content.as_deref(),
+            );
+        } else {
+            record_reasoning(
+                sink,
+                &mut state.reasoning_acc,
+                llm_response.reasoning_content.as_deref(),
+            )
+            .await;
+        }
         Ok(llm_response)
     }
 
@@ -193,6 +203,8 @@ impl ReActLoop {
         tokio::pin!(stream);
         let mut answer = super::super::chat_answer_channel::AnswerChannel::default();
         state.answer_deltas_streamed = false;
+        // reasoning 通道套摘要闸门：live delta 与非流式 emit 同口径 160 字
+        let mut reasoning_throttle = reasoning_emit::ReasoningSummaryThrottle::new();
 
         let response = loop {
             tokio::select! {
@@ -216,9 +228,11 @@ impl ReActLoop {
                     }
                 }
                 Some(reasoning) = reasoning_rx.recv() => {
+                    if let Some(text) = reasoning_throttle.take(&reasoning) {
                         let _ = sink
-                            .emit(AgentEvent::ReasoningSummaryDelta { text: reasoning })
+                            .emit(AgentEvent::ReasoningSummaryDelta { text })
                             .await;
+                    }
                 }
                 result = &mut stream => {
                     break result.map_err(|e| {
@@ -251,9 +265,11 @@ impl ReActLoop {
             }
         }
         while let Ok(reasoning) = reasoning_rx.try_recv() {
-            let _ = sink
-                .emit(AgentEvent::ReasoningSummaryDelta { text: reasoning })
-                .await;
+            if let Some(text) = reasoning_throttle.take(&reasoning) {
+                let _ = sink
+                    .emit(AgentEvent::ReasoningSummaryDelta { text })
+                    .await;
+            }
         }
 
         // Only explicitly framed chat answers own the final bubble.

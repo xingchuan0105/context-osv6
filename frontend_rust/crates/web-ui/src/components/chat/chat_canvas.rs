@@ -320,6 +320,27 @@ impl ChatCanvasModel {
         true
     }
 
+    /// 流读到 EOF 但没有 Done/Error 收尾（断网、代理截断、后端提前关连接）：
+    /// 把仍停在非终态的 turn 收束为 Error，避免永转与 scope 泄漏。
+    /// 已画出的部分答案保留在 live bubble 内，用户可读并可走重试。
+    pub fn on_stream_ended(&mut self, stream_scope: StreamScope) -> bool {
+        if self.active_stream_scope != Some(stream_scope)
+            || stream_scope.conversation_epoch != self.manager.conversation_epoch
+        {
+            return false;
+        }
+        if self.live_turn.status.is_terminal() {
+            return false;
+        }
+        self.live_turn.status = TurnStatus::Error {
+            code: "interrupted".to_string(),
+            message: "stream ended without a terminal event".to_string(),
+        };
+        self.cancellation = None;
+        self.active_stream_scope = None;
+        true
+    }
+
     fn invalidate_active_stream(&mut self) {
         if let Some(cancel) = self.cancellation.take() {
             cancel.cancel();

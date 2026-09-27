@@ -48,6 +48,55 @@ pub async fn emit_reasoning_chunks(sink: &dyn AgentEventSink, reasoning: Option<
     }
 }
 
+/// Live reasoning delta 的展示闸门：与 `emit_reasoning_chunks` 同口径的
+/// `REASONING_SUMMARY_MAX_CHARS` 摘要上限。delta 逐块到达，闸门按已发
+/// 字符数截流；截断点补一次「…」，之后丢弃剩余 delta（调用方继续排空
+/// 通道但不 emit）。
+pub(crate) struct ReasoningSummaryThrottle {
+    emitted_chars: usize,
+    capped: bool,
+}
+
+impl ReasoningSummaryThrottle {
+    pub(crate) fn new() -> Self {
+        Self {
+            emitted_chars: 0,
+            capped: false,
+        }
+    }
+
+    /// 返回应 emit 的增量文本；额度耗尽返回 None。
+    pub(crate) fn take(&mut self, delta: &str) -> Option<String> {
+        if self.capped {
+            return None;
+        }
+        let remaining = REASONING_SUMMARY_MAX_CHARS.saturating_sub(self.emitted_chars);
+        if remaining == 0 {
+            self.capped = true;
+            return Some("…".to_string());
+        }
+        let total = delta.chars().count();
+        let piece: String = delta.chars().take(remaining).collect();
+        let piece_len = piece.chars().count();
+        self.emitted_chars += piece_len;
+        if piece_len < total {
+            self.capped = true;
+            Some(format!("{piece}…"))
+        } else {
+            Some(piece)
+        }
+    }
+}
+
+/// Accumulate raw reasoning without emitting — for paths whose reasoning
+/// deltas were already streamed live (emitting again would replay the whole
+/// summary after the answer was painted).
+pub fn accumulate_reasoning(accumulator: &mut String, reasoning: Option<&str>) {
+    if let Some(text) = reasoning.filter(|s| !s.is_empty()) {
+        accumulator.push_str(text);
+    }
+}
+
 /// Record reasoning into an accumulator and emit SSE deltas.
 pub async fn record_reasoning(
     sink: &dyn AgentEventSink,
@@ -55,9 +104,7 @@ pub async fn record_reasoning(
     reasoning: Option<&str>,
 ) {
     emit_reasoning_chunks(sink, reasoning).await;
-    if let Some(text) = reasoning.filter(|s| !s.is_empty()) {
-        accumulator.push_str(text);
-    }
+    accumulate_reasoning(accumulator, reasoning);
 }
 
 /// Emit a full prompt snapshot for offline prompt-compliance analysis (requires `debug: true`).
@@ -212,6 +259,37 @@ mod tests {
         record_reasoning(&sink, &mut acc, Some("beta")).await;
         assert_eq!(acc, "alphabeta");
         assert_eq!(events.lock().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn throttle_passes_short_streams_untouched() {
+        let mut throttle = ReasoningSummaryThrottle::new();
+        assert_eq!(throttle.take("abc").as_deref(), Some("abc"));
+        assert_eq!(throttle.take("def").as_deref(), Some("def"));
+    }
+
+    #[test]
+    fn throttle_caps_at_summary_limit_with_ellipsis() {
+        let mut throttle = ReasoningSummaryThrottle::new();
+        let chunk = "x".repeat(REASONING_SUMMARY_MAX_CHARS);
+        // 第一个 chunk 恰好顶满额度，不截断
+        assert_eq!(throttle.take(&chunk).as_deref(), Some(chunk.as_str()));
+        // 后续 delta 触发截断标记一次
+        assert_eq!(throttle.take("tail").as_deref(), Some("…"));
+        // 之后全部丢弃
+        assert_eq!(throttle.take("more"), None);
+        assert_eq!(throttle.take("more"), None);
+    }
+
+    #[test]
+    fn throttle_truncates_mid_delta_and_stops() {
+        let mut throttle = ReasoningSummaryThrottle::new();
+        let head = "a".repeat(REASONING_SUMMARY_MAX_CHARS - 10);
+        assert_eq!(throttle.take(&head).as_deref(), Some(head.as_str()));
+        let out = throttle.take("bbbbbbbbbbbbbbbbbbbb").unwrap();
+        assert!(out.ends_with('…'));
+        assert_eq!(out.chars().count(), 11); // 10 chars + ellipsis
+        assert_eq!(throttle.take("c"), None);
     }
 
     #[tokio::test]

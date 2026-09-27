@@ -95,6 +95,7 @@ fn test_chat_canvas_personal_conversation_lifecycle() {
             agent_type: "chat".to_string(),
         },
     );
+    assert!(canvas.live_turn().answer_started);
     canvas.on_event(
         scope,
         ChatEvent::Token {
@@ -673,6 +674,85 @@ fn test_transport_error_does_not_override_terminal_state() {
         web_sdk::TransportError::Interrupted("late abort".to_string())
     ));
     assert!(matches!(canvas.live_turn().status, TurnStatus::Done));
+}
+
+#[test]
+fn test_stream_eof_without_done_enters_error_state() {
+    let mut canvas = ChatCanvasModel::new();
+    let turn = canvas.prepare_user_turn("中途断流的提问");
+    let scope = turn.stream_scope;
+    canvas.on_event(
+        scope,
+        ChatEvent::Start {
+            request_id: "srv-req-cut".to_string(),
+            session_id: "sess-cut".to_string(),
+        },
+    );
+    canvas.on_event(
+        scope,
+        ChatEvent::AnswerStart {
+            request_id: "srv-req-cut".to_string(),
+            session_id: "sess-cut".to_string(),
+            message_id: 1,
+            agent_type: "chat".to_string(),
+        },
+    );
+    canvas.on_event(
+        scope,
+        ChatEvent::Token {
+            request_id: "srv-req-cut".to_string(),
+            message_id: 1,
+            content: "半截答案".to_string(),
+        },
+    );
+
+    assert!(canvas.on_stream_ended(scope));
+    match &canvas.live_turn().status {
+        TurnStatus::Error { code, .. } => assert_eq!(code, "interrupted"),
+        other => panic!("expected Error, got {other:?}"),
+    }
+    // 部分答案保留在 live turn 内可读；流句柄清理后可立即重试
+    assert_eq!(canvas.live_turn().answer_text, "半截答案");
+    assert!(canvas.retry_last().is_some());
+}
+
+#[test]
+fn test_stream_ended_is_noop_after_done() {
+    let mut canvas = ChatCanvasModel::new();
+    let turn = canvas.prepare_user_turn("正常完成的提问");
+    let scope = turn.stream_scope;
+    canvas.on_event(
+        scope,
+        ChatEvent::Start {
+            request_id: "srv-req-ok".to_string(),
+            session_id: "sess-ok".to_string(),
+        },
+    );
+    canvas.on_event(
+        scope,
+        ChatEvent::Done {
+            request_id: "srv-req-ok".to_string(),
+            session_id: "sess-ok".to_string(),
+            message_id: 1,
+            payload: done_payload("完整答案"),
+        },
+    );
+    assert!(!canvas.on_stream_ended(scope));
+    assert!(matches!(canvas.live_turn().status, TurnStatus::Done));
+}
+
+#[test]
+fn test_stream_ended_from_stale_scope_is_ignored() {
+    let mut canvas = ChatCanvasModel::new();
+    let stale = canvas.prepare_user_turn("第一轮");
+    let current = canvas.prepare_user_turn("第二轮");
+    assert!(!canvas.on_stream_ended(stale.stream_scope));
+    assert!(canvas.is_streaming());
+    assert!(canvas.on_stream_ended(current.stream_scope));
+    assert!(matches!(
+        canvas.live_turn().status,
+        TurnStatus::Error { .. }
+    ));
 }
 
 #[test]

@@ -39,6 +39,8 @@ pub struct ChatTurnState {
     pub answer_blocks: Vec<AnswerBlock>,
     /// 思考/推理摘要（独立展示）
     pub reasoning_summary: String,
+    /// AnswerStart 已到达：区分「推理中」与「生成中」两个流式子阶段
+    pub answer_started: bool,
     /// 引用条目列表
     pub citations: Vec<serde_json::Value>,
     /// 进度活动列表（不污染主气泡）
@@ -132,6 +134,7 @@ pub fn reduce_chat_event(state: &mut ChatTurnState, event: ChatEvent) -> bool {
             state.session_id = Some(session_id);
             state.message_id = Some(message_id);
             state.agent_type = Some(agent_type);
+            state.answer_started = true;
         }
         ChatEvent::Trace { stage, .. } => {
             state.trace_stages.push(stage);
