@@ -604,9 +604,6 @@ pub struct ChatResponse {
     /// turn_metadata). None on legacy rows / share cache hits.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub turn_context_snapshot_id: Option<String>,
-    /// Credential attribution of the primary model this turn: official | byok.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub credential_source: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -727,3 +724,26 @@ pub struct MessageFeedbackRequest {
     pub message_id: i64,
     pub rating: MessageFeedbackRating,
 }
+
+/// POST /api/v1/asr — platform voice input (chat composer dictation).
+/// Audio is metered and forwarded to the platform ASR provider; it is not
+/// persisted.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AsrRequest {
+    /// Base64-encoded audio payload (no data-URI prefix).
+    pub audio_base64: String,
+    /// Container/codec hint, e.g. "webm", "wav", "mp3". Defaults to webm.
+    #[serde(default)]
+    pub format: Option<String>,
+    /// BCP-47-ish language hint, e.g. "zh" / "en".
+    #[serde(default)]
+    pub language: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AsrResponse {
+    pub text: String,
+}
+
+/// qwen3-asr-flash accepts <=10MB audio; stay under that after decode.
+pub const MAX_ASR_AUDIO_BYTES: usize = 10 * 1024 * 1024;

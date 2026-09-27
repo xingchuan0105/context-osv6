@@ -2,10 +2,7 @@ use crate::i18n::use_i18n;
 use leptos::prelude::*;
 
 #[component]
-pub fn ModelRoleBadge(
-    model_role: Signal<String>,
-    has_byok: Signal<bool>,
-) -> impl IntoView {
+pub fn ModelRoleBadge(model_role: Signal<String>) -> impl IntoView {
     let i18n = use_i18n();
     view! {
         <div
@@ -17,7 +14,6 @@ pub fn ModelRoleBadge(
             <span class="chat-model-label">
                 {move || {
                     match model_role.get().as_str() {
-                        "quick_chat" if has_byok.get() => i18n.t("chat.modelRole.quickChatByok"),
                         "quick_chat" => i18n.t("chat.modelRole.quickChatDefault"),
                         "agent" => i18n.t("chat.modelRole.agent"),
                         other => other.to_string(),

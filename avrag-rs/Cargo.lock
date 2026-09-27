@@ -377,6 +377,7 @@ dependencies = [
  "avrag-retrieval-data-plane",
  "avrag-search",
  "avrag-storage-pg",
+ "base64",
  "chrono",
  "common",
  "contracts",

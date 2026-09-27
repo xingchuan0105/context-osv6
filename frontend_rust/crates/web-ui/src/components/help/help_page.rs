@@ -28,13 +28,6 @@ pub fn HelpPage() -> impl IntoView {
                     </p>
                     <a href="/help/api-access" class="admin-panel-btn">"查看接入说明"<IconView kind=Icon::ArrowRight size=14/></a>
                 </section>
-                <section class="help-card" data-testid="help-card-providers">
-                    <h2 class="help-card-title">"模型与自备密钥 (BYOK)"</h2>
-                    <p class="help-card-desc">
-                        "为对话、Agent 主模型、文档解析与向量检索配置你自己的 API Key；密钥由系统安全保存，可随时撤销。"
-                    </p>
-                    <a href="/settings?tab=providers" class="admin-panel-btn">"前往设置"<IconView kind=Icon::ArrowRight size=14/></a>
-                </section>
                 <section class="help-card" data-testid="help-card-pricing">
                     <h2 class="help-card-title">"套餐与钱包充值"</h2>
                     <p class="help-card-desc">

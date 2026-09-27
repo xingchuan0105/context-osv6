@@ -4,7 +4,7 @@
 //! Product write is hard-disabled here; agent chat lane owns the rest.
 
 use common::AppError;
-use contracts::chat::{ChatEvent, ChatRequest, ChatResponse};
+use contracts::chat::{AsrRequest, AsrResponse, ChatEvent, ChatRequest, ChatResponse};
 use tokio::sync::mpsc::Sender;
 use tokio_util::sync::CancellationToken;
 
@@ -57,5 +57,10 @@ impl<'a> ConversationApp<'a> {
         self.chat
             .execute_chat_stream(req, request_id, sender, token)
             .await
+    }
+
+    /// Platform voice input: short clip → ASR transcript (metered, audio not persisted).
+    pub async fn transcribe_audio(&self, req: AsrRequest) -> Result<AsrResponse, AppError> {
+        self.chat.transcribe_audio(req).await
     }
 }

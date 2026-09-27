@@ -718,8 +718,6 @@ pub struct MeteringContext {
     pub owner_user_id: Uuid,
     pub feature: BillableFeature,
     pub stage: String,
-    /// Which credential paid for this call: `official` (platform) or `byok`.
-    pub credential_source: String,
     pub session_id: Option<Uuid>,
     pub document_id: Option<Uuid>,
     /// Per-key attribution (spec §6.1): the contextlm api key that carried

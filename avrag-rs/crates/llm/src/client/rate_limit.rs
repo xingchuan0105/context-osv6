@@ -2,15 +2,14 @@ use super::ChatMessage;
 use crate::ModelProviderConfig;
 
 /// Process-wide shared token buckets keyed by (base_url, model, api_key hash,
-/// limits). Platform clients are built once at bootstrap, but BYOK clients are
-/// rebuilt per request — without this registry each request gets a fresh full
-/// bucket and the RPM/TPM limits never actually throttle.
+/// limits). Without this registry each client build gets a fresh full bucket
+/// and the RPM/TPM limits never actually throttle.
 static SHARED_LIMITERS: std::sync::LazyLock<
     std::sync::Mutex<std::collections::HashMap<String, crate::SharedRateLimiter>>,
 > = std::sync::LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
 
 /// Hard cap on distinct buckets; on overflow the map is cleared (buckets reset
-/// — acceptable for a pathological BYOK cardinality spike).
+/// — acceptable for a pathological cardinality spike).
 const MAX_SHARED_LIMITERS: usize = 4096;
 
 fn shared_limiter(config: &ModelProviderConfig) -> crate::SharedRateLimiter {

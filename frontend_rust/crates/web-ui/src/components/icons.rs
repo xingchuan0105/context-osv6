@@ -56,6 +56,7 @@ pub enum Icon {
     Citation,
     Model,
     Lock,
+    Mic,
 }
 
 /// 图标按钮：`<svg>` 装饰本体 + 宿主承担 aria-label。
@@ -135,6 +136,9 @@ impl Icon {
             }.into_any(),
             Icon::Stop => view! {
                 <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>
+            }.into_any(),
+            Icon::Mic => view! {
+                <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>
             }.into_any(),
             Icon::Retry => view! {
                 <path d="M20 7v5h-5M20 12a8 8 0 1 0-2 6"/>

@@ -50,33 +50,14 @@ async fn build_writer_llm(ctx: &ChatContext) -> Result<WriterLlm, AppError> {
         }
     };
 
-    let owner = ctx.auth.user_id().into_uuid();
-    let byok = ctx
-        .billing
-        .resolve_llm_secret(owner, ctx.auth.workspace_id())
-        .await;
-    if let Some(secret) = byok.as_ref() {
-        client = client.with_user_credentials(
-            secret.api_key.clone(),
-            secret.base_url.clone(),
-            secret.model_hint.clone(),
-        );
-    }
-
     if let Some(observer) = ctx.billing.usage_observer() {
         let tenant = TenantContext {
-            owner_user_id: owner,
+            owner_user_id: ctx.auth.user_id().into_uuid(),
             user_id: ctx
                 .auth
                 .actor_id()
                 .map(|a| a.into_uuid())
                 .unwrap_or_else(Uuid::nil),
-            // LLM-only BYOK: chat debits skip; embeddings still bill if used.
-            credential_source: if byok.is_some() {
-                avrag_llm::CredentialSource::Byok
-            } else {
-                avrag_llm::CredentialSource::Official
-            },
             api_key_id: match ctx.auth.subject_kind() {
                 contracts::auth_runtime::SubjectKind::ApiKey => {
                     ctx.auth.actor_id().map(|a| a.into_uuid())

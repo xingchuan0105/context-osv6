@@ -1,95 +1,344 @@
 {
-  "settings.loginRequired": { "en": "Sign in to manage account settings", "zh": "登录后管理账户设置" },
-  "settings.backCategories": { "en": "All settings", "zh": "全部设置" },
-  "navigation.sources": { "en": "Sources", "zh": "资料" },
-  "navigation.notes": { "en": "Notes", "zh": "笔记" },
-  "navigation.share": { "en": "Share", "zh": "分享" },
-  "navigation.chat": { "en": "Chat", "zh": "聊天" },
-  "navigation.workspace": { "en": "Workspaces", "zh": "工作区" },
-  "navigation.primary": { "en": "Main navigation", "zh": "主导航" },
-  "navigation.history": { "en": "Recent conversations", "zh": "最近对话" },
-  "navigation.workspaceNew": { "en": "New workspace chat", "zh": "工作区新对话" },
-  "workbench.unsavedNote": { "en": "This note is not saved to the workspace. Leave this page? Its draft can be recovered in this browser tab.", "zh": "笔记尚未保存到工作区。确定离开？草稿可在此浏览器标签页中恢复。" },
-  "workbench.noteDraft": { "en": "Unsaved draft", "zh": "未保存草稿" },
-  "common.unknown": {"en":"Unknown","zh":"未知"},
-  "common.loading": {"en":"Loading…","zh":"加载中…"},
-  "common.saving": {"en":"Saving…","zh":"正在处理…"},
-  "common.retry": {"en":"Retry","zh":"重试"},
-  "pricing.currentPlan": {"en":"Current plan","zh":"当前会员"},
-  "pricing.freePlan": {"en":"Free plan","zh":"免费方案"},
-  "pricing.subscribe": {"en":"Buy membership","zh":"购买会员"},
-  "pricing.catalogFailed": {"en":"Plans could not be loaded. Retry to see current prices.","zh":"会员方案加载失败，请重试查看当前价格。"},
-  "workbench.sourceUnavailable": {"en":"This document is not available in the current workspace.","zh":"当前工作区中找不到这份资料。"},
-  "workbench.previewTitle": {"en":"Document content","zh":"资料内容"},
-  "workbench.chooseFile": {"en":"Choose a file first.","zh":"请先选择文件。"},
-  "workbench.readFailed": {"en":"The file could not be read. Select it again to retry.","zh":"文件读取失败，请重新选择后重试。"},
-  "analytics.incomplete": {"en":"Some workspace statistics could not be loaded. Totals are unavailable until a successful retry.","zh":"部分工作区统计加载失败，暂不显示合计，请重试。"},
-  "analytics.visitorsSum": {"en":"Sum of workspace UV (not deduplicated across workspaces)","zh":"各工作区 UV 合计（跨库未去重）"},
-  "analytics.countedWorkspaces": {"en":"Workspaces included","zh":"已统计工作区"},
-  "share.backWorkbench": {"en":"← Back to workspace","zh":"← 返回工作台"},
-  "share.centerTitle": {"en":"Workspace sharing","zh":"工作区公开分享中心"},
-  "share.navLabel": {"en":"Sharing navigation","zh":"分享导航"},
-  "share.linkSettings": {"en":"Share link settings","zh":"分享链接设置"},
-  "share.logsTitle": {"en":"Access logs","zh":"访问审计日志"},
-  "share.analyticsNav": {"en":"Engagement and traffic","zh":"互动与流量分析"},
-  "share.readOnly": {"en":"Read-only public sharing","zh":"只读公开分享"},
-  "share.readOnlyBody": {"en":"Visitors can read and ask questions about shared documents. They cannot edit documents or access other workspaces.","zh":"生成公开链接后，访客可以阅读分享资料并提问，无法修改资料或访问其他工作区。"},
-  "share.revoke": {"en":"Stop sharing","zh":"关闭公开分享"},
-  "share.create": {"en":"Create public link","zh":"生成公开分享链接"},
-  "share.backCenter": {"en":"← Back to sharing","zh":"← 返回分享中心"},
-  "share.analyticsTitle": {"en":"Sharing analytics","zh":"分享互动分析"},
-  "share.visitor": {"en":"Visitor: {id}","zh":"访客：{id}"},
-  "share.logsEmpty": {"en":"No access records yet.","zh":"暂无访问记录。"},
-  "share.unavailable": {"en":"Share unavailable","zh":"分享不可用"},
-  "share.unavailableBody": {"en":"The share may have expired, or it could not be loaded. Retry or contact its owner.","zh":"分享可能已失效，或暂时无法加载。可重试或联系分享者。"},
-  "share.signIn": {"en":"Sign in","zh":"返回首页登录"},
-  "share.workspaceShares": { "en": "Shared workspaces", "zh": "共享的工作区" },
-  "share.sourceCount": { "en": "{count} documents", "zh": "{count} 篇资料" },
-  "share.publicKnowledge": {"en":"Public knowledge base","zh":"公开知识库"},
-  "share.owner": {"en":"Shared by","zh":"分享者"},
-  "share.sources": {"en":"Included documents (read-only)","zh":"包含资料（只读）"},
-  "share.profilePrivate": {"en":"Profile is private","zh":"主页未公开"},
-  "share.profilePrivateBody": {"en":"This user has not enabled a public profile.","zh":"该用户尚未开启公开主页展示。"},
-  "share.publicUser": {"en":"Public user","zh":"公开用户"},
-  "share.noBio": {"en":"No biography yet.","zh":"暂无个人简介"},
-  "chat.personalDirect": { "en": "Quick chat", "zh": "快速聊天" },
-  "chat.personalSearch": { "en": "Quick chat with web search", "zh": "快速聊天 · 联网搜索" },
-  "chat.workspaceEmpty": { "en": "No workspace documents are ready for retrieval.", "zh": "工作区还没有可检索的就绪资料。" },
-  "chat.attachmentHint": { "en": "Files provide extracted text for this turn only. Up to 5 files, 20 MiB each; question and extracted text up to 64 KiB. No knowledge-base indexing.", "zh": "附件提取文字仅用于本轮，不进入知识库。每轮最多 5 个、单文件 20 MiB；提问与提取文字合计最多 64 KiB。" },
-  "chat.attachmentScope": { "en": "This turn only", "zh": "仅用于本轮对话" },
-  "chat.attachmentLimits": { "en": "Choose up to 5 non-empty files, at most 20 MiB each.", "zh": "每轮最多 5 个非空文件，单文件不超过 20 MiB。" },
-  "chat.attachmentLogin": { "en": "Sign in before attaching files.", "zh": "登录后可添加附件。" },
-  "chat.attachmentContextLimit": { "en": "The question and attachment text exceed 64 KiB. Shorten the question or remove files before sending.", "zh": "提问与附件文字超过 64 KiB，请缩短提问或移除部分附件后再发送。" },
-  "chat.attachmentFailed": { "en": "Could not read {name}: {error}. Re-select files to retry.", "zh": "无法读取 {name}：{error}。可重新选择文件重试。" },
-  "chat.attachmentParsing": { "en": "Reading attachment text…", "zh": "正在读取附件文字…" },
-  "chat.attachmentRemove": { "en": "Remove", "zh": "移除" },
-  "chat.attachmentDismissFailure": { "en": "Continue with the files already listed", "zh": "仅使用已列出的附件继续" },
-  "chat.attachmentHistory": { "en": "Attachments for this turn: {names}. Reattach files to use them in a new question.", "zh": "本轮附件：{names}。新的提问需要重新添加附件。" },
-  "share.copied": { "en": "Copied!", "zh": "已复制！" },
-  "share.copy": { "en": "Copy link", "zh": "复制链接" },
-  "settings.profileSaveFailed": { "en": "Profile could not be saved: {error}", "zh": "资料保存失败：{error}" },
-  "invite.title": { "en": "Workspace invitation", "zh": "工作区加入邀请" },
-  "invite.description": { "en": "You have been invited to workspace {id}.", "zh": "您受邀加入工作区 {id}。" },
-  "invite.accept": { "en": "Accept invitation", "zh": "接受邀请并进入工作区" },
-  "invite.failed": { "en": "Invitation could not be accepted: {error}", "zh": "接受邀请失败：{error}" },
-  "invite.loginHint": { "en": "Sign in to accept this invitation.", "zh": "登录后可接受这份邀请。" },
-  "invite.login": { "en": "Sign in", "zh": "登录后继续" },
-  "payment.title": { "en": "Payment status", "zh": "支付状态" },
-  "payment.missing": { "en": "No order was specified. Payment cannot be verified.", "zh": "缺少订单号，无法确认支付结果。" },
-  "payment.checking": { "en": "Checking the order…", "zh": "正在核对订单…" },
-  "payment.error": { "en": "The order could not be verified. Sign in and try again.", "zh": "暂时无法核实订单，请确认已登录后重试。" },
-  "payment.paid": { "en": "The server has confirmed payment for this order.", "zh": "服务器已确认此订单支付成功。" },
-  "payment.pending": { "en": "Payment has not yet been confirmed. You can check again after paying.", "zh": "订单尚未确认付款，付款后可再次查询。" },
-  "payment.failed": { "en": "This order was not completed. Check the order before trying again.", "zh": "此订单未完成，请核对订单后再操作。" },
-  "payment.unknown": { "en": "The payment result is not confirmed. Check again later.", "zh": "支付结果尚未确认，请稍后再查询。" },
-  "payment.refresh": { "en": "Check again", "zh": "重新查询" },
-  "providers.loadFailed": { "en": "Could not load saved configurations: {error}", "zh": "无法读取已保存的配置：{error}" },
-  "providers.quickChatLabel": { "en": "Quick chat · Bailian", "zh": "快速聊天 · 百炼" },
-  "providers.agentLabel": { "en": "Agent model · DeepSeek", "zh": "Agent 主模型 · DeepSeek" },
-  "providers.parseLabel": { "en": "Document parsing · Bailian", "zh": "文档解析 · 百炼" },
-  "providers.rerankLabel": { "en": "Reranking", "zh": "重排模型" },
-  "providers.embeddingLabel": { "en": "Embedding · SiliconFlow", "zh": "向量模型 · SiliconFlow" },
-  "share.copyFailed": { "en": "Copy failed. Select and copy the address below.", "zh": "复制失败，请选中下方地址手动复制。" },
+  "settings.loginRequired": {
+    "en": "Sign in to manage account settings",
+    "zh": "登录后管理账户设置"
+  },
+  "settings.backCategories": {
+    "en": "All settings",
+    "zh": "全部设置"
+  },
+  "navigation.sources": {
+    "en": "Sources",
+    "zh": "资料"
+  },
+  "navigation.notes": {
+    "en": "Notes",
+    "zh": "笔记"
+  },
+  "navigation.share": {
+    "en": "Share",
+    "zh": "分享"
+  },
+  "navigation.chat": {
+    "en": "Chat",
+    "zh": "聊天"
+  },
+  "navigation.workspace": {
+    "en": "Workspaces",
+    "zh": "工作区"
+  },
+  "navigation.primary": {
+    "en": "Main navigation",
+    "zh": "主导航"
+  },
+  "navigation.history": {
+    "en": "Recent conversations",
+    "zh": "最近对话"
+  },
+  "navigation.workspaceNew": {
+    "en": "New workspace chat",
+    "zh": "工作区新对话"
+  },
+  "workbench.unsavedNote": {
+    "en": "This note is not saved to the workspace. Leave this page? Its draft can be recovered in this browser tab.",
+    "zh": "笔记尚未保存到工作区。确定离开？草稿可在此浏览器标签页中恢复。"
+  },
+  "workbench.noteDraft": {
+    "en": "Unsaved draft",
+    "zh": "未保存草稿"
+  },
+  "common.unknown": {
+    "en": "Unknown",
+    "zh": "未知"
+  },
+  "common.loading": {
+    "en": "Loading…",
+    "zh": "加载中…"
+  },
+  "common.saving": {
+    "en": "Saving…",
+    "zh": "正在处理…"
+  },
+  "common.retry": {
+    "en": "Retry",
+    "zh": "重试"
+  },
+  "pricing.currentPlan": {
+    "en": "Current plan",
+    "zh": "当前会员"
+  },
+  "pricing.freePlan": {
+    "en": "Free plan",
+    "zh": "免费方案"
+  },
+  "pricing.subscribe": {
+    "en": "Buy membership",
+    "zh": "购买会员"
+  },
+  "pricing.catalogFailed": {
+    "en": "Plans could not be loaded. Retry to see current prices.",
+    "zh": "会员方案加载失败，请重试查看当前价格。"
+  },
+  "workbench.sourceUnavailable": {
+    "en": "This document is not available in the current workspace.",
+    "zh": "当前工作区中找不到这份资料。"
+  },
+  "workbench.previewTitle": {
+    "en": "Document content",
+    "zh": "资料内容"
+  },
+  "workbench.chooseFile": {
+    "en": "Choose a file first.",
+    "zh": "请先选择文件。"
+  },
+  "workbench.readFailed": {
+    "en": "The file could not be read. Select it again to retry.",
+    "zh": "文件读取失败，请重新选择后重试。"
+  },
+  "analytics.incomplete": {
+    "en": "Some workspace statistics could not be loaded. Totals are unavailable until a successful retry.",
+    "zh": "部分工作区统计加载失败，暂不显示合计，请重试。"
+  },
+  "analytics.visitorsSum": {
+    "en": "Sum of workspace UV (not deduplicated across workspaces)",
+    "zh": "各工作区 UV 合计（跨库未去重）"
+  },
+  "analytics.countedWorkspaces": {
+    "en": "Workspaces included",
+    "zh": "已统计工作区"
+  },
+  "share.backWorkbench": {
+    "en": "← Back to workspace",
+    "zh": "← 返回工作台"
+  },
+  "share.centerTitle": {
+    "en": "Workspace sharing",
+    "zh": "工作区公开分享中心"
+  },
+  "share.navLabel": {
+    "en": "Sharing navigation",
+    "zh": "分享导航"
+  },
+  "share.linkSettings": {
+    "en": "Share link settings",
+    "zh": "分享链接设置"
+  },
+  "share.logsTitle": {
+    "en": "Access logs",
+    "zh": "访问审计日志"
+  },
+  "share.analyticsNav": {
+    "en": "Engagement and traffic",
+    "zh": "互动与流量分析"
+  },
+  "share.readOnly": {
+    "en": "Read-only public sharing",
+    "zh": "只读公开分享"
+  },
+  "share.readOnlyBody": {
+    "en": "Visitors can read and ask questions about shared documents. They cannot edit documents or access other workspaces.",
+    "zh": "生成公开链接后，访客可以阅读分享资料并提问，无法修改资料或访问其他工作区。"
+  },
+  "share.revoke": {
+    "en": "Stop sharing",
+    "zh": "关闭公开分享"
+  },
+  "share.create": {
+    "en": "Create public link",
+    "zh": "生成公开分享链接"
+  },
+  "share.backCenter": {
+    "en": "← Back to sharing",
+    "zh": "← 返回分享中心"
+  },
+  "share.analyticsTitle": {
+    "en": "Sharing analytics",
+    "zh": "分享互动分析"
+  },
+  "share.visitor": {
+    "en": "Visitor: {id}",
+    "zh": "访客：{id}"
+  },
+  "share.logsEmpty": {
+    "en": "No access records yet.",
+    "zh": "暂无访问记录。"
+  },
+  "share.unavailable": {
+    "en": "Share unavailable",
+    "zh": "分享不可用"
+  },
+  "share.unavailableBody": {
+    "en": "The share may have expired, or it could not be loaded. Retry or contact its owner.",
+    "zh": "分享可能已失效，或暂时无法加载。可重试或联系分享者。"
+  },
+  "share.signIn": {
+    "en": "Sign in",
+    "zh": "返回首页登录"
+  },
+  "share.workspaceShares": {
+    "en": "Shared workspaces",
+    "zh": "共享的工作区"
+  },
+  "share.sourceCount": {
+    "en": "{count} documents",
+    "zh": "{count} 篇资料"
+  },
+  "share.publicKnowledge": {
+    "en": "Public knowledge base",
+    "zh": "公开知识库"
+  },
+  "share.owner": {
+    "en": "Shared by",
+    "zh": "分享者"
+  },
+  "share.sources": {
+    "en": "Included documents (read-only)",
+    "zh": "包含资料（只读）"
+  },
+  "share.profilePrivate": {
+    "en": "Profile is private",
+    "zh": "主页未公开"
+  },
+  "share.profilePrivateBody": {
+    "en": "This user has not enabled a public profile.",
+    "zh": "该用户尚未开启公开主页展示。"
+  },
+  "share.publicUser": {
+    "en": "Public user",
+    "zh": "公开用户"
+  },
+  "share.noBio": {
+    "en": "No biography yet.",
+    "zh": "暂无个人简介"
+  },
+  "chat.personalDirect": {
+    "en": "Quick chat",
+    "zh": "快速聊天"
+  },
+  "chat.personalSearch": {
+    "en": "Quick chat with web search",
+    "zh": "快速聊天 · 联网搜索"
+  },
+  "chat.workspaceEmpty": {
+    "en": "No workspace documents are ready for retrieval.",
+    "zh": "工作区还没有可检索的就绪资料。"
+  },
+  "chat.attachmentHint": {
+    "en": "Files provide extracted text for this turn only. Up to 5 files, 20 MiB each; question and extracted text up to 64 KiB. No knowledge-base indexing.",
+    "zh": "附件提取文字仅用于本轮，不进入知识库。每轮最多 5 个、单文件 20 MiB；提问与提取文字合计最多 64 KiB。"
+  },
+  "chat.attachmentScope": {
+    "en": "This turn only",
+    "zh": "仅用于本轮对话"
+  },
+  "chat.attachmentLimits": {
+    "en": "Choose up to 5 non-empty files, at most 20 MiB each.",
+    "zh": "每轮最多 5 个非空文件，单文件不超过 20 MiB。"
+  },
+  "chat.attachmentLogin": {
+    "en": "Sign in before attaching files.",
+    "zh": "登录后可添加附件。"
+  },
+  "chat.attachmentContextLimit": {
+    "en": "The question and attachment text exceed 64 KiB. Shorten the question or remove files before sending.",
+    "zh": "提问与附件文字超过 64 KiB，请缩短提问或移除部分附件后再发送。"
+  },
+  "chat.attachmentFailed": {
+    "en": "Could not read {name}: {error}. Re-select files to retry.",
+    "zh": "无法读取 {name}：{error}。可重新选择文件重试。"
+  },
+  "chat.attachmentParsing": {
+    "en": "Reading attachment text…",
+    "zh": "正在读取附件文字…"
+  },
+  "chat.attachmentRemove": {
+    "en": "Remove",
+    "zh": "移除"
+  },
+  "chat.attachmentDismissFailure": {
+    "en": "Continue with the files already listed",
+    "zh": "仅使用已列出的附件继续"
+  },
+  "chat.attachmentHistory": {
+    "en": "Attachments for this turn: {names}. Reattach files to use them in a new question.",
+    "zh": "本轮附件：{names}。新的提问需要重新添加附件。"
+  },
+  "share.copied": {
+    "en": "Copied!",
+    "zh": "已复制！"
+  },
+  "share.copy": {
+    "en": "Copy link",
+    "zh": "复制链接"
+  },
+  "settings.profileSaveFailed": {
+    "en": "Profile could not be saved: {error}",
+    "zh": "资料保存失败：{error}"
+  },
+  "invite.title": {
+    "en": "Workspace invitation",
+    "zh": "工作区加入邀请"
+  },
+  "invite.description": {
+    "en": "You have been invited to workspace {id}.",
+    "zh": "您受邀加入工作区 {id}。"
+  },
+  "invite.accept": {
+    "en": "Accept invitation",
+    "zh": "接受邀请并进入工作区"
+  },
+  "invite.failed": {
+    "en": "Invitation could not be accepted: {error}",
+    "zh": "接受邀请失败：{error}"
+  },
+  "invite.loginHint": {
+    "en": "Sign in to accept this invitation.",
+    "zh": "登录后可接受这份邀请。"
+  },
+  "invite.login": {
+    "en": "Sign in",
+    "zh": "登录后继续"
+  },
+  "payment.title": {
+    "en": "Payment status",
+    "zh": "支付状态"
+  },
+  "payment.missing": {
+    "en": "No order was specified. Payment cannot be verified.",
+    "zh": "缺少订单号，无法确认支付结果。"
+  },
+  "payment.checking": {
+    "en": "Checking the order…",
+    "zh": "正在核对订单…"
+  },
+  "payment.error": {
+    "en": "The order could not be verified. Sign in and try again.",
+    "zh": "暂时无法核实订单，请确认已登录后重试。"
+  },
+  "payment.paid": {
+    "en": "The server has confirmed payment for this order.",
+    "zh": "服务器已确认此订单支付成功。"
+  },
+  "payment.pending": {
+    "en": "Payment has not yet been confirmed. You can check again after paying.",
+    "zh": "订单尚未确认付款，付款后可再次查询。"
+  },
+  "payment.failed": {
+    "en": "This order was not completed. Check the order before trying again.",
+    "zh": "此订单未完成，请核对订单后再操作。"
+  },
+  "payment.unknown": {
+    "en": "The payment result is not confirmed. Check again later.",
+    "zh": "支付结果尚未确认，请稍后再查询。"
+  },
+  "payment.refresh": {
+    "en": "Check again",
+    "zh": "重新查询"
+  },
+  "share.copyFailed": {
+    "en": "Copy failed. Select and copy the address below.",
+    "zh": "复制失败，请选中下方地址手动复制。"
+  },
   "accountMenu.adminConsole": {
     "en": "Admin console",
     "zh": "管理后台"
@@ -250,39 +499,138 @@
     "en": "Total users",
     "zh": "用户总数"
   },
-  "admin.nav.overview": { "en": "Overview", "zh": "概览" },
-  "admin.gate.checking": { "en": "Checking access…", "zh": "正在校验访问权限…" },
-  "admin.gate.loginRequired": { "en": "Admin access requires sign-in.", "zh": "管理员功能需要登录后访问。" },
-  "admin.gate.forbidden": { "en": "This account has no admin access.", "zh": "当前账号无权访问管理后台。该区域仅限平台管理员使用。" },
-  "admin.backToDashboard": { "en": "← Back to dashboard", "zh": "← 返回工作台" },
-  "admin.goLogin": { "en": "Sign in", "zh": "前往登录" },
-  "admin.loadFailedDetail": { "en": "Load failed: {error}", "zh": "加载失败：{error}" },
-  "admin.title.accounts": { "en": "Accounts", "zh": "账户管理" },
-  "admin.title.accountDetail": { "en": "Account detail", "zh": "账户详情" },
-  "admin.title.users": { "en": "Users", "zh": "用户管理" },
-  "admin.title.usage": { "en": "Usage", "zh": "用量监控" },
-  "admin.title.billing": { "en": "Billing", "zh": "平台计费" },
-  "admin.title.health": { "en": "Service health", "zh": "服务健康" },
-  "admin.title.ragHealth": { "en": "RAG health", "zh": "RAG 健康" },
-  "admin.title.workers": { "en": "Workers", "zh": "Workers" },
-  "admin.title.degradation": { "en": "Degradation", "zh": "降级策略" },
-  "admin.title.broadcast": { "en": "Broadcast", "zh": "公告广播" },
-  "admin.title.auditLogs": { "en": "Audit logs", "zh": "审计日志" },
-  "admin.title.featureFlags": { "en": "Feature flags", "zh": "功能开关" },
-  "admin.pager.prev": { "en": "Prev", "zh": "上一页" },
-  "admin.pager.next": { "en": "Next", "zh": "下一页" },
-  "admin.pager.page": { "en": "Page {page} / {pages}", "zh": "第 {page} / {pages} 页" },
-  "admin.action.query": { "en": "Query", "zh": "查询" },
-  "admin.action.detail": { "en": "Detail", "zh": "详情" },
-  "admin.action.delete": { "en": "Delete", "zh": "删除" },
-  "admin.action.operations": { "en": "Actions", "zh": "操作" },
-  "admin.period.24h": { "en": "Last 24 hours", "zh": "近 24 小时" },
-  "admin.period.7d": { "en": "Last 7 days", "zh": "近 7 天" },
-  "admin.period.30d": { "en": "Last 30 days", "zh": "近 30 天" },
-  "admin.period.90d": { "en": "Last 90 days", "zh": "近 90 天" },
-  "admin.yes": { "en": "Yes", "zh": "是" },
-  "admin.no": { "en": "No", "zh": "否" },
-  "admin.noData": { "en": "No data yet.", "zh": "暂无数据。" },
+  "admin.nav.overview": {
+    "en": "Overview",
+    "zh": "概览"
+  },
+  "admin.gate.checking": {
+    "en": "Checking access…",
+    "zh": "正在校验访问权限…"
+  },
+  "admin.gate.loginRequired": {
+    "en": "Admin access requires sign-in.",
+    "zh": "管理员功能需要登录后访问。"
+  },
+  "admin.gate.forbidden": {
+    "en": "This account has no admin access.",
+    "zh": "当前账号无权访问管理后台。该区域仅限平台管理员使用。"
+  },
+  "admin.backToDashboard": {
+    "en": "← Back to dashboard",
+    "zh": "← 返回工作台"
+  },
+  "admin.goLogin": {
+    "en": "Sign in",
+    "zh": "前往登录"
+  },
+  "admin.loadFailedDetail": {
+    "en": "Load failed: {error}",
+    "zh": "加载失败：{error}"
+  },
+  "admin.title.accounts": {
+    "en": "Accounts",
+    "zh": "账户管理"
+  },
+  "admin.title.accountDetail": {
+    "en": "Account detail",
+    "zh": "账户详情"
+  },
+  "admin.title.users": {
+    "en": "Users",
+    "zh": "用户管理"
+  },
+  "admin.title.usage": {
+    "en": "Usage",
+    "zh": "用量监控"
+  },
+  "admin.title.billing": {
+    "en": "Billing",
+    "zh": "平台计费"
+  },
+  "admin.title.health": {
+    "en": "Service health",
+    "zh": "服务健康"
+  },
+  "admin.title.ragHealth": {
+    "en": "RAG health",
+    "zh": "RAG 健康"
+  },
+  "admin.title.workers": {
+    "en": "Workers",
+    "zh": "Workers"
+  },
+  "admin.title.degradation": {
+    "en": "Degradation",
+    "zh": "降级策略"
+  },
+  "admin.title.broadcast": {
+    "en": "Broadcast",
+    "zh": "公告广播"
+  },
+  "admin.title.auditLogs": {
+    "en": "Audit logs",
+    "zh": "审计日志"
+  },
+  "admin.title.featureFlags": {
+    "en": "Feature flags",
+    "zh": "功能开关"
+  },
+  "admin.pager.prev": {
+    "en": "Prev",
+    "zh": "上一页"
+  },
+  "admin.pager.next": {
+    "en": "Next",
+    "zh": "下一页"
+  },
+  "admin.pager.page": {
+    "en": "Page {page} / {pages}",
+    "zh": "第 {page} / {pages} 页"
+  },
+  "admin.action.query": {
+    "en": "Query",
+    "zh": "查询"
+  },
+  "admin.action.detail": {
+    "en": "Detail",
+    "zh": "详情"
+  },
+  "admin.action.delete": {
+    "en": "Delete",
+    "zh": "删除"
+  },
+  "admin.action.operations": {
+    "en": "Actions",
+    "zh": "操作"
+  },
+  "admin.period.24h": {
+    "en": "Last 24 hours",
+    "zh": "近 24 小时"
+  },
+  "admin.period.7d": {
+    "en": "Last 7 days",
+    "zh": "近 7 天"
+  },
+  "admin.period.30d": {
+    "en": "Last 30 days",
+    "zh": "近 30 天"
+  },
+  "admin.period.90d": {
+    "en": "Last 90 days",
+    "zh": "近 90 天"
+  },
+  "admin.yes": {
+    "en": "Yes",
+    "zh": "是"
+  },
+  "admin.no": {
+    "en": "No",
+    "zh": "否"
+  },
+  "admin.noData": {
+    "en": "No data yet.",
+    "zh": "暂无数据。"
+  },
   "admin.nav.accounts": {
     "en": "Accounts",
     "zh": "账户"
@@ -1415,10 +1763,6 @@
     "en": "Workspace agent",
     "zh": "工作区 Agent"
   },
-  "chat.modelRole.quickChatByok": {
-    "en": "Chat · qwen3.8-flash (custom key)",
-    "zh": "对话 · qwen3.8-flash (自定义密钥)"
-  },
   "chat.modelRole.quickChatDefault": {
     "en": "Chat · qwen3.8-flash (default)",
     "zh": "对话 · qwen3.8-flash (默认)"
@@ -1535,6 +1879,30 @@
     "en": "Request failed: {reason}",
     "zh": "请求失败：{reason}"
   },
+  "chat.regenerateAnswer": {
+    "en": "Regenerate",
+    "zh": "重新生成"
+  },
+  "chat.voiceInput": {
+    "en": "Voice input",
+    "zh": "语音输入"
+  },
+  "chat.voiceErrorMic": {
+    "en": "Microphone unavailable or permission denied",
+    "zh": "麦克风不可用或权限被拒"
+  },
+  "chat.voiceErrorUnsupported": {
+    "en": "Voice input is not supported in this browser",
+    "zh": "当前浏览器不支持语音输入"
+  },
+  "chat.voiceErrorUpload": {
+    "en": "Transcription failed — please try again",
+    "zh": "转写失败，请重试"
+  },
+  "chat.voiceErrorEmpty": {
+    "en": "No speech recognized",
+    "zh": "未识别到语音"
+  },
   "chat.retry": {
     "en": "Retry",
     "zh": "重试"
@@ -1578,10 +1946,6 @@
   "chat.signInToLoadSessions": {
     "en": "Sign in to load chats",
     "zh": "登录后即可加载会话"
-  },
-  "chat.sourceDeleted": {
-    "en": "Source deleted",
-    "zh": "来源已删除"
   },
   "chat.statusCancelled": {
     "en": "Stopped",
@@ -2211,10 +2575,6 @@
     "en": "Client is free",
     "zh": "客户端免费"
   },
-  "desktop.cloudLoginByokHint": {
-    "en": "💡 Tip: You can switch to Bring-Your-Own-Key (BYOK) anytime under Settings → Providers.",
-    "zh": "💡 提示：登录后可随时在「设置 → 模型服务商」切换为您自备的 API Key (BYOK)。"
-  },
   "desktop.cloudLoginChecking": {
     "en": "Checking cloud sign-in…",
     "zh": "正在检查云登录状态…"
@@ -2359,46 +2719,6 @@
     "en": "Logs directory",
     "zh": "日志目录"
   },
-  "desktop.drawer.modelByok": {
-    "en": "Bring your own key (BYOK)",
-    "zh": "自备模型密钥 (BYOK)"
-  },
-  "desktop.drawer.modelByokHint": {
-    "en": "Your key writes the final answer with no chat wallet debit. Qwen3.7 Flash is the fast model for both document indexing and the retrieval worker. Otherwise sign in for official models.",
-    "zh": "优先用您的 Key 写最终回答，不扣平台对话费。Qwen3.7 Flash 作为快速模型，同时用于文档索引和检索子代理。未配置时登录即可使用官方托管模型。"
-  },
-  "desktop.drawer.modelChat": {
-    "en": "Chat model",
-    "zh": "对话模型"
-  },
-  "desktop.drawer.modelEmbedding": {
-    "en": "Embedding model",
-    "zh": "向量模型"
-  },
-  "desktop.drawer.modelManage": {
-    "en": "Manage providers (BYOK) →",
-    "zh": "管理模型服务商 (BYOK) →"
-  },
-  "desktop.drawer.modelOfficial": {
-    "en": "Official models (metered)",
-    "zh": "官方托管模型（按量计费）"
-  },
-  "desktop.drawer.modelOfficialHint": {
-    "en": "Relayed through the cloud and debited by usage — no own key needed.",
-    "zh": "通过平台安全中继调用模型，按实际 Token 用量从账户余额扣除，无需自备 Key。"
-  },
-  "desktop.drawer.modelRerank": {
-    "en": "Rerank model",
-    "zh": "重排模型"
-  },
-  "desktop.drawer.modelSource": {
-    "en": "Current source",
-    "zh": "当前来源"
-  },
-  "desktop.drawer.models": {
-    "en": "Models",
-    "zh": "模型"
-  },
   "desktop.drawer.notLoggedIn": {
     "en": "Not signed in. After sign-in, official models are metered by usage; you can also configure your own keys anytime.",
     "zh": "未登录账号。登录后默认使用官方托管模型（按量计费）；亦可随时配置自备 Key。"
@@ -2463,10 +2783,6 @@
     "en": "Private by default: docs and indexes stay on this machine",
     "zh": "数据本地私有：文档与索引默认保存在本机，核心检索无需数据上云"
   },
-  "desktop.feature2": {
-    "en": "Out of the box + BYOK: official models ready to use, or bring your own LLM keys",
-    "zh": "开箱即用 + BYOK：内置官方托管模型免配置体验，同时支持自备主流大模型 Key"
-  },
   "desktop.feature3": {
     "en": "Desktop-agent ready: standard MCP & CLI for Claude Code, Codex, and local agents",
     "zh": "桌面 Agent 友好：提供标准 MCP / CLI 接口，无缝接入 Claude Code、Codex 等本地编程助手"
@@ -2474,10 +2790,6 @@
   "desktop.feature4": {
     "en": "Client is free; upgrade cloud share slots only when you publish online",
     "zh": "完全免费使用客户端；需要上云分享时再升级云端名额"
-  },
-  "desktop.feature5": {
-    "en": "Bring your own LLM key; one-click local stack",
-    "zh": "自带 LLM Key（BYOK），本地栈一键启动"
   },
   "desktop.feature6": {
     "en": "Optional cloud workspace sync. Public sharing requires publish-to-cloud (vector import, no re-ingest) and still follows cloud plan limits",
@@ -2518,10 +2830,6 @@
   "desktop.portableHint": {
     "en": "Portable EXE: run after download (keep a stable folder).",
     "zh": "当前为便携版 EXE：下载后直接运行即可（建议固定安装目录）。"
-  },
-  "desktop.productSubtitle": {
-    "en": "Private by default, official models out of the box or BYOK, callable by Claude / Codex via MCP / CLI. 100% free with no license fee.",
-    "zh": "数据本地私有，开箱即用官方模型或配置自备 Key，可被 Claude / Codex 等桌面 Agent 以 MCP / CLI 调用。完全免费，无需买断许可。"
   },
   "desktop.productTitle": {
     "en": "AI knowledge base desktop client · free",
@@ -3067,18 +3375,6 @@
     "en": "Loading...",
     "zh": "加载中…"
   },
-  "paywallResetHint": {
-    "en": "Or add a custom provider so chat does not spend platform balance",
-    "zh": "也可配置自定义 Provider，对话不再消耗平台余额。"
-  },
-  "paywallSubtitle5h": {
-    "en": "Without balance or a custom provider, the platform may throttle. Top up balance, add a custom provider, or upgrade share slots.",
-    "zh": "余额不足且未配置自定义 Provider 时，平台会暂时限速。充值余额、配置自定义 Provider，或升级分享名额即可恢复。"
-  },
-  "paywallSubtitle7d": {
-    "en": "Without balance or a custom provider, the platform may throttle. Top up balance, add a custom provider, or upgrade share slots.",
-    "zh": "余额不足且未配置自定义 Provider 时，平台会暂时限速。充值余额、配置自定义 Provider，或升级分享名额即可恢复。"
-  },
   "paywallTitle5h": {
     "en": "Platform protective limit reached",
     "zh": "平台保护限速已触发"
@@ -3187,10 +3483,6 @@
     "en": "Who pays for visitor questions?",
     "zh": "访客提问谁付费？"
   },
-  "pricingFaqResetAnswer": {
-    "en": "On shared workspaces, the workspace owner pays model costs. Configure a custom provider in Settings if needed.",
-    "zh": "分享问答的成本由工作区所有者承担。可在设置中配置自定义 Provider。"
-  },
   "pricingFaqTitle": {
     "en": "FAQ",
     "zh": "常见问题"
@@ -3284,12 +3576,8 @@
     "zh": "选择适合你的方案"
   },
   "pricingTopupBody": {
-    "en": "Wallet is independent of plan. Platform models, retrieval, and shared guest Q&A (billed to the workspace owner) debit the wallet. With a custom provider, the final answer uses your quota; document indexing, the retrieval worker (Qwen3.7 Flash), and embeddings still debit the wallet.",
-    "zh": "余额与会员独立。使用平台模型、向量检索，以及分享页访客问答（所有者付费）时从余额扣费。已配置自定义 Provider 时，最终回答走你自己的额度；文档索引、检索子代理（Qwen3.7 Flash）与向量检索仍从余额扣费。"
-  },
-  "pricingTopupByokCta": {
-    "en": "Configure providers",
-    "zh": "配置自定义 Provider"
+    "en": "Wallet is independent of plan. Platform models, retrieval, and shared guest Q&A (billed to the workspace owner) debit the wallet; document indexing, the retrieval worker (Qwen3.7 Flash), and embeddings are also metered there.",
+    "zh": "余额与会员独立。平台模型、向量检索，以及分享页访客问答（所有者付费）均从余额扣费；文档索引、检索子代理（Qwen3.7 Flash）与向量模型也在余额计量。"
   },
   "pricingTopupCreemHint": {
     "en": "Credit is CNY-denominated; Creem charges in USD — exact amount shown at checkout.",
@@ -3318,14 +3606,6 @@
   "pricingTopupPoint1": {
     "en": "Pick a pack on the right; top up here after sign-in",
     "zh": "在本页右侧选择套餐包，登录后可直接支付充值"
-  },
-  "pricingTopupPoint2": {
-    "en": "Prefer your own key for answers: configure a provider to cut chat billing (indexing and the retrieval worker still use Qwen3.7 Flash)",
-    "zh": "不想用平台模型写回答：可改配自备 Key，减少对话扣费（文档索引与检索子代理仍走 Qwen3.7 Flash）"
-  },
-  "pricingTopupPoint3": {
-    "en": "Upgrade-only adds share slots; platform models still need wallet or BYOK",
-    "zh": "只升级会员不充值：分享名额增加，但平台模型仍需余额或 BYOK"
   },
   "pricingTopupTitle": {
     "en": "Top-up · model wallet",
@@ -3451,29 +3731,13 @@
     "en": "Modules cross-link; continue from any entry.",
     "zh": "模块之间互相引用；从任一入口继续深入。"
   },
-  "productGuide.graph.providers": {
-    "en": "Providers",
-    "zh": "模型服务商"
-  },
   "productGuide.graph.title": {
     "en": "Related entries (graph)",
     "zh": "相关入口（图谱）"
   },
-  "productGuide.llm.byokBody": {
-    "en": "Add your own API keys under Settings → Providers. The final answer uses your quota. Qwen3.7 Flash is the fast model for both document indexing and the retrieval worker.",
-    "zh": "在设置 → 模型服务商中填入你自己的 API Key（如 DeepSeek / 百炼 / SiliconFlow）。最终回答走你自己的额度。Qwen3.7 Flash 作为快速模型，同时用于文档索引和检索子代理。"
-  },
-  "productGuide.llm.byokTitle": {
-    "en": "BYOK · custom provider",
-    "zh": "BYOK · 自定义 Provider"
-  },
   "productGuide.llm.linkBilling": {
     "en": "Top up on pricing",
     "zh": "定价页充值"
-  },
-  "productGuide.llm.linkProviders": {
-    "en": "Configure providers",
-    "zh": "配置模型服务商"
   },
   "productGuide.llm.platformBody": {
     "en": "Platform models debit your wallet. Guest Q&A on shared pages is billed to the workspace owner. Top up on the pricing page.",
@@ -3539,17 +3803,9 @@
     "en": "Create or open a workspace on the dashboard",
     "zh": "在工作台新建或打开一个工作区"
   },
-  "productGuide.overview.step2": {
-    "en": "Configure LLM (BYOK or platform) then upload docs",
-    "zh": "配置 LLM（BYOK 或平台额度）后上传文档"
-  },
   "productGuide.overview.step3": {
     "en": "Chat in the workspace; turn on share for public Q&A",
     "zh": "在对话里提问；需要对外时打开分享与访客问答"
-  },
-  "productGuide.settings.body": {
-    "en": "Account, preferences, billing, security, and notifications live in Settings — plus providers, usage, and referrals.",
-    "zh": "账户、偏好、账单、安全与通知集中在设置。模型服务商、用量与邀请奖励也在这里管理。"
   },
   "productGuide.settings.link": {
     "en": "Open settings",
@@ -3767,42 +4023,6 @@
     "en": "Validating the draft",
     "zh": "正在校验文稿"
   },
-  "providers.configured": {
-    "en": "Configured (custom key)",
-    "zh": "已配置 (自备密钥)"
-  },
-  "providers.keyPlaceholder": {
-    "en": "Enter API key",
-    "zh": "输入 API Key"
-  },
-  "providers.needKey": {
-    "en": "Enter a valid API key",
-    "zh": "请输入有效的 API Key"
-  },
-  "providers.panelLabel": {
-    "en": "Providers and keys",
-    "zh": "模型提供商与自备密钥"
-  },
-  "providers.removeKey": {
-    "en": "Remove key",
-    "zh": "移除密钥"
-  },
-  "providers.revokeFailed": {
-    "en": "Remove failed: {error}",
-    "zh": "撤销失败：{error}"
-  },
-  "providers.saveFailed": {
-    "en": "Save failed: {error}",
-    "zh": "保存失败：{error}"
-  },
-  "providers.subtitle": {
-    "en": "Add your own API key. Keys stay on your channel; the product does not store them in plaintext.",
-    "zh": "配置您自己的 API Key。自备密钥将直接由本地或私有通道调用，系统绝不明文记录密钥。"
-  },
-  "providers.title": {
-    "en": "Provider keys (BYOK)",
-    "zh": "模型提供商密钥 (BYOK)"
-  },
   "referral.bulletBoth": {
     "en": "When a friend registers with your code and verifies: you both get ¥5 gift credit in the wallet.",
     "zh": "好友用你的邀请码完成注册并通过验证：你与好友各得 ¥5 赠送金（入余额）。"
@@ -3923,42 +4143,6 @@
     "en": "Available plans",
     "zh": "可用方案"
   },
-  "settings.billing.byokApiKey": {
-    "en": "API Key",
-    "zh": "API Key"
-  },
-  "settings.billing.byokBaseUrl": {
-    "en": "Base URL (optional)",
-    "zh": "Base URL（可选）"
-  },
-  "settings.billing.byokModelHint": {
-    "en": "Model hint (optional)",
-    "zh": "模型提示（可选）"
-  },
-  "settings.billing.byokProvider": {
-    "en": "Provider",
-    "zh": "Provider"
-  },
-  "settings.billing.byokRevoke": {
-    "en": "Revoke",
-    "zh": "撤销"
-  },
-  "settings.billing.byokRevoked": {
-    "en": "Revoked",
-    "zh": "已吊销"
-  },
-  "settings.billing.byokSave": {
-    "en": "Save key",
-    "zh": "保存密钥"
-  },
-  "settings.billing.byokSubtitle": {
-    "en": "Keys are encrypted at rest. Your main-chat key writes the final answer. Qwen3.7 Flash is the fast model for both document indexing and the retrieval worker; embeddings still debit your balance.",
-    "zh": "密钥加密存储。自备主对话 Key 只用于最终回答。Qwen3.7 Flash 作为快速模型，同时用于文档索引和检索子代理；向量检索仍从余额扣费。"
-  },
-  "settings.billing.byokTitle": {
-    "en": "Custom provider",
-    "zh": "自定义 Provider"
-  },
   "settings.billing.changePlanAction": {
     "en": "Change plan",
     "zh": "更换方案"
@@ -4031,14 +4215,6 @@
     "en": "Open pricing",
     "zh": "打开定价页"
   },
-  "settings.billing.payerFundsRequired": {
-    "en": "Balance is empty and no custom provider is configured. Top up or add a provider.",
-    "zh": "余额不足，且未配置可用的自定义 Provider。请充值或添加 Provider 后再试。"
-  },
-  "settings.billing.payerFundsTopUpHint": {
-    "en": "Open Settings → Usage to top up, or configure a custom provider.",
-    "zh": "前往设置 → 用量信息充值，或配置自定义 Provider。"
-  },
   "settings.billing.planPickerHint": {
     "en": "Selecting a plan opens the pricing/checkout page to complete the change.",
     "zh": "选择方案后将进入定价/结账页完成变更。"
@@ -4058,14 +4234,6 @@
   "settings.billing.portalUnavailable": {
     "en": "Self-service payment portal is not available. Try again later, or contact support.",
     "zh": "自助支付门户暂未开通。请稍后重试，或联系支持。"
-  },
-  "settings.billing.providerSummaryActive": {
-    "en": "Configured · {provider}",
-    "zh": "已配置 · {provider}"
-  },
-  "settings.billing.providerSummaryNone": {
-    "en": "No custom provider",
-    "zh": "未配置自定义 Provider"
   },
   "settings.billing.referralCodeLabel": {
     "en": "Your code",
@@ -4487,10 +4655,6 @@
     "en": "Profile",
     "zh": "个人资料"
   },
-  "settings.tabs.providers": {
-    "en": "Providers",
-    "zh": "自定义 Provider"
-  },
   "settings.tabs.security": {
     "en": "Security",
     "zh": "安全"
@@ -4555,10 +4719,6 @@
     "en": "Quota scope",
     "zh": "配额作用域"
   },
-  "settings.usage.sectionSubtitle": {
-    "en": "May apply only when balance is empty and no custom provider is set. With balance or a custom provider, chat is no longer subject to these limits.",
-    "zh": "仅在无余额且未配置自定义 Provider 时可能触发。有余额或自定义 Provider 后，对话不再受此限制影响。"
-  },
   "settings.usage.sectionTitle": {
     "en": "Platform protective limits (reference)",
     "zh": "平台保护限速（参考）"
@@ -4590,106 +4750,6 @@
   "settingsProfileNoName": {
     "en": "No display name",
     "zh": "未设置名称"
-  },
-  "settingsProvider.model.bailian": {
-    "en": "Bailian API · Qwen3.7 Flash",
-    "zh": "百炼 API · Qwen3.7 Flash"
-  },
-  "settingsProvider.model.deepseek": {
-    "en": "DeepSeek API · DeepSeek V4 Flash",
-    "zh": "DeepSeek API · DeepSeek V4 Flash"
-  },
-  "settingsProvider.model.quickChat": {
-    "en": "Bailian API · Qwen3.8 Flash",
-    "zh": "百炼 API · Qwen3.8 Flash"
-  },
-  "settingsProvider.model.siliconflow": {
-    "en": "SiliconFlow · BAAI/bge-m3 · BAAI/bge-reranker-v2-m3",
-    "zh": "SiliconFlow · BAAI/bge-m3 · BAAI/bge-reranker-v2-m3"
-  },
-  "settingsProvider.type.agentLlm": {
-    "en": "Main agent LLM",
-    "zh": "主 Agent LLM"
-  },
-  "settingsProvider.type.embedRerank": {
-    "en": "Embedding / Rerank",
-    "zh": "向量嵌入 / 重排序"
-  },
-  "settingsProvider.type.parseLlm": {
-    "en": "Indexing / retrieval worker",
-    "zh": "文档索引 / 检索子代理"
-  },
-  "settingsProvider.type.quickChat": {
-    "en": "Quick Chat main model (replaces the primary answer only; parsing, retrieval workers, embedding/rerank and web search stay platform-billed)",
-    "zh": "Quick Chat 主模型（仅替代主回答；文件解析、检索子代理、向量/重排与联网仍按平台计费）"
-  },
-  "settingsProviderActionsColumn": {
-    "en": "Actions",
-    "zh": "操作"
-  },
-  "settingsProviderClear": {
-    "en": "Clear",
-    "zh": "清除"
-  },
-  "settingsProviderClearFailed": {
-    "en": "Clear failed",
-    "zh": "清除失败"
-  },
-  "settingsProviderCleared": {
-    "en": "Cleared",
-    "zh": "已清除"
-  },
-  "settingsProviderConfiguredFp": {
-    "en": "Set · {fp} (new key overwrites)",
-    "zh": "已配置 · {fp}（填新 key 覆盖）"
-  },
-  "settingsProviderKeysLabel": {
-    "en": "Provider keys",
-    "zh": "Provider 密钥"
-  },
-  "settingsProviderLoading": {
-    "en": "Loading…",
-    "zh": "加载中…"
-  },
-  "settingsProviderModelColumn": {
-    "en": "Model",
-    "zh": "模型名称"
-  },
-  "settingsProviderOpenSite": {
-    "en": "Open {name} console (new tab)",
-    "zh": "打开 {name} 官网 / 控制台（新标签）"
-  },
-  "settingsProviderPartialFp": {
-    "en": "Partial · {fp} (paste key to complete)",
-    "zh": "部分配置 · {fp}（填 key 补全）"
-  },
-  "settingsProviderPasteKey": {
-    "en": "Paste API key",
-    "zh": "粘贴 API Key"
-  },
-  "settingsProviderSave": {
-    "en": "Save",
-    "zh": "保存"
-  },
-  "settingsProviderSaveFailed": {
-    "en": "Save failed",
-    "zh": "保存失败"
-  },
-  "settingsProviderSaved": {
-    "en": "Saved",
-    "zh": "已保存"
-  },
-  "settingsProviderSubtitle": {
-    "en": "Models are fixed. Qwen3.7 Flash is the fast model for both document indexing and the retrieval worker. One API key per row (SiliconFlow embedding and rerank share one key).",
-    "zh": "型号固定。Qwen3.7 Flash 作为快速模型，同时用于文档索引和检索子代理。每行只填一把 API Key（SiliconFlow 嵌入与重排共用同一把）。"
-  },
-  "settingsProviderTitle": {
-    "en": "Custom providers",
-    "zh": "自定义 Provider"
-  },
-  "settingsProviderTypeColumn": {
-    "en": "Type",
-    "zh": "模型类型"
   },
   "settingsQuickModal.moreSettings": {
     "en": "More settings",
@@ -5347,10 +5407,6 @@
     "en": "Confirm cost before enabling share",
     "zh": "开启分享前请确认费用归属"
   },
-  "shareCenter.ownerPaysHint": {
-    "en": "Share Q&A is billed to the workspace owner (balance or custom provider).",
-    "zh": "分享问答费用由工作区所有者的余额或自定义 Provider 承担。"
-  },
   "shareCenter.ownerProfileHint": {
     "en": "When on, visitors can tap your avatar on share pages to see your account info and browse all your publicly shared workspaces; when off, these entry points are hidden.",
     "zh": "开启后，访客可以在分享页点击你的头像查看账号信息，并浏览你所有公开分享的工作区；关闭后这些入口会隐藏。"
@@ -5555,21 +5611,9 @@
     "en": "Invite / sign-in required",
     "zh": "定向邀请 / 须登录"
   },
-  "shareCenter.visitorModeHint": {
-    "en": "Anonymous link: guests can ask without signing in (capped). Invite / sign-in: only signed-in guests can ask. Model cost is billed to the workspace owner (balance or custom provider).",
-    "zh": "「匿名链接」：未登录也可提问（按访客限次）。「定向邀请 / 须登录」：仅登录访客可提问。模型费用由工作区所有者的余额或自定义 Provider 承担。"
-  },
   "shareCenter.visitorModeLabel": {
     "en": "Visitor mode",
     "zh": "访客模式"
-  },
-  "shareConversion.body": {
-    "en": "Plan {plan}: {used}/{max} shared workspaces. Upgrade Plus/Pro for more slots. Guest Q&A on platform models bills the workspace owner; a custom provider skips chat debit, while indexing and the retrieval worker still bill the wallet and count toward usage.",
-    "zh": "当前 {plan}：已开分享 {used}/{max}。升级 Plus/Pro 可提高可分享工作区数；访客问答若走平台模型，由工作区所有者余额支付（自定义 Provider 不扣对话费；文档索引与检索子代理仍扣余额，并计入用量）。"
-  },
-  "shareConversion.byokHint": {
-    "en": "Tip: use a custom provider for shared answers (no chat debit; indexing and the retrieval worker still use Qwen3.7 Flash), or keep wallet funded for platform models.",
-    "zh": "建议：分享场景可先配自定义 Provider（不扣对话费；文档索引与检索子代理仍走 Qwen3.7 Flash），或保持平台模型所需余额。"
   },
   "shareConversion.pricingLink": {
     "en": "Full pricing",
@@ -6171,14 +6215,6 @@
     "en": "Loading...",
     "zh": "加载中…"
   },
-  "usageMarginNote": {
-    "en": "Reference multiplier M={m}; with a custom provider, chat can skip platform balance.",
-    "zh": "参考计费乘数 M={m}；配置自定义 Provider 后，对话可不消耗平台余额。"
-  },
-  "usageSoftLimitWarning": {
-    "en": "Approaching protective throttle — check balance or custom provider",
-    "zh": "接近平台保护限速，建议检查余额或自定义 Provider。"
-  },
   "usageTitle": {
     "en": "Usage details",
     "zh": "消费明细"
@@ -6250,6 +6286,10 @@
   "workbench.sessions": {
     "en": "Sessions",
     "zh": "会话"
+  },
+  "workbench.sessionSearch": {
+    "en": "Search sessions",
+    "zh": "搜索会话"
   },
   "workbench.sessionsEmpty": {
     "en": "No workspace sessions yet.",

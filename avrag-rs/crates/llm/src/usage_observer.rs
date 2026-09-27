@@ -6,35 +6,11 @@
 use async_trait::async_trait;
 use uuid::Uuid;
 
-/// Billing credential of the request (chat-first W3). One enum expresses both
-/// the attribution recorded on usage segments and whether the platform wallet
-/// is exempt — the two can no longer drift into contradictory states.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CredentialSource {
-    /// Platform proxy keys; usage debits the owner wallet (unless a global
-    /// relay switch like `AVRAG_PLATFORM_KEYS_RELAY` is on).
-    Official,
-    /// The caller's own key carried the primary model; wallet exempt.
-    Byok,
-}
-
-impl CredentialSource {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Official => "official",
-            Self::Byok => "byok",
-        }
-    }
-}
-
 /// Tenant identity attached to metered LLM / embedding calls.
 #[derive(Debug, Clone)]
 pub struct TenantContext {
     pub owner_user_id: Uuid,
     pub user_id: Uuid,
-    /// Credential attribution + wallet semantics for this request's usage:
-    /// the platform wallet is exempt exactly when this is [`CredentialSource::Byok`].
-    pub credential_source: CredentialSource,
     /// Actor dimension for the platform Jev endpoint (spec §6.1): the
     /// contextlm api key that carried the call. `None` on session traffic.
     pub api_key_id: Option<Uuid>,
@@ -45,7 +21,6 @@ impl TenantContext {
         Self {
             owner_user_id,
             user_id,
-            credential_source: CredentialSource::Official,
             api_key_id: None,
         }
     }
@@ -54,14 +29,6 @@ impl TenantContext {
         self.api_key_id = Some(api_key_id);
         self
     }
-
-    /// Platform wallet is exempt exactly when the caller's own key paid.
-    /// (A global platform-keys relay switch may additionally exempt official
-    /// traffic; that policy lives in the observer, not in the tenant state.)
-    pub fn skips_wallet_debit(&self) -> bool {
-        self.credential_source == CredentialSource::Byok
-    }
-
 }
 
 /// Actual chat-completion usage returned by a provider.
@@ -135,7 +102,6 @@ mod tests {
         let tenant = TenantContext {
             owner_user_id: Uuid::from_u128(1),
             user_id: Uuid::from_u128(2),
-            credential_source: CredentialSource::Official,
             api_key_id: None,
         };
         let record = ChatUsageRecord {

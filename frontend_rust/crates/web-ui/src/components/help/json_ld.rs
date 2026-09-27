@@ -49,16 +49,16 @@ pub fn SoftwareApplicationJsonLd(locale: &'static str) -> impl IntoView {
     let (in_language, description, author_name, offer_note) = if locale == "en" {
         (
             "en",
-            "Agentic knowledge workbench: a private knowledge base at the center, agents orchestrating multi-route retrieval, read-only conversational library sharing, and BYOK billing. A ContextLM product.",
+            "Agentic knowledge workbench: a private knowledge base at the center, agents orchestrating multi-route retrieval, read-only conversational library sharing, and wallet-metered billing. A ContextLM product.",
             "Xing Chuan",
-            "Free to register; pay-as-you-go BYOK or wallet top-up",
+            "Free to register; wallet top-up pay-as-you-go",
         )
     } else {
         (
             "zh-CN",
-            "Agentic 知识工作台：以私有知识库为中心，Agent 调度多路检索，支持知识库只读对话式分享与 BYOK 计费。ContextLM 旗下产品。",
+            "Agentic 知识工作台：以私有知识库为中心，Agent 调度多路检索，支持知识库只读对话式分享与余额按量计费。ContextLM 旗下产品。",
             "邢川",
-            "免费注册；BYOK 按量自理或平台充值",
+            "免费注册；余额充值按量计费",
         )
     };
     let payload = json!({

@@ -21,9 +21,9 @@ pub(crate) struct ChatPreflight {
     pub trace_id: String,
     pub user_uuid: Uuid,
     pub workspace_uuid: Option<Uuid>,
-    /// Which BYOK purpose the spend gate / hold placement consulted — derived
-    /// from the session's persisted model_role (quick_chat ↔ QuickChat).
-    pub byok_purpose: app_core::ProviderSecretPurpose,
+    /// Whether this turn prices as a `quick_chat` session — derived from the
+    /// session's persisted model_role; selects the official hold price row.
+    pub quick_chat: bool,
     /// Wallet hold placed for estimated platform spend (released after turn).
     #[serde(default)]
     pub usage_hold_id: Option<Uuid>,
@@ -202,9 +202,9 @@ async fn run_pipeline_inner(
     // All gates passed and cache miss → atomic hold for estimated platform spend.
     if let Some((id, fen)) = state
         .billing
-        .place_usage_hold_for_estimate_for(
+        .place_usage_hold_for_estimate(
             &state.auth,
-            preflight.byok_purpose,
+            preflight.quick_chat,
             preflight.estimated_input_tokens,
             1024,
         )
@@ -351,7 +351,6 @@ async fn emit_share_cache_hit(
         usage: None,
         agent_operation_guide: None,
         turn_context_snapshot_id: None,
-        credential_source: None,
     };
     if let Some(config) = stream_config {
         let mid = crate::stream_event_message_id(None);

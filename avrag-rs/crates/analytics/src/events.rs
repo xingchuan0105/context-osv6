@@ -70,6 +70,8 @@ pub enum CostEventName {
     UploadBytesMetered,
     StorageSnapshotRecorded,
     ExternalSearchUsageMetered,
+    /// Platform ASR (voice input) — usage recorded in metadata.audio_ms.
+    AsrUsageMetered,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

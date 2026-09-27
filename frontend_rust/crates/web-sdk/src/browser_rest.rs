@@ -124,6 +124,15 @@ impl BrowserRestClient {
         self.unavailable()
     }
 
+    pub async fn transcribe_audio(
+        &self,
+        _audio_base64: &str,
+        _format: &str,
+        _language: Option<&str>,
+    ) -> Result<String, TransportError> {
+        self.unavailable()
+    }
+
     pub async fn get_session(&self, _session_id: &str) -> Result<ChatSession, TransportError> {
         self.unavailable()
     }
@@ -181,32 +190,12 @@ impl BrowserRestClient {
         self.unavailable()
     }
 
-    pub async fn list_provider_secrets(
-        &self,
-    ) -> Result<crate::providers::ProviderSecretsResponse, TransportError> {
-        self.unavailable()
-    }
-
     pub async fn submit_feedback(
         &self,
         _session_id: &str,
         _message_id: i64,
         _rating: contracts::chat::MessageFeedbackRating,
     ) -> Result<(), TransportError> {
-        self.unavailable()
-    }
-
-    pub async fn upsert_provider_secret(
-        &self,
-        _provider: &str,
-        _api_key: &str,
-        _purpose: &str,
-        _model_hint: Option<&str>,
-    ) -> Result<(), TransportError> {
-        self.unavailable()
-    }
-
-    pub async fn revoke_provider_secret(&self, _id: &str) -> Result<(), TransportError> {
         self.unavailable()
     }
 
@@ -800,6 +789,33 @@ impl BrowserRestClient {
         )
     }
 
+    /// Platform voice input: base64 clip → POST /api/v1/asr → transcript.
+    pub async fn transcribe_audio(
+        &self,
+        audio_base64: &str,
+        format: &str,
+        language: Option<&str>,
+    ) -> Result<String, TransportError> {
+        let body = serde_json::to_vec(&contracts::chat::AsrRequest {
+            audio_base64: audio_base64.to_string(),
+            format: Some(format.to_string()),
+            language: language.map(|v| v.to_string()),
+        })
+        .map_err(|e| TransportError::Framing(e.to_string()))?;
+        let bytes = wasm_request::request_bytes(
+            self,
+            "POST",
+            &format!("{}/api/v1/asr", self.base_url),
+            Some(&body),
+            Some("application/json"),
+            true,
+        )
+        .await?;
+        let response: contracts::chat::AsrResponse =
+            serde_json::from_slice(&bytes).map_err(|e| TransportError::Framing(e.to_string()))?;
+        Ok(response.text)
+    }
+
     pub async fn put_upload_bytes(
         &self,
         upload_url: &str,
@@ -862,15 +878,6 @@ impl BrowserRestClient {
         Ok(())
     }
 
-    pub async fn list_provider_secrets(
-        &self,
-    ) -> Result<crate::providers::ProviderSecretsResponse, TransportError> {
-        crate::providers::parse_provider_secrets(
-            &wasm_request::get_bytes(self, &crate::providers::provider_secrets_url(&self.base_url))
-                .await?,
-        )
-    }
-
     pub async fn submit_feedback(
         &self,
         session_id: &str,
@@ -891,42 +898,6 @@ impl BrowserRestClient {
             true,
         )
         .await?;
-        Ok(())
-    }
-
-    pub async fn upsert_provider_secret(
-        &self,
-        provider: &str,
-        api_key: &str,
-        purpose: &str,
-        model_hint: Option<&str>,
-    ) -> Result<(), TransportError> {
-        let payload = serde_json::json!({
-            "provider": provider,
-            "api_key": api_key,
-            "purpose": purpose,
-            "model_hint": model_hint,
-        });
-        let body = serde_json::to_vec(&payload)?;
-        wasm_request::request_bytes(
-            self,
-            "PUT",
-            &crate::providers::provider_secrets_url(&self.base_url),
-            Some(&body),
-            Some("application/json"),
-            true,
-        )
-        .await?;
-        Ok(())
-    }
-
-    pub async fn revoke_provider_secret(&self, id: &str) -> Result<(), TransportError> {
-        let trimmed = crate::conversation_api::trim_base_url(&self.base_url);
-        let url = format!(
-            "{trimmed}/api/v1/settings/provider-secrets/{}",
-            crate::conversation_api::encode_path_segment(id)
-        );
-        wasm_request::request_bytes(self, "DELETE", &url, None, None, true).await?;
         Ok(())
     }
 

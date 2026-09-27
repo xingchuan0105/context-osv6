@@ -130,7 +130,6 @@ pub(crate) async fn stage_compile_facets(
                         .actor_id()
                         .map(|a| a.into_uuid())
                         .unwrap_or_else(Uuid::nil),
-                    credential_source: avrag_llm::CredentialSource::Official,
                     api_key_id: match context.subject_kind() {
                         contracts::auth_runtime::SubjectKind::ApiKey => {
                             context.actor_id().map(|a| a.into_uuid())

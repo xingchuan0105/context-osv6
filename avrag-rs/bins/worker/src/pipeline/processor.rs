@@ -111,8 +111,6 @@ pub(crate) struct MeteringDeps {
     pub(crate) task_usage_observer: Option<Arc<app_billing::TaskTenantUsageObserver>>,
     /// ADR-0010: gate indexing spend when present (platform path).
     pub(crate) wallet: Option<Arc<dyn app_core::WalletStorePort>>,
-    /// ADR-0010: allow indexing when owner has cloud BYOK LLM key.
-    pub(crate) provider_secrets: Option<Arc<dyn app_core::ProviderSecretStorePort>>,
 }
 
 /// Storage / lock / retrieval infrastructure for a worker task.
@@ -280,14 +278,12 @@ impl TaskProcessor for PgTaskProcessor {
         let task_kind = worker_task_kind(task);
         telemetry::prometheus::observe_worker_task_started(task_kind);
         let started_at = std::time::Instant::now();
-        // ADR-0010 §1.1: indexing burns **platform** keys (LLM + embedding).
-        // Do **not** accept has_active(BYOK) — junk keys would unlock free env-key indexing.
-        // Only a positive wallet balance proves platform spend capacity. Terminal (no requeue).
+        // ADR-0010 §1.1: indexing burns **platform** keys (LLM + embedding) —
+        // only a positive wallet balance proves spend capacity. Terminal (no requeue).
         {
             let auth = task_context(task);
             let owner = auth.user_id().into_uuid();
-            let mut allowed =
-                self.metering.wallet.is_none() && self.metering.provider_secrets.is_none();
+            let mut allowed = self.metering.wallet.is_none();
             if let Some(wallet) = self.metering.wallet.as_ref() {
                 let _ = avrag_billing::grant_signup_bonus(wallet.clone(), owner).await;
                 match wallet.ensure_wallet(owner).await {
@@ -302,7 +298,7 @@ impl TaskProcessor for PgTaskProcessor {
             }
             if !allowed {
                 return Err(IngestionError::payer_funds_required(format!(
-                    "empty wallet for owner {owner}; indexing requires platform wallet balance (BYOK does not unlock env-key index)"
+                    "empty wallet for owner {owner}; indexing requires platform wallet balance"
                 )));
             }
         }
@@ -315,7 +311,6 @@ impl TaskProcessor for PgTaskProcessor {
                     .actor_id()
                     .map(|a| a.into_uuid())
                     .unwrap_or_else(Uuid::nil),
-                credential_source: avrag_llm::CredentialSource::Official,
             api_key_id: None,
 
             };

@@ -9,6 +9,7 @@
 
 pub mod agent_runtime;
 pub mod agents;
+pub mod asr;
 pub mod capabilities;
 pub mod chat;
 pub mod chat_private;

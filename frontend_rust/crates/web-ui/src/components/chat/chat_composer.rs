@@ -1,4 +1,5 @@
 // Adapted from Rust/UI Input Prompt; see frontend_rust/THIRD_PARTY.md.
+use crate::components::chat::speech_input::{SpeechInput, VoicePhase};
 use crate::components::chat::{ModelRoleBadge, ScopeBar, TurnAttachmentTray};
 use crate::components::icons::{Icon, IconView};
 use crate::components::ui::{Button, ButtonVariant};
@@ -10,7 +11,7 @@ use web_sdk::Capability;
 #[component]
 pub fn ChatComposer(
     model_role: Signal<String>,
-    has_byok: Signal<bool>,
+
     value: RwSignal<String>,
     streaming: Signal<bool>,
     locked: Signal<bool>,
@@ -34,6 +35,8 @@ pub fn ChatComposer(
     let composing = RwSignal::new(false);
     let input_initialized = RwSignal::new(false);
     let send_disabled = Signal::derive(move || locked.get() || value.get().trim().is_empty());
+    let speech = SpeechInput::new();
+    let speech_supported = SpeechInput::available();
     let focus = move || {
         if let Some(area) = composer_ref.get() {
             let _ = area.focus();
@@ -112,9 +115,29 @@ pub fn ChatComposer(
                     knowledge_chat=knowledge_chat
                 />
                 <div class="chat-composer-actions">
-                    <a class="chat-model-settings" href="/settings?tab=providers" title=move || i18n.t("settings.tabs.providers")>
-                        <ModelRoleBadge model_role=model_role has_byok=has_byok/>
-                    </a>
+                    <ModelRoleBadge model_role=model_role/>
+                    {speech_supported.then(|| {
+                        view! {
+                            <button
+                                type="button"
+                                class=move || match speech.phase() {
+                                    VoicePhase::Recording => "chat-voice-button is-listening",
+                                    VoicePhase::Transcribing => "chat-voice-button is-busy",
+                                    VoicePhase::Idle => "chat-voice-button",
+                                }
+                                data-testid="voice-input-button"
+                                aria-label=move || i18n.t("chat.voiceInput")
+                                aria-pressed=move || (speech.phase() == VoicePhase::Recording).to_string()
+                                disabled=move || streaming.get() || locked.get() || speech.phase() == VoicePhase::Transcribing
+                                on:click=move |_| {
+                                    let lang = if matches!(i18n.locale.get(), crate::i18n::UiLocale::En) { "en" } else { "zh" };
+                                    speech.toggle(lang, value);
+                                }
+                            >
+                                <IconView kind=Icon::Mic size=18/>
+                            </button>
+                        }
+                    })}
                     <Show when=move || can_retry.get()>
                         <Button variant=ButtonVariant::Secondary test_id="retry-button"
                             on_click=Callback::new(move |_| { on_retry.run(()); focus(); })>
@@ -136,6 +159,11 @@ pub fn ChatComposer(
                     </Show>
                 </div>
             </div>
+            <Show when=move || speech.error_key().is_some()>
+                <p class="chat-voice-error" role="alert" data-testid="voice-input-error">
+                    {move || speech.error_key().map(|key| i18n.t(key))}
+                </p>
+            </Show>
             <p id="chat-composer-hint" class=move || if history_loading.get() || files_blocked.get() || streaming.get() { "chat-composer-hint" } else { "sr-only" } role="status">
                 {move || i18n.t(if history_loading.get() {
                     "chat.historyLoading"

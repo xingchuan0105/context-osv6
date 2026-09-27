@@ -10,6 +10,12 @@ pub(crate) fn router() -> Router<AppState> {
     Router::new()
         .route("/chat", post(handlers::chat_post_handler))
         .route(
+            "/asr",
+            post(handlers::asr_handler)
+                // base64 inflates the audio payload ~4/3 plus JSON envelope.
+                .layer(axum::extract::DefaultBodyLimit::max(contracts::chat::MAX_ASR_AUDIO_BYTES * 2)),
+        )
+        .route(
             "/chat/attachments/parse",
             post(handlers::parse_chat_attachment_handler)
                 .layer(axum::extract::DefaultBodyLimit::max(contracts::chat::MAX_TURN_ATTACHMENT_BYTES)),

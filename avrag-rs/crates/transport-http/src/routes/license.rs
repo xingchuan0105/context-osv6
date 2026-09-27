@@ -20,6 +20,6 @@ pub(crate) fn router() -> Router<AppState> {
 async fn license_product_retired() -> Json<ApiResponse<serde_json::Value>> {
     Json(ApiResponse::err(
         "license_product_retired",
-        "Desktop license sales and Keygen activation are retired (ADR-0010). The client is free; use cloud wallet/BYOK for model spend.",
+        "Desktop license sales and Keygen activation are retired (ADR-0010). The client is free; use cloud wallet for platform model spend or your own agent credentials (MCP).",
     ))
 }

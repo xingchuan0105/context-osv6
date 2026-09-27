@@ -12,7 +12,7 @@ pub mod markdown;
 pub mod notifications;
 pub mod preferences;
 pub mod progress;
-pub mod providers;
+
 pub mod scope;
 pub mod session_files;
 pub mod share_api;
@@ -78,10 +78,7 @@ pub use preferences::{
     preferences_url,
 };
 pub use progress::{activities_for_display, progress_folded, progress_summary_label};
-pub use providers::{
-    ProviderSecretRow, ProviderSecretsResponse, has_quick_chat_byok,
-    parse_provider_secrets, provider_secrets_url,
-};
+
 pub use scope::{
     Capability, capabilities_to_wire, derive_agent_type_label, mode_line, normalize_capabilities,
     reconcile_session_rag, toggle_capability,

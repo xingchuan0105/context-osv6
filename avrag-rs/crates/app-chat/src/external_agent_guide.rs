@@ -151,7 +151,6 @@ mod tests {
             usage: None,
             agent_operation_guide: None,
             turn_context_snapshot_id: None,
-            credential_source: None,
         });
         assert_eq!(
             response

@@ -24,7 +24,7 @@ use agent_loop::events::{AgentEvent, AgentEventSink};
 
 use agent_loop::runtime::{Agent, AgentRequest, AgentRunResult};
 
-use app_core::{ChatPersistencePort, ProviderSecretPurpose, ProviderSecretStorePort};
+use app_core::ChatPersistencePort;
 use avrag_llm::{LlmClient, TenantContext, UsageObserver};
 use avrag_search::SearchProvider;
 use common::AppError;
@@ -37,15 +37,13 @@ pub struct UnifiedAgent {
     quick_chat_llm_client: Option<LlmClient>,
     search_llm_client: Option<LlmClient>,
     /// Optional Worker-side retrieve LLM (RETRIEVE_LLM_*). When set, Worker
-    /// SaC / retrieval-loop turns use it — including BYOK requests. Lead plan
-    /// and synthesis stay on the main client (BYOK overlays that client).
+    /// SaC / retrieval-loop turns use it; Lead plan and synthesis stay on the
+    /// main client.
     retrieve_llm_client: Option<LlmClient>,
     rag_runtime: Option<Arc<avrag_rag_core::RagRuntime>>,
     search_executor: Option<Arc<dyn SearchProvider>>,
     chat_persistence: Option<Arc<dyn ChatPersistencePort>>,
     usage_observer: Option<Arc<dyn UsageObserver>>,
-    /// Cloud BYOK secrets (ADR-0010). When set, chat may resolve user keys.
-    provider_secrets: Option<Arc<dyn ProviderSecretStorePort>>,
 }
 
 impl UnifiedAgent {
@@ -63,7 +61,6 @@ impl UnifiedAgent {
             search_executor: None,
             chat_persistence: None,
             usage_observer: None,
-            provider_secrets: None,
         }
     }
 
@@ -95,86 +92,6 @@ impl UnifiedAgent {
         self
     }
 
-    pub fn with_provider_secrets(
-        mut self,
-        secrets: Option<Arc<dyn ProviderSecretStorePort>>,
-    ) -> Self {
-        self.provider_secrets = secrets;
-        self
-    }
-
-    /// Resolve cloud BYOK LLM secret for this request.
-    async fn resolve_byok_llm(
-        &self,
-        request: &AgentRequest,
-    ) -> Option<app_core::ResolvedProviderSecret> {
-        let secrets = self.provider_secrets.as_ref()?;
-        let owner = request.auth.user_id().into_uuid();
-        let workspace = request.auth.workspace_id();
-        match secrets
-            .resolve(owner, workspace, ProviderSecretPurpose::Llm)
-            .await
-        {
-            Ok(Some(secret)) => Some(secret),
-            Ok(None) => None,
-            Err(e) => {
-                tracing::warn!(error = %e, owner = %owner, "BYOK resolve failed; using platform key");
-                None
-            }
-        }
-    }
-
-    /// Independent Quick Chat credential resolution (chat-first W3, design §8.2):
-    /// an active `quick_chat` secret that builds a client routes BYOK with the
-    /// wallet exempt for chat usage; an active but INCOMPLETE secret (or a
-    /// resolution failure) fails closed instead of silently charging the
-    /// official wallet route; no secret at all keeps the official route.
-    async fn resolve_quick_chat_credential(
-        &self,
-        request: &AgentRequest,
-    ) -> Result<QuickChatCredential, AppError> {
-        let Some(secrets) = self.provider_secrets.as_ref() else {
-            return Ok(QuickChatCredential::Official);
-        };
-        let owner = request.auth.user_id().into_uuid();
-        let workspace = request.auth.workspace_id();
-        match secrets
-            .resolve(owner, workspace, ProviderSecretPurpose::QuickChat)
-            .await
-        {
-            Ok(Some(secret)) => {
-                if secret.to_llm_config().is_none() {
-                    return Err(AppError::validation(
-                        "quick_chat_byok_config_invalid",
-                        "Quick Chat BYOK is enabled but the saved configuration is incomplete; fix or revoke it in Settings → Providers.",
-                    ));
-                }
-                Ok(QuickChatCredential::Byok(secret))
-            }
-            Ok(None) => Ok(QuickChatCredential::Official),
-            Err(error) => Err(AppError::internal(format!(
-                "Quick Chat BYOK resolution failed; refusing to fall back to the official wallet route: {error}"
-            ))),
-        }
-    }
-
-    fn bind_byok_client(
-        client: Option<LlmClient>,
-        byok: Option<&app_core::ResolvedProviderSecret>,
-    ) -> Option<LlmClient> {
-        match (client, byok) {
-            (Some(c), Some(secret)) => Some(c.with_user_credentials(
-                secret.api_key.clone(),
-                secret.base_url.clone(),
-                secret.model_hint.clone(),
-            )),
-            // G1: no platform key — construct a single-route client from the user's
-            // resolved BYOK secret instead of dropping it.
-            (None, Some(secret)) => llm_client_from_secret(secret),
-            (c, None) => c,
-        }
-    }
-
     fn primary_llm_client(
         &self,
         kind: crate::agents::AgentKind,
@@ -191,21 +108,6 @@ impl UnifiedAgent {
         }
         self.llm_client.clone()
     }
-}
-
-/// Build a single-route `LlmClient` from a resolved BYOK secret (ADR-0010 G1).
-/// Reuses `ResolvedProviderSecret::to_llm_config` (OpenAI single-route, no pool).
-fn llm_client_from_secret(secret: &app_core::ResolvedProviderSecret) -> Option<LlmClient> {
-    secret.to_llm_config().map(LlmClient::new)
-}
-
-/// Which credential carries the Quick Chat primary model this turn.
-#[derive(Debug, Clone)]
-enum QuickChatCredential {
-    /// Active, complete `quick_chat` BYOK secret (wallet exempt for chat usage).
-    Byok(app_core::ResolvedProviderSecret),
-    /// No quick_chat secret configured — official `QUICK_CHAT_LLM_*` route.
-    Official,
 }
 
 #[async_trait::async_trait]
@@ -255,16 +157,6 @@ impl Agent for UnifiedAgent {
             .get("model_role")
             .and_then(serde_json::Value::as_str)
             == Some("quick_chat");
-        // Quick Chat resolves its OWN credential purpose — generic LLM BYOK
-        // never substitutes for it (design §8.2).
-        let byok = if uses_quick_chat {
-            match self.resolve_quick_chat_credential(&request).await? {
-                QuickChatCredential::Byok(secret) => Some(secret),
-                QuickChatCredential::Official => None,
-            }
-        } else {
-            self.resolve_byok_llm(&request).await
-        };
         let tenant = TenantContext {
             owner_user_id: request.auth.user_id().into_uuid(),
             user_id: request
@@ -272,11 +164,6 @@ impl Agent for UnifiedAgent {
                 .actor_id()
                 .map(|id| id.into_uuid())
                 .unwrap_or_else(Uuid::nil),
-            credential_source: if byok.is_some() {
-                avrag_llm::CredentialSource::Byok
-            } else {
-                avrag_llm::CredentialSource::Official
-            },
             api_key_id: match request.auth.subject_kind() {
                 contracts::auth_runtime::SubjectKind::ApiKey => {
                     request.auth.actor_id().map(|id| id.into_uuid())
@@ -292,9 +179,8 @@ impl Agent for UnifiedAgent {
                     agent_loop::progress::WorkFact::understand(&request.query),
                 )
                 .await;
-                let platform_client = self.primary_llm_client(request.kind, uses_quick_chat);
-                let llm = Self::bind_byok_client(platform_client, byok.as_ref());
-                self.run_react_mode("chat", llm, byok.is_some(), |lp| lp, request, sink, &tenant)
+                let llm = self.primary_llm_client(request.kind, uses_quick_chat);
+                self.run_react_mode("chat", llm, |lp| lp, request, sink, &tenant)
                     .await
             }
             crate::agents::AgentKind::Rag => {
@@ -357,12 +243,10 @@ impl Agent for UnifiedAgent {
                     agent_loop::progress::WorkFact::understand(&request.query),
                 )
                 .await;
-                let platform_client = self.primary_llm_client(request.kind, uses_quick_chat);
-                let llm = Self::bind_byok_client(platform_client, byok.as_ref());
+                let llm = self.primary_llm_client(request.kind, uses_quick_chat);
                 self.run_react_mode(
                     "rag",
                     llm,
-                    byok.is_some(),
                     |lp| {
                         let mut lp = lp.with_rag_runtime(Some(rag));
                         if let Some(search) = search_executor {
@@ -401,12 +285,10 @@ impl Agent for UnifiedAgent {
                     agent_loop::progress::WorkFact::understand(&request.query),
                 )
                 .await;
-                let platform_client = self.primary_llm_client(request.kind, uses_quick_chat);
-                let llm = Self::bind_byok_client(platform_client, byok.as_ref());
+                let llm = self.primary_llm_client(request.kind, uses_quick_chat);
                 self.run_react_mode(
                     "search",
                     llm,
-                    byok.is_some(),
                     |lp| {
                         let mut lp = lp.with_search_executor(Some(search_executor));
                         if let Some(rag) = rag_for_dense {
@@ -439,7 +321,6 @@ impl UnifiedAgent {
         &self,
         mode_id: &str,
         llm_client: Option<LlmClient>,
-        _byok_active: bool,
         configure_loop: impl FnOnce(agent_loop::r#loop::ReActLoop) -> agent_loop::r#loop::ReActLoop,
         request: AgentRequest,
         sink: &dyn AgentEventSink,
@@ -491,13 +372,9 @@ impl UnifiedAgent {
             }
         };
 
-        // Platform fast model for Worker SaC / retrieval rounds. BYOK only
-        // overlays Lead / synthesis; retrieval still bills the wallet.
+        // Platform fast model for Worker SaC / retrieval rounds.
         let retrieve_llm = self.retrieve_llm_client.as_ref().map(|client| {
-            let mut retrieve_tenant = tenant.clone();
-            // Retrieval rounds run on the platform RETRIEVE_LLM even under BYOK
-            // primaries — their usage segments must read `official` and debit.
-            retrieve_tenant.credential_source = avrag_llm::CredentialSource::Official;
+            let retrieve_tenant = tenant.clone();
             let client = client.clone().with_stage(&stage_id).with_request_context(
                 request
                     .session_id
@@ -525,9 +402,6 @@ impl UnifiedAgent {
         let loop_agent = configure_loop(base_loop);
         let mut result = loop_agent.run(&mode, request, sink).await?;
         result.routing_decision = Some(stage_id);
-        // Chat-first W3 attribution: what the primary client actually carried.
-        // The bound client's config reflects the BYOK overlay when one applied.
-        result.credential_source = Some(tenant.credential_source.as_str().to_string());
         result.effective_model = Some(effective_model.clone());
         result.effective_provider = Some(effective_provider);
         Ok(result)
@@ -625,49 +499,6 @@ mod tests {
                 .primary_llm_client(crate::agents::AgentKind::Search, false)
                 .is_some()
         );
-    }
-
-    fn dummy_secret() -> app_core::ResolvedProviderSecret {
-        app_core::ResolvedProviderSecret {
-            id: Uuid::nil(),
-            owner_user_id: Uuid::nil(),
-            workspace_id: None,
-            purpose: app_core::ProviderSecretPurpose::Llm,
-            provider: "custom".to_string(),
-            base_url: Some("http://127.0.0.1:9".to_string()),
-            model_hint: Some("e2e-dummy".to_string()),
-            api_key: "e2e-not-a-real-key".to_string(),
-        }
-    }
-
-    #[test]
-    fn bind_byok_constructs_client_when_no_platform_client() {
-        assert!(UnifiedAgent::bind_byok_client(None, Some(&dummy_secret())).is_some());
-    }
-
-    #[test]
-    fn bind_byok_overlays_existing_client() {
-        assert!(UnifiedAgent::bind_byok_client(Some(dummy_llm()), Some(&dummy_secret())).is_some());
-    }
-
-    #[test]
-    fn bind_byok_returns_none_without_client_or_secret() {
-        assert!(UnifiedAgent::bind_byok_client(None, None).is_none());
-    }
-
-    #[test]
-    fn llm_client_from_secret_requires_complete_secret() {
-        let mut no_url = dummy_secret();
-        no_url.base_url = None;
-        assert!(llm_client_from_secret(&no_url).is_none());
-
-        let mut no_model = dummy_secret();
-        no_model.model_hint = None;
-        assert!(llm_client_from_secret(&no_model).is_none());
-
-        let mut no_key = dummy_secret();
-        no_key.api_key = String::new();
-        assert!(llm_client_from_secret(&no_key).is_none());
     }
 
     #[test]

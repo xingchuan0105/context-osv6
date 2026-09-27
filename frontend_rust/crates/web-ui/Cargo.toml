@@ -49,6 +49,12 @@ web-sys = { workspace = true, features = [
     "PointerEvent",
     "Storage",
     "HtmlDocument",
+    "MediaDevices",
+    "MediaRecorder",
+    "MediaStream",
+    "MediaStreamConstraints",
+    "FileReader",
+    "ProgressEvent",
 ] }
 
 [features]

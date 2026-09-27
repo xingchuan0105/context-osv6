@@ -335,7 +335,6 @@ mod tests {
         );
         assert!(
             assembled.config.sdk_primitives.contains(&"web".into())
-                && assembled.config.sdk_primitives.contains(&"lexical".into())
                 && assembled.config.sdk_primitives.contains(&"grep".into())
                 && assembled.config.sdk_primitives.contains(&"stage_document".into()),
             "dual sdk_primitives: {:?}",
@@ -403,7 +402,6 @@ mod tests {
             "rag: rounds-only, no token wall"
         );
         assert_eq!(assembled.config.temperature, Some(0.4));
-        assert!(assembled.config.sdk_primitives.contains(&"lexical".into()));
         assert!(assembled.config.sdk_primitives.contains(&"grep".into()));
         assert!(assembled
             .config

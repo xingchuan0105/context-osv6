@@ -343,12 +343,12 @@ pub fn DesktopActivatePage() -> impl IntoView {
     }
 }
 
-/// `/setup` 已退役：BYOK 配置只保留在 `/settings?tab=providers`（PRODUCT_IA §2）。
+/// `/setup` 已退役：设置统一在 `/settings`（PRODUCT_IA §2）。
 #[component]
 pub fn DesktopSetupPage() -> impl IntoView {
     let navigate = use_navigate();
     Effect::new(move |_| {
-        navigate("/settings?tab=providers", NavigateOptions::default());
+        navigate("/settings", NavigateOptions::default());
     });
     view! {
         <Title text="客户端设置 - Context OS"/>
@@ -356,8 +356,8 @@ pub fn DesktopSetupPage() -> impl IntoView {
         <main class="pub-shell" data-testid="desktop-setup-page">
             <div class="pub-center">
                 <section class="pub-card">
-                    <p class="pub-muted">"该页已并入设置页的模型 Provider 标签，正在跳转…"</p>
-                    <a href="/settings?tab=providers" class="pub-btn">"前往模型 Provider 设置"</a>
+                    <p class="pub-muted">"该页已并入设置页，正在跳转…"</p>
+                    <a href="/settings" class="pub-btn">"前往设置"</a>
                 </section>
             </div>
         </main>

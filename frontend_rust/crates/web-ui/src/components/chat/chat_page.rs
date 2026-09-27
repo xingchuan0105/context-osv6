@@ -69,7 +69,6 @@ pub fn ChatPage(
     let capabilities = RwSignal::new(Vec::<Capability>::new());
     let capabilities_manual = RwSignal::new(false);
     let last_scope = RwSignal::new(None::<Option<String>>);
-    let has_byok = RwSignal::new(false);
     let current_model_role =
         Signal::derive(move || model.with(|m| m.manager().active.model_role.clone()));
 
@@ -234,7 +233,6 @@ pub fn ChatPage(
         if is_shared { return; }
         if token_value.is_empty() {
             model.update(|m| m.replace_session_list(Vec::new()));
-            has_byok.set(false);
             return;
         }
         spawn_refresh_sessions(
@@ -242,7 +240,6 @@ pub fn ChatPage(
             Some(token_value.clone()),
             Some((sessions_error, sessions_loading)),
         );
-        spawn_check_byok(has_byok, token_value.clone());
         let session_id = route_session_id.get_untracked();
         let Some(session_id) = session_id else {
             return;
@@ -404,6 +401,18 @@ pub fn ChatPage(
     let send_cb = Callback::new(send);
     let stop_cb = Callback::new(stop);
     let retry_cb = Callback::new(retry);
+    // 消息级"重新生成"只出现在最后一条助手消息上，复用 retry 链路。
+    let last_assistant_id = Signal::derive(move || {
+        model.with(|m| {
+            m.manager()
+                .active
+                .messages
+                .iter()
+                .rev()
+                .find(|message| message.role == MessageRole::Assistant)
+                .map(|message| message.id.clone())
+        })
+    });
     let start_new = {
         let navigate = navigate.clone();
         move |_| {
@@ -679,7 +688,16 @@ pub fn ChatPage(
                     <For
                         each=move || model.with(|m| m.manager().active.messages.clone())
                         key=|message| message.id.clone()
-                        children=move |message| message_view(message, composer, web_sources_open)
+                        children=move |message| {
+                            message_view(
+                                message,
+                                composer,
+                                web_sources_open,
+                                retry_cb,
+                                last_assistant_id,
+                                Signal::derive(can_retry),
+                            )
+                        }
                     />
 
                     <Show when=move || {
@@ -938,7 +956,6 @@ pub fn ChatPage(
                         view! {
                             <ChatComposer
                                 model_role=current_model_role
-                                has_byok=Signal::derive(move || has_byok.get())
                                 value=composer
                                 streaming=Signal::derive(is_streaming)
                                 locked=Signal::derive(composer_locked)
@@ -1037,6 +1054,9 @@ fn message_view(
     message: ConversationMessage,
     composer: RwSignal<String>,
     web_sources_open: RwSignal<bool>,
+    on_regenerate: Callback<()>,
+    last_assistant_id: Signal<Option<String>>,
+    can_regenerate: Signal<bool>,
 ) -> impl IntoView {
     let active_cite = expect_context::<RwSignal<Option<String>>>();
     let role = match message.role {
@@ -1110,11 +1130,17 @@ fn message_view(
                 </ul>
             })}
             {(message.role == MessageRole::Assistant).then(|| {
+                let this_id = message.id.clone();
                 view! {
                     <MessageActions
                         content=message.content.clone()
                         session_id=message.session_id.clone()
                         message_id=message.message_id
+                        on_regenerate=on_regenerate
+                        regenerate_visible=Signal::derive(move || {
+                            last_assistant_id.get().as_deref() == Some(this_id.as_str())
+                        })
+                        regenerate_enabled=can_regenerate
                     />
                 }
             })}
@@ -1615,13 +1641,4 @@ fn current_path_and_query() -> Option<String> {
     None
 }
 
-fn spawn_check_byok(has_byok: RwSignal<bool>, token: String) {
-    leptos::task::spawn_local(async move {
-        let client = BrowserRestClient::new(&poc_api_base(), Some(token));
-        if let Ok(resp) = client.list_provider_secrets().await {
-            has_byok.set(web_sdk::has_quick_chat_byok(&resp.secrets));
-        } else {
-            has_byok.set(false);
-        }
-    });
-}
+

@@ -17,6 +17,22 @@
 .app-context-actions .workbench-analyze-link { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
 .app-navigation .rail-note-item { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border: 0; background: transparent; }
 .app-navigation .rail-session-open { grid-column: 1 / -1; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Session rows: single line + hover-revealed icon actions */
+.app-navigation .rail-session-item { display: flex; grid-template-columns: none; align-items: center; gap: 2px; }
+.rail-session-item .rail-session-open { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; padding: 6px 8px; border: 0; background: transparent; color: var(--cos-text); font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-sm); }
+.rail-session-item .rail-session-open:hover { background: var(--cos-surface-hover); }
+.rail-session-item .rail-session-open .rail-session-pin { flex-shrink: 0; color: var(--cos-accent); }
+.rail-session-search svg { flex-shrink: 0; }
+.rail-session-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-session-actions { display: flex; gap: 2px; flex-shrink: 0; opacity: 0; visibility: hidden; transition: opacity 120ms ease; }
+.rail-session-item:hover .rail-session-actions,
+.rail-session-item:focus-within .rail-session-actions { opacity: 1; visibility: visible; }
+.rail-session-action { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--cos-text-muted); cursor: pointer; }
+.rail-session-action:hover:not(:disabled) { background: var(--cos-surface-hover); color: var(--cos-text); }
+.rail-session-action:disabled { opacity: 0.5; cursor: default; }
+.rail-session-search { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 0 8px; border: 1px solid var(--cos-border); border-radius: var(--radius-sm); background: var(--cos-surface); color: var(--cos-text-muted); }
+.rail-session-search:focus-within { border-color: var(--cos-accent); }
+.rail-session-search-input { flex: 1; min-width: 0; padding: 6px 0; border: 0; background: transparent; color: var(--cos-text); font: inherit; font-size: 13px; outline: none; }
 .app-side-panel .rail-content { padding: 16px 0; overflow: visible; }
 .application-destinations { display: flex; flex-direction: column; margin-bottom: 24px; }
 .application-destinations a, .application-session { display: block; color: var(--cos-text); text-decoration: none; padding: 12px 10px; border-radius: var(--radius-control); overflow-wrap: anywhere; }

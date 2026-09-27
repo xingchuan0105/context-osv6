@@ -15,7 +15,6 @@
 //! |-----------|--------|
 //! | no wallet store wired | no |
 //! | `billable = false` (worker path) | no |
-//! | `skip_wallet_debit = true` (BYOK / billing_mode) | no |
 //! | `AVRAG_PLATFORM_KEYS_RELAY=1` (desktop cloud-relay mode) | no |
 //! | list_fen == 0 | no |
 //!
@@ -78,9 +77,6 @@ pub struct PgUsageObserver {
     billable: bool,
     /// Optional wallet store for platform-proxy usage debits (PR6).
     wallet: Option<Arc<dyn WalletStorePort>>,
-    /// When true, skip wallet debit even if billable (BYOK / billing_mode flag).
-    /// Default `false` → debit platform path.
-    skip_wallet_debit: bool,
 }
 
 impl std::fmt::Debug for PgUsageObserver {
@@ -88,7 +84,6 @@ impl std::fmt::Debug for PgUsageObserver {
         f.debug_struct("PgUsageObserver")
             .field("billable", &self.billable)
             .field("has_wallet", &self.wallet.is_some())
-            .field("skip_wallet_debit", &self.skip_wallet_debit)
             .finish_non_exhaustive()
     }
 }
@@ -99,7 +94,6 @@ impl PgUsageObserver {
             store,
             billable: true,
             wallet: None,
-            skip_wallet_debit: false,
         }
     }
 
@@ -114,22 +108,10 @@ impl PgUsageObserver {
         self
     }
 
-    /// BYOK / billing_mode: when true, metering still writes usage events but
-    /// never debits the platform wallet (default false = platform path debits).
-    pub fn with_skip_wallet_debit(mut self, skip: bool) -> Self {
-        self.skip_wallet_debit = skip;
-        self
-    }
-
     /// Test/diagnostics: whether recorded rows count toward user rolling quotas.
     #[cfg(test)]
     pub(crate) fn is_billable(&self) -> bool {
         self.billable
-    }
-
-    #[cfg(test)]
-    pub(crate) fn skips_wallet_debit(&self) -> bool {
-        self.skip_wallet_debit
     }
 
     #[cfg(test)]
@@ -165,7 +147,7 @@ impl PgUsageObserver {
         usage_kind: &str,
         request_id: Option<String>,
     ) {
-        if !self.billable || self.skip_wallet_debit {
+        if !self.billable {
             return;
         }
         // Desktop cloud-relay mode (W3): the local api/worker points at the
@@ -173,13 +155,6 @@ impl PgUsageObserver {
         // the cloud already debited the wallet for this usage. Skip the local
         // debit — usage ROWS above are still written for local usage display.
         if platform_keys_relay_mode() {
-            return;
-        }
-        // LLM-only BYOK (CredentialSource::Byok) skips **chat** debits only.
-        // Embeddings still use platform keys and must debit (ADR-0010 acceptance).
-        if tenant.credential_source == avrag_llm::CredentialSource::Byok
-            && usage_kind == "chat"
-        {
             return;
         }
         let Some(wallet) = self.wallet.as_ref() else {
@@ -236,7 +211,6 @@ impl PgUsageObserver {
             user_id: tenant.user_id,
             owner_user_id: tenant.owner_user_id,
             feature: Self::map_feature(&record.feature),
-            credential_source: tenant.credential_source.as_str().to_string(),
             stage: if record.stage.is_empty() {
                 record.feature.clone()
             } else {
@@ -305,7 +279,6 @@ impl PgUsageObserver {
             user_id: tenant.user_id,
             owner_user_id: tenant.owner_user_id,
             feature: Self::map_feature(&record.feature),
-            credential_source: tenant.credential_source.as_str().to_string(),
             stage: "embedding".to_string(),
             session_id: None,
             document_id: None,
@@ -697,7 +670,6 @@ mod tests {
     fn default_observer_is_billable() {
         let observer = PgUsageObserver::new(Arc::new(StubUsageLimitStore));
         assert!(observer.is_billable());
-        assert!(!observer.skips_wallet_debit());
         assert!(!observer.has_wallet());
     }
 
@@ -708,20 +680,10 @@ mod tests {
     }
 
     #[test]
-    fn byok_flag_skips_wallet_debit() {
-        let observer = PgUsageObserver::new(Arc::new(StubUsageLimitStore))
-            .with_wallet(Arc::new(MemoryWalletStore::new()))
-            .with_skip_wallet_debit(true);
-        assert!(observer.has_wallet());
-        assert!(observer.skips_wallet_debit());
-    }
-
-    #[test]
     fn task_tenant_observer_is_billable_for_worker_path() {
         let tenant = TenantContext {
             owner_user_id: Uuid::nil(),
             user_id: Uuid::nil(),
-            credential_source: avrag_llm::CredentialSource::Official,
             api_key_id: None,
 
         };
@@ -760,7 +722,6 @@ mod tests {
         let tenant = TenantContext {
             owner_user_id: user_id,
             user_id,
-            credential_source: avrag_llm::CredentialSource::Official,
             api_key_id: None,
 
         };
@@ -796,144 +757,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn llm_byok_skip_debits_embedding_not_chat() {
-        let _env_guard = ENV_LOCK.lock().unwrap();
-        let _rates = crate::billing_context::rates_env_guard::set_rates_env(Some(
-            r#"[{"model_contains":"bge-m3","input":7}]"#,
-        ));
-        let wallet = Arc::new(MemoryWalletStore::new());
-        let user_id = Uuid::new_v4();
-        wallet
-            .apply_ledger_entry(&ApplyLedgerInput {
-                user_id,
-                kind: app_core::WALLET_KIND_SIGNUP_GRANT.to_string(),
-                amount_fen: app_core::SIGNUP_GRANT_FEN,
-                idempotency_key: format!("signup_grant:{user_id}"),
-                metadata: serde_json::json!({}),
-                counts_as_paid_topup: false,
-            })
-            .await
-            .unwrap();
-
-        let observer =
-            PgUsageObserver::new(Arc::new(StubUsageLimitStore)).with_wallet(wallet.clone());
-        // LLM BYOK: skip chat only; platform embeddings still bill.
-        let tenant = TenantContext {
-            owner_user_id: user_id,
-            user_id,
-            credential_source: avrag_llm::CredentialSource::Official,
-            api_key_id: None,
-
-        };
-        observer
-            .record_chat_for(
-                &tenant,
-                &ChatUsageRecord {
-                    prompt_tokens: 1_000_000,
-                    completion_tokens: 0,
-                    total_tokens: 1_000_000,
-                    cached_tokens: 0,
-                    reasoning_tokens: 0,
-                    provider: "deepseek".into(),
-                    model: "deepseek-v4-flash".into(),
-                    feature: "chat".into(),
-                    stage: "chat".into(),
-                    session_id: None,
-                    document_id: None,
-                    request_id: None,
-                    trace_id: None,
-                },
-            )
-            .await;
-        assert_eq!(
-            wallet.get_wallet(user_id).await.unwrap().unwrap().balance_fen,
-            app_core::SIGNUP_GRANT_FEN,
-            "chat must not debit under LLM BYOK skip"
-        );
-
-        observer
-            .record_embedding_for(
-                &tenant,
-                &EmbeddingUsageRecord {
-                    estimated_tokens: 1_000_000,
-                    actual_tokens: None,
-                    provider: "siliconflow".into(),
-                    model: "BAAI/bge-m3".into(),
-                    feature: "embedding".into(),
-                },
-            )
-            .await;
-        let after = wallet.get_wallet(user_id).await.unwrap().unwrap().balance_fen;
-        assert!(
-            after < app_core::SIGNUP_GRANT_FEN,
-            "platform embedding must still debit under LLM-only BYOK skip, balance={after}"
-        );
-        // The `_rates` RAII guard restored the env on drop.
-    }
-
-    #[tokio::test]
-    async fn skip_wallet_debit_does_not_charge() {
-        let wallet = Arc::new(MemoryWalletStore::new());
-        let user_id = Uuid::new_v4();
-        wallet
-            .apply_ledger_entry(&ApplyLedgerInput {
-                user_id,
-                kind: app_core::WALLET_KIND_SIGNUP_GRANT.to_string(),
-                amount_fen: app_core::SIGNUP_GRANT_FEN,
-                idempotency_key: format!("signup_grant:{user_id}"),
-                metadata: serde_json::json!({}),
-                counts_as_paid_topup: false,
-            })
-            .await
-            .unwrap();
-
-        let observer = PgUsageObserver::new(Arc::new(StubUsageLimitStore))
-            .with_wallet(wallet.clone() as Arc<dyn WalletStorePort>)
-            .with_skip_wallet_debit(true);
-
-        let tenant = TenantContext {
-            owner_user_id: user_id,
-            user_id,
-            credential_source: avrag_llm::CredentialSource::Official,
-            api_key_id: None,
-
-        };
-        observer
-            .record_chat_for(
-                &tenant,
-                &ChatUsageRecord {
-                    prompt_tokens: 1_000_000,
-                    completion_tokens: 0,
-                    total_tokens: 1_000_000,
-                    cached_tokens: 0,
-                    reasoning_tokens: 0,
-                    provider: "deepseek".into(),
-                    model: "deepseek-v4-flash".into(),
-                    feature: "chat".into(),
-                    stage: "chat".into(),
-                    session_id: None,
-                    document_id: None,
-                    request_id: None,
-                    trace_id: None,
-                },
-            )
-            .await;
-
-        assert_eq!(
-            wallet.get_wallet(user_id).await.unwrap().unwrap().balance_fen,
-            app_core::SIGNUP_GRANT_FEN
-        );
-        assert!(
-            wallet
-                .list_ledger(user_id, 10)
-                .await
-                .unwrap()
-                .iter()
-                .all(|e| e.kind != app_core::WALLET_KIND_USAGE_DEBIT)
-        );
-    }
-
-    #[tokio::test]
     async fn non_billable_observer_does_not_debit() {
         let wallet = Arc::new(MemoryWalletStore::new());
         let user_id = Uuid::new_v4();
@@ -956,7 +779,6 @@ mod tests {
         let tenant = TenantContext {
             owner_user_id: user_id,
             user_id,
-            credential_source: avrag_llm::CredentialSource::Official,
             api_key_id: None,
 
         };
@@ -1024,14 +846,13 @@ mod tests {
             .await
             .unwrap();
 
-        // Deliberately billable + wallet attached + no BYOK skip: without the
-        // relay guard this exact setup debits (see recorded_chat_usage_*).
+        // Deliberately billable + wallet attached: without the relay guard this
+        // exact setup debits (see recorded_chat_usage_*).
         let observer = PgUsageObserver::new(Arc::new(StubUsageLimitStore))
             .with_wallet(wallet.clone() as Arc<dyn WalletStorePort>);
         let tenant = TenantContext {
             owner_user_id: user_id,
             user_id,
-            credential_source: avrag_llm::CredentialSource::Official,
             api_key_id: None,
 
         };
@@ -1081,7 +902,7 @@ mod tests {
     async fn api_key_id_and_jev_feature_reach_metering_context() {
         struct RecordingStore {
             inner: StubUsageLimitStore,
-            seen: Mutex<Vec<(app_core::BillableFeature, Option<Uuid>, String)>>,
+            seen: Mutex<Vec<(app_core::BillableFeature, Option<Uuid>)>>,
         }
         #[async_trait]
         impl UsageLimitStorePort for RecordingStore {
@@ -1090,11 +911,7 @@ mod tests {
                 ctx: &MeteringContext,
                 record: UsageLimitUsageRecord<'_>,
             ) -> Result<i64, AppError> {
-                self.seen.lock().unwrap().push((
-                    ctx.feature,
-                    ctx.api_key_id,
-                    ctx.credential_source.clone(),
-                ));
+                self.seen.lock().unwrap().push((ctx.feature, ctx.api_key_id));
                 self.inner.insert_llm_usage_event(ctx, record).await
             }
             async fn load_user_override(
@@ -1177,10 +994,8 @@ mod tests {
             )
             .await;
         let seen = store.seen.lock().unwrap();
-        let (feature, api_key_id, credential_source) =
-            seen.last().expect("usage row recorded");
+        let (feature, api_key_id) = seen.last().expect("usage row recorded");
         assert_eq!(*feature, app_core::BillableFeature::Jev);
         assert_eq!(*api_key_id, Some(key_id));
-        assert_eq!(credential_source, "official");
     }
 }

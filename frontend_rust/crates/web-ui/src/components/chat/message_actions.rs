@@ -10,6 +10,13 @@ pub fn MessageActions(
     content: String,
     session_id: Option<String>,
     message_id: Option<i64>,
+    /// 仅在最后一条助手消息上由调用方传入：沿用 composer 的 retry 链路重发上一轮。
+    #[prop(optional)]
+    on_regenerate: Option<Callback<()>>,
+    #[prop(optional)]
+    regenerate_visible: Option<Signal<bool>>,
+    #[prop(optional)]
+    regenerate_enabled: Option<Signal<bool>>,
 ) -> impl IntoView {
     let token = expect_context::<RwSignal<String>>();
     let copied = RwSignal::new(false);
@@ -106,6 +113,22 @@ pub fn MessageActions(
                     >
                         <IconView kind=Icon::ThumbDown size=14/>
                         {move || i18n.t("chat.feedbackDownShort")}
+                    </button>
+                }
+            })}
+            {on_regenerate.map(|regenerate| {
+                view! {
+                    <button
+                        type="button"
+                        class="chat-action-button"
+                        data-testid="regenerate-answer-button"
+                        aria-label=move || i18n.t("chat.regenerateAnswer")
+                        hidden=move || regenerate_visible.is_some_and(|visible| !visible.get())
+                        disabled=move || regenerate_enabled.is_some_and(|enabled| !enabled.get())
+                        on:click=move |_| regenerate.run(())
+                    >
+                        <IconView kind=Icon::Retry size=14/>
+                        {move || i18n.t("chat.regenerateAnswer")}
                     </button>
                 }
             })}

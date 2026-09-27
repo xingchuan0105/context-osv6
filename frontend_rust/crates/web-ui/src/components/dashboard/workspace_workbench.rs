@@ -1,5 +1,6 @@
 use crate::api_base::poc_api_base;
 use crate::components::chat::chat_page::ChatPage;
+use crate::components::icons::{Icon, IconView};
 use crate::components::notes::NoteEditor;
 use crate::components::shell::ApplicationLayout;
 use crate::components::ui::{AppDialog, SidePanel, Toaster};
@@ -45,6 +46,7 @@ pub fn WorkspaceWorkbenchPage() -> impl IntoView {
     let is_creating_note = RwSignal::new(false);
     let refresh_gen = RwSignal::new(0_u64);
     let sessions = RwSignal::new(Vec::<ChatSession>::new());
+    let session_filter = RwSignal::new(String::new());
     let show_upload = RwSignal::new(false);
     let upload_tab = RwSignal::new("file".to_string());
     let source_url = RwSignal::new(String::new());
@@ -246,10 +248,25 @@ pub fn WorkspaceWorkbenchPage() -> impl IntoView {
                             <div class="rail-section-header">
                                 <span class="rail-section-title">{move || i18n.t("workbench.sessions")}</span>
                             </div>
+                            <div class="rail-session-search" hidden=move || sessions.get().is_empty()>
+                                <IconView kind=Icon::Search size=14/>
+                                <input type="search" class="rail-session-search-input" data-testid="session-search"
+                                    placeholder=move || i18n.t("workbench.sessionSearch")
+                                    aria-label=move || i18n.t("workbench.sessionSearch")
+                                    prop:value=session_filter
+                                    on:input=move |ev| session_filter.set(event_target_value(&ev))/>
+                            </div>
                             <p class="page-status-empty" hidden=move || !sessions.get().is_empty()>{move || i18n.t("workbench.sessionsEmpty")}</p>
                             <ul class="rail-note-list">
                                 <For
-                                    each=move || sessions.get()
+                                    each=move || {
+                                        let query = session_filter.get().trim().to_lowercase();
+                                        sessions.get().into_iter().filter(|session| {
+                                            query.is_empty()
+                                                || session.title.as_deref().unwrap_or_default()
+                                                    .to_lowercase().contains(&query)
+                                        }).collect::<Vec<_>>()
+                                    }
                                     key=|session| (session.id.clone(), session.pinned, session.title.clone())
                                     children=move |session| {
                                         let sid = session.id.clone();
@@ -258,7 +275,7 @@ pub fn WorkspaceWorkbenchPage() -> impl IntoView {
                                         let title = session.title.clone().unwrap_or_else(|| i18n.t("chat.untitled"));
                                         let pinned = session.pinned;
                                         view! {
-                                            <li class="rail-note-item" data-testid="workspace-session-item">
+                                            <li class="rail-note-item rail-session-item" data-testid="workspace-session-item">
                                                 <button
                                                     type="button"
                                                     class="rail-session-open"
@@ -275,23 +292,30 @@ pub fn WorkspaceWorkbenchPage() -> impl IntoView {
                                                         }
                                                     }
                                                 >
-                                                    {if pinned { "📌 " } else { "" }}{title}
+                                                    {pinned.then(|| view! { <IconView kind=Icon::Pin size=12 class="rail-session-pin"/> })}
+                                                    <span class="rail-session-title">{title}</span>
                                                 </button>
-                                                <button type="button" data-testid="pin-session" disabled=move || busy.get() on:click=move |_| {
-                                                    let tok = current_wb_token(token);
-                                                    let sid = sid_pin.clone();
-                                                    run_workbench_action(workspace_id, busy, action_error, refresh_gen, async move {
-                                                        BrowserRestClient::new(&poc_api_base(), Some(tok)).update_session(&sid, None, Some(!pinned)).await.map(|_| ())
-                                                    }, Callback::new(move |_| ()));
-                                                }>{if pinned { i18n.t("workspaceUnpinSessionAction") } else { i18n.t("workspacePinSessionAction") }}</button>
-                                                <button type="button" data-testid="delete-session" disabled=move || busy.get() on:click=move |_| {
-                                                    let tok = current_wb_token(token);
-                                                    let sid = sid_del.clone();
-                                                    let deleted = sid.clone();
-                                                    run_workbench_action(workspace_id, busy, action_error, refresh_gen, async move {
-                                                        BrowserRestClient::new(&poc_api_base(), Some(tok)).delete_session(&sid).await
-                                                    }, Callback::new(move |_| { if session_query.get_untracked().as_ref() == Some(&deleted) { set_session_query.set(None); } }));
-                                                }>{move || i18n.t("dashboardActionDelete")}</button>
+                                                <span class="rail-session-actions">
+                                                    <button type="button" class="rail-session-action" data-testid="pin-session" disabled=move || busy.get()
+                                                        aria-label=move || if pinned { i18n.t("workspaceUnpinSessionAction") } else { i18n.t("workspacePinSessionAction") }
+                                                        on:click=move |_| {
+                                                            let tok = current_wb_token(token);
+                                                            let sid = sid_pin.clone();
+                                                            run_workbench_action(workspace_id, busy, action_error, refresh_gen, async move {
+                                                                BrowserRestClient::new(&poc_api_base(), Some(tok)).update_session(&sid, None, Some(!pinned)).await.map(|_| ())
+                                                            }, Callback::new(move |_| ()));
+                                                        }><IconView kind=Icon::Pin size=14/></button>
+                                                    <button type="button" class="rail-session-action" data-testid="delete-session" disabled=move || busy.get()
+                                                        aria-label=move || i18n.t("dashboardActionDelete")
+                                                        on:click=move |_| {
+                                                            let tok = current_wb_token(token);
+                                                            let sid = sid_del.clone();
+                                                            let deleted = sid.clone();
+                                                            run_workbench_action(workspace_id, busy, action_error, refresh_gen, async move {
+                                                                BrowserRestClient::new(&poc_api_base(), Some(tok)).delete_session(&sid).await
+                                                            }, Callback::new(move |_| { if session_query.get_untracked().as_ref() == Some(&deleted) { set_session_query.set(None); } }));
+                                                        }><IconView kind=Icon::Trash size=14/></button>
+                                                </span>
                                             </li>
                                         }
                                     }

@@ -364,7 +364,7 @@ impl TestContext {
             .await?;
         }
 
-        // ADR-0010 platform-key path requires positive wallet balance (or BYOK).
+        // ADR-0010 platform-key path requires positive wallet balance.
         // Full-149 + concurrent holds burns signup ¥20 quickly → payer_funds_required.
         // Floor at ¥10_000_000 so re-runs never starve mid-slate.
         let balance_fen = Self::E2E_WALLET_BALANCE_FEN;

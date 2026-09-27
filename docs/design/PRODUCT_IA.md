@@ -20,8 +20,8 @@
 |--------|------------------|--------|
 | J0 | 不建工作区，快速提问或本轮带文件 | 直接聊天，可选联网；附件内容只进入本轮上下文，不展示知识库开关，不索引、不自动跨轮携带、不自动进入工作区 |
 | J1 | 建立持久知识库并持续提问 | 工作区内有可管理资料 + 多个对话共享这些资料并得到 grounded 回答 |
-| J2 | 配置自己的模型（BYOK） | Provider 可用；对话可走自有额度 |
-| J3 | 用平台模型 / 访客问答不断供 | 余额足够或已 BYOK |
+| J2 | 用自己的模型/语音能力 | 自定义能力经自有 Agent（MCP）接入；平台不托管用户密钥 |
+| J3 | 用平台模型 / 访客问答不断供 | 余额足够 |
 | J4 | 对外分享知识库 | 分享开启；访客可浏览/提问（Owner-pays）。**桌面本机库**：同一完成页，须先「发布到云端」向量平移（不重灌库）后再开云端分享 |
 | J5 | 看分享效果 | 汇总或单库访问趋势 |
 | J6 | 升级可分享名额 | 档位生效，配额提高 |
@@ -38,7 +38,6 @@
 User（所有权 / RLS 根）
  ├─ Wallet（余额 · 充值包）
  ├─ Subscription（Free / Plus / Pro · 可分享名额）
- ├─ ProviderSecrets（BYOK；含独立 quick_chat 角色）
  ├─ Conversation[]（用户可见「对话」；workspace_id 可空）
  │    ├─ model_role（与上下文范围解耦）
  │    ├─ TurnContextSnapshot[]（每轮冻结的可用范围与模型事实）
@@ -50,7 +49,7 @@ User（所有权 / RLS 根）
       └─ Share analytics（对象级）
 Workspace DocumentArtifact（用户所有的不可变原件/解析版本/索引）
  └─ DocumentBinding[] → Workspace(workspace_id)
-Client (desktop) — 同能力本机形态；本机工作区对外分享 = 先 Publish 到云端副本（向量导入、不重解析）再走 Subscription 名额；模型默认平台 key 走钱包余额（云登录后下发 relay 凭据），BYOK 为登录后高级选项
+Client (desktop) — 同能力本机形态；本机工作区对外分享 = 先 Publish 到云端副本（向量导入、不重解析）再走 Subscription 名额；模型默认平台 key 走钱包余额（云登录后下发 relay 凭据），自有模型凭据为本机环境高级选项
 ```
 
 **T7 精确定义**：Workspace 是唯一可跨会话复用、管理、分享的持久知识容器。个人聊天附件的历史展示不授予检索或跨轮使用权；后续轮不自动重新注入附件原文。显式加入工作区才进入工作区的解析/索引流程。禁止新增会话知识库、notebook 或全局内容库绕过 Workspace 成为另一套持久知识真相。附件原件保留时长和格式/大小/上下文上限另行定义，不由 UI 隐式承诺。
@@ -73,7 +72,7 @@ Client (desktop) — 同能力本机形态；本机工作区对外分享 = 先 P
 /help · /help/write      应用内帮助中心与长文（app 壳页；noindex 不进 sitemap——公开帮助发现走 faq / compare / api-access；Phase E E1.2，2026-09-02）
 /help/api-access         Agent/API 接入（公开 SSR，未登录可读；2026-08-11 GEO A3）
 /help/api-access/agents  Agent 可读 API 文档（公开 SSR）
-/help/faq                产品事实 FAQ（公开 SSR；MCP / 密钥 / 名额 / BYOK / 定价）
+/help/faq                产品事实 FAQ（公开 SSR；MCP / 密钥 / 名额 / 定价）
 /help/compare            选型对比（公开 SSR；Context OS vs 笔记 AI / 第二大脑 / 通用 RAG；中立、无编造竞品数据）
 /integrations            集成承接索引（Phase E 2026-09-02 已实现，随下次发布上线）
 /integrations/:client    客户端集成承接页：Cursor / Claude Desktop / MCP 总入口（已实现；公开 SSR 产品事实页；接入步骤单一事实源在 /help/api-access/agents，本页只承接需求 + 锚链，CTA 仅链 /desktop、/pricing、/help/api-access/agents）
@@ -109,7 +108,7 @@ Client (desktop) — 同能力本机形态；本机工作区对外分享 = 先 P
 /dashboard/:id/share/analytics     → 301/redirect 至 share（兼容旧链）
 /dashboard/:id/analyze             → redirect 至 share（兼容旧链；禁止再实现第二套分析页）
 /settings                          默认 tab=profile（账户优先，非付费墙）
-/settings?tab=…                   设置（profile|providers|billing|preferences|security）
+/settings?tab=…                   设置（profile|billing|preferences|security）
 /settings/usage                    用量（深链；非主导航顶级）
 ```
 
@@ -138,7 +137,6 @@ Client (desktop) — 同能力本机形态；本机工作区对外分享 = 先 P
 | 将聊天附件加入工作区 | 附件上的显式「加入工作区资料」动作（待实现核对） | 仅在真实保存与索引路径完成后提供；当前轮附件不自动转为工作区资料 |
 | 升级会员 | `/pricing`（档位区） | 顶栏分享组「升级」、升级弹窗「详情」、paywall、分享转化「升级」；档位区选择真实方案直接购买，与余额充值分别结账 |
 | 充值余额 | `/pricing#topup` | 升级弹窗充值 CTA、分享转化充值、产品地图、设置账单可链回 |
-| BYOK | `/settings?tab=providers` | pricing 次要链、产品地图、账单提示 |
 | 下载/了解客户端 | `/desktop` | Dashboard 工具栏「客户端」、footer、help、产品地图 |
 | 按 client 接入知识库（搜索承接） | `/integrations/:client`（Phase E 2026-09-02 已实现） | footer 帮助组、help 族互链、llms.txt；页内只链 `/help/api-access/agents`、`/desktop`、`/pricing`，不得实现第二 checkout/下载路径 |
 | 开分享 | `/dashboard/:id/share`（桌面：弹窗内先发布到云端，无第二完成页） | 工作区内「分享」、转化条 |
@@ -170,7 +168,7 @@ GPUI 原生壳沿用下述已确认布局尺寸与功能边界。全局导航为
 
 设置/分享采用分类加内容布局，手机采用分类详情；公开、认证、管理、文档按任务适配。此决策按 W1–W5 分批落实，未迁移页不代表已完成；唯一完成路径仍遵循 §4。
 
-W3 实施规则：设置桌面左分类右内容，手机 `/settings` 为分类列表、`?tab=` 为分类详情；`/settings/usage` 归入同一分类导航。未知 tab 显示个人资料，已有 providers/billing 等深链有效。分享中心、访问日志、分析共用对象内分类导航，并保留返回该工作区的入口。公开知识库、作者、邀请采用轻量公共页头，不请求私人会话列表。会员/充值仍只跳转 `/pricing` 与 `#topup`。
+W3 实施规则：设置桌面左分类右内容，手机 `/settings` 为分类列表、`?tab=` 为分类详情；`/settings/usage` 归入同一分类导航。未知 tab 显示个人资料，已有 billing 等深链有效。分享中心、访问日志、分析共用对象内分类导航，并保留返回该工作区的入口。公开知识库、作者、邀请采用轻量公共页头，不请求私人会话列表。会员/充值仍只跳转 `/pricing` 与 `#topup`。
 
 W4 实施规则：管理页使用应用壳、局部管理导航和宽数据区，移动端局部导航可横向滚动；帮助首页与写作说明使用应用壳，其余公开说明、集成、认证、激活、配置及付款结果使用轻量公共壳。商业和法律页保留双语公共站点页头；应用中不保留旧 AppTopBar、全局分享菜单或营销页脚。有效路由和对象路径不变。
 
@@ -211,7 +209,7 @@ W4 实施规则：管理页使用应用壳、局部管理导航和宽数据区�
 | 基于本轮实际引用 | 用当前 UI 选择倒推历史回答范围 |
 | 可分享名额 / 会员档位 | 「token 套餐」作主商品（已废除） |
 | 充值 / 余额 | 仅写「模型调用余额」却链到设置且无法付 |
-| 自定义 Provider / 自备 Key | 裸 BYOK 无解释（可括号补充） |
+| 自有 Agent（MCP）接入自定义能力 | 平台托管用户密钥（已废除 BYOK） |
 | 官方模型（走余额） | 「平台 key」「代购 key」等内部词 |
 | 分享访问 / 独立访客 | 代理、墙钟、RAG（中英不一致处改掉） |
 | 所有者付费 | 裸 Owner-pays 无解释 |

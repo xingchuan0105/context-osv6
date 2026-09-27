@@ -19,7 +19,7 @@ pub use app_state::{
 };
 
 pub use adapters::{
-    PgBillingStoreAdapter, PgProviderSecretStoreAdapter, PgReferralStoreAdapter,
+    PgBillingStoreAdapter, PgReferralStoreAdapter,
     PgUsageLimitStoreAdapter, PgWalletStoreAdapter, RedisFixedWindowRateLimiter,
     RedisRateLimitBackend, build_rate_limit_backend,
 };
@@ -52,7 +52,7 @@ use tokio::sync::RwLock;
 
 pub use config_helpers::{
     auth_context_from_config, build_object_store, build_unified_agent_service,
-    build_unified_agent_service_with_secrets, make_llm_client,
+    make_llm_client,
 };
 
 pub use services::{
@@ -380,23 +380,6 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
                 ))
             });
 
-    // ADR-0010 G4: build the BYOK secret store before RAG so embedding/rerank
-    // clients can be constructed from the local user's secrets when no platform key.
-    let provider_secrets: Option<Arc<dyn app_core::ProviderSecretStorePort>> =
-        pg.as_ref().and_then(|repository| {
-            match PgProviderSecretStoreAdapter::from_env(repository.clone()) {
-                Ok(adapter) => {
-                    Some(Arc::new(adapter) as Arc<dyn app_core::ProviderSecretStorePort>)
-                }
-                Err(e) => {
-                    tracing::warn!(
-                        error = %e,
-                        "BYOK_MASTER_KEY not configured; cloud BYOK resolve disabled"
-                    );
-                    None
-                }
-            }
-        });
     let mut retrieval_data_plane: Option<Arc<dyn RetrievalDataPlane>> = None;
     let mut retrieval_export: Option<Arc<dyn RetrievalExportPort>> = None;
 
@@ -461,12 +444,9 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
     if let Some(obs) = usage_observer.clone() {
         billing = billing.with_usage_observer(obs);
     }
-    // ADR-0010 §1.1 protective preflight: require BYOK or wallet balance for platform LLM.
+    // ADR-0010 §1.1 protective preflight: require wallet balance for platform LLM.
     if let Some(wallet) = wallet_store.clone() {
         billing = billing.with_wallet(wallet);
-    }
-    if let Some(secrets) = provider_secrets.clone() {
-        billing = billing.with_provider_secrets(secrets);
     }
     let analytics = AnalyticsServiceCtx::new(
         pg.as_ref()
@@ -515,7 +495,7 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
             }
             _ => None,
         };
-    let agent_service = Some(build_unified_agent_service_with_secrets(
+    let agent_service = Some(build_unified_agent_service(
         llm_ctx.agent_client().cloned(),
         make_llm_client(&config.quick_chat_llm, None),
         make_llm_client(&config.retrieve_llm, None),
@@ -523,7 +503,6 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
         rag_runtime.clone(),
         chat_persistence.clone(),
         usage_observer.clone(),
-        provider_secrets.clone(),
         &config.prompts.dir,
     ));
     let storage = StorageContext::from_parts(StorageContextParts {

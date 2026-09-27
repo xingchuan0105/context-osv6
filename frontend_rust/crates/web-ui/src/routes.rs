@@ -13,7 +13,7 @@ pub const ROUTE_FAMILIES: &[RouteFamily] = &[
     RouteFamily { id: "dashboard", href: "/dashboard" },
     RouteFamily { id: "share-traffic", href: "/dashboard/analytics" },
     RouteFamily { id: "settings", href: "/settings" },
-    RouteFamily { id: "providers", href: "/settings?tab=providers" },
+
     RouteFamily { id: "billing", href: "/settings?tab=billing" },
     RouteFamily { id: "pricing", href: "/pricing" },
     RouteFamily { id: "topup", href: "/pricing#topup" },

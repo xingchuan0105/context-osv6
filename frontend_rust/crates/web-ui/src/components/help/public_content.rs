@@ -102,15 +102,15 @@ pub const FAQ: FaqCopy = FaqCopy {
         },
         FaqItem {
             question: "余额充值与会员有何区别？",
-            answer: "两者独立。余额用于平台模型调用、向量检索，以及分享页上由所有者承担的访客问答（Owner-pays）。可以只充值不升级，也可以两者都要。配置自定义 Provider（BYOK）后，最终回答走你自己的模型额度，从而减少平台对话扣费。Qwen3.7 Flash 作为快速模型，同时用于文档索引和检索子代理，并从余额扣费。",
+            answer: "两者独立。余额用于平台模型调用、向量检索，以及分享页上由所有者承担的访客问答（Owner-pays）。可以只充值不升级，也可以两者都要。文档索引、检索子代理（Qwen3.7 Flash）与向量模型均从余额计量。自定义模型能力由你自己的 Agent（MCP）接入，不经平台密钥托管。",
         },
         FaqItem {
-            question: "什么是 BYOK？",
-            answer: "BYOK（Bring Your Own Key）即在设置中配置自己的模型 Provider。最终回答走自有额度。Qwen3.7 Flash 作为快速模型，同时用于文档索引和检索子代理。入口：设置 · 模型 Provider（需登录）；说明见定价页相关提示。",
+            question: "如何接入自定义模型或语音能力？",
+            answer: "平台模型与语音（ASR）统一按余额计费。自定义 LLM 由你自己的 Agent 通过 MCP 调用产品实现——等价于你的 Agent 使用平台；自定义语音模型同样集成在你的 Agent 侧，平台不托管用户密钥。",
         },
         FaqItem {
             question: "分享页访客问答谁付费？",
-            answer: "分享开启后，访客在公开页上的问答成本由工作区所有者承担（Owner-pays），从所有者余额或 BYOK 策略中结算，而不是向访客单独收费。具体以定价页与账单说明为准。",
+            answer: "分享开启后，访客在公开页上的问答成本由工作区所有者承担（Owner-pays），从所有者余额中结算，而不是向访客单独收费。具体以定价页与账单说明为准。",
         },
         FaqItem {
             question: "桌面客户端收费吗？",
@@ -228,7 +228,7 @@ pub const COMPARE: CompareCopy = CompareCopy {
         },
         CompareRow {
             dim: "模型与费用",
-            cos: "会员（分享名额）与余额（平台模型/检索）分离；支持 BYOK",
+            cos: "会员（分享名额）与余额（平台模型/检索）分离；自定义模型经自有 Agent（MCP）接入",
             notes: "多为套餐或席位；模型计费因厂商而异",
             rag: "基础设施 + 模型账单自理",
         },
@@ -657,15 +657,15 @@ pub const FAQ_EN: FaqCopy = FaqCopy {
         },
         FaqItem {
             question: "What's the difference between wallet top-up and membership?",
-            answer: "They are independent. The wallet pays for platform model calls, vector retrieval, and guest Q&A on shared pages billed to the owner (owner-pays). You can top up without upgrading, or do both. With a custom provider (BYOK), final answers use your own model quota, reducing platform chat charges. Qwen3.7 Flash is the fast model used for document indexing and the retrieval sub-agent, billed from the wallet.",
+            answer: "They are independent. The wallet pays for platform model calls, vector retrieval, and guest Q&A on shared pages billed to the owner (owner-pays). You can top up without upgrading, or do both. Document indexing, the retrieval sub-agent (Qwen3.7 Flash), and embeddings are metered from the wallet. Custom model capability plugs in through your own agent over MCP — the platform does not host user provider keys.",
         },
         FaqItem {
-            question: "What is BYOK?",
-            answer: "BYOK (Bring Your Own Key) means configuring your own model provider in settings; final answers then use your own quota. Qwen3.7 Flash is the fast model used for document indexing and the retrieval sub-agent. Entry: Settings · Model provider (sign-in required); see the pricing page for details.",
+            question: "How do I plug in a custom model or voice capability?",
+            answer: "Platform models and voice (ASR) are uniformly metered from the wallet. A custom LLM calls the product through your own agent over MCP — equivalent to your agent using the platform; a custom voice model is likewise integrated on your agent side. User provider keys are not hosted on the platform.",
         },
         FaqItem {
             question: "Who pays for guest Q&A on a shared page?",
-            answer: "Once sharing is on, guest Q&A on the public page is billed to the workspace owner (owner-pays), settled from the owner's wallet or BYOK policy — guests are not charged separately. See the pricing page and billing notes for specifics.",
+            answer: "Once sharing is on, guest Q&A on the public page is billed to the workspace owner (owner-pays), settled from the owner's wallet — guests are not charged separately. See the pricing page and billing notes for specifics.",
         },
         FaqItem {
             question: "Is the desktop client free?",
@@ -734,7 +734,7 @@ pub const COMPARE_EN: CompareCopy = CompareCopy {
         },
         CompareRow {
             dim: "Models & cost",
-            cos: "Membership (share slots) is separate from wallet (platform models/retrieval); BYOK supported",
+            cos: "Membership (share slots) is separate from wallet (platform models/retrieval); custom models plug in via your own agent (MCP)",
             notes: "Mostly plans or seats; model billing varies by vendor",
             rag: "Infrastructure + model bills are yours",
         },

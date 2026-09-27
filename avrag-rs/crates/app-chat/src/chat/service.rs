@@ -147,7 +147,7 @@ impl ChatContext {
         }
         // ADR 0006 / 0010: rolling is protective, not the main product wall.
         // Skip hard rolling block when the payer account has wallet balance
-        // (platform path) — BYOK skip is handled at usage observer later.
+        // (platform path).
         // Monthly metric preflight remains soft.
         let estimated_input_tokens = estimate_token_count(
             &std::iter::once(req.query.as_str())
@@ -172,44 +172,23 @@ impl ChatContext {
             );
         }
 
-        // ADR-0010 §1.1: no free ride on platform env keys without BYOK or balance.
+        // ADR-0010 §1.1: no free ride on platform env keys without balance.
         // Fail closed **before** LLM (not post-hoc wallet fail-open alone).
         // NOTE: usage_hold is placed only after ALL preflight gates pass (in pipeline),
         // so budget/hard-block rejections never leave a leaked hold.
-        // Chat-first W3: consult the session's persisted model_role BEFORE the
-        // spend gate — quick_chat sessions are exempt only via an active Quick
-        // Chat BYOK config; generic llm BYOK never substitutes (and vice versa).
-        // Without a session, the turn will CREATE one: personal /chat creates
-        // quick_chat, workspace-bound creation creates agent (§4.2) — derive
-        // the same default here.
-        let byok_purpose = match req.session_id.as_deref() {
-            Some(session_id) => {
-                let model_role = self
-                    .get_session(session_id)
-                    .await
-                    .map(|session| session.model_role)
-                    .unwrap_or_else(|| "agent".to_string());
-                if model_role == "quick_chat" {
-                    app_core::ProviderSecretPurpose::QuickChat
-                } else {
-                    app_core::ProviderSecretPurpose::Llm
-                }
-            }
+        // The session's persisted model_role decides hold pricing: personal
+        // /chat creates quick_chat sessions, workspace-bound creates agent (§4.2).
+        let quick_chat = match req.session_id.as_deref() {
+            Some(session_id) => self
+                .get_session(session_id)
+                .await
+                .map(|session| session.model_role == "quick_chat")
+                .unwrap_or(false),
             None => {
-                let workspace_bound = req.workspace_id.as_deref().is_some()
-                    || self.auth.workspace_id().is_some();
-                if workspace_bound {
-                    app_core::ProviderSecretPurpose::Llm
-                } else {
-                    app_core::ProviderSecretPurpose::QuickChat
-                }
+                req.workspace_id.as_deref().is_none() && self.auth.workspace_id().is_none()
             }
         };
-        if let Err(error) = self
-            .billing
-            .ensure_payer_can_spend_for(&self.auth, byok_purpose)
-            .await
-        {
+        if let Err(error) = self.billing.ensure_payer_can_spend(&self.auth).await {
             if error.code() == "payer_funds_required" {
                 // Throttled soft notify: emit for the billable owner (auth.user_id).
                 let _ = self.emit_funds_required_notification().await;
@@ -224,7 +203,7 @@ impl ChatContext {
         }
 
         // Rolling windows: DoW protection for share + optional hard enforce kill-switch.
-        // Private use with wallet/BYOK already passed ensure_payer_can_spend; rolling
+        // Private use with wallet already passed ensure_payer_can_spend; rolling
         // hard-block only for share (owner burn) or USAGE_LIMIT_HARD_ENFORCE.
         let force_hard = matches!(
             std::env::var("USAGE_LIMIT_HARD_ENFORCE").as_deref(),
@@ -414,7 +393,7 @@ impl ChatContext {
             trace_id,
             user_uuid,
             workspace_uuid,
-            byok_purpose,
+            quick_chat,
             // Hold placed in pipeline after cache miss + all gates (not here).
             usage_hold_id: None,
             usage_hold_fen: None,

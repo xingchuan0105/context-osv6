@@ -12,7 +12,7 @@
 //!   queue-full or wait-timeout answers `429` + `Retry-After`;
 //! - a global upstream cap shields the TypeSafe side;
 //! - usage rows carry `api_key_id` so per-key spend splits out of the wallet;
-//! - `credential_source` is always `official` (platform key is what exits).
+//! - usage is metered as official platform spend (platform key is what exits).
 //!
 //! The local MCP (`context-os-mcp`) points `JevClient` at
 //! `{api_base}/api/v1/jev` with the contextlm key — same wire shape as

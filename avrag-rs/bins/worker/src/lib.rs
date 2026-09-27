@@ -150,14 +150,6 @@ pub async fn run() -> Result<()> {
             repo.raw().clone(),
             orphan_object_store,
         );
-        // ADR-0010: secrets kept for ops introspection only — the index gate is
-        // balance-only (lexical indexing burns no platform key; Jev compile in W2).
-        let provider_secrets: Option<Arc<dyn app_core::ProviderSecretStorePort>> =
-            app_bootstrap::PgProviderSecretStoreAdapter::from_env(std::sync::Arc::new(
-                repo.clone(),
-            ))
-            .ok()
-            .map(|a| Arc::new(a) as Arc<dyn app_core::ProviderSecretStorePort>);
         let retrieval_data_plane =
             build_worker_retrieval_data_plane(&config, Some(repo.raw())).await?;
         let cleanup_retrieval_data_plane = retrieval_data_plane.clone();
@@ -189,8 +181,7 @@ pub async fn run() -> Result<()> {
                     metering: MeteringDeps {
                         task_usage_observer: Some(task_usage_observer),
                         wallet: Some(wallet_for_meter),
-                        // Secrets kept for ops introspection only — index gate is balance-only.
-                        provider_secrets: provider_secrets.clone(),
+
                     },
                     // Jev facet compile (ADR-0012): None when JEV_* unset —
                     // the stage then fails tasks terminally, by design.

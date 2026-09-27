@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use app_core::{
-    AnalyticsContext, CostEventRecord as AnalyticsCostRecord, ProviderSecretPurpose,
-    ProviderSecretStorePort, WalletStorePort, util::non_empty_or_unknown,
+    AnalyticsContext, CostEventRecord as AnalyticsCostRecord, WalletStorePort,
+    util::non_empty_or_unknown,
 };
 use avrag_billing::usage_limit::BillableFeature;
 use avrag_llm::{LlmUsage, UsageObserver};
@@ -18,8 +18,6 @@ pub struct BillingContext {
     usage_observer: Option<Arc<dyn UsageObserver>>,
     /// Optional wallet for ADR-0010 protective preflight (no free platform key ride).
     wallet: Option<Arc<dyn WalletStorePort>>,
-    /// Optional BYOK secrets for protective preflight.
-    provider_secrets: Option<Arc<dyn ProviderSecretStorePort>>,
     /// Official Quick Chat route (provider, model) — threaded from the parsed
     /// app config at bootstrap; the single source for quick_chat hold pricing.
     quick_chat_official: Option<(String, String)>,
@@ -35,7 +33,6 @@ impl BillingContext {
             usage_limit_phase,
             usage_observer: None,
             wallet: None,
-            provider_secrets: None,
             quick_chat_official: None,
         }
     }
@@ -55,45 +52,16 @@ impl BillingContext {
         self
     }
 
-    pub fn with_provider_secrets(mut self, secrets: Arc<dyn ProviderSecretStorePort>) -> Self {
-        self.provider_secrets = Some(secrets);
-        self
-    }
-
-    /// ADR-0010 §1.1: allow **chat/LLM** when wallet balance > 0 **or** active BYOK LLM secret.
-    ///
-    /// BYOK is only a valid pass because chat/write **resolve** the secret into the request
-    /// (`UnifiedAgent` / writer) and set per-request skip for chat debits. Junk keys fail at
-    /// the provider, not as free env-key rides.
-    ///
-    /// For **indexing/upload** (platform embedding + worker LLM), use
-    /// [`Self::ensure_payer_has_wallet_balance`] — never trust `has_active` alone.
-    ///
-    /// When wallet port is absent (unit tests / memory bootstrap), allow.
-    /// Model-role aware spend gate (chat-first W3): a `quick_chat` session is
-    /// exempt when the payer holds an active **Quick Chat** BYOK config — the
-    /// generic `llm` purpose never substitutes for it, and vice versa.
-    pub async fn ensure_payer_can_spend_for(
-        &self,
-        auth: &AuthContext,
-        purpose: ProviderSecretPurpose,
-    ) -> Result<(), AppError> {
-        if self.wallet.is_none() && self.provider_secrets.is_none() {
+    /// ADR-0010 §1.1: allow **chat/LLM** only with positive wallet balance.
+    /// When the wallet port is absent (unit tests / memory bootstrap), allow.
+    pub async fn ensure_payer_can_spend(&self, auth: &AuthContext) -> Result<(), AppError> {
+        if self.wallet.is_none() {
             return Ok(());
-        }
-        let owner = auth.user_id().into_uuid();
-        if owner.is_nil() {
-            return Err(AppError::unauthorized("payer identity missing"));
-        }
-        if let Some(secrets) = &self.provider_secrets {
-            if secrets.has_active(owner, purpose).await.unwrap_or(false) {
-                return Ok(());
-            }
         }
         self.ensure_payer_has_wallet_balance(auth).await
     }
 
-    /// Platform-key spend only: positive wallet balance (lazy signup grant). No BYOK shortcut.
+    /// Platform-key spend only: positive wallet balance (lazy signup grant).
     pub async fn ensure_payer_has_wallet_balance(
         &self,
         auth: &AuthContext,
@@ -126,37 +94,28 @@ impl BillingContext {
     /// [`Self::release_usage_hold`] after the turn (success or failure); actual
     /// usage is still charged via the usage observer's `usage_debit`.
     ///
-    /// BYOK LLM path: no hold (returns `None`).
-    /// Model-role aware hold placement (chat-first W3): quick_chat BYOK exempts
-    /// the hold exactly when the resolver will route BYOK (§8.2). Generic `llm`
-    /// BYOK never exempts a quick_chat session's hold.
-    pub async fn place_usage_hold_for_estimate_for(
+    /// `quick_chat` selects the official Quick Chat price row; the agent lane
+    /// prices from the configured platform model.
+    pub async fn place_usage_hold_for_estimate(
         &self,
         auth: &AuthContext,
-        purpose: ProviderSecretPurpose,
+        quick_chat: bool,
         estimated_input_tokens: i64,
         estimated_output_tokens: i64,
     ) -> Result<Option<(Uuid, i64)>, AppError> {
         let Some(wallet) = &self.wallet else {
             return Ok(None);
         };
-        if let Some(secrets) = &self.provider_secrets {
-            let owner = auth.user_id().into_uuid();
-            if secrets.has_active(owner, purpose).await.unwrap_or(false) {
-                return Ok(None);
-            }
-        }
         // Price the hold against the model the official route will actually
         // call. QuickChat pricing comes from the parsed app config threaded at
         // bootstrap — never re-derived from env (review P0-1: single truth).
-        let (provider, model, quick_chat) = if purpose == ProviderSecretPurpose::QuickChat {
-            let (provider, model) = self.quick_chat_official.clone().ok_or_else(|| {
+        let (provider, model) = if quick_chat {
+            self.quick_chat_official.clone().ok_or_else(|| {
                 AppError::validation(
                     "quick_chat_pricing_unconfigured",
                     "Official Quick Chat pricing is not configured; refusing to run without a price (design §8.5).",
                 )
-            })?;
-            (provider, model, true)
+            })?
         } else {
             (
                 std::env::var("AGENT_LLM_PROVIDER")
@@ -165,7 +124,6 @@ impl BillingContext {
                 std::env::var("AGENT_LLM_MODEL")
                     .or_else(|_| std::env::var("LLM_MODEL"))
                     .unwrap_or_else(|_| "deepseek-v4-flash".into()),
-                false,
             )
         };
         let Some(need_fen) = avrag_billing::list_price_fen(
@@ -277,26 +235,6 @@ impl BillingContext {
         }
     }
 
-    /// Resolve cloud BYOK LLM secret for owner (+ optional workspace scope).
-    pub async fn resolve_llm_secret(
-        &self,
-        owner: uuid::Uuid,
-        workspace_id: Option<uuid::Uuid>,
-    ) -> Option<app_core::ResolvedProviderSecret> {
-        let secrets = self.provider_secrets.as_ref()?;
-        match secrets
-            .resolve(owner, workspace_id, ProviderSecretPurpose::Llm)
-            .await
-        {
-            Ok(Some(s)) => Some(s),
-            Ok(None) => None,
-            Err(e) => {
-                tracing::warn!(error = %e, owner = %owner, "BYOK resolve failed");
-                None
-            }
-        }
-    }
-
     /// ADR-0010 §4/§9: Owner daily platform-spend fuse for share chat (fen).
     ///
     /// `SHARE_OWNER_DAILY_BUDGET_FEN` — default 5000 (¥50). Set `0` to disable.
@@ -331,7 +269,7 @@ impl BillingContext {
             return Err(AppError::rate_limited(
                 "share_owner_daily_budget_exceeded",
                 format!(
-                    "Share owner platform spend in the last 24h is {spent_fen} fen, at or above cap {cap_fen} fen. Raise SHARE_OWNER_DAILY_BUDGET_FEN, top up later, or use cloud BYOK."
+                    "Share owner platform spend in the last 24h is {spent_fen} fen, at or above cap {cap_fen} fen. Raise SHARE_OWNER_DAILY_BUDGET_FEN or top up later."
                 ),
                 3600,
             ));
@@ -454,7 +392,6 @@ impl BillingContext {
                 owner_user_id,
                 feature,
                 stage: stage.to_string(),
-                credential_source: "official".to_string(),
                 session_id: None,
                 document_id: None,
                 // Per-key attribution (spec §6.1): workspace api-key calls carry
@@ -504,9 +441,7 @@ impl BillingContext {
 mod hold_pricing_tests {
     use super::BillingContext;
     use app_core::{
-        ApplyLedgerInput, ApplyLedgerResult, ProviderSecretPurpose, ProviderSecretStorePort,
-        ProviderSecretView, ResolvedProviderSecret, UpsertProviderSecretInput, Wallet,
-        WalletLedgerEntry, WalletStorePort,
+        ApplyLedgerInput, ApplyLedgerResult, Wallet, WalletLedgerEntry, WalletStorePort,
     };
     use async_trait::async_trait;
     use common::AppError;
@@ -567,47 +502,6 @@ mod hold_pricing_tests {
         }
     }
 
-    struct NoSecrets;
-
-    #[async_trait]
-    impl ProviderSecretStorePort for NoSecrets {
-        async fn upsert(
-            &self,
-            _input: &UpsertProviderSecretInput,
-        ) -> Result<ProviderSecretView, AppError> {
-            unimplemented!("not exercised by hold tests")
-        }
-
-        async fn list(
-            &self,
-            _owner: Uuid,
-            _active_only: bool,
-        ) -> Result<Vec<ProviderSecretView>, AppError> {
-            Ok(Vec::new())
-        }
-
-        async fn revoke(&self, _owner: Uuid, _id: Uuid) -> Result<ProviderSecretView, AppError> {
-            unimplemented!("not exercised by hold tests")
-        }
-
-        async fn resolve(
-            &self,
-            _owner: Uuid,
-            _workspace_id: Option<Uuid>,
-            _purpose: ProviderSecretPurpose,
-        ) -> Result<Option<ResolvedProviderSecret>, AppError> {
-            Ok(None)
-        }
-
-        async fn has_active(
-            &self,
-            _owner: Uuid,
-            _purpose: ProviderSecretPurpose,
-        ) -> Result<bool, AppError> {
-            Ok(false)
-        }
-    }
-
     fn auth() -> contracts::auth_runtime::AuthContext {
         use contracts::auth_runtime::{ActorId, SubjectKind, UserId};
         let id = Uuid::new_v4();
@@ -619,7 +513,6 @@ mod hold_pricing_tests {
         BillingContext::new(None, "off".to_string())
             .with_quick_chat_official(provider.to_string(), model.to_string())
             .with_wallet(Arc::new(StubWallet::new()))
-            .with_provider_secrets(Arc::new(NoSecrets))
     }
 
     /// Review round-4 P0 (fail-closed QuickChat hold): missing, zero, and
@@ -634,7 +527,7 @@ mod hold_pricing_tests {
         {
             let _rates = super::rates_env_guard::set_rates_env(None);
             let err = ctx
-                .place_usage_hold_for_estimate_for(&auth(), ProviderSecretPurpose::QuickChat, 10_000, 1_000)
+                .place_usage_hold_for_estimate(&auth(), true, 10_000, 1_000)
                 .await
                 .unwrap_err();
             assert_eq!(err.code(), "quick_chat_price_unavailable", "{err}");
@@ -647,7 +540,7 @@ mod hold_pricing_tests {
                 r#"[{"model_contains":"qwen3.8-flash","input":0,"output":0}]"#,
             ));
             let err = ctx
-                .place_usage_hold_for_estimate_for(&auth(), ProviderSecretPurpose::QuickChat, 10_000, 1_000)
+                .place_usage_hold_for_estimate(&auth(), true, 10_000, 1_000)
                 .await
                 .unwrap_err();
             assert_eq!(err.code(), "quick_chat_price_unavailable", "{err}");
@@ -658,7 +551,7 @@ mod hold_pricing_tests {
                 r#"[{"model_contains":"qwen3.8-flash","input":-20,"output":80}]"#,
             ));
             let err = ctx
-                .place_usage_hold_for_estimate_for(&auth(), ProviderSecretPurpose::QuickChat, 10_000, 1_000)
+                .place_usage_hold_for_estimate(&auth(), true, 10_000, 1_000)
                 .await
                 .unwrap_err();
             assert_eq!(err.code(), "quick_chat_price_unavailable", "{err}");
@@ -669,7 +562,7 @@ mod hold_pricing_tests {
                 r#"[{"model_contains":"qwen3.8-flash","input":20,"output":80}]"#,
             ));
             let hold = ctx
-                .place_usage_hold_for_estimate_for(&auth(), ProviderSecretPurpose::QuickChat, 10_000, 1_000)
+                .place_usage_hold_for_estimate(&auth(), true, 10_000, 1_000)
                 .await
                 .unwrap();
             assert!(hold.is_some(), "a billable row must place a real hold");
@@ -682,10 +575,9 @@ mod hold_pricing_tests {
     #[tokio::test]
     async fn quick_chat_hold_refuses_unthreaded_pricing() {
         let ctx = BillingContext::new(None, "off".to_string())
-            .with_wallet(Arc::new(StubWallet::new()))
-            .with_provider_secrets(Arc::new(NoSecrets));
+            .with_wallet(Arc::new(StubWallet::new()));
         let err = ctx
-            .place_usage_hold_for_estimate_for(&auth(), ProviderSecretPurpose::QuickChat, 10_000, 1_000)
+            .place_usage_hold_for_estimate(&auth(), true, 10_000, 1_000)
             .await
             .unwrap_err();
         assert_eq!(err.code(), "quick_chat_pricing_unconfigured", "{err}");

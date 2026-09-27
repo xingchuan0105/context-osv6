@@ -51,6 +51,28 @@ pub(crate) async fn runtime_execute_handler(
     }
 }
 
+/// POST /api/v1/asr — platform-metered voice input for the chat composer.
+/// Short synchronous clips only; audio is forwarded to the ASR provider and
+/// never persisted.
+pub(crate) async fn asr_handler(
+    Extension(RequestState(state)): Extension<RequestState>,
+    payload: Result<Json<contracts::chat::AsrRequest>, axum::extract::rejection::JsonRejection>,
+) -> Response {
+    let Json(req) = match payload {
+        Ok(payload) => payload,
+        Err(error) => {
+            return app_error_response(AppError::validation(
+                "invalid_asr_request",
+                format!("invalid asr JSON: {error}"),
+            ));
+        }
+    };
+    match state.conversation().transcribe_audio(req).await {
+        Ok(response) => (StatusCode::OK, Json(response)).into_response(),
+        Err(error) => app_error_response(error),
+    }
+}
+
 #[derive(serde::Deserialize)]
 pub(crate) struct AttachmentParseQuery {
     filename: String,

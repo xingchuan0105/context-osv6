@@ -734,7 +734,6 @@ mod tests {
                 usage: None,
                 agent_operation_guide: None,
                 turn_context_snapshot_id: None,
-                credential_source: None,
             },
             llm_usage: None,
             debug_metadata: None,
@@ -1874,7 +1873,7 @@ mod tests {
         );
         assert!(
             cfg.sdk_primitives.iter().any(|t| t == "web")
-                && cfg.sdk_primitives.iter().any(|t| t == "lexical"),
+                && cfg.sdk_primitives.iter().any(|t| t == "grep"),
             "dual sdk_primitives: {:?}",
             cfg.sdk_primitives
         );
@@ -2176,17 +2175,6 @@ mod tests {
 #[cfg(test)]
 mod review_round4_tests {
     use crate::chat::service::{SessionBindingVersion, TurnScopeFacts};
-    use contracts::auth_runtime::{ActorId, AuthContext, SubjectKind, UserId};
-    use std::collections::BTreeMap;
-    use std::sync::Arc;
-    use tokio::sync::RwLock;
-    use uuid::Uuid;
-
-    fn auth_for(user_id: Uuid) -> AuthContext {
-        AuthContext::new(UserId::from(user_id), SubjectKind::User)
-            .with_actor_id(ActorId::new(user_id))
-            .with_request_id("review-round4")
-    }
 
     /// Review round-4 P1 (dual provenance): `scopes_of` must return BOTH
     /// scopes for a dual-bound artifact — the evidence persistence loop

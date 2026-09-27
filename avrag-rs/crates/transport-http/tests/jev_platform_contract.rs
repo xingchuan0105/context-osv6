@@ -66,7 +66,7 @@ async fn rejects_missing_bearer() {
 
 #[tokio::test]
 async fn rejects_typesafe_official_key() {
-    // A9: `apikey_*` is the TypeSafe official shape — BYOK direct only; the
+    // A9: `apikey_*` is the TypeSafe official shape — direct user key only; the
     // platform endpoint must never treat it as an account credential.
     let app = build_router(test_app_state());
     let (status, payload) = post_jev(&app, Some("apikey_2120ed72deadbeef")).await;

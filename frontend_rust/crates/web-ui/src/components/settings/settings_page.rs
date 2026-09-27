@@ -1,4 +1,4 @@
-use super::providers_panel::ProvidersPanel;
+
 use crate::components::shell::ApplicationLayout;
 use crate::components::ui::Toaster;
 use crate::i18n::{UiLocale, UiTheme, t_now, use_i18n};
@@ -15,7 +15,7 @@ pub fn SettingsPage() -> impl IntoView {
     let (tab_query, _) = query_signal::<String>("tab");
 
     let current_tab = Signal::derive(move || {
-        tab_query.get().filter(|tab| matches!(tab.as_str(), "providers" | "profile" | "preferences" | "billing" | "security")).unwrap_or_else(|| "profile".to_string())
+        tab_query.get().filter(|tab| matches!(tab.as_str(), "profile" | "preferences" | "billing" | "security")).unwrap_or_else(|| "profile".to_string())
     });
 
     let on_logout = {
@@ -54,7 +54,6 @@ pub fn SettingsPage() -> impl IntoView {
                 </Show>
                 {move || {
                     match current_tab.get().as_str() {
-                        "providers" => view! { <ProvidersPanel/> }.into_any(),
                         "profile" => view! { <ProfilePanel/> }.into_any(),
                         "preferences" => view! { <PreferencesPanel/> }.into_any(),
                         "billing" => view! {

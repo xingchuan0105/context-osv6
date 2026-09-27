@@ -6,14 +6,14 @@ use leptos::prelude::*;
 fn faq_seo(locale: &str) -> (&'static str, &'static str, &'static str) {
     if locale == "en" {
         (
-            "Context OS FAQ: MCP access, BYOK, share slots & pricing",
-            "Context OS product FAQ: MCP / agent access, workspace key boundaries, share slots, BYOK, membership and wallet pricing.",
+            "Context OS FAQ: MCP access, share slots & pricing",
+            "Context OS product FAQ: MCP / agent access, workspace key boundaries, share slots, membership and wallet pricing.",
             "/en/help/faq",
         )
     } else {
         (
-            "Context OS 常见问题：MCP 接入、BYOK、分享名额与定价",
-            "Context OS 产品 FAQ：MCP / Agent 接入、工作区密钥边界、可分享名额、BYOK、会员与余额定价。",
+            "Context OS 常见问题：MCP 接入、分享名额与定价",
+            "Context OS 产品 FAQ：MCP / Agent 接入、工作区密钥边界、可分享名额、会员与余额定价。",
             "/help/faq",
         )
     }

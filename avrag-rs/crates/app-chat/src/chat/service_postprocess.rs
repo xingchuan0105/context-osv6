@@ -10,11 +10,18 @@ use super::ChatExecution;
 use crate::context::ChatContext;
 use crate::estimate_token_count;
 
-fn session_workspace_uuid(session: &ChatSession) -> Option<Uuid> {
-    session
-        .workspace_id
-        .as_deref()
-        .and_then(|value| Uuid::parse_str(value).ok())
+/// Session auto-title: first non-empty line, whitespace-collapsed, capped.
+const SESSION_TITLE_MAX_CHARS: usize = 40;
+
+fn derive_session_title(query: &str) -> Option<String> {
+    let line = query.lines().map(str::trim).find(|line| !line.is_empty())?;
+    let collapsed = line.split_whitespace().collect::<Vec<_>>().join(" ");
+    if collapsed.is_empty() {
+        return None;
+    }
+    let truncated = collapsed.chars().count() > SESSION_TITLE_MAX_CHARS;
+    let title: String = collapsed.chars().take(SESSION_TITLE_MAX_CHARS).collect();
+    Some(if truncated { format!("{title}…") } else { title })
 }
 
 impl ChatContext {
@@ -133,7 +140,6 @@ impl ChatContext {
             "web_enabled": web_enabled,
             "thinking_enabled": null,
             "model_role": session.model_role,
-            "credential_source": execution.response.credential_source,
             "effective_provider": execution.effective_provider.clone(),
             "effective_model": execution
                 .effective_model
@@ -216,6 +222,16 @@ impl ChatContext {
             )
             .await?;
         execution.response.message_id = Some(assistant_message_id);
+
+        // Auto-name untitled sessions from the first persisted user turn.
+        // Best-effort: a title write failure must not fail the chat turn.
+        if session.title.is_none()
+            && let Some(title) = derive_session_title(req.query.trim())
+        {
+            let _ = chat_persistence
+                .update_session(&self.auth, session_uuid, Some(&title), None)
+                .await;
+        }
 
         let _ = self
             .remember_explicit_agent_preference(req.query.trim())
@@ -339,5 +355,31 @@ impl ChatContext {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::derive_session_title;
+
+    #[test]
+    fn title_uses_first_line_and_collapses_whitespace() {
+        assert_eq!(
+            derive_session_title("  hello   world \nsecond line").as_deref(),
+            Some("hello world")
+        );
+    }
+
+    #[test]
+    fn title_caps_at_limit_with_ellipsis() {
+        let long = "字".repeat(60);
+        let title = derive_session_title(&long).unwrap();
+        assert_eq!(title.chars().count(), 41);
+        assert!(title.ends_with('…'));
+    }
+
+    #[test]
+    fn title_is_none_for_empty_query() {
+        assert_eq!(derive_session_title("   \n  "), None);
     }
 }

@@ -273,6 +273,10 @@
     margin: 0.5em 0;
 }
 
+.chat-md li::marker {
+    color: var(--cos-accent);
+}
+
 .chat-md pre {
     overflow-x: auto;
     padding: 0.75rem;
@@ -872,6 +876,12 @@
 .chat-composer .chat-attachment-scope, .chat-composer > .chat-composer-hint { grid-column: 1 / -1; order: 2; text-align: center; font-size: 11px; color: var(--cos-text-muted); }
 .chat-composer[data-knowledge="true"] .chat-scope-bar { grid-column: 1 / 3; }
 .chat-model-settings { min-width: 0; color: inherit; text-decoration: none; }
+.chat-voice-button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--cos-text-muted); cursor: pointer; }
+.chat-voice-button:hover:not(:disabled) { background: var(--cos-surface-hover); color: var(--cos-text); }
+.chat-voice-button:disabled { opacity: 0.5; cursor: default; }
+.chat-voice-button.is-listening { color: var(--cos-accent); animation: cos-thinking 1.2s ease-in-out infinite; }
+.chat-voice-button.is-busy { color: var(--cos-accent); opacity: 0.7; animation: cos-thinking 2s ease-in-out infinite; }
+.chat-voice-error { margin: 4px 0 0; font-size: 0.8125rem; color: var(--cos-danger); }
 .chat-model-settings .chat-model-badge { max-width: 140px; padding: 4px; border: 0; background: transparent; font-size: 12px; }
 .chat-model-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-composer-actions button[data-testid="send-button"], .chat-composer-actions button[data-testid="stop-button"] { width: 44px; height: 44px; min-width: 44px; padding: 0; justify-content: center; }

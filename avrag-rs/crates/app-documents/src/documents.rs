@@ -55,7 +55,7 @@ pub async fn ensure_document_upload_allowed(
         ));
     }
 
-    // ADR-0010 §1.1: indexing burns **platform** keys — balance only (no junk-BYOK free pass).
+    // ADR-0010 §1.1: indexing burns **platform** keys — balance only.
     billing.ensure_payer_has_wallet_balance(auth).await?;
 
     let quota = storage.billing_quota().ok_or_else(|| {

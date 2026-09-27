@@ -14,7 +14,8 @@
 //!
 //! - **Platform proxy (default):** after billable LLM/embedding metering, debit
 //!   `usage_debit` at `list_fen = ceil(official * 1.5)` (see [`crate::wallet_pricing`]).
-//! - **BYOK / `skip_wallet_debit`:** observer skips the ledger write.
+//! - **Cloud-relay mode (`AVRAG_PLATFORM_KEYS_RELAY=1`):** observer skips the
+//!   ledger write — the cloud relay already debited for this usage.
 //! - **Non-billable rows** (worker path): no debit.
 //! - **Insufficient balance:** [`WalletStorePort::apply_ledger_entry`] rejects with
 //!   `wallet_insufficient_balance` (balance never goes negative). The usage

@@ -454,7 +454,6 @@ mod loop_observability_tests {
             tool_results: Vec::new(),
             usage: None,
             agent_operation_guide: None,
-            credential_source: None,
             turn_context_snapshot_id: None,
         }
     }
