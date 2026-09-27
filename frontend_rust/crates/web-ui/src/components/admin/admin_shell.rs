@@ -1,4 +1,5 @@
 use crate::api_base::poc_api_base;
+use crate::components::ui::{CosButton, CosButtonSize};
 use leptos::prelude::*;
 use leptos_router::hooks::{use_location, use_navigate};
 use leptos_router::NavigateOptions;
@@ -184,9 +185,9 @@ pub fn AdminShell(
                         view! {
                             <section class="admin-panel" data-testid="admin-login-required">
                                 <p class="admin-empty-text">{move || i18n.t("admin.gate.loginRequired")}</p>
-                                <a href=login_href class="cos-btn cos-btn--sm" data-testid="admin-login-link">
+                                <CosButton size=CosButtonSize::Sm href=login_href test_id="admin-login-link">
                                     {move || i18n.t("admin.goLogin")}
-                                </a>
+                                </CosButton>
                             </section>
                         }
                             .into_any()
@@ -201,7 +202,7 @@ pub fn AdminShell(
                                 <p class="admin-empty-text">
                                     {move || i18n.t("admin.gate.forbidden")}
                                 </p>
-                                <a href="/chat" class="cos-btn cos-btn--sm">{move || i18n.t("admin.backToDashboard")}</a>
+                                <CosButton size=CosButtonSize::Sm href="/chat">{move || i18n.t("admin.backToDashboard")}</CosButton>
                             </section>
                         }
                             .into_any()

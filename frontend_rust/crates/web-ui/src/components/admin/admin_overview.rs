@@ -1,4 +1,5 @@
 use crate::i18n::use_i18n;
+use crate::components::ui::{CosButton, CosButtonSize};
 use super::admin_shell::{admin_client, resolve_admin_token, AdminPageState, AdminShell, ADMIN_NAV_ITEMS};
 use leptos::prelude::*;
 use web_sdk::AdminAccountInfo;
@@ -56,9 +57,9 @@ pub fn AdminOverviewPage() -> impl IntoView {
                         prop:value=move || query.get()
                         on:input=move |ev| query.set(event_target_value(&ev))
                     />
-                    <button type="button" data-testid="admin-sort-blocked" on:click=move |_| sort_blocked.update(|v| *v = !*v)>
+                    <CosButton size=CosButtonSize::Sm active=sort_blocked test_id="admin-sort-blocked" on_click=Callback::new(move |_| sort_blocked.update(|v| *v = !*v))>
                         "筛选封禁"
-                    </button>
+                    </CosButton>
                 </div>
                 <ul class="admin-account-preview" data-testid="admin-account-preview">
                     {move || {

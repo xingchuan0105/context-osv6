@@ -23,17 +23,20 @@
 
 .chat-scope-chip {
     transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
-}.chat-progress-toggle,
+}
+.chat-progress-toggle,
 .chat-code-copy,
 .chat-file-action,
 .cos-btn,
 .app-top-bar-capsule,
 .cos-menu-item {
     transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
-}.chat-rail-toggle,
+}
+.chat-rail-toggle,
 .chat-scroll-bottom {
     transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
-}.mkt-nav-link,
+}
+.mkt-nav-link,
 .cos-btn,
 summary {
     transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
@@ -58,14 +61,6 @@ summary {
     transition: color var(--duration-fast) var(--ease-standard);
 }
 
-.cos-btn > svg {
-    margin-left: 0.35rem;
-}
-
-.settings-btn-save {
-    transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
-}
-
 .dashboard-workspace-card {
     transition: border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
     animation: cos-card-enter var(--duration-slow) var(--ease-standard) both;
@@ -78,12 +73,14 @@ summary {
 .dashboard-workspace-card:nth-child(5) { animation-delay: 200ms; }
 .dashboard-workspace-card:nth-child(6) { animation-delay: 250ms; }
 .dashboard-workspace-card:nth-child(7) { animation-delay: 300ms; }
-.dashboard-workspace-card:nth-child(8) { animation-delay: 350ms; }.pricing-plan-card,
+.dashboard-workspace-card:nth-child(8) { animation-delay: 350ms; }
+.pricing-plan-card,
 .settings-usage-card,
 .help-card,
 .admin-link-card {
     animation: cos-card-enter var(--duration-slow) var(--ease-standard) both;
-}.app-menu-panel,
+}
+.app-menu-panel,
 .app-notify-panel,
 .note-editor-host {
     animation: cos-panel-in var(--duration-slow) var(--ease-standard);
@@ -93,22 +90,18 @@ summary {
     transition: color var(--duration-fast) var(--ease-standard);
 }
 
-.dashboard-header-btn {
-    transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
-}
-
-
 .rail-tab {
     transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
 }
 
 .admin-nav-item {
     transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
-}input,
+}
+input,
 textarea,
 select {
     transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
-}.cos-btn:hover:not(:disabled),
+}
 .chat-session-item:hover,
 .chat-file-attach:hover:not(:disabled),
 .chat-scope-chip:hover:not(:disabled),
@@ -119,8 +112,6 @@ select {
 .chat-code-copy:hover,
 .chat-file-action:hover,
 .settings-nav-item:hover,
-.dashboard-header-btn:hover,
-.cos-btn:hover,
 .rail-tab:hover,
 .rail-doc-item:hover,
 .rail-note-item:hover,
@@ -132,10 +123,6 @@ select {
 summary:hover {
     border-color: var(--cos-border-strong);
     background: var(--cos-surface-hover);
-}.cos-btn:hover:not(:disabled),
-.settings-btn-save:hover:not(:disabled),
-.cos-btn:hover {
-    background: var(--cos-cta-hover);
 }
 
 .chat-session-item:focus-visible {
@@ -183,11 +170,6 @@ summary:hover {
     box-shadow: var(--shadow-focus-ring);
 }
 
-.settings-btn-save:focus-visible {
-    outline: none;
-    box-shadow: var(--shadow-focus-ring);
-}
-
 .dashboard-workspace-card:focus-visible {
     outline: none;
     box-shadow: var(--shadow-focus-ring);
@@ -198,12 +180,6 @@ summary:hover {
     box-shadow: var(--shadow-focus-ring);
 }
 
-.dashboard-header-btn:focus-visible {
-    outline: none;
-    box-shadow: var(--shadow-focus-ring);
-}
-
-
 .rail-tab:focus-visible {
     outline: none;
     box-shadow: var(--shadow-focus-ring);
@@ -212,7 +188,8 @@ summary:hover {
 .admin-nav-item:focus-visible {
     outline: none;
     box-shadow: var(--shadow-focus-ring);
-}.chat-code-copy:focus-visible,
+}
+.chat-code-copy:focus-visible,
 .chat-file-action:focus-visible,
 .chat-scroll-bottom:focus-visible,
 .cos-btn:focus-visible,
@@ -220,7 +197,8 @@ summary:hover {
 .cos-icon-btn:focus-visible {
     outline: none;
     box-shadow: var(--shadow-focus-ring);
-}input:focus,
+}
+input:focus,
 input:focus-visible,
 textarea:focus,
 textarea:focus-visible,
@@ -229,7 +207,8 @@ select:focus-visible {
     outline: none;
     border-color: var(--cos-accent);
     box-shadow: var(--shadow-focus-ring);
-}.cos-btn:active:not(:disabled),
+}
+.cos-btn:active:not(:disabled),
 .chat-session-item:active:not(:disabled),
 .chat-file-attach:active:not(:disabled),
 .chat-scope-chip:active:not(:disabled),
@@ -237,35 +216,34 @@ select:focus-visible {
 .chat-progress-toggle:active,
 .chat-cite-chip:active:not(:disabled),
 .chat-code-copy:active,
-.settings-btn-save:active:not(:disabled),
 .settings-nav-item:active,
-.cos-btn:active,
-.dashboard-header-btn:active,
 .rail-tab:active,
 .app-top-bar-capsule:active,
 .cos-menu-item:active,
 .admin-nav-item:active {
     border-color: var(--cos-border-strong);
-}.chat-workspace-back:hover,
+}
+.chat-workspace-back:hover,
 .auth-link:hover,
 .settings-back-link:hover,
 .dashboard-chat-link:hover,
 .workbench-analyze-link:hover,
 .admin-back-link:hover,
-.cos-btn:hover,
 .pub-card-link:hover,
 .legal-toc-item a:hover,
 .chat-cite-card-link:hover,
 .chat-web-source a:hover {
     color: var(--cos-accent);
     text-decoration: underline;
-}.pricing-plan-card:hover,
+}
+.pricing-plan-card:hover,
 .settings-usage-card:hover,
 .pub-card:hover,
 .help-card:hover,
 .admin-link-card:hover {
     border-color: var(--cos-border-strong);
-}.admin-table tbody tr:hover,
+}
+.admin-table tbody tr:hover,
 .pub-table tbody tr:hover {
     background: var(--cos-surface-hover);
 }
@@ -306,22 +284,7 @@ dialog.app-dialog::backdrop {
     font-size: 1rem;
 }
 
-.app-dialog-close {
-    border: 1px solid var(--cos-border);
-    background: var(--cos-surface);
-    color: var(--cos-text);
-    border-radius: var(--radius-pill);
-    cursor: pointer;
-    transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
-}.app-dialog-close:hover,
-.app-dialog-close:focus-visible {
-    background: var(--cos-surface-hover);
-    border-color: var(--cos-border-strong);
-}
 
-.app-dialog-close:active {
-    border-color: var(--cos-border-strong);
-}
 
 .app-toast {
     position: fixed;
@@ -334,7 +297,8 @@ dialog.app-dialog::backdrop {
     background: var(--cos-surface);
     color: var(--cos-text);
     animation: cos-toast-in var(--duration-slow) var(--ease-standard);
-}.page-status-loading,
+}
+.page-status-loading,
 .page-status-empty {
     color: var(--cos-text-muted);
 }
@@ -343,7 +307,8 @@ dialog.app-dialog::backdrop {
     color: var(--cos-text);
     border-left: 3px solid var(--cos-accent);
     padding: 0.5rem 0.75rem;
-}.usage-trend-line,
+}
+.usage-trend-line,
 .share-views-bar {
     stroke: var(--cos-accent);
     fill: var(--cos-accent);
@@ -372,8 +337,8 @@ dialog.app-dialog::backdrop {
 .is-hidden,
 [hidden] {
     display: none;
-}button:disabled,
-.cos-btn:disabled,
+}
+button:disabled,
 .chat-cite-chip:disabled,
 .chat-file-attach:disabled,
 .chat-scope-chip:disabled {
@@ -403,10 +368,11 @@ dialog.app-dialog::backdrop {
     flex-shrink: 0;
     transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard);
 }
-.cos-btn .icon { width: var(--cos-btn-icon-size); height: var(--cos-btn-icon-size); flex-shrink: 0; }
+.cos-btn > svg { width: var(--cos-btn-icon-size); height: var(--cos-btn-icon-size); flex-shrink: 0; }
 .cos-btn:hover:not(:disabled) { border-color: var(--cos-border-strong); background: var(--cos-surface-hover); }
 .cos-btn:focus-visible { outline: none; box-shadow: var(--shadow-focus-ring); }
-.cos-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.cos-btn:disabled,
+.cos-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 .cos-btn:active:not(:disabled) { opacity: 0.8; }
 .cos-btn--primary { border-color: transparent; background: var(--cos-cta-bg); color: var(--cos-cta-fg); }
 .cos-btn--primary:hover:not(:disabled) { background: var(--cos-cta-bg); opacity: 0.85; border-color: transparent; }
@@ -433,19 +399,32 @@ dialog.app-dialog::backdrop {
     flex-shrink: 0;
     transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard);
 }
-.cos-icon-btn .icon { width: var(--cos-btn-icon-size); height: var(--cos-btn-icon-size); }
+.cos-icon-btn > svg { width: var(--cos-btn-icon-size); height: var(--cos-btn-icon-size); flex-shrink: 0; }
 .cos-icon-btn:hover:not(:disabled) { background: var(--cos-surface-hover); color: var(--cos-text); }
 .cos-icon-btn:focus-visible { outline: none; box-shadow: var(--shadow-focus-ring); }
-.cos-icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.cos-icon-btn:disabled,
+.cos-icon-btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 .cos-icon-btn--sm { width: var(--cos-icon-btn-size-sm); height: var(--cos-icon-btn-size-sm); }
 .cos-icon-btn--lg { width: var(--cos-btn-h-lg); height: var(--cos-btn-h-lg); border-radius: var(--radius-pill); }
 .cos-icon-btn--primary { background: var(--cos-cta-bg); color: var(--cos-cta-fg); border-radius: var(--radius-pill); }
 .cos-icon-btn--primary:hover:not(:disabled) { background: var(--cos-cta-bg); opacity: 0.85; color: var(--cos-cta-fg); }
 .cos-icon-btn--danger:hover:not(:disabled) { color: var(--cos-danger); }
 
+.cos-btn-spinner {
+    width: var(--cos-btn-icon-size); height: var(--cos-btn-icon-size); flex-shrink: 0;
+    border: 2px solid var(--cos-border); border-top-color: var(--cos-accent);
+    border-radius: 50%; animation: cos-spin 0.8s linear infinite;
+}
+.cos-btn--primary .cos-btn-spinner { border-color: var(--cos-cta-fg); border-top-color: transparent; }
+@keyframes cos-spin { to { transform: rotate(360deg); } }
+@media (max-width: 767px) {
+    .cos-btn { min-height: 40px; }
+    .cos-icon-btn { width: 40px; height: 40px; }
+}
 .cos-btn-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-.cos-row-actions { display: inline-flex; align-items: center; gap: 2px; opacity: 0; visibility: hidden; transition: opacity var(--duration-fast) var(--ease-standard); }.rail-session-item:hover .cos-row-actions,
+.cos-row-actions { display: inline-flex; align-items: center; gap: 2px; opacity: 0; visibility: hidden; transition: opacity var(--duration-fast) var(--ease-standard); }
+.rail-session-item:hover .cos-row-actions,
 .rail-session-item:focus-within .cos-row-actions,
 .rail-project-row:hover .cos-row-actions,
 .rail-project-row:focus-within .cos-row-actions,
@@ -470,9 +449,11 @@ dialog.app-dialog::backdrop {
     text-align: left;
     text-decoration: none;
     cursor: pointer;
-}.cos-menu-item:hover,
+}
+.cos-menu-item:hover,
 .cos-menu-item:focus-visible { background: var(--cos-surface-hover); outline: none; }
-.cos-menu-item--danger { color: var(--cos-danger); }.chat-scope-chip.is-pressed:hover:not(:disabled),
+.cos-menu-item--danger { color: var(--cos-danger); }
+.chat-scope-chip.is-pressed:hover:not(:disabled),
 .settings-nav-item.is-active:hover,
 .rail-tab.is-active:hover {
     border-color: var(--cos-accent);

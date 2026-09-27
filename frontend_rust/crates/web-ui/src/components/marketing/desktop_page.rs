@@ -5,6 +5,7 @@ use leptos_router::NavigateOptions;
 use serde::Deserialize;
 
 use crate::components::legal::legal_pages::LegalFooterLinks;
+use crate::components::ui::{CosButton};
 use crate::components::shell::PublicSiteHeader;
 
 /// 桌面发布清单（对齐 Next `lib/desktop/release-manifest.ts`）。
@@ -236,22 +237,21 @@ pub fn DesktopProductPage(locale: &'static str) -> impl IntoView {
                             <div class="cos-btn-row" data-testid="desktop-cta-row">
                                 {move || match state.get() {
                                     DownloadState::Loading => view! {
-                                        <button type="button" class="cos-btn" disabled>{t.download_loading}</button>
+                                        <CosButton >{t.download_loading}</CosButton>
                                     }.into_any(),
                                     DownloadState::Unavailable => view! {
-                                        <button type="button" class="cos-btn" disabled data-testid="desktop-download-unavailable">{t.download_unavailable}</button>
+                                        <CosButton test_id="desktop-download-unavailable">{t.download_unavailable}</CosButton>
                                     }.into_any(),
                                     DownloadState::Ready(manifest, win) => {
                                         let meta = format!("v{} · {}", manifest.version, format_bytes(win.size_bytes));
                                         view! {
-                                            <a
-                                                class="cos-btn"
-                                                data-testid="desktop-download-windows"
+                                            <CosButton
+                                                test_id="desktop-download-windows"
                                                 download=win.filename.clone().unwrap_or_else(|| "context-os-setup".to_string())
                                                 href=win.url.clone()
                                             >
                                                 {t.download_windows}
-                                            </a>
+                                            </CosButton>
                                             <span class="pub-muted">{meta}</span>
                                             {manifest.min_os.as_ref().map(|os| view! { <span class="pub-muted">{os.clone()}</span> })}
                                         }.into_any()
@@ -302,9 +302,9 @@ pub fn DesktopProductPage(locale: &'static str) -> impl IntoView {
                 </div>
 
                 <div class="cos-btn-row">
-                    <a href="/pricing" class="cos-btn">{t.buy_cta}</a>
-                    <a href="/help/api-access" class="cos-btn">{t.learn_more}</a>
-                    <a href="/chat" class="cos-btn">{t.open_saas}</a>
+                    <CosButton href="/pricing">{t.buy_cta}</CosButton>
+                    <CosButton href="/help/api-access">{t.learn_more}</CosButton>
+                    <CosButton href="/chat">{t.open_saas}</CosButton>
                 </div>
                 <LegalFooterLinks locale=locale/>
             </div>
@@ -336,7 +336,7 @@ pub fn DesktopActivatePage() -> impl IntoView {
             <div class="pub-center">
                 <section class="pub-card">
                     <p class="pub-muted">"客户端免费，无需激活。正在前往下载页…"</p>
-                    <a href="/desktop" class="cos-btn">"前往下载页"</a>
+                    <CosButton href="/desktop">"前往下载页"</CosButton>
                 </section>
             </div>
         </main>
@@ -357,7 +357,7 @@ pub fn DesktopSetupPage() -> impl IntoView {
             <div class="pub-center">
                 <section class="pub-card">
                     <p class="pub-muted">"该页已并入设置页，正在跳转…"</p>
-                    <a href="/settings" class="cos-btn">"前往设置"</a>
+                    <CosButton href="/settings">"前往设置"</CosButton>
                 </section>
             </div>
         </main>

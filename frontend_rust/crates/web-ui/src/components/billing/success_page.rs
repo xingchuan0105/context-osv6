@@ -1,4 +1,5 @@
 use crate::api_base::poc_api_base;
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::i18n::use_i18n;
 use leptos::prelude::*;
 use leptos_router::hooks::use_query_map;
@@ -84,9 +85,9 @@ pub fn UpgradeSuccessPage() -> impl IntoView {
                             <button type="button" data-testid="payment-refresh" disabled=move || loading.get()
                                 on:click=move |_| refresh.update(|n| *n += 1)>{move || i18n.t("payment.refresh")}</button>
                         </Show>
-                        <a href="/chat" class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block" data-testid="back-to-chat-btn">
+                        <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg block=true href="/chat" test_id="back-to-chat-btn">
                             {move || i18n.t("upgradeSuccess.chatCta")}
-                        </a>
+                        </CosButton>
                     </div>
                 </div>
             </main>

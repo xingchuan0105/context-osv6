@@ -1,4 +1,5 @@
 use crate::i18n::use_i18n;
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use leptos::prelude::*;
 
 #[component]
@@ -22,9 +23,9 @@ pub fn DesktopBuyPage() -> impl IntoView {
                             {move || i18n.t("desktopBuy.freeBody")}
                         </p>
                         <div class="desktop-buy-actions">
-                            <a href="/pricing" class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block" data-testid="goto-cloud-pricing">
+                            <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg block=true href="/pricing" test_id="goto-cloud-pricing">
                                 {move || i18n.t("desktopBuy.upgradeCta")}
-                            </a>
+                            </CosButton>
                             <a href="/desktop" class="dashboard-chat-link">
                                 {move || i18n.t("desktopBuy.downloadCta")}
                             </a>

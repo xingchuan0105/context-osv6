@@ -1,4 +1,5 @@
 use crate::components::help::json_ld::{OrganizationJsonLd, SoftwareApplicationJsonLd};
+use crate::components::ui::{CosButton};
 use crate::components::legal::legal_pages::LegalFooterLinks;
 use leptos::prelude::*;
 use leptos_meta::{Link, Meta, Title};
@@ -128,11 +129,11 @@ pub fn ProductHomePage(locale: &'static str) -> impl IntoView {
                     .collect_view()}
 
                 <div class="cos-btn-row">
-                    <a href="/chat" class="cos-btn">{t.cta_enter}</a>
-                    <a href="/pricing" class="cos-btn">{t.cta_pricing}</a>
-                    <a href="/help/api-access/agents" class="cos-btn">{t.cta_agents}</a>
-                    <a href="/help/faq" class="cos-btn">{t.cta_faq}</a>
-                    <a href="/help/compare" class="cos-btn">{t.cta_compare}</a>
+                    <CosButton href="/chat">{t.cta_enter}</CosButton>
+                    <CosButton href="/pricing">{t.cta_pricing}</CosButton>
+                    <CosButton href="/help/api-access/agents">{t.cta_agents}</CosButton>
+                    <CosButton href="/help/faq">{t.cta_faq}</CosButton>
+                    <CosButton href="/help/compare">{t.cta_compare}</CosButton>
                 </div>
 
                 <p class="pub-muted" data-testid="home-redirect-hint">{t.entering}</p>

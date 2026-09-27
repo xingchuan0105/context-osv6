@@ -1,4 +1,5 @@
 use crate::i18n::use_i18n;
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use leptos::prelude::*;
 
 #[component]
@@ -16,9 +17,9 @@ pub fn PaywallPage() -> impl IntoView {
                         {move || i18n.t("paywall.body")}
                     </p>
                     <div class="paywall-actions">
-                        <a href="/pricing" class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block" data-testid="goto-pricing-btn">
+                        <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg block=true href="/pricing" test_id="goto-pricing-btn">
                             {move || i18n.t("paywall.pricingCta")}
-                        </a>
+                        </CosButton>
                         <a href="/pricing#topup" class="dashboard-chat-link" data-testid="goto-topup-btn">
                             {move || i18n.t("paywall.topupCta")}
                         </a>

@@ -1,5 +1,6 @@
 use crate::api_base::poc_api_base;
 use crate::components::shell::ApplicationLayout;
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use contracts::share::{AccessLogEntry, ShareAnalyticsResponse, ShareSettings};
 use leptos::prelude::*;
 use leptos_router::hooks::use_params;
@@ -153,7 +154,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
         <div class="settings-shell category-layout share-categories" data-testid="workspace-share-page">
             <header class="settings-header">
                 <div class="settings-header-left">
-                    <a href=move || format!("/chat/p/{}", workspace_id.get()) class="settings-back-link">
+                    <a href=Signal::derive(move || format!("/chat/p/{}", workspace_id.get())) class="settings-back-link">
                         {move || i18n.t("share.backWorkbench")}
                     </a>
                     <h1 class="settings-title">{move || i18n.t("share.centerTitle")}</h1>
@@ -165,7 +166,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
 
             <main class="settings-content">
                 <p role="status" hidden=move || !loading.get()>{move || i18n.t("common.loading")}</p>
-                <div hidden=move || error.get().is_none()><p role="alert" data-testid="share-error">{move || error.get()}</p><button type="button" on:click=move |_| retry.update(|n| *n += 1)>{move || i18n.t("common.retry")}</button></div>
+                <div hidden=move || error.get().is_none()><p role="alert" data-testid="share-error">{move || error.get()}</p><CosButton size=CosButtonSize::Sm on_click=Callback::new(move |_| retry.update(|n| *n += 1))>{move || i18n.t("common.retry")}</CosButton></div>
                 <section class="settings-panel" data-testid="share-panel">
                     <h2>{move || i18n.t("share.readOnly")}</h2>
                     <p class="settings-panel-desc">
@@ -177,39 +178,22 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                                 <div class="share-active-box" data-testid="share-active-box">
                                     <div class="share-link-row">
                                         <span class="share-link-text" data-testid="share-url">{format!("{}/shared/kb/{tok}", origin.get())}</span>
-                                        <button
-                                            type="button"
-                                            class="cos-btn cos-btn--primary"
-                                            data-testid="copy-share-btn"
-                                            on:click=on_copy_link
-                                        >
+                                        <CosButton kind=CosButtonKind::Primary test_id="copy-share-btn" on_click=Callback::new(on_copy_link)>
                                             {move || i18n.t(if copied.get() { "share.copied" } else { "share.copy" })}
-                                        </button>
+                                        </CosButton>
                                     </div>
-                                    <button
-                                        type="button"
-                                        class="cos-btn cos-btn--danger cos-btn--sm"
-                                        data-testid="revoke-share-btn"
-                                        disabled=move || busy.get() || loading.get()
-                                        on:click=on_revoke_share
-                                    >
+                                    <CosButton kind=CosButtonKind::Danger size=CosButtonSize::Sm test_id="revoke-share-btn" disabled=move || busy.get() || loading.get() on_click=Callback::new(on_revoke_share)>
                                         {move || i18n.t("share.revoke")}
-                                    </button>
+                                    </CosButton>
                                 </div>
                             }
                             .into_any()
                         } else {
                             view! {
                                 <div class="share-inactive-box">
-                                    <button
-                                        type="button"
-                                        class="cos-btn cos-btn--primary"
-                                        data-testid="create-share-btn"
-                                        disabled=move || busy.get()
-                                        on:click=on_create_share
-                                    >
+                                    <CosButton kind=CosButtonKind::Primary test_id="create-share-btn" disabled=move || busy.get() on_click=Callback::new(on_create_share)>
                                         {move || i18n.t("share.create")}
-                                    </button>
+                                    </CosButton>
                                 </div>
                             }
                             .into_any()
@@ -269,7 +253,7 @@ pub fn WorkspaceShareLogsPage() -> impl IntoView {
         <div class="settings-shell category-layout share-categories" data-testid="share-logs-page">
             <header class="settings-header">
                 <div class="settings-header-left">
-                    <a href=move || format!("/dashboard/{}/share", workspace_id.get()) class="settings-back-link">
+                    <a href=Signal::derive(move || format!("/dashboard/{}/share", workspace_id.get())) class="settings-back-link">
                         {move || i18n.t("share.backCenter")}
                     </a>
                     <h1 class="settings-title">{move || i18n.t("share.logsTitle")}</h1>
@@ -278,7 +262,7 @@ pub fn WorkspaceShareLogsPage() -> impl IntoView {
             <super::share_navigation::ShareNavigation workspace_id=workspace_id selected="/access-logs"/>
             <main class="settings-content">
                 <p role="status" hidden=move || !loading.get()>{move || i18n.t("common.loading")}</p>
-                <div hidden=move || error.get().is_none()><p role="alert">{move || error.get()}</p><button type="button" on:click=move |_| retry.update(|n| *n += 1)>{move || i18n.t("common.retry")}</button></div>
+                <div hidden=move || error.get().is_none()><p role="alert">{move || error.get()}</p><CosButton size=CosButtonSize::Sm on_click=Callback::new(move |_| retry.update(|n| *n += 1))>{move || i18n.t("common.retry")}</CosButton></div>
                 <section class="settings-panel">
                     <p hidden=move || loading.get() || error.get().is_some() || !logs.get().is_empty()>{move || i18n.t("share.logsEmpty")}</p>
                     <ul class="share-log-list" hidden=move || loading.get() || error.get().is_some()>
@@ -350,7 +334,7 @@ pub fn WorkspaceShareAnalyticsPage() -> impl IntoView {
         <div class="settings-shell category-layout share-categories" data-testid="share-analytics-page">
             <header class="settings-header">
                 <div class="settings-header-left">
-                    <a href=move || format!("/dashboard/{}/share", workspace_id.get()) class="settings-back-link">
+                    <a href=Signal::derive(move || format!("/dashboard/{}/share", workspace_id.get())) class="settings-back-link">
                         {move || i18n.t("share.backCenter")}
                     </a>
                     <h1 class="settings-title">{move || i18n.t("share.analyticsTitle")}</h1>
@@ -359,7 +343,7 @@ pub fn WorkspaceShareAnalyticsPage() -> impl IntoView {
             <super::share_navigation::ShareNavigation workspace_id=workspace_id selected="/analytics"/>
             <main class="settings-content">
                 <p role="status" hidden=move || !loading.get()>{move || i18n.t("common.loading")}</p>
-                <div hidden=move || error.get().is_none()><p role="alert">{move || error.get()}</p><button type="button" on:click=move |_| retry.update(|n| *n += 1)>{move || i18n.t("common.retry")}</button></div>
+                <div hidden=move || error.get().is_none()><p role="alert">{move || error.get()}</p><CosButton size=CosButtonSize::Sm on_click=Callback::new(move |_| retry.update(|n| *n += 1))>{move || i18n.t("common.retry")}</CosButton></div>
                 <section class="settings-panel">
                     <div class="settings-usage-cards">
                         <div class="settings-usage-card">

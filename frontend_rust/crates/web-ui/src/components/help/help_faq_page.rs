@@ -1,4 +1,5 @@
 use super::json_ld::FaqPageJsonLd;
+use crate::components::ui::{CosButton};
 use super::public_common::{PublicPageHeader, PublicSeoHead};
 use super::public_content::{author_line, faq_copy, faq_updated_line};
 use leptos::prelude::*;
@@ -48,10 +49,10 @@ pub fn HelpFaqPageView(locale: &'static str) -> impl IntoView {
                     updated=faq_updated_line(locale)
                     author=author_line(locale)
                     buttons=view! {
-                            <a href="/help/compare" class="cos-btn">{c.button_compare}</a>
-                            <a href="/help/api-access" class="cos-btn">{c.button_api_access}</a>
-                            <a href="/pricing" class="cos-btn">{c.button_pricing}</a>
-                            <a href="/desktop" class="cos-btn">{c.button_desktop}</a>
+                            <CosButton href="/help/compare">{c.button_compare}</CosButton>
+                            <CosButton href="/help/api-access">{c.button_api_access}</CosButton>
+                            <CosButton href="/pricing">{c.button_pricing}</CosButton>
+                            <CosButton href="/desktop">{c.button_desktop}</CosButton>
                         }
                         .into_any()
                 />

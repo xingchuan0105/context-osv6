@@ -1,4 +1,5 @@
 use crate::i18n::use_i18n;
+use crate::components::ui::{CosButton, CosButtonSize};
 use super::admin_shell::{admin_client, resolve_admin_token, AdminGateState, AdminPageState, AdminShell};
 use leptos::prelude::*;
 use leptos_router::hooks::use_params;
@@ -120,13 +121,9 @@ pub fn AdminAccountsPage() -> impl IntoView {
                                             <td>{acc.query_count}</td>
                                             <td>{status}</td>
                                             <td>
-                                                <a
-                                                    href=detail_href
-                                                    class="cos-btn cos-btn--sm"
-                                                    data-testid="admin-account-detail-link"
-                                                >
+                                                <CosButton size=CosButtonSize::Sm href=detail_href test_id="admin-account-detail-link">
                                                     "详情"
-                                                </a>
+                                                </CosButton>
                                             </td>
                                         </tr>
                                     }
@@ -136,27 +133,15 @@ pub fn AdminAccountsPage() -> impl IntoView {
                     </table>
                 </div>
                 <div class="admin-pager" data-testid="admin-accounts-pager">
-                    <button
-                        type="button"
-                        class="cos-btn cos-btn--sm"
-                        data-testid="admin-accounts-prev"
-                        disabled=move || prev_disabled.get()
-                        on:click=move |_| page.update(|p| *p = p.saturating_sub(1))
-                    >
+                    <CosButton size=CosButtonSize::Sm test_id="admin-accounts-prev" disabled=move || prev_disabled.get() on_click=Callback::new(move |_| page.update(|p| *p = p.saturating_sub(1)))>
                         "上一页"
-                    </button>
+                    </CosButton>
                     <span class="admin-pager-label" data-testid="admin-accounts-page-label">
                         {move || format!("第 {} / {} 页", page.get() + 1, total_pages.get())}
                     </span>
-                    <button
-                        type="button"
-                        class="cos-btn cos-btn--sm"
-                        data-testid="admin-accounts-next"
-                        disabled=move || next_disabled.get()
-                        on:click=move |_| page.update(|p| *p += 1)
-                    >
+                    <CosButton size=CosButtonSize::Sm test_id="admin-accounts-next" disabled=move || next_disabled.get() on_click=Callback::new(move |_| page.update(|p| *p += 1))>
                         "下一页"
-                    </button>
+                    </CosButton>
                 </div>
             </section>
         </AdminShell>
@@ -295,13 +280,7 @@ pub fn AdminAccountDetailPage() -> impl IntoView {
                         </div>
                     </div>
                     <div class="admin-actions">
-                        <button
-                            type="button"
-                            class="cos-btn cos-btn--sm"
-                            data-testid="admin-account-block-btn"
-                            disabled=move || busy.get()
-                            on:click=on_toggle_block
-                        >
+                        <CosButton size=CosButtonSize::Sm test_id="admin-account-block-btn" disabled=move || busy.get() on_click=Callback::new(on_toggle_block)>
                             {move || {
                                 if account.get().map(|a| a.blocked).unwrap_or(false) {
                                     "解除封禁"
@@ -309,13 +288,13 @@ pub fn AdminAccountDetailPage() -> impl IntoView {
                                     "封禁账户"
                                 }
                             }}
-                        </button>
-                        <a href=users_href class="cos-btn cos-btn--sm" data-testid="admin-account-users-link">
+                        </CosButton>
+                        <CosButton size=CosButtonSize::Sm href=users_href test_id="admin-account-users-link">
                             "查看用户"
-                        </a>
-                        <a href=usage_href class="cos-btn cos-btn--sm" data-testid="admin-account-usage-link">
+                        </CosButton>
+                        <CosButton size=CosButtonSize::Sm href=usage_href test_id="admin-account-usage-link">
                             "查询用量"
-                        </a>
+                        </CosButton>
                     </div>
                 </section>
             </Show>

@@ -1,4 +1,5 @@
 use crate::components::icons::ContextOsMark;
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::i18n::{UiLocale, lookup};
 use crate::routes::dest;
 use leptos::prelude::*;
@@ -64,28 +65,16 @@ pub fn PublicSiteHeader(
                         {t("marketingChrome.legal")}
                     </a>
                     <span class="mkt-lang" role="group" aria-label="Language">
-                        <a
-                            href=move || lang_zh.get()
-                            class=if !en { "cos-btn cos-btn--sm is-active" } else { "cos-btn cos-btn--sm" }
-                            data-testid="mkt-lang-zh-CN"
-                        >
+                        <CosButton size=CosButtonSize::Sm active=move || !en href=Signal::derive(move || lang_zh.get()) test_id="mkt-lang-zh-CN">
                             {t("workspaceLanguageChinese")}
-                        </a>
-                        <a
-                            href=move || lang_en.get()
-                            class=if en { "cos-btn cos-btn--sm is-active" } else { "cos-btn cos-btn--sm" }
-                            data-testid="mkt-lang-en"
-                        >
+                        </CosButton>
+                        <CosButton size=CosButtonSize::Sm active=move || en href=Signal::derive(move || lang_en.get()) test_id="mkt-lang-en">
                             "EN"
-                        </a>
+                        </CosButton>
                     </span>
-                    <a
-                        class="cos-btn cos-btn--sm cos-btn--primary"
-                        href=dest::CHAT
-                        data-testid="mkt-nav-enter-app"
-                    >
+                    <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Primary href=dest::CHAT test_id="mkt-nav-enter-app">
                         {t("marketingChrome.enterApp")}
-                    </a>
+                    </CosButton>
                 </nav>
             </div>
         </header>

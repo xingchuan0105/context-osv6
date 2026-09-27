@@ -1,4 +1,5 @@
 use super::public_common::PublicSeoHead;
+use crate::components::ui::{CosButton};
 use super::public_content::{AGENT_DOC_MD, AGENT_DOC_UPDATED};
 use leptos::prelude::*;
 use web_sdk::render_assistant_markdown;
@@ -45,11 +46,11 @@ pub fn HelpAgentApiPageView(locale: &'static str) -> impl IntoView {
                     <p class="pub-muted">"Product: Context OS · Brand: ContextLM · Operator: Xing Chuan"</p>
                     <p class="pub-muted">{format!("Page copy last updated: {AGENT_DOC_UPDATED}")}</p>
                     <div class="cos-btn-row">
-                        <a href="/help/api-access" class="cos-btn">"Human guide"</a>
-                        <a href="/help/faq" class="cos-btn">"FAQ"</a>
-                        <a href="/help/compare" class="cos-btn">"Compare"</a>
-                        <a href="/integrations" class="cos-btn">"Integrations"</a>
-                        <a href="/help" class="cos-btn">"Help"</a>
+                        <CosButton href="/help/api-access">"Human guide"</CosButton>
+                        <CosButton href="/help/faq">"FAQ"</CosButton>
+                        <CosButton href="/help/compare">"Compare"</CosButton>
+                        <CosButton href="/integrations">"Integrations"</CosButton>
+                        <CosButton href="/help">"Help"</CosButton>
                     </div>
                 </header>
                 <article

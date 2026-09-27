@@ -1,4 +1,5 @@
 use super::public_common::{PublicPageHeader, PublicSeoHead};
+use crate::components::ui::{CosButton};
 use super::public_content::{author_line, compare_copy, compare_updated_line};
 use leptos::prelude::*;
 
@@ -40,10 +41,10 @@ pub fn HelpComparePageView(locale: &'static str) -> impl IntoView {
                     updated=compare_updated_line(locale)
                     author=author_line(locale)
                     buttons=view! {
-                            <a href="/help/faq" class="cos-btn">{c.button_faq}</a>
-                            <a href="/help/api-access/agents" class="cos-btn">{c.button_agents}</a>
-                            <a href="/pricing" class="cos-btn">{c.button_pricing}</a>
-                            <a href="/desktop" class="cos-btn">{c.button_desktop}</a>
+                            <CosButton href="/help/faq">{c.button_faq}</CosButton>
+                            <CosButton href="/help/api-access/agents">{c.button_agents}</CosButton>
+                            <CosButton href="/pricing">{c.button_pricing}</CosButton>
+                            <CosButton href="/desktop">{c.button_desktop}</CosButton>
                         }
                         .into_any()
                 />
@@ -59,7 +60,7 @@ pub fn HelpComparePageView(locale: &'static str) -> impl IntoView {
                                         <strong>{item.label}</strong>
                                         {colon}
                                         {item.text}
-                                        {"  "}
+                                        {" "}
                                     </span>
                                 }
                             })

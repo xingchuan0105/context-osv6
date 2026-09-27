@@ -127,7 +127,7 @@ pub fn ChatComposer(
                                 }
                                 data-testid="voice-input-button"
                                 aria-label=move || i18n.t("chat.voiceInput")
-                                aria-pressed=move || (speech.phase() == VoicePhase::Recording).to_string()
+                                aria-pressed=Signal::derive(move || (speech.phase() == VoicePhase::Recording).to_string())
                                 disabled=move || streaming.get() || locked.get() || speech.phase() == VoicePhase::Transcribing
                                 on:click=move |_| {
                                     let lang = if matches!(i18n.locale.get(), crate::i18n::UiLocale::En) { "en" } else { "zh" };

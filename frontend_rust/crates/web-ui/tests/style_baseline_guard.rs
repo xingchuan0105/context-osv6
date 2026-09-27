@@ -206,7 +206,7 @@ fn test_button_class_denylist() {
         "admin-table-danger",
         "admin-table-link",
         "admin-account-block-btn",
-        "app-notify-item-btn",
+        "app-dialog-close",
         "settings-btn-revoke",
         "settings-logout-btn",
         "pub-btn",
@@ -219,14 +219,17 @@ fn test_button_class_denylist() {
 
     let corpus = StyleCorpus::load();
     let class_re = regex_lite::Regex::new(r#"class\s*=\s*(?:move\s*\|\|)?[^;]*"#).unwrap();
+    let testid_re = regex_lite::Regex::new(r#"data-testid\s*=\s*\"[^\"]*\""#).unwrap();
 
     let mut violations = Vec::new();
     for file in &corpus.rs_files {
         let content = fs::read_to_string(file).unwrap_or_default();
         for (i, line) in content.lines().enumerate() {
             let trimmed = line.trim();
-            // data-testid 行为钩子允许保留同名（如 admin-account-block-btn）
-            if trimmed.starts_with("data-testid") || trimmed.contains("data-testid=") {
+            // data-testid 行为钩子允许保留同名（如 admin-account-block-btn），
+            // 但不能豁免同行 class= 里的禁用类——先把 data-testid 段抠掉再查。
+            let stripped = testid_re.replace_all(trimmed, "");
+            if !stripped.contains("class") {
                 continue;
             }
             for name in BANNED {
@@ -234,11 +237,11 @@ fn test_button_class_denylist() {
                 let spaced = format!(" {name} ");
                 let quoted = format!(" {name}\"");
                 let head = format!("\"{name} ");
-                let contains = trimmed.contains(&needle)
-                    || trimmed.contains(&spaced)
-                    || trimmed.contains(&quoted)
-                    || trimmed.contains(&head);
-                if contains && class_re.is_match(trimmed) {
+                let contains = stripped.contains(&needle)
+                    || stripped.contains(&spaced)
+                    || stripped.contains(&quoted)
+                    || stripped.contains(&head);
+                if contains && class_re.is_match(&stripped) {
                     violations.push(format!(
                         "{}:{} -> {name} in {}",
                         file.display(),
@@ -254,7 +257,12 @@ fn test_button_class_denylist() {
         let content = strip_css_comments(&fs::read_to_string(file).unwrap_or_default());
         for (i, line) in content.lines().enumerate() {
             for name in BANNED {
-                if line.contains(&format!(".{name}")) {
+                let needle = format!(".{name}");
+                let hit = line.match_indices(&needle).any(|(idx, _)| {
+                let after = line.as_bytes().get(idx + needle.len()).copied();
+                !matches!(after, Some(b) if b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+                });
+                if hit {
                     violations.push(format!(
                         "{}:{} -> .{name} in {}",
                         file.display(),

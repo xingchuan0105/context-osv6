@@ -1,5 +1,6 @@
 use crate::api_base::poc_api_base;
 use crate::components::icons::{Icon, IconView};
+use crate::components::ui::{CosButton, CosButtonSize};
 use crate::i18n::use_i18n;
 use leptos::prelude::*;
 use web_sdk::{read_browser_auth, BrowserRestClient, NotificationRow};
@@ -106,7 +107,7 @@ pub fn NotificationBell() -> impl IntoView {
                         if loading.get() {
                             view! { <p class="app-notify-empty">{i18n.t("notifications.loading")}</p> }.into_any()
                         } else if let Some(message) = error.get() {
-                            view! { <div data-testid="notification-error"><p role="alert">{message}</p><button type="button" on:click=move |_| reload()>{move || i18n.t("common.retry")}</button></div> }.into_any()
+                            view! { <div data-testid="notification-error"><p role="alert">{message}</p><CosButton size=CosButtonSize::Sm on_click=Callback::new(move |_| reload())>{move || i18n.t("common.retry")}</CosButton></div> }.into_any()
                         } else if items.get().is_empty() {
                             view! {
                                 <div class="app-notify-empty" data-testid="notification-empty">
@@ -133,10 +134,7 @@ pub fn NotificationBell() -> impl IntoView {
                                                     }
                                                     data-testid="notification-item"
                                                 >
-                                                    <button
-                                                        type="button"
-                                                        class="cos-btn cos-btn--sm cos-btn--block"
-                                                        on:click=move |_| {
+                                                    <CosButton size=CosButtonSize::Sm block=true on_click=Callback::new(move |_| {
                                                             let tok = if token.get_untracked().is_empty() {
                                                                 read_browser_auth().map(|a| a.token).unwrap_or_default()
                                                             } else {
@@ -159,11 +157,10 @@ pub fn NotificationBell() -> impl IntoView {
                                                                     Err(err) => error.set(Some(err.to_string())),
                                                                 }
                                                             });
-                                                        }
-                                                    >
+                                                        })>
                                                         <strong>{row.title.clone()}</strong>
                                                         <span>{row.body.clone()}</span>
-                                                    </button>
+                                                    </CosButton>
                                                 </li>
                                             }
                                         }

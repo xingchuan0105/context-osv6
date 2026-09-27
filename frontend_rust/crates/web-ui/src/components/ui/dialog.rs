@@ -1,4 +1,5 @@
 use crate::i18n::use_i18n;
+use crate::components::ui::{CosButton, CosButtonSize};
 use leptos::prelude::*;
 
 #[component]
@@ -31,14 +32,13 @@ pub fn AppDialog(
             >
                 <header class="app-dialog-header">
                     <h2>{move || i18n.t(title_key)}</h2>
-                    <button
-                        type="button"
-                        class="app-dialog-close"
-                        data-testid="dialog-close"
-                        on:click=move |_| on_close.run(())
+                    <CosButton
+                        size=CosButtonSize::Sm
+                        test_id="dialog-close"
+                        on_click=Callback::new(move |_| on_close.run(()))
                     >
                         {move || i18n.t("appModal.close")}
-                    </button>
+                    </CosButton>
                 </header>
                 <div class="app-dialog-body">{children()}</div>
             </dialog>

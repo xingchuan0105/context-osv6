@@ -1,5 +1,6 @@
 use crate::api_base::poc_api_base;
 use crate::components::icons::{Icon, IconView};
+use crate::components::ui::{CosMenuItem};
 use crate::i18n::{UiLocale, UiTheme, use_i18n};
 use crate::routes::dest;
 use leptos::prelude::*;
@@ -11,6 +12,7 @@ pub fn AccountMenu() -> impl IntoView {
     let i18n = use_i18n();
     let open = RwSignal::new(false);
     let trigger = NodeRef::<leptos::html::Button>::new();
+    let menu_panel = NodeRef::<leptos::html::Div>::new();
     let show_admin = RwSignal::new(false);
     let flyout = RwSignal::new(None::<&'static str>);
 
@@ -47,6 +49,7 @@ pub fn AccountMenu() -> impl IntoView {
                 type="button"
                 class="app-top-bar-capsule"
                 node_ref=trigger
+                aria-haspopup="menu"
                 aria-expanded=move || open.get()
                 aria-label=move || i18n.t("dashboardAccountLink")
                 data-testid="dashboard-account-menu-trigger"
@@ -77,7 +80,14 @@ pub fn AccountMenu() -> impl IntoView {
                         });
                     }
                 />
-                <div class="app-menu-panel"  data-testid="dashboard-account-menu">
+                <div class="app-menu-panel" role="menu" node_ref=menu_panel data-testid="dashboard-account-menu"
+                on:keydown=move |event: leptos::ev::KeyboardEvent| {
+                let key = event.key();
+                if !matches!(key.as_str(), "ArrowDown" | "ArrowUp" | "Home" | "End") { return; }
+                event.prevent_default();
+                #[cfg(target_arch = "wasm32")]
+                focus_menu_item(menu_panel.get().map(|el| wasm_bindgen::JsCast::unchecked_into(el)), &key);
+                }>
                     {move || {
                         let signed_in = !token.get().is_empty() || read_browser_auth().is_some();
                         let auth = read_browser_auth();
@@ -105,158 +115,92 @@ pub fn AccountMenu() -> impl IntoView {
                                     </div>
                                 </div>
                             </Show>
-                            <a
-                                class="cos-menu-item"
-                                href=dest::PRICING
-
-                                data-testid="account-membership-cta"
-                                on:click=move |_| open.set(false)
-                            >
+                            <CosMenuItem href=dest::PRICING test_id="account-membership-cta" on_click=Callback::new(move |_| open.set(false))>
                                 {move || i18n.t("upgradeModal.title")}
-                            </a>
-                            <a
-                                class="cos-menu-item"
-                                href=dest::SETTINGS
-
-                                data-testid="account-settings-link"
-                                on:click=move |_| open.set(false)
-                            >
+                            </CosMenuItem>
+                            <CosMenuItem href=dest::SETTINGS test_id="account-settings-link" on_click=Callback::new(move |_| open.set(false))>
                                 {move || i18n.t("appPrimaryNav.settings")}
-                            </a>
-                            <a
-                                class="cos-menu-item"
-                                href=dest::HELP
-
-                                data-testid="account-help-link"
-                                on:click=move |_| open.set(false)
-                            >
+                            </CosMenuItem>
+                            <CosMenuItem href=dest::HELP test_id="account-help-link" on_click=Callback::new(move |_| open.set(false))>
                                 {move || i18n.t("accountMenu.help")}
-                            </a>
-                            <a class="cos-menu-item" href=dest::LEGAL data-testid="account-legal-link" on:click=move |_| open.set(false)>
+                            </CosMenuItem>
+                            <CosMenuItem href=dest::LEGAL test_id="account-legal-link" on_click=Callback::new(move |_| open.set(false))>
                                 {move || i18n.t("productChrome.legalCenter")}
-                            </a>
+                            </CosMenuItem>
                             <Show when=move || show_admin.get()>
-                                <a
-                                    class="cos-menu-item"
-                                    href="/admin"
-
-                                    data-testid="account-admin-link"
-                                    on:click=move |_| open.set(false)
-                                >
+                                <CosMenuItem href="/admin" test_id="account-admin-link" on_click=Callback::new(move |_| open.set(false))>
                                     {move || i18n.t("accountMenu.adminConsole")}
-                                </a>
+                                </CosMenuItem>
                             </Show>
-                            <button
-                                type="button"
-                                class="cos-menu-item"
-
-                                data-testid="account-theme-toggle" aria-expanded=move || flyout.get() == Some("theme")
-                                on:click=move |_| {
+                            <CosMenuItem test_id="account-theme-toggle" aria_expanded=Signal::derive(move || flyout.get() == Some("theme")) on_click=Callback::new(move |_| {
                                     flyout.update(|current| {
                                         *current = if *current == Some("theme") { None } else { Some("theme") };
                                     });
-                                }
-                            >
+                                })>
                                 {move || format!("{} ▸", i18n.t("settings.appearance.themeLabel"))}
-                            </button>
+                            </CosMenuItem>
                             <Show when=move || flyout.get() == Some("theme")>
-                                <div class="app-menu-flyout"  data-testid="account-theme-menu">
-                                    <button
-                                        type="button"
-                                        class="cos-menu-item"
-                                        data-testid="account-theme-system"
-                                        on:click=move |_| {
+                                <div class="app-menu-flyout" role="menu" data-testid="account-theme-menu">
+                                    <CosMenuItem test_id="account-theme-system" on_click=Callback::new(move |_| {
                                             i18n.set_theme(UiTheme::System);
                                             flyout.set(None);
                                             open.set(false);
                                             #[cfg(target_arch = "wasm32")]
                                             if let Some(button) = trigger.get_untracked() { let _ = button.focus(); }
-                                        }
-                                    >
+                                        })>
                                         {move || theme_item(i18n, UiTheme::System, "settings.appearance.theme.system")}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="cos-menu-item"
-                                        data-testid="account-theme-light"
-                                        on:click=move |_| {
+                                    </CosMenuItem>
+                                    <CosMenuItem test_id="account-theme-light" on_click=Callback::new(move |_| {
                                             i18n.set_theme(UiTheme::Light);
                                             flyout.set(None);
                                             open.set(false);
                                             #[cfg(target_arch = "wasm32")]
                                             if let Some(button) = trigger.get_untracked() { let _ = button.focus(); }
-                                        }
-                                    >
+                                        })>
                                         {move || theme_item(i18n, UiTheme::Light, "settings.appearance.theme.light")}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="cos-menu-item"
-                                        data-testid="account-theme-dark"
-                                        on:click=move |_| {
+                                    </CosMenuItem>
+                                    <CosMenuItem test_id="account-theme-dark" on_click=Callback::new(move |_| {
                                             i18n.set_theme(UiTheme::Dark);
                                             flyout.set(None);
                                             open.set(false);
                                             #[cfg(target_arch = "wasm32")]
                                             if let Some(button) = trigger.get_untracked() { let _ = button.focus(); }
-                                        }
-                                    >
+                                        })>
                                         {move || theme_item(i18n, UiTheme::Dark, "settings.appearance.theme.dark")}
-                                    </button>
+                                    </CosMenuItem>
                                 </div>
                             </Show>
-                            <button
-                                type="button"
-                                class="cos-menu-item"
-
-                                data-testid="account-locale-toggle" aria-expanded=move || flyout.get() == Some("locale")
-                                on:click=move |_| {
+                            <CosMenuItem test_id="account-locale-toggle" aria_expanded=Signal::derive(move || flyout.get() == Some("locale")) on_click=Callback::new(move |_| {
                                     flyout.update(|current| {
                                         *current = if *current == Some("locale") { None } else { Some("locale") };
                                     });
-                                }
-                            >
+                                })>
                                 {move || format!("{} ▸", i18n.t("settings.appearance.localeLabel"))}
-                            </button>
+                            </CosMenuItem>
                             <Show when=move || flyout.get() == Some("locale")>
-                                <div class="app-menu-flyout"  data-testid="account-locale-menu">
-                                    <button
-                                        type="button"
-                                        class="cos-menu-item"
-                                        data-testid="account-locale-zh-CN"
-                                        on:click=move |_| {
+                                <div class="app-menu-flyout" role="menu" data-testid="account-locale-menu">
+                                    <CosMenuItem test_id="account-locale-zh-CN" on_click=Callback::new(move |_| {
                                             i18n.set_locale(UiLocale::ZhCn);
                                             flyout.set(None);
                                             open.set(false);
                                             #[cfg(target_arch = "wasm32")]
                                             if let Some(button) = trigger.get_untracked() { let _ = button.focus(); }
-                                        }
-                                    >
+                                        })>
                                         {move || locale_item(i18n, UiLocale::ZhCn, "workspaceLanguageChinese")}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="cos-menu-item"
-                                        data-testid="account-locale-en"
-                                        on:click=move |_| {
+                                    </CosMenuItem>
+                                    <CosMenuItem test_id="account-locale-en" on_click=Callback::new(move |_| {
                                             i18n.set_locale(UiLocale::En);
                                             flyout.set(None);
                                             open.set(false);
                                             #[cfg(target_arch = "wasm32")]
                                             if let Some(button) = trigger.get_untracked() { let _ = button.focus(); }
-                                        }
-                                    >
+                                        })>
                                         {move || locale_item(i18n, UiLocale::En, "workspaceLanguageEnglish")}
-                                    </button>
+                                    </CosMenuItem>
                                 </div>
                             </Show>
                             <Show when=move || signed_in>
-                                <button
-                                    type="button"
-                                    class="cos-menu-item"
-
-                                    data-testid="account-logout"
-                                    on:click=move |_| {
+                                <CosMenuItem test_id="account-logout" on_click=Callback::new(move |_| {
                                         clear_browser_auth();
                                         token.set(String::new());
                                         open.set(false);
@@ -265,27 +209,46 @@ pub fn AccountMenu() -> impl IntoView {
                                             let _ = web_sys::window()
                                                 .and_then(|window| window.location().set_href("/login").ok());
                                         }
-                                    }
-                                >
+                                    })>
                                     {move || i18n.t("dashboardLogout")}
-                                </button>
+                                </CosMenuItem>
                             </Show>
                             <Show when=move || !signed_in>
-                                <a
-                                    class="cos-menu-item"
-                                    href="/login"
-
-                                    data-testid="account-login-link"
-                                    on:click=move |_| open.set(false)
-                                >
+                                <CosMenuItem href="/login" test_id="account-login-link" on_click=Callback::new(move |_| open.set(false))>
                                     {move || i18n.t("marketingChrome.login")}
-                                </a>
+                                </CosMenuItem>
                             </Show>
                         }
                     }}
                 </div>
             </Show>
         </div>
+        }
+        }
+        
+        /// APG menu-button 模式：方向键在 menuitem 间移动焦点。
+        #[cfg(target_arch = "wasm32")]
+        fn focus_menu_item(panel: Option<web_sys::Element>, key: &str) {
+            use wasm_bindgen::JsCast;
+            let Some(panel) = panel else { return };
+            let Ok(list) = panel.query_selector_all("[role='menuitem']") else { return };
+            let items: Vec<web_sys::Element> = (0..list.length())
+            .filter_map(|i| list.item(i).and_then(|n| n.dyn_into::<web_sys::Element>().ok()))
+            .collect();
+            if items.is_empty() { return }
+            let active = panel.owner_document().and_then(|doc| doc.active_element());
+            let cur = active.and_then(|a| items.iter().position(|el| *el == a));
+            let next = match (key, cur) {
+                ("Home", _) => 0,
+                ("End", _) => items.len() - 1,
+                ("ArrowDown", Some(i)) => (i + 1) % items.len(),
+                ("ArrowDown", None) => 0,
+                ("ArrowUp", Some(0)) | ("ArrowUp", None) => items.len() - 1,
+                ("ArrowUp", Some(i)) => i - 1,
+                _ => return,
+                };
+                if let Ok(el) = items[next].clone().dyn_into::<web_sys::HtmlElement>() {
+                    let _ = el.focus();
     }
 }
 

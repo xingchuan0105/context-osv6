@@ -1,4 +1,5 @@
 use super::{ContextTopBar, NavigationRail, NavigationState};
+use crate::components::ui::{CosButton, CosButtonSize};
 use crate::api_base::poc_api_base;
 use crate::i18n::{t_now, use_i18n};
 use crate::routes::dest;
@@ -58,7 +59,7 @@ fn GlobalNavigation() -> impl IntoView {
         </nav>
         <p class="chat-sessions-hint">{move || i18n.t("navigation.history")}</p>
         <Show when=move || error.get()>
-            <button type="button" on:click=move |_| refresh.update(|n| *n += 1)>{move || i18n.t("chat.retry")}</button>
+            <CosButton size=CosButtonSize::Sm on_click=Callback::new(move |_| refresh.update(|n| *n += 1))>{move || i18n.t("chat.retry")}</CosButton>
         </Show>
         <ul class="chat-session-items">
             <For each=move || sessions.get() key=|session| session.id.clone() children=move |session| {

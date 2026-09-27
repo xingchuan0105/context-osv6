@@ -1,4 +1,6 @@
 use crate::i18n::use_i18n;
+use crate::components::icons::Icon;
+use crate::components::ui::{CosIconButton};
 use leptos::prelude::*;
 
 /// One persistent content tree: a nonmodal desktop panel and a native modal drawer on narrow screens.
@@ -43,7 +45,7 @@ pub fn SidePanel(open: RwSignal<bool>, title: Signal<String>, children: Children
                 #[cfg(not(target_arch = "wasm32"))]
                 let _ = ev;
             }>
-            <header class="app-side-panel-header"><h2>{move || title.get()}</h2><button type="button" class="cos-icon-btn" data-testid="workspace-panel-close" aria-label=move || i18n.t("appModal.close") on:click=move |_| open.set(false)>"×"</button></header>
+            <header class="app-side-panel-header"><h2>{move || title.get()}</h2><CosIconButton icon=Icon::Close test_id="workspace-panel-close" aria_label=move || i18n.t("appModal.close") on_click=Callback::new(move |_| open.set(false))/></header>
             {children()}
         </dialog>
     }

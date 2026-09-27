@@ -1,4 +1,5 @@
 use crate::components::help::public_content::{INTEGRATION_DOCS, INTEGRATIONS_SHARED, INTEGRATIONS_UPDATED};
+use crate::components::ui::{CosButton};
 use leptos::prelude::*;
 
 /// `/integrations` 索引：三张承接卡 + 互链（help 族入口，非主 nav）。
@@ -24,9 +25,9 @@ pub fn IntegrationIndexPage() -> impl IntoView {
                     <p class="pub-muted">{shared.author_line}</p>
                     <p class="pub-muted">{updated}</p>
                     <div class="cos-btn-row">
-                        <a href="/help/api-access/agents" class="cos-btn">{shared.button_agents}</a>
-                        <a href="/desktop" class="cos-btn">{shared.button_desktop}</a>
-                        <a href="/pricing" class="cos-btn">{shared.button_pricing}</a>
+                        <CosButton href="/help/api-access/agents">{shared.button_agents}</CosButton>
+                        <CosButton href="/desktop">{shared.button_desktop}</CosButton>
+                        <CosButton href="/pricing">{shared.button_pricing}</CosButton>
                     </div>
                 </header>
 

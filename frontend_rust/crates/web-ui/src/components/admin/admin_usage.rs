@@ -1,4 +1,5 @@
 use crate::i18n::use_i18n;
+use crate::components::ui::{CosButton, CosButtonSize};
 use super::admin_shell::{admin_client, resolve_admin_token, AdminPageState, AdminShell};
 use leptos::prelude::*;
 use leptos_router::hooks::query_signal;
@@ -91,9 +92,9 @@ pub fn AdminUsagePage() -> impl IntoView {
                         <option value="30d">{move || i18n.t("admin.period.30d")}</option>
                         <option value="90d">{move || i18n.t("admin.period.90d")}</option>
                     </select>
-                    <button type="submit" class="cos-btn cos-btn--sm" data-testid="admin-usage-submit">
+                    <CosButton size=CosButtonSize::Sm button_type="submit" test_id="admin-usage-submit">
                         "查询用量"
-                    </button>
+                    </CosButton>
                 </form>
                 <Show when=move || owner_input.get_untracked().is_empty()>
                     <p class="admin-empty" data-testid="admin-usage-empty">

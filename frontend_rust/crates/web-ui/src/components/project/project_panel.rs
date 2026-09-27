@@ -1,6 +1,6 @@
 use crate::api_base::poc_api_base;
 use crate::components::notes::NoteEditor;
-use crate::components::ui::{AppDialog, SidePanel, Toaster};
+use crate::components::ui::{AppDialog, CosButton, CosButtonKind, CosButtonSize, SidePanel, Toaster};
 use crate::i18n::{t_now, use_i18n};
 use contracts::documents::Document;
 use contracts::workspaces::{Workspace, WorkspaceNote};
@@ -434,14 +434,9 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                     i18n.tf("workbench.docCount", &[("count", count.as_str())])
                                 }}
                             </span>
-                            <button
-                                type="button"
-                                class="cos-btn cos-btn--sm"
-                                data-testid="open-upload"
-                                on:click=move |_| store.show_upload.set(true)
-                            >
+                            <CosButton size=CosButtonSize::Sm test_id="open-upload" on_click=Callback::new(move |_| store.show_upload.set(true))>
                                 {move || i18n.t("workbench.upload")}
-                            </button>
+                            </CosButton>
                         </div>
                         <p class="page-status-empty" data-testid="sources-empty"
                             hidden=move || store.loading.get() || store.load_error.get().is_some() || !store.documents.get().is_empty()>
@@ -449,10 +444,9 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                         </p>
                         <div class="chat-session-error" hidden=move || store.load_error.get().is_none() data-testid="workbench-load-error">
                             <p role="alert" class="chat-error">{move || store.load_error.get()}</p>
-                            <button type="button" class="cos-btn cos-btn--sm"
-                                on:click=move |_| store.refresh_gen.update(|n| *n += 1)>
+                            <CosButton size=CosButtonSize::Sm on_click=Callback::new(move |_| store.refresh_gen.update(|n| *n += 1))>
                                 {move || i18n.t("common.retry")}
-                            </button>
+                            </CosButton>
                         </div>
                         <ul class="rail-doc-list">
                             <For
@@ -493,14 +487,9 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                                 <span class="rail-doc-status">{move || i18n.t(status_key)}</span>
                                             </div>
                                             <span class="cos-row-actions">
-                                                <button
-                                                    type="button"
-                                                    class="cos-btn cos-btn--sm cos-btn--danger"
-                                                    data-testid="delete-doc-btn" disabled=move || store.busy.get()
-                                                    on:click=move |_| on_delete_doc(doc_id.clone())
-                                                >
+                                                <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Danger test_id="delete-doc-btn" disabled=move || store.busy.get() on_click=Callback::new(move |_| on_delete_doc(doc_id.clone()))>
                                                     {move || i18n.t("dashboardActionDelete")}
-                                                </button>
+                                                </CosButton>
                                             </span>
                                         </li>
                                     }
@@ -513,14 +502,9 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                     <section class="rail-section" data-testid="notes-section">
                         <div class="rail-section-header">
                             <span class="rail-section-title">{move || i18n.t("workbench.notesTab")}</span>
-                            <button
-                                type="button"
-                                class="cos-btn cos-btn--sm"
-                                data-testid="btn-new-note"
-                                on:click=move |_| store.is_creating_note.set(true)
-                            >
+                            <CosButton size=CosButtonSize::Sm test_id="btn-new-note" on_click=Callback::new(move |_| store.is_creating_note.set(true))>
                                 {move || i18n.t("workbench.newNote")}
-                            </button>
+                            </CosButton>
                         </div>
                         <Show when=move || store.is_creating_note.get()>
                             <form on:submit=on_create_note class="rail-note-form">
@@ -534,14 +518,12 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                 />
                                 <NoteEditor value=store.new_note_content/>
                                 <div class="rail-note-form-actions">
-                                    <button type="button" class="cos-btn"
-                                        on:click=move |_| store.is_creating_note.set(false)>
+                                    <CosButton on_click=Callback::new(move |_| store.is_creating_note.set(false))>
                                         {move || i18n.t("commonCancel")}
-                                    </button>
-                                    <button type="submit" class="cos-btn cos-btn--primary"
-                                        data-testid="submit-note-btn" disabled=move || store.busy.get()>
+                                    </CosButton>
+                                    <CosButton kind=CosButtonKind::Primary button_type="submit" test_id="submit-note-btn" disabled=move || store.busy.get()>
                                         {move || i18n.t("workbench.saveNote")}
-                                    </button>
+                                    </CosButton>
                                 </div>
                             </form>
                         </Show>
@@ -558,14 +540,9 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                                 <p class="rail-note-preview">{note.preview}</p>
                                             </div>
                                             <span class="cos-row-actions">
-                                                <button
-                                                    type="button"
-                                                    class="cos-btn cos-btn--sm cos-btn--danger"
-                                                    data-testid="delete-note-btn" disabled=move || store.busy.get()
-                                                    on:click=move |_| on_delete_note(note_id.clone())
-                                                >
+                                                <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Danger test_id="delete-note-btn" disabled=move || store.busy.get() on_click=Callback::new(move |_| on_delete_note(note_id.clone()))>
                                                     {move || i18n.t("dashboardActionDelete")}
-                                                </button>
+                                                </CosButton>
                                             </span>
                                         </li>
                                     }
@@ -597,23 +574,23 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
             on_close=Callback::new(move |_| store.show_upload.set(false))
         >
             <p role="alert">{move || store.action_error.get()}</p>
-            <div class="upload-tabs">
-                <button type="button" data-testid="upload-tab-file" on:click=move |_| store.upload_tab.set("file".into())>{move || i18n.t("workbench.uploadFile")}</button>
-                <button type="button" data-testid="upload-tab-url" on:click=move |_| store.upload_tab.set("url".into())>{move || i18n.t("workbench.uploadUrl")}</button>
-                <button type="button" data-testid="upload-tab-paste" on:click=move |_| store.upload_tab.set("paste".into())>{move || i18n.t("workbench.uploadPaste")}</button>
+            <div class="upload-tabs" role="tablist">
+                <button type="button" role="tab" aria-selected=move || (store.upload_tab.get() == "file").to_string() data-testid="upload-tab-file" on:click=move |_| store.upload_tab.set("file".into())>{move || i18n.t("workbench.uploadFile")}</button>
+                <button type="button" role="tab" aria-selected=move || (store.upload_tab.get() == "url").to_string() data-testid="upload-tab-url" on:click=move |_| store.upload_tab.set("url".into())>{move || i18n.t("workbench.uploadUrl")}</button>
+                <button type="button" role="tab" aria-selected=move || (store.upload_tab.get() == "paste").to_string() data-testid="upload-tab-paste" on:click=move |_| store.upload_tab.set("paste".into())>{move || i18n.t("workbench.uploadPaste")}</button>
             </div>
             <div hidden=move || store.upload_tab.get() != "file">
                 <input type="file" data-testid="workspace-file-input" accept=SESSION_FILE_ACCEPT node_ref=file_input/>
-                <button type="button" data-testid="workspace-file-submit" disabled=move || store.busy.get()
-                    on:click=move |_| start_file_upload(token, workspace_id, file_input, toaster, store)>
+                <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Primary test_id="workspace-file-submit" loading=move || store.busy.get()
+                    on_click=Callback::new(move |_| start_file_upload(token, workspace_id, file_input, toaster, store))>
                     {move || i18n.t("workbench.startUpload")}
-                </button>
+                </CosButton>
             </div>
             <div hidden=move || store.upload_tab.get() != "url">
                 <input type="url" data-testid="workspace-url-input" prop:value=move || store.source_url.get()
                     on:input=move |ev| store.source_url.set(event_target_value(&ev))/>
-                <button type="button" data-testid="workspace-url-submit" disabled=move || store.busy.get()
-                    on:click=move |_| {
+                <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Primary test_id="workspace-url-submit" loading=move || store.busy.get()
+                    on_click=Callback::new(move |_| {
                         let tok = current_token(token);
                         let wid = workspace_id.get_untracked();
                         let url = store.source_url.get();
@@ -625,17 +602,17 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                             store.source_url.set(String::new());
                             store.show_upload.set(false);
                         }));
-                    }>
+                    })>
                     {move || i18n.t("workbench.addLink")}
-                </button>
+                </CosButton>
             </div>
             <div hidden=move || store.upload_tab.get() != "paste">
                 <input data-testid="workspace-paste-title" prop:value=move || store.paste_title.get()
                     on:input=move |ev| store.paste_title.set(event_target_value(&ev))/>
                 <textarea data-testid="workspace-paste-body" prop:value=move || store.paste_body.get()
                     on:input=move |ev| store.paste_body.set(event_target_value(&ev))></textarea>
-                <button type="button" data-testid="workspace-paste-submit" disabled=move || store.busy.get()
-                    on:click=move |_| {
+                <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Primary test_id="workspace-paste-submit" loading=move || store.busy.get()
+                    on_click=Callback::new(move |_| {
                         let tok = current_token(token);
                         let wid = workspace_id.get_untracked();
                         let title = store.paste_title.get();
@@ -649,9 +626,9 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                             store.paste_body.set(String::new());
                             store.show_upload.set(false);
                         }));
-                    }>
+                    })>
                     {move || i18n.t("workbench.addText")}
-                </button>
+                </CosButton>
             </div>
         </AppDialog>
     }

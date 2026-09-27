@@ -1,5 +1,6 @@
 
 use crate::components::shell::ApplicationLayout;
+use crate::components::ui::{CosButton, CosButtonKind};
 use crate::components::ui::Toaster;
 use crate::i18n::{UiLocale, UiTheme, t_now, use_i18n};
 use leptos::prelude::*;
@@ -34,15 +35,9 @@ pub fn SettingsPage() -> impl IntoView {
                 <div class="settings-header-left">
                     <h1 class="settings-title">{move || i18n.t("settings.pageHeading")}</h1>
                 </div>
-                <button
-                    type="button"
-                    class="cos-btn cos-btn--danger"
-                    data-testid="settings-logout"
-                    hidden=move || token.get().is_empty()
-                    on:click=on_logout
-                >
+                <CosButton kind=CosButtonKind::Danger test_id="settings-logout" hidden=move || token.get().is_empty() on_click=Callback::new(on_logout)>
                     {move || i18n.t("dashboardLogout")}
-                </button>
+                </CosButton>
             </header>
 
             <super::settings_navigation::SettingsNavigation selected=current_tab/>
@@ -141,7 +136,7 @@ fn ProfilePanel() -> impl IntoView {
                         on:input=move |ev| name.set(event_target_value(&ev))
                     />
                 </label>
-                <button type="submit" disabled=move || busy.get() data-testid="profile-save">{move || i18n.t("settings.profile.saveAction")}</button>
+                <CosButton button_type="submit" kind=CosButtonKind::Primary loading=move || busy.get() test_id="profile-save">{move || i18n.t("settings.profile.saveAction")}</CosButton>
                 {move || error.get().map(|message| view! { <p role="alert" class="settings-error">{message}</p> })}
             </form>
             </Show>

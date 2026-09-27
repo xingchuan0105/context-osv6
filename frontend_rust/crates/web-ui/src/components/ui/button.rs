@@ -1,4 +1,5 @@
 // Adapted from Rust/UI; provenance and MIT license: frontend_rust/THIRD_PARTY.md.
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use leptos::prelude::*;
 
 #[derive(Clone, Copy, Default)]
@@ -17,25 +18,20 @@ pub fn Button(
     #[prop(optional)] on_click: Option<Callback<()>>,
     children: Children,
 ) -> impl IntoView {
-    let class = match variant {
-        ButtonVariant::Primary => "cos-btn cos-btn--primary cos-btn--lg",
-        ButtonVariant::Secondary => "cos-btn cos-btn--lg",
+    let kind = match variant {
+        ButtonVariant::Primary => CosButtonKind::Primary,
+        ButtonVariant::Secondary => CosButtonKind::Default,
     };
     view! {
-        <button
-            type=button_type
-            class=class
-            disabled=move || disabled.get()
-            data-testid=test_id
-            on:click=move |_| {
-                if !disabled.get_untracked() {
-                    if let Some(callback) = on_click {
-                        callback.run(());
+        <CosButton
+            kind=kind
+            size=CosButtonSize::Lg
+            button_type=button_type
+            disabled=disabled
+            test_id=(!test_id.is_empty()).then(|| test_id.to_string())
+                on_click=on_click.unwrap_or_else(|| Callback::new(|_| ()))
+                    >
+                        {children()}
+                        </CosButton>
                     }
                 }
-            }
-        >
-            {children()}
-        </button>
-    }
-}

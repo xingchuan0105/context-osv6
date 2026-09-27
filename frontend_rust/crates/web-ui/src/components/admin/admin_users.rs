@@ -1,4 +1,5 @@
 use crate::i18n::use_i18n;
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use super::admin_accounts::fmt_epoch_date;
 use super::admin_shell::{
     admin_client, resolve_admin_token, AdminGateState, AdminPageState, AdminShell,
@@ -108,9 +109,9 @@ pub fn AdminUsersPage() -> impl IntoView {
                         prop:value=move || owner_input.get()
                         on:input=move |ev| owner_input.set(event_target_value(&ev))
                     />
-                    <button type="submit" class="cos-btn cos-btn--sm" data-testid="admin-owner-submit">
+                    <CosButton size=CosButtonSize::Sm button_type="submit" test_id="admin-owner-submit">
                         "查询用户"
-                    </button>
+                    </CosButton>
                 </form>
                 <Show
                     when=move || {
@@ -154,12 +155,7 @@ pub fn AdminUsersPage() -> impl IntoView {
                                             <td class="admin-table-mono">{user_id}</td>
                                             <td>{fmt_epoch_date(user.created_at)}</td>
                                             <td>
-                                                <button
-                                                    type="button"
-                                                    class="cos-btn cos-btn--sm cos-btn--danger"
-                                                    data-testid=format!("admin-user-delete-{}", user_id2)
-                                                    on:click=move |_| on_delete(user_id2.clone())
-                                                >
+                                                <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Danger test_id=format!("admin-user-delete-{}", user_id2) on_click=Callback::new(move |_| on_delete(user_id2.clone()))>
                                                     {move || {
                                                         if confirm_id.get().as_deref() == Some(user_id_label.as_str()) {
                                                             "确认删除"
@@ -167,7 +163,7 @@ pub fn AdminUsersPage() -> impl IntoView {
                                                             "删除"
                                                         }
                                                     }}
-                                                </button>
+                                                </CosButton>
                                             </td>
                                         </tr>
                                     }

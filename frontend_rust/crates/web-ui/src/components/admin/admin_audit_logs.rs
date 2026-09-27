@@ -1,4 +1,5 @@
 use crate::i18n::use_i18n;
+use crate::components::ui::{CosButton, CosButtonSize};
 use super::admin_shell::{
     admin_client, resolve_admin_token, AdminGateState, AdminPageState, AdminShell,
 };
@@ -210,17 +211,12 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
                             })
                             .collect_view()}
                     </select>
-                    <button type="submit" class="cos-btn cos-btn--sm" data-testid="admin-audit-submit">
+                    <CosButton size=CosButtonSize::Sm button_type="submit" test_id="admin-audit-submit">
                         "查询"
-                    </button>
-                    <button
-                        type="button"
-                        class="cos-btn cos-btn--sm"
-                        data-testid="admin-audit-csv"
-                        on:click=on_export
-                    >
+                    </CosButton>
+                    <CosButton size=CosButtonSize::Sm test_id="admin-audit-csv" on_click=Callback::new(on_export)>
                         "导出 CSV"
-                    </button>
+                    </CosButton>
                 </form>
                 <Show
                     when=move || {
@@ -270,26 +266,15 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
                     </table>
                 </div>
                 <div class="admin-pager" data-testid="admin-audit-pager">
-                    <button
-                        type="button"
-                        class="cos-btn cos-btn--sm"
-                        data-testid="admin-audit-prev"
-                        disabled=move || prev_disabled.get()
-                        on:click=on_prev
-                    >
+                    <CosButton size=CosButtonSize::Sm test_id="admin-audit-prev" disabled=move || prev_disabled.get() on_click=Callback::new(on_prev)>
                         "上一页"
-                    </button>
+                    </CosButton>
                     <span class="admin-pager-label" data-testid="admin-audit-page-label">
                         {move || format!("第 {} 页", applied.get().page.unwrap_or(1))}
                     </span>
-                    <button
-                        type="button"
-                        class="cos-btn cos-btn--sm"
-                        data-testid="admin-audit-next"
-                        on:click=on_next
-                    >
+                    <CosButton size=CosButtonSize::Sm test_id="admin-audit-next" on_click=Callback::new(on_next)>
                         "下一页"
-                    </button>
+                    </CosButton>
                 </div>
             </section>
         </AdminShell>

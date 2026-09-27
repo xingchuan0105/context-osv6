@@ -1,4 +1,5 @@
 use crate::api_base::poc_api_base;
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::i18n::{tf_now, t_now, use_i18n};
 use leptos::prelude::*;
 use leptos_router::hooks::{use_navigate, use_query_map};
@@ -78,14 +79,9 @@ pub fn ResetPasswordRequestPage() -> impl IntoView {
                             }
                         })
                     }}
-                    <button
-                        type="submit"
-                        class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block"
-                        data-testid="reset-request-submit"
-                        disabled=move || loading.get()
-                    >
+                    <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg block=true button_type="submit" test_id="reset-request-submit" disabled=move || loading.get()>
                         {move || if loading.get() { i18n.t("authResetSendSubmitting") } else { i18n.t("auth.resetGetCode") }}
-                    </button>
+                    </CosButton>
                 </form>
                 <footer class="auth-footer-links">
                     <a href="/login" class="auth-link">{move || i18n.t("authResetBackToLogin")}</a>
@@ -174,14 +170,9 @@ pub fn ResetPasswordVerifyPage() -> impl IntoView {
                             }
                         })
                     }}
-                    <button
-                        type="submit"
-                        class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block"
-                        data-testid="reset-verify-submit"
-                        disabled=move || loading.get()
-                    >
+                    <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg block=true button_type="submit" test_id="reset-verify-submit" disabled=move || loading.get()>
                         {move || if loading.get() { i18n.t("auth.resetVerifying") } else { i18n.t("auth.resetVerifySubmit") }}
-                    </button>
+                    </CosButton>
                 </form>
                 <footer class="auth-footer-links">
                     <a href="/reset-password" class="auth-link">{move || i18n.t("auth.resetResend")}</a>
@@ -296,14 +287,9 @@ pub fn ResetPasswordConfirmPage() -> impl IntoView {
                         })
                     }}
                     <Show when=move || !success.get()>
-                        <button
-                            type="submit"
-                            class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block"
-                            data-testid="reset-confirm-submit"
-                            disabled=move || loading.get()
-                        >
+                        <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg block=true button_type="submit" test_id="reset-confirm-submit" disabled=move || loading.get()>
                             {move || if loading.get() { i18n.t("authResetConfirmSubmitting") } else { i18n.t("auth.resetFinish") }}
-                        </button>
+                        </CosButton>
                     </Show>
                     <Show when=move || success.get()>
                         <div class="auth-success-message" role="status" data-testid="reset-success">

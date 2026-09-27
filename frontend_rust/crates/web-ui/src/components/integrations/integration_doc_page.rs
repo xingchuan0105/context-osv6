@@ -1,4 +1,5 @@
 use crate::components::help::public_common::PublicSeoHead;
+use crate::components::ui::{CosButton};
 use crate::components::help::public_content::{integration_doc, INTEGRATIONS_SHARED};
 use leptos::prelude::*;
 
@@ -11,7 +12,7 @@ pub fn IntegrationDocPage(slug: &'static str) -> impl IntoView {
         None => view! {
             <main class="pub-shell" data-testid="integrations-unknown">
                 <p class="pub-muted">"未找到该集成页。"</p>
-                <a href="/integrations" class="cos-btn">"返回全部集成"</a>
+                <CosButton href="/integrations">"返回全部集成"</CosButton>
             </main>
         }
         .into_any(),
@@ -67,10 +68,10 @@ fn render_doc(doc: &'static crate::components::help::public_content::Integration
                     <h1 class="pub-title">{doc.h1}</h1>
                     <p class="pub-muted">{shared.author_line}</p>
                     <div class="cos-btn-row">
-                        <a href="/help/api-access/agents" class="cos-btn">{shared.button_agents}</a>
-                        <a href="/desktop" class="cos-btn">{shared.button_desktop}</a>
-                        <a href="/pricing" class="cos-btn">{shared.button_pricing}</a>
-                        <a href="/integrations" class="cos-btn">{shared.back_label}</a>
+                        <CosButton href="/help/api-access/agents">{shared.button_agents}</CosButton>
+                        <CosButton href="/desktop">{shared.button_desktop}</CosButton>
+                        <CosButton href="/pricing">{shared.button_pricing}</CosButton>
+                        <CosButton href="/integrations">{shared.back_label}</CosButton>
                     </div>
                 </header>
 

@@ -1,4 +1,5 @@
 use crate::api_base::poc_api_base;
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::i18n::{tf_now, t_now, use_i18n};
 use leptos::prelude::*;
 use leptos_router::hooks::{use_navigate, use_query_map};
@@ -124,14 +125,9 @@ pub fn LoginPage() -> impl IntoView {
                             }
                         })
                     }}
-                    <button
-                        type="submit"
-                        class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block"
-                        data-testid="login-submit"
-                        disabled=move || loading.get()
-                    >
+                    <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg block=true button_type="submit" test_id="login-submit" disabled=move || loading.get()>
                         {move || if loading.get() { i18n.t("authLoginSubmitting") } else { i18n.t("auth.loginAria") }}
-                    </button>
+                    </CosButton>
                 </form>
                 <footer class="auth-footer-links">
                     <a href="/register" class="auth-link" data-testid="goto-register">{move || i18n.t("auth.noAccountCta")}</a>

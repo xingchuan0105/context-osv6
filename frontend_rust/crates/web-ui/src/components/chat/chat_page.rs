@@ -3,6 +3,7 @@ use crate::components::chat::{
     ChatCanvasModel, ChatComposer, MessageActions, PreparedUserTurn,
 };
 use crate::components::icons::{Icon, IconView};
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize, CosIconButton};
 use crate::components::project::{ProjectPanel, ProjectStore};
 use crate::components::shell::{ContextTopBar, NavigationRail, NavigationState, SearchPalette};
 use crate::components::ui::AppDialog;
@@ -646,13 +647,7 @@ pub fn ChatPage(
                     <span class="rail-session-title">{title.clone()}</span>
                 </button>
                 <span class="cos-row-actions">
-                    <button
-                        type="button"
-                        class="cos-icon-btn cos-icon-btn--sm"
-                        data-testid="pin-session"
-                        aria-label=move || i18n.t(if pinned { "workspaceUnpinSessionAction" } else { "workspacePinSessionAction" })
-                        disabled=move || rail_action_busy.get()
-                        on:click=move |_| {
+                    <CosIconButton icon=Icon::Pin size=CosButtonSize::Sm test_id="pin-session" aria_label=move || i18n.t(if pinned { "workspaceUnpinSessionAction" } else { "workspacePinSessionAction" }) disabled=move || rail_action_busy.get() on_click=Callback::new(move |_| {
                             let tok = token.get_untracked();
                             if tok.is_empty() || rail_action_busy.get_untracked() { return; }
                             rail_action_busy.set(true);
@@ -668,26 +663,12 @@ pub fn ChatPage(
                                     Err(err) => rail_action_error.set(Some(err.to_string())),
                                 }
                             });
-                        }
-                    ><IconView kind=Icon::Pin size=14/></button>
-                    <button
-                        type="button"
-                        class="cos-icon-btn cos-icon-btn--sm"
-                        data-testid="rename-session"
-                        aria-label=move || i18n.t("nav.renameSession")
-                        disabled=move || rail_action_busy.get()
-                        on:click=move |_| {
+                        })/>
+                    <CosIconButton icon=Icon::Pencil size=CosButtonSize::Sm test_id="rename-session" aria_label=move || i18n.t("nav.renameSession") disabled=move || rail_action_busy.get() on_click=Callback::new(move |_| {
                             rename_session_value.set(title.clone());
                             rename_session.set(Some(sid_rename.clone()));
-                        }
-                    ><IconView kind=Icon::Pencil size=14/></button>
-                    <button
-                        type="button"
-                        class="cos-icon-btn cos-icon-btn--sm cos-icon-btn--danger"
-                        data-testid="delete-session"
-                        aria-label=move || i18n.t("dashboardActionDelete")
-                        disabled=move || rail_action_busy.get()
-                        on:click=move |_| {
+                        })/>
+                    <CosIconButton icon=Icon::Trash kind=CosButtonKind::Danger size=CosButtonSize::Sm test_id="delete-session" aria_label=move || i18n.t("dashboardActionDelete") disabled=move || rail_action_busy.get() on_click=Callback::new(move |_| {
                             let tok = token.get_untracked();
                             if tok.is_empty() || rail_action_busy.get_untracked() { return; }
                             rail_action_busy.set(true);
@@ -714,8 +695,7 @@ pub fn ChatPage(
                                     Err(err) => rail_action_error.set(Some(err.to_string())),
                                 }
                             });
-                        }
-                    ><IconView kind=Icon::Trash size=14/></button>
+                        })/>
                 </span>
             </li>
         }
@@ -734,15 +714,9 @@ pub fn ChatPage(
         <div class="chat-shell">
             {let navigate = navigate.clone(); (!embedded).then(move || view! {
             <NavigationRail state=navigation on_search=open_search>
-                <button
-                    type="button"
-                    class="cos-btn cos-btn--block"
-                    data-testid="new-chat-button"
-                    on:click=start_new
-                >
-                    <IconView kind=Icon::Plus/>
+                <CosButton icon=Icon::Plus block=true test_id="new-chat-button" on_click=Callback::new(start_new)>
                     {move || i18n.t("chat.newConversation")}
-                </button>
+                </CosButton>
                 {move || rail_action_error.get().map(|message| {
                     view! { <p role="alert" class="chat-error" data-testid="rail-action-error">{message}</p> }
                 })}
@@ -764,14 +738,7 @@ pub fn ChatPage(
                             {move || view! { <IconView kind=if projects_collapsed.get() { Icon::ChevronRight } else { Icon::ChevronDown } size=12/> }}
                             <span>{move || i18n.t("nav.projects")}</span>
                         </button>
-                        <button
-                            type="button"
-                            class="cos-icon-btn cos-icon-btn--sm"
-                            data-testid="new-project-button"
-                            aria-label=move || i18n.t("nav.newProject")
-                            title=move || i18n.t("nav.newProject")
-                            disabled=move || rail_action_busy.get()
-                            on:click={
+                        <CosIconButton icon=Icon::Plus size=CosButtonSize::Sm test_id="new-project-button" aria_label=move || i18n.t("nav.newProject") title=move || i18n.t("nav.newProject") disabled=move || rail_action_busy.get() on_click=Callback::new({
                                 let navigate = navigate.clone();
                                 move |_| {
                                 let tok = token.get_untracked();
@@ -796,10 +763,7 @@ pub fn ChatPage(
                                     }
                                 });
                                 }
-                            }
-                        >
-                            <IconView kind=Icon::Plus size=14/>
-                        </button>
+                            })/>
                     </div>
                     <div id="rail-projects-list" hidden=move || projects_collapsed.get()>
                         <Show when=move || workspaces_loading.get()>
@@ -808,10 +772,9 @@ pub fn ChatPage(
                         {move || workspaces_error.get().map(|message| view! {
                             <div class="chat-session-error" data-testid="projects-error">
                                 <p class="chat-error" role="alert">{message}</p>
-                                <button type="button" class="cos-btn cos-btn--sm" data-testid="projects-retry"
-                                    on:click=move |_| workspaces_gen.update(|n| *n += 1)>
+                                <CosButton size=CosButtonSize::Sm test_id="projects-retry" on_click=Callback::new(move |_| workspaces_gen.update(|n| *n += 1))>
                                     {move || i18n.t("chat.retry")}
-                                </button>
+                                </CosButton>
                             </div>
                         })}
                         <Show when=move || {
@@ -846,14 +809,14 @@ pub fn ChatPage(
                                             <div class="rail-project-row" data-current=move || {
                                                 (route_workspace_id.get().as_deref() == Some(pid_current.as_str())).to_string()
                                             }>
-                                                <button
-                                                    type="button"
-                                                    class="cos-icon-btn cos-icon-btn--sm"
-                                                    aria-expanded=move || expanded_projects.get().contains(&pid_expanded).to_string()
-                                                    aria-controls=format!("rail-project-sessions-{pid_ctl}")
-                                                    aria-label=move || i18n.t("nav.expandProject")
-                                                    data-testid="project-expand"
-                                                    on:click={
+                                                <CosIconButton
+                                                    icon=move || if expanded_projects.get().contains(&pid_icon) { Icon::ChevronDown } else { Icon::ChevronRight }
+                                                    size=CosButtonSize::Sm
+                                                    aria_expanded=Signal::derive(move || expanded_projects.get().contains(&pid_expanded))
+                                                    aria_controls=format!("rail-project-sessions-{pid_ctl}")
+                                                    aria_label=move || i18n.t("nav.expandProject")
+                                                    test_id="project-expand"
+                                                    on_click=Callback::new({
                                                         let pid_toggle = pid.clone();
                                                         move |_| {
                                                             expanded_projects.update(|set| {
@@ -861,13 +824,8 @@ pub fn ChatPage(
                                                             });
                                                             persist_expanded(&expanded_projects.get_untracked());
                                                         }
-                                                    }
-                                                >
-                                                    {move || {
-                                                        let open = expanded_projects.get().contains(&pid_icon);
-                                                        view! { <IconView kind=if open { Icon::ChevronDown } else { Icon::ChevronRight } size=12/> }
-                                                    }}
-                                                </button>
+                                                    })
+                                                />
                                                 <button
                                                     type="button"
                                                     class="rail-project-name"
@@ -889,32 +847,12 @@ pub fn ChatPage(
                                                     {name}
                                                 </button>
                                                 <span class="cos-row-actions">
-                                                    <a
-                                                        class="cos-icon-btn cos-icon-btn--sm"
-                                                        href=format!("/dashboard/{pid_share}/share")
-                                                        aria-label=move || i18n.t("navigation.share")
-                                                        title=move || i18n.t("navigation.share")
-                                                        data-testid="share-project"
-                                                    ><IconView kind=Icon::External size=14/></a>
-                                                    <button
-                                                        type="button"
-                                                        class="cos-icon-btn cos-icon-btn--sm"
-                                                        data-testid="rename-project"
-                                                        aria-label=move || i18n.t("nav.renameProject")
-                                                        disabled=move || rail_action_busy.get()
-                                                        on:click=move |_| {
+                                                    <CosIconButton icon=Icon::External size=CosButtonSize::Sm href=format!("/dashboard/{pid_share}/share") aria_label=move || i18n.t("navigation.share") title=move || i18n.t("navigation.share") test_id="share-project"/>
+                                                        <CosIconButton icon=Icon::Pencil size=CosButtonSize::Sm test_id="rename-project" aria_label=move || i18n.t("nav.renameProject") disabled=move || rail_action_busy.get() on_click=Callback::new(move |_| {
                                                             rename_project_value.set(name_rename.clone());
                                                             rename_project.set(Some(pid_rename.clone()));
-                                                        }
-                                                    ><IconView kind=Icon::Pencil size=14/></button>
-                                                    <button
-                                                        type="button"
-                                                        class="cos-icon-btn cos-icon-btn--sm cos-icon-btn--danger"
-                                                        data-testid="delete-project"
-                                                        aria-label=move || i18n.t("nav.deleteProject")
-                                                        disabled=move || rail_action_busy.get()
-                                                        on:click=move |_| delete_project.set(Some(ws_for_delete.clone()))
-                                                    ><IconView kind=Icon::Trash size=14/></button>
+                                                        })/>
+                                                    <CosIconButton icon=Icon::Trash size=CosButtonSize::Sm kind=CosButtonKind::Danger test_id="delete-project" aria_label=move || i18n.t("nav.deleteProject") disabled=move || rail_action_busy.get() on_click=Callback::new(move |_| delete_project.set(Some(ws_for_delete.clone())))/>
                                                 </span>
                                             </div>
                                             <ul
@@ -979,21 +917,16 @@ pub fn ChatPage(
                                 view! {
                                     <div class="chat-session-error" data-testid="session-list-error">
                                         <p class="chat-error" role="alert">{message}</p>
-                                        <button
-                                            type="button"
-                                            class="cos-btn cos-btn--sm"
-                                            data-testid="session-retry"
-                                            on:click=move |_| {
+                                        <CosButton size=CosButtonSize::Sm test_id="session-retry" on_click=Callback::new(move |_| {
                                                 spawn_refresh_sessions(
                                                     model,
                                                     current_token(),
                                                     Some((sessions_error, sessions_loading)),
                                                     Some(workspaces_gen),
                                                 );
-                                            }
-                                        >
+                                            })>
                                             {move || i18n.t("chat.retry")}
-                                        </button>
+                                        </CosButton>
                                     </div>
                                 }
                             })
@@ -1017,11 +950,7 @@ pub fn ChatPage(
                         view! {
                             <div class="chat-session-error" data-testid="session-error">
                                 <p class="chat-error" role="alert">{message}</p>
-                                <button
-                                    type="button"
-                                    class="cos-btn cos-btn--sm"
-                                    data-testid="history-retry"
-                                    on:click=move |_| {
+                                <CosButton size=CosButtonSize::Sm test_id="history-retry" on_click=Callback::new(move |_| {
                                         let Some(session_id) = route_session_id.get_untracked() else {
                                             return;
                                         };
@@ -1041,10 +970,9 @@ pub fn ChatPage(
                                             history_loading,
                                             history_load_gen,
                                         );
-                                    }
-                                >
+                                    })>
                                     {move || i18n.t("chat.retry")}
-                                </button>
+                                </CosButton>
                             </div>
                         }
                     })
@@ -1080,49 +1008,44 @@ pub fn ChatPage(
                                         );
                                     }
                                 }/>
-                            <button type="button" class="cos-icon-btn" data-testid="workspace-quick-add"
-                                title=move || i18n.t("workbench.uploadFile") aria-label=move || i18n.t("workbench.uploadFile")
-                                disabled=move || project_store.busy.get()
-                                on:click=move |_| {
+                            <CosIconButton icon=Icon::Plus test_id="workspace-quick-add" title=move || i18n.t("workbench.uploadFile") aria_label=move || i18n.t("workbench.uploadFile") disabled=move || project_store.busy.get() on_click=Callback::new(move |_| {
                                     if let Some(input) = quick_file_input.get() { input.set_value(""); input.click(); }
-                                }>
-                                <IconView kind=Icon::Plus size=16/>
-                            </button>
-                            <button
-                                type="button"
+                                })/>
+                                <CosButton
+                            size=CosButtonSize::Sm
                                 class="workbench-panel-entry"
-                                data-testid="workspace-open-sources"
-                                aria-expanded=move || (project_store.panel_open.get() && project_store.active_tab.get() == "sources").to_string()
-                                on:click=move |_| {
+                                test_id="workspace-open-sources"
+                                aria_expanded=Signal::derive(move || project_store.panel_open.get() && project_store.active_tab.get() == "sources")
+                                on_click=Callback::new(move |_| {
                                     if project_store.panel_open.get() && project_store.active_tab.get() == "sources" {
                                         set_panel_param.set(None);
                                     } else {
                                         set_panel_param.set(Some("sources".to_string()));
                                     }
-                                }
+                                })
                             >
                                 {move || i18n.t("navigation.sources")}
                                 <span class="workbench-pending" data-testid="source-pending-indicator"
                                     hidden=move || !project_store.busy.get() && !project_store.documents.get().iter().any(|d| d.status != "completed")>"•"</span>
-                            </button>
-                            <button
-                                type="button"
+                            </CosButton>
+                            <CosButton
+                                size=CosButtonSize::Sm
                                 class="workbench-panel-entry"
-                                data-testid="workspace-open-notes"
-                                aria-expanded=move || (project_store.panel_open.get() && project_store.active_tab.get() == "notes").to_string()
-                                on:click=move |_| {
+                                test_id="workspace-open-notes"
+                                aria_expanded=Signal::derive(move || project_store.panel_open.get() && project_store.active_tab.get() == "notes")
+                                on_click=Callback::new(move |_| {
                                     if project_store.panel_open.get() && project_store.active_tab.get() == "notes" {
                                         set_panel_param.set(None);
                                     } else {
                                         set_panel_param.set(Some("notes".to_string()));
                                     }
-                                }
+                                })
                             >
                                 {move || i18n.t("navigation.notes")}
                                 <span class="workbench-pending" data-testid="note-draft-indicator"
                                     hidden=move || project_store.new_note_title.get().is_empty() && project_store.new_note_content.get().is_empty()
                                     title=move || i18n.t("workbench.noteDraft") aria-label=move || i18n.t("workbench.noteDraft")>"•"</span>
-                            </button>
+                            </CosButton>
                             <a href=share_href class="workbench-analyze-link" data-testid="goto-share">
                                 {move || i18n.t("navigation.share")}
                             </a>
@@ -1456,7 +1379,7 @@ pub fn ChatPage(
                     <div class="chat-composer-auth-gate" data-testid="composer-auth-gate">
                         <a
                             class="chat-composer-auth-link"
-                            href=move || format!("/login?next={}", web_sdk::encode_uri_component(&location.pathname.get()))
+                            href=Signal::derive(move || format!("/login?next={}", web_sdk::encode_uri_component(&location.pathname.get())))
                             data-testid="composer-signin-link"
                         >
                             {move || i18n.t("chat.signInToSend")}
@@ -1527,15 +1450,10 @@ pub fn ChatPage(
                         on:input=move |ev| rename_project_value.set(event_target_value(&ev))
                     />
                     <div class="cos-btn-row">
-                        <button type="button" class="cos-btn" on:click=move |_| rename_project.set(None)>
+                        <CosButton on_click=Callback::new(move |_| rename_project.set(None))>
                             {move || i18n.t("commonCancel")}
-                        </button>
-                        <button
-                            type="button"
-                            class="cos-btn cos-btn--primary"
-                            data-testid="rename-project-confirm"
-                            disabled=move || rail_action_busy.get()
-                            on:click=move |_| {
+                        </CosButton>
+                        <CosButton kind=CosButtonKind::Primary test_id="rename-project-confirm" disabled=move || rail_action_busy.get() on_click=Callback::new(move |_| {
                                 let Some(pid) = rename_project.get_untracked() else { return; };
                                 let name = rename_project_value.get().trim().to_string();
                                 if name.is_empty() { return; }
@@ -1559,10 +1477,9 @@ pub fn ChatPage(
                                         Err(err) => rail_action_error.set(Some(err.to_string())),
                                     }
                                 });
-                            }
-                        >
+                            })>
                             {move || i18n.t("commonSave")}
-                        </button>
+                        </CosButton>
                     </div>
                 </AppDialog>
                 // 项目删除（二次确认；删除当前项目时退回 /chat）
@@ -1576,15 +1493,10 @@ pub fn ChatPage(
                         delete_project.get().map(|ws| i18n.tf("nav.deleteProjectConfirm", &[("name", &project_display(&i18n, &ws))]))
                     }}</p>
                     <div class="cos-btn-row">
-                        <button type="button" class="cos-btn" on:click=move |_| delete_project.set(None)>
+                        <CosButton on_click=Callback::new(move |_| delete_project.set(None))>
                             {move || i18n.t("commonCancel")}
-                        </button>
-                        <button
-                            type="button"
-                            class="cos-btn cos-btn--danger"
-                            data-testid="delete-project-confirm"
-                            disabled=move || rail_action_busy.get()
-                            on:click=move |_| {
+                        </CosButton>
+                        <CosButton kind=CosButtonKind::Danger test_id="delete-project-confirm" disabled=move || rail_action_busy.get() on_click=Callback::new(move |_| {
                                 let Some(ws) = delete_project.get_untracked() else { return; };
                                 let tok = token.get_untracked();
                                 if tok.is_empty() { return; }
@@ -1607,10 +1519,9 @@ pub fn ChatPage(
                                         Err(err) => rail_action_error.set(Some(err.to_string())),
                                     }
                                 });
-                            }
-                        >
+                            })>
                             {move || i18n.t("commonConfirmDelete")}
-                        </button>
+                        </CosButton>
                     </div>
                 </AppDialog>
                 // 会话改名
@@ -1627,15 +1538,10 @@ pub fn ChatPage(
                         on:input=move |ev| rename_session_value.set(event_target_value(&ev))
                     />
                     <div class="cos-btn-row">
-                        <button type="button" class="cos-btn" on:click=move |_| rename_session.set(None)>
+                        <CosButton on_click=Callback::new(move |_| rename_session.set(None))>
                             {move || i18n.t("commonCancel")}
-                        </button>
-                        <button
-                            type="button"
-                            class="cos-btn cos-btn--primary"
-                            data-testid="rename-session-confirm"
-                            disabled=move || rail_action_busy.get()
-                            on:click=move |_| {
+                        </CosButton>
+                        <CosButton kind=CosButtonKind::Primary test_id="rename-session-confirm" disabled=move || rail_action_busy.get() on_click=Callback::new(move |_| {
                                 let Some(sid) = rename_session.get_untracked() else { return; };
                                 let title = rename_session_value.get().trim().to_string();
                                 if title.is_empty() { return; }
@@ -1655,10 +1561,9 @@ pub fn ChatPage(
                                         Err(err) => rail_action_error.set(Some(err.to_string())),
                                     }
                                 });
-                            }
-                        >
+                            })>
                             {move || i18n.t("commonSave")}
-                        </button>
+                        </CosButton>
                     </div>
                 </AppDialog>
             })}
@@ -1770,14 +1675,9 @@ fn message_view(
             }}
             {is_user.then(|| {
                 view! {
-                    <button
-                        type="button"
-                        class="cos-btn cos-btn--sm"
-                        data-testid="edit-user-message"
-                        on:click=move |_| composer.set(edit_text.clone())
-                    >
+                    <CosButton size=CosButtonSize::Sm test_id="edit-user-message" on_click=Callback::new(move |_| composer.set(edit_text.clone()))>
                         {move || i18n.t("workspaceChatActionEdit")}
-                    </button>
+                    </CosButton>
                 }
             })}
             {notice_view(message.degrade_reasons.clone(), message.guarded)}
@@ -1998,14 +1898,9 @@ fn web_sources_button(
         let count_s = count.to_string();
         let label = use_i18n().tf("chat.webSources", &[("count", count_s.as_str())]);
         view! {
-            <button
-                type="button"
-                class="cos-btn cos-btn--sm"
-                data-testid="web-sources-button"
-                on:click=move |_| open.set(true)
-            >
+            <CosButton size=CosButtonSize::Sm test_id="web-sources-button" on_click=Callback::new(move |_| open.set(true))>
                 {label}
-            </button>
+            </CosButton>
         }
     })
 }

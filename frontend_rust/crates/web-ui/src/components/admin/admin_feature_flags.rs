@@ -1,4 +1,5 @@
 use crate::i18n::use_i18n;
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use super::admin_shell::{
     admin_client, resolve_admin_token, AdminGateState, AdminPageState, AdminShell,
 };
@@ -198,22 +199,12 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
                                     let review_cell = if req.status == "pending" {
                                         view! {
                                             <span class="admin-actions">
-                                                <button
-                                                    type="button"
-                                                    class="cos-btn cos-btn--sm"
-                                                    data-testid=format!("admin-flag-approve-{}", req.id)
-                                                    on:click=move |_| on_review(req_id.clone(), true)
-                                                >
+                                                <CosButton size=CosButtonSize::Sm test_id=format!("admin-flag-approve-{}", req.id) on_click=Callback::new(move |_| on_review(req_id.clone(), true))>
                                                     "通过"
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    class="cos-btn cos-btn--sm cos-btn--danger"
-                                                    data-testid=format!("admin-flag-reject-{}", req.id)
-                                                    on:click=move |_| on_review(req_id_reject.clone(), false)
-                                                >
+                                                </CosButton>
+                                                <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Danger test_id=format!("admin-flag-reject-{}", req.id) on_click=Callback::new(move |_| on_review(req_id_reject.clone(), false))>
                                                     "驳回"
-                                                </button>
+                                                </CosButton>
                                             </span>
                                         }
                                             .into_any()
@@ -278,14 +269,9 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
                             on:input=move |ev| req_reason.set(event_target_value(&ev))
                         />
                     </label>
-                    <button
-                        type="submit"
-                        class="cos-btn cos-btn--sm"
-                        data-testid="admin-flag-req-submit"
-                        disabled=move || busy.get()
-                    >
+                    <CosButton size=CosButtonSize::Sm button_type="submit" test_id="admin-flag-req-submit" disabled=move || busy.get()>
                         "提交请求"
-                    </button>
+                    </CosButton>
                 </form>
                 {move || {
                     result.get().map(|msg| {

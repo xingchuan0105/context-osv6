@@ -1,5 +1,6 @@
 use super::legal_markdown::{render_legal_markdown, TocEntry};
 use crate::components::help::json_ld::{OrganizationJsonLd, SoftwareApplicationJsonLd};
+use crate::components::ui::{CosButton};
 use crate::components::shell::PublicSiteHeader;
 use leptos::prelude::*;
 use leptos_meta::{Link, Meta, Title};
@@ -372,9 +373,9 @@ pub fn LegalLicensesPageView(locale: &'static str) -> impl IntoView {
                                     "Context-OS服务端与Web客户端以自研为主；整体分发遵守MIT许可证。"
                                 }}
                             </p>
-                            <a href=project_href class="cos-btn">
+                            <CosButton href=project_href>
                                 {if en { "View the full MIT license" } else { "查看MIT许可证全文" }}
-                            </a>
+                            </CosButton>
                         </section>
                         <section>
                             <h2 class="pub-h2">{if en { "Major open-source components" } else { "主要开源组件" }}</h2>
@@ -432,12 +433,12 @@ pub fn LegalLicensesPageView(locale: &'static str) -> impl IntoView {
                         <section>
                             <h2 class="pub-h2">{if en { "Full list" } else { "完整清单" }}</h2>
                             <div class="cos-btn-row">
-                                <a href=third_party_href class="cos-btn">
+                                <CosButton href=third_party_href>
                                     {if en { "View full third-party notices" } else { "查看完整第三方声明" }}
-                                </a>
-                                <a href="/legal/third-party-notices.md" download class="cos-btn">
+                                </CosButton>
+                                <CosButton href="/legal/third-party-notices.md">
                                     {if en { "Download Markdown" } else { "下载Markdown" }}
-                                </a>
+                                </CosButton>
                             </div>
                         </section>
                         <section>
@@ -532,9 +533,9 @@ pub fn LegalThirdPartyPageView(locale: &'static str) -> impl IntoView {
                                 </p>
                             </div>
                             <div class="cos-btn-row">
-                                <a href="/legal/third-party-notices.md" download class="cos-btn">
+                                <CosButton href="/legal/third-party-notices.md">
                                     {if en { "Download .md" } else { "下载 .md" }}
-                                </a>
+                                </CosButton>
                             </div>
                         </div>
                         <div class="legal-document" inner_html=html></div>

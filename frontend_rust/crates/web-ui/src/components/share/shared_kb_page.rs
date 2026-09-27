@@ -1,4 +1,5 @@
 use crate::api_base::poc_api_base;
+use crate::components::ui::{CosButton, CosButtonSize};
 use crate::components::chat::chat_page::ChatPage;
 use contracts::share::SharedWorkspacePayload;
 use leptos::prelude::*;
@@ -64,7 +65,7 @@ pub fn SharedKbPage() -> impl IntoView {
                 <div class="shared-kb-error-box" role="alert" data-testid="share-expired">
                     <h2>{move || i18n.t("share.unavailable")}</h2>
                     <p>{move || i18n.t("share.unavailableBody")}</p><p>{move || error.get()}</p>
-                    <button type="button" on:click=move |_| retry.update(|n| *n += 1)>{move || i18n.t("common.retry")}</button>
+                    <CosButton size=CosButtonSize::Sm on_click=Callback::new(move |_| retry.update(|n| *n += 1))>{move || i18n.t("common.retry")}</CosButton>
                     <a href="/login" class="dashboard-chat-link">{move || i18n.t("share.signIn")}</a>
                 </div>
             </Show>

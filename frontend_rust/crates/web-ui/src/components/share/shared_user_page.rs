@@ -1,4 +1,5 @@
 use crate::api_base::poc_api_base;
+use crate::components::ui::{CosButton, CosButtonSize};
 use leptos::prelude::*;
 use leptos_router::hooks::use_params;
 use leptos_router::params::Params;
@@ -69,9 +70,9 @@ pub fn SharedUserPage() -> impl IntoView {
                 PageState::Error(message) => view! {
                     <div>
                         <p role="alert">{message}</p>
-                        <button type="button" on:click=move |_| retry.update(|n| *n += 1)>
+                        <CosButton size=CosButtonSize::Sm on_click=Callback::new(move |_| retry.update(|n| *n += 1))>
                             {i18n.t("common.retry")}
-                        </button>
+                        </CosButton>
                     </div>
                 }.into_any(),
                 PageState::Ready(data) => {

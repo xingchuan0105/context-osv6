@@ -1,5 +1,6 @@
 use super::{AccountMenu, NotificationBell};
-use crate::components::icons::{ContextOsMark, Icon, IconView};
+use crate::components::icons::{ContextOsMark, Icon};
+use crate::components::ui::{CosButtonSize, CosIconButton};
 use crate::i18n::use_i18n;
 use crate::routes::dest;
 use leptos::prelude::*;
@@ -79,11 +80,6 @@ fn trap_navigation(event: leptos::ev::KeyboardEvent, state: NavigationState) {
 }
 
 #[component]
-fn PanelIcon() -> impl IntoView {
-    view! { <IconView kind=Icon::Sidebar/> }
-}
-
-#[component]
 pub fn NavigationRail(
     state: NavigationState,
     #[prop(optional)] on_search: Option<Callback<()>>,
@@ -100,12 +96,10 @@ pub fn NavigationRail(
                     <ContextOsMark size=20/><span>"Context-OS"</span>
                 </a>
                 {on_search.map(|open_search| view! {
-                    <button type="button" class="cos-icon-btn" id="navigation-search" data-testid="navigation-search"
-                        aria-label=move || i18n.t("nav.search") title=move || i18n.t("nav.search")
-                        on:click=move |_| open_search.run(())><IconView kind=Icon::Search/></button>
+                    <CosIconButton icon=Icon::Search id="navigation-search" test_id="navigation-search" aria_label=move || i18n.t("nav.search") title=move || i18n.t("nav.search") on_click=Callback::new(move |_| open_search.run(()))/>
                 })}
-                <button type="button" class="cos-icon-btn" id="navigation-collapse" data-testid="navigation-collapse"
-                    aria-label=move || i18n.t("chat.sessionsToggle") on:click=move |_| state.toggle()><PanelIcon/></button>
+                <CosIconButton icon=Icon::Sidebar id="navigation-collapse" test_id="navigation-collapse"
+                    aria_label=move || i18n.t("chat.sessionsToggle") on_click=Callback::new(move |_| state.toggle())/>
             </div>
             <div class="app-navigation-content">{children()}</div>
             <div class="app-navigation-account"><AccountMenu/></div>
@@ -118,9 +112,9 @@ pub fn ContextTopBar(state: NavigationState, title: Signal<String>, #[prop(optio
     let i18n = use_i18n();
     view! {
         <header class="app-context-bar" data-testid="app-top-bar">
-            <button type="button" id="navigation-toggle" class="cos-icon-btn cos-icon-btn--lg app-navigation-toggle" data-testid="chat-rail-toggle"
-                aria-controls="chat-session-drawer" aria-expanded=move || state.open.get()
-                aria-label=move || i18n.t("chat.sessionsToggle") on:click=move |_| state.toggle()><PanelIcon/></button>
+            <CosIconButton icon=Icon::Sidebar size=CosButtonSize::Lg class="app-navigation-toggle" id="navigation-toggle" test_id="chat-rail-toggle"
+                aria_controls="chat-session-drawer" aria_expanded=Signal::derive(move || state.open.get())
+                aria_label=move || i18n.t("chat.sessionsToggle") on_click=Callback::new(move |_| state.toggle())/>
             <span class="app-context-title">{move || title.get()}</span>
             <div class="app-context-actions">{children.map(|render| render())}</div>
             <NotificationBell/>

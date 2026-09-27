@@ -1,4 +1,5 @@
 use super::admin_shell::{admin_client, resolve_admin_token, AdminPageState, AdminShell};
+use crate::components::ui::{CosButton, CosButtonSize};
 use leptos::prelude::*;
 use web_sdk::AdminBroadcastRequest;
 
@@ -99,14 +100,9 @@ pub fn AdminBroadcastPage() -> impl IntoView {
                             on:input=move |ev| event_type.set(event_target_value(&ev))
                         />
                     </label>
-                    <button
-                        type="submit"
-                        class="cos-btn cos-btn--sm"
-                        data-testid="admin-broadcast-submit"
-                        disabled=move || busy.get()
-                    >
+                    <CosButton size=CosButtonSize::Sm button_type="submit" test_id="admin-broadcast-submit" disabled=move || busy.get()>
                         {move || if busy.get() { "发送中…" } else { "发送公告" }}
-                    </button>
+                    </CosButton>
                 </form>
                 {move || {
                     created.get().map(|count| {

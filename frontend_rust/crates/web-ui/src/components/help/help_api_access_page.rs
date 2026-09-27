@@ -1,4 +1,5 @@
 use super::public_common::PublicSeoHead;
+use crate::components::ui::{CosButton};
 use super::public_content::{api_access_copy, author_line};
 use leptos::prelude::*;
 
@@ -45,11 +46,11 @@ pub fn HelpApiAccessPageView(locale: &'static str) -> impl IntoView {
                             <p class="pub-muted">{c.evidence_line}</p>
                         </div>
                         <div class="cos-btn-row">
-                            <a href="/help" class="cos-btn">{c.back_help}</a>
-                            <a href="/help/api-access/agents" class="cos-btn">{c.agent_docs}</a>
-                            <a href="/help/faq" class="cos-btn">{c.cta_faq}</a>
-                            <a href="/help/compare" class="cos-btn">{c.cta_compare}</a>
-                            <a href="/integrations" class="cos-btn">{c.cta_integrations}</a>
+                            <CosButton href="/help">{c.back_help}</CosButton>
+                            <CosButton href="/help/api-access/agents">{c.agent_docs}</CosButton>
+                            <CosButton href="/help/faq">{c.cta_faq}</CosButton>
+                            <CosButton href="/help/compare">{c.cta_compare}</CosButton>
+                            <CosButton href="/integrations">{c.cta_integrations}</CosButton>
                         </div>
                     </div>
                 </header>
@@ -74,7 +75,7 @@ pub fn HelpApiAccessPageView(locale: &'static str) -> impl IntoView {
                             .collect_view()}
                     </ol>
                     <div class="cos-btn-row">
-                        <a href="/help/api-access/agents" class="cos-btn">{c.agent_docs}</a>
+                        <CosButton href="/help/api-access/agents">{c.agent_docs}</CosButton>
                     </div>
                 </section>
             </div>

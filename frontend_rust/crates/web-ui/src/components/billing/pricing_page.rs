@@ -1,5 +1,6 @@
 use crate::api_base::poc_api_base;
 use crate::components::shell::{PublicSiteHeader, PublicFooter};
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::components::ui::AppDialog;
 use crate::i18n::{UiLocale, interpolate, lookup, use_i18n};
 use leptos::prelude::*;
@@ -120,47 +121,27 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
 
             <main class="pricing-content">
                 <div class="pricing-interval" data-testid="interval-toggle">
-                    <button
-                        type="button"
-                        class=move || if interval.get() == "month" { "cos-btn cos-btn--sm is-active" } else { "cos-btn cos-btn--sm" }
-                        data-testid="interval-month"
-                        on:click=move |_| interval.set("month".to_string())
-                    >
+                    <CosButton size=CosButtonSize::Sm test_id="interval-month" on_click=Callback::new(move |_| interval.set("month".to_string())) active=move || interval.get() == "month">
                         {move || t("pricingMonthly")}
-                    </button>
-                    <button
-                        type="button"
-                        class=move || if interval.get() == "year" { "cos-btn cos-btn--sm is-active" } else { "cos-btn cos-btn--sm" }
-                        data-testid="interval-year"
-                        on:click=move |_| interval.set("year".to_string())
-                    >
+                    </CosButton>
+                    <CosButton size=CosButtonSize::Sm test_id="interval-year" on_click=Callback::new(move |_| interval.set("year".to_string())) active=move || interval.get() == "year">
                         {move || t("pricingYearly")}
-                    </button>
+                    </CosButton>
                 </div>
                 <p class="settings-error" role="status" hidden=move || !plans_failed.get() data-testid="plans-fallback">
                     {move || t("pricing.catalogFailed")}
                 </p>
                 <p role="status" hidden=move || !catalog_loading.get()>{move || t("common.loading")}</p>
-                <button type="button" data-testid="pricing-retry" disabled=move || catalog_loading.get() on:click=move |_| refresh.update(|n| *n += 1)>{move || t("common.retry")}</button>
+                <CosButton size=CosButtonSize::Sm test_id="pricing-retry" loading=move || catalog_loading.get() on_click=Callback::new(move |_| refresh.update(|n| *n += 1))>{move || t("common.retry")}</CosButton>
                     <div class="topup-provider-selector">
                         <label class="topup-label">{move || t("pricingPayMethodLabel")}</label>
                         <div class="topup-providers-row">
-                            <button
-                                type="button"
-                                class=move || if selected_provider.get() == "alipay" { "cos-btn cos-btn--sm is-active" } else { "cos-btn cos-btn--sm" }
-                                data-testid="provider-alipay"
-                                on:click=move |_| selected_provider.set("alipay".to_string())
-                            >
+                            <CosButton size=CosButtonSize::Sm test_id="provider-alipay" on_click=Callback::new(move |_| selected_provider.set("alipay".to_string())) active=move || selected_provider.get() == "alipay">
                                 {move || t("pricing.alipayButton")}
-                            </button>
-                            <button
-                                type="button"
-                                class=move || if selected_provider.get() == "creem" { "cos-btn cos-btn--sm is-active" } else { "cos-btn cos-btn--sm" }
-                                data-testid="provider-creem"
-                                on:click=move |_| selected_provider.set("creem".to_string())
-                            >
+                            </CosButton>
+                            <CosButton size=CosButtonSize::Sm test_id="provider-creem" on_click=Callback::new(move |_| selected_provider.set("creem".to_string())) active=move || selected_provider.get() == "creem">
                                 {move || t("pricing.creemButton")}
-                            </button>
+                            </CosButton>
                         </div>
                     </div>
 
@@ -211,7 +192,7 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                                             <h2 class="pricing-plan-name">{name}</h2>
                                             <div class="pricing-plan-price">{price}</div>
                                             <p class="pricing-plan-desc">{desc}</p>
-                                            <button type="button" data-testid="subscribe-plan" disabled=move || current || free || catalog_loading.get() aria-disabled=move || loading.get() on:click=move |_| checkout(Some(purchase_id.clone()))>{move || t(if current { "pricing.currentPlan" } else if free { "pricing.freePlan" } else if loading.get() { "common.saving" } else { "pricing.subscribe" })}</button>
+                                            <CosButton kind=CosButtonKind::Primary block=true test_id="subscribe-plan" disabled=move || current || free || catalog_loading.get() loading=move || loading.get() on_click=Callback::new(move |_| checkout(Some(purchase_id.clone())))>{move || t(if current { "pricing.currentPlan" } else if free { "pricing.freePlan" } else if loading.get() { "common.saving" } else { "pricing.subscribe" })}</CosButton>
                                         </div>
                                     }
                                 })
@@ -254,20 +235,14 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                                         let id_click = id.clone();
                                         let test_id = format!("pack-{yuan}");
                                         view! {
-                                            <button
-                                                type="button"
-                                                class=move || {
-                                                    if selected_pack.get() == id {
-                                                        "cos-btn cos-btn--sm is-active"
-                                                    } else {
-                                                        "cos-btn cos-btn--sm"
-                                                    }
-                                                }
-                                                data-testid=test_id
-                                                on:click=move |_| selected_pack.set(id_click.clone())
+                                            <CosButton
+                                                size=CosButtonSize::Sm
+                                                active=move || selected_pack.get() == id
+                                                    test_id=test_id
+                                                        on_click=Callback::new(move |_| selected_pack.set(id_click.clone()))
                                             >
                                                 {format!("¥{yuan}")}
-                                            </button>
+                                            </CosButton>
                                         }
                                     })
                                     .collect_view()
@@ -276,16 +251,9 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                     </div>
 
                     <div class="topup-action-row">
-                        <button
-                            type="button"
-                            class="cos-btn cos-btn--primary cos-btn--lg cos-btn--block"
-                            data-testid="btn-start-topup"
-                            disabled=move || catalog_loading.get() || selected_pack.get().is_empty()
-                            aria-disabled=move || loading.get()
-                            on:click=move |_| checkout(None)
-                        >
+                        <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg block=true test_id="btn-start-topup" disabled=move || catalog_loading.get() || selected_pack.get().is_empty() on_click=Callback::new(move |_| checkout(None))>
                             {move || if loading.get() { t("pricingTopupLoading") } else { t("pricing.topupNow") }}
-                        </button>
+                        </CosButton>
                     </div>
 
                     <section class="pricing-faq" data-testid="pricing-faq">
