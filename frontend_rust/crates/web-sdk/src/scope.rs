@@ -23,12 +23,6 @@ impl Capability {
         }
     }
 
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Rag => "知识库",
-            Self::Search => "网络搜索",
-        }
-    }
 }
 
 /// Stable order: rag then search; dedupe; ignore unknown.

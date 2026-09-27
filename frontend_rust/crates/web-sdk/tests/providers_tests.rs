@@ -1,5 +1,5 @@
 use web_sdk::{
-    BrowserRestClient, ProviderSecretRow, TransportError, has_quick_chat_byok, model_role_label,
+    BrowserRestClient, ProviderSecretRow, TransportError, has_quick_chat_byok,
     parse_provider_secrets, provider_secrets_url,
 };
 
@@ -107,18 +107,6 @@ fn has_quick_chat_byok_checks_revoked_and_active() {
     assert!(!has_quick_chat_byok(&other_purpose));
 }
 
-#[test]
-fn model_role_label_covers_quick_chat_and_agent() {
-    assert_eq!(
-        model_role_label("quick_chat", false),
-        "对话 · qwen3.8-flash (默认)"
-    );
-    assert_eq!(
-        model_role_label("quick_chat", true),
-        "对话 · qwen3.8-flash (自定义密钥)"
-    );
-    assert_eq!(model_role_label("agent", false), "工作区 Agent");
-}
 
 #[tokio::test]
 async fn native_list_provider_secrets_is_unavailable() {

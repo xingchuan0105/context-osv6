@@ -2,7 +2,7 @@ use super::legal_markdown::{render_legal_markdown, TocEntry};
 use crate::components::help::json_ld::{OrganizationJsonLd, SoftwareApplicationJsonLd};
 use crate::components::shell::PublicSiteHeader;
 use leptos::prelude::*;
-use leptos_meta::{Link, Meta, Title};
+use leptos_meta::{Html, Link, Meta, Title};
 
 struct LegalShellCopy {
     updated_prefix: &'static str,
@@ -189,6 +189,7 @@ fn legal_seo(locale: &str) -> (&'static str, &'static str, &'static str) {
 
 #[component]
 pub fn LegalCenterPageView(locale: &'static str) -> impl IntoView {
+    let html_lang = if locale == "en" { "en" } else { "zh-CN" };
     let (seo_title, seo_description, canonical) = legal_seo(locale);
     let en = locale == "en";
     let (title, lead, updated_label, contact) = if en {
@@ -221,6 +222,7 @@ pub fn LegalCenterPageView(locale: &'static str) -> impl IntoView {
     let licenses_href = format!("{prefix}/licenses");
 
     view! {
+        <Html {..} lang=html_lang/>
         <OrganizationJsonLd locale=locale/>
         <SoftwareApplicationJsonLd locale=locale/>
         <Title text=seo_title/>
@@ -267,6 +269,7 @@ pub fn LegalCenterPageView(locale: &'static str) -> impl IntoView {
 
 #[component]
 pub fn LegalTermsPageView(locale: &'static str) -> impl IntoView {
+    let html_lang = if locale == "en" { "en" } else { "zh-CN" };
     let en = locale == "en";
     let (html, toc) = render_doc(if en { TERMS_EN_MD } else { TERMS_ZH_MD });
     let (seo_title, seo_description, canonical) = if en {
@@ -283,6 +286,7 @@ pub fn LegalTermsPageView(locale: &'static str) -> impl IntoView {
         )
     };
     view! {
+        <Html {..} lang=html_lang/>
         <Title text=seo_title/>
         <Meta name="description" content=seo_description/>
         <Link rel="canonical" href=canonical/>
@@ -301,6 +305,7 @@ pub fn LegalTermsPageView(locale: &'static str) -> impl IntoView {
 
 #[component]
 pub fn LegalPrivacyPageView(locale: &'static str) -> impl IntoView {
+    let html_lang = if locale == "en" { "en" } else { "zh-CN" };
     let en = locale == "en";
     let (html, toc) = render_doc(if en { PRIVACY_EN_MD } else { PRIVACY_ZH_MD });
     let (seo_title, seo_description, canonical) = if en {
@@ -317,6 +322,7 @@ pub fn LegalPrivacyPageView(locale: &'static str) -> impl IntoView {
         )
     };
     view! {
+        <Html {..} lang=html_lang/>
         <Title text=seo_title/>
         <Meta name="description" content=seo_description/>
         <Link rel="canonical" href=canonical/>
@@ -335,6 +341,7 @@ pub fn LegalPrivacyPageView(locale: &'static str) -> impl IntoView {
 
 #[component]
 pub fn LegalLicensesPageView(locale: &'static str) -> impl IntoView {
+    let html_lang = if locale == "en" { "en" } else { "zh-CN" };
     let en = locale == "en";
     let (seo_title, seo_description, canonical) = if en {
         (
@@ -353,6 +360,7 @@ pub fn LegalLicensesPageView(locale: &'static str) -> impl IntoView {
     let project_href = format!("{prefix}/licenses/project");
     let third_party_href = format!("{prefix}/licenses/third-party");
     view! {
+        <Html {..} lang=html_lang/>
         <Title text=seo_title/>
         <Meta name="description" content=seo_description/>
         <Link rel="canonical" href=canonical/>
@@ -459,6 +467,7 @@ pub fn LegalLicensesPageView(locale: &'static str) -> impl IntoView {
 
 #[component]
 pub fn LegalProjectLicensePageView(locale: &'static str) -> impl IntoView {
+    let html_lang = if locale == "en" { "en" } else { "zh-CN" };
     let en = locale == "en";
     let (seo_title, seo_description, canonical) = if en {
         (
@@ -474,6 +483,7 @@ pub fn LegalProjectLicensePageView(locale: &'static str) -> impl IntoView {
         )
     };
     view! {
+        <Html {..} lang=html_lang/>
         <Title text=seo_title/>
         <Meta name="description" content=seo_description/>
         <Link rel="canonical" href=canonical/>
@@ -494,6 +504,7 @@ pub fn LegalProjectLicensePageView(locale: &'static str) -> impl IntoView {
 
 #[component]
 pub fn LegalThirdPartyPageView(locale: &'static str) -> impl IntoView {
+    let html_lang = if locale == "en" { "en" } else { "zh-CN" };
     let en = locale == "en";
     let (html, toc) = render_legal_markdown(THIRD_PARTY_MD);
     let total = count_third_party_entries(THIRD_PARTY_MD);
@@ -512,6 +523,7 @@ pub fn LegalThirdPartyPageView(locale: &'static str) -> impl IntoView {
         )
     };
     view! {
+        <Html {..} lang=html_lang/>
         <Title text=seo_title/>
         <Meta name="description" content=seo_description/>
         <Link rel="canonical" href=canonical/>

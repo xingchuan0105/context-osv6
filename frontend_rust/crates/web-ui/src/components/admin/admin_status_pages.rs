@@ -1,3 +1,4 @@
+use crate::i18n::use_i18n;
 use super::admin_shell::{admin_client, resolve_admin_token, AdminPageState, AdminShell};
 use leptos::prelude::*;
 use web_sdk::{AdminDegradationStatus, AdminHealthStatus, AdminRagHealthStatus, AdminWorkerStatus};
@@ -9,9 +10,10 @@ pub fn AdminStatList(
     list_test_id: &'static str,
     empty_test_id: &'static str,
 ) -> impl IntoView {
+    let i18n = use_i18n();
     view! {
         <Show when=move || rows.get().is_empty()>
-            <p class="admin-empty" data-testid=empty_test_id>"暂无数据。"</p>
+            <p class="admin-empty" data-testid=empty_test_id>{move || i18n.t("admin.noData")}</p>
         </Show>
         <div class="admin-stat-list" data-testid=list_test_id>
             <For
@@ -68,7 +70,7 @@ pub fn AdminHealthPage() -> impl IntoView {
     });
 
     view! {
-        <AdminShell title="服务健康" test_id="admin-health-page">
+        <AdminShell title="admin.title.health" test_id="admin-health-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
                     <h2 class="admin-panel-title">"基础设施与服务健康检查"</h2>
@@ -119,7 +121,7 @@ pub fn AdminRagHealthPage() -> impl IntoView {
     });
 
     view! {
-        <AdminShell title="RAG 健康" test_id="admin-rag-health-page">
+        <AdminShell title="admin.title.ragHealth" test_id="admin-rag-health-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
                     <h2 class="admin-panel-title">"RAG 检索质量与降级指标"</h2>
@@ -170,7 +172,7 @@ pub fn AdminWorkersPage() -> impl IntoView {
     });
 
     view! {
-        <AdminShell title="Workers 状态" test_id="admin-workers-page">
+        <AdminShell title="admin.title.workers" test_id="admin-workers-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
                     <h2 class="admin-panel-title">"后台异步队列与 Worker 节点"</h2>
@@ -219,7 +221,7 @@ pub fn AdminDegradationPage() -> impl IntoView {
     });
 
     view! {
-        <AdminShell title="降级策略" test_id="admin-degradation-page">
+        <AdminShell title="admin.title.degradation" test_id="admin-degradation-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
                     <h2 class="admin-panel-title">"服务降级状态观测"</h2>

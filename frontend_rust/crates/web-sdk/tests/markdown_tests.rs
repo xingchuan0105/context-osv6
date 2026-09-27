@@ -2,7 +2,7 @@ use web_sdk::render_assistant_markdown;
 
 #[test]
 fn empty_input_is_empty_html() {
-    assert_eq!(render_assistant_markdown(""), "");
+    assert_eq!(render_assistant_markdown("", "复制"), "");
 }
 
 #[test]
@@ -25,7 +25,7 @@ fn renders_headings_lists_tables_code_and_emphasis() {
         "~~删除~~",
     ]
     .join("\n");
-    let html = render_assistant_markdown(&src);
+    let html = render_assistant_markdown(&src, "复制");
     assert!(html.contains("<h1>标题</h1>"), "{html}");
     assert!(html.contains("<li>一项</li>"), "{html}");
     assert!(html.contains("<table>"), "{html}");
@@ -40,7 +40,7 @@ fn renders_headings_lists_tables_code_and_emphasis() {
 
 #[test]
 fn fenced_code_keeps_language_and_copy_control() {
-    let html = render_assistant_markdown("```rust\nfn main() {}\n```");
+    let html = render_assistant_markdown("```rust\nfn main() {}\n```", "复制");
     assert!(html.contains("chat-code-lang"), "{html}");
     assert!(html.contains("rust"), "{html}");
     assert!(html.contains("fn main() {}"), "{html}");
@@ -48,7 +48,7 @@ fn fenced_code_keeps_language_and_copy_control() {
 
 #[test]
 fn safe_markdown_image_becomes_figure() {
-    let html = render_assistant_markdown("![示意图](https://ok.example/a.png)");
+    let html = render_assistant_markdown("![示意图](https://ok.example/a.png)", "复制");
     assert!(html.contains("chat-figure"), "{html}");
     assert!(html.contains("https://ok.example/a.png"), "{html}");
 }
@@ -68,7 +68,7 @@ fn strips_script_event_handlers_and_javascript_urls() {
         "[ok](https://ok.example)",
     ]
     .join("\n");
-    let html = render_assistant_markdown(&src);
+    let html = render_assistant_markdown(&src, "复制");
     let lower = html.to_ascii_lowercase();
     assert!(html.contains("<h1>安全</h1>"), "{html}");
     assert!(html.contains("安全段落"), "{html}");
@@ -85,7 +85,7 @@ fn strips_script_event_handlers_and_javascript_urls() {
 #[test]
 fn drops_raw_html_blocks_including_iframe() {
     let src = "<iframe src=\"https://evil.example\"></iframe>\n\n[ok](https://ok.example)";
-    let html = render_assistant_markdown(src);
+    let html = render_assistant_markdown(src, "复制");
     let lower = html.to_ascii_lowercase();
     assert!(!lower.contains("<iframe"), "{html}");
     assert!(!lower.contains("evil.example"), "{html}");

@@ -1,5 +1,5 @@
 use leptos::prelude::*;
-use leptos_meta::{Link, Meta, Title};
+use leptos_meta::{Html, Link, Meta, Title};
 use leptos_router::hooks::use_navigate;
 use leptos_router::NavigateOptions;
 use serde::Deserialize;
@@ -180,6 +180,7 @@ enum DownloadState {
 /// 下载信息来自 `/releases/desktop/latest.json`；未发布时呈现 Unavailable 态。
 #[component]
 pub fn DesktopProductPage(locale: &'static str) -> impl IntoView {
+    let html_lang = if locale == "en" { "en" } else { "zh-CN" };
     let t = desktop_copy(locale);
     let (seo_title, seo_description, canonical) = desktop_seo(locale);
     let state = RwSignal::new(DownloadState::Loading);
@@ -207,6 +208,7 @@ pub fn DesktopProductPage(locale: &'static str) -> impl IntoView {
         view! { <Link rel="alternate" hreflang="en" href="/en/desktop"/> }.into_any()
     });
     view! {
+        <Html {..} lang=html_lang/>
         <Title text=seo_title/>
         <Meta name="description" content=seo_description/>
         <Link rel="canonical" href=canonical/>

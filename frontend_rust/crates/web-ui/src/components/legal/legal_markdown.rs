@@ -9,7 +9,7 @@ pub struct TocEntry {
 }
 
 pub fn render_legal_markdown(markdown: &str) -> (String, Vec<TocEntry>) {
-    let html = render_assistant_markdown(markdown);
+    let html = render_assistant_markdown(markdown, &crate::i18n::t_now("chat.codeCopy"));
     inject_heading_ids(&html)
 }
 

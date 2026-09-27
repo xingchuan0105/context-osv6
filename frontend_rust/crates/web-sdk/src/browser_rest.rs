@@ -191,7 +191,7 @@ impl BrowserRestClient {
         &self,
         _session_id: &str,
         _message_id: i64,
-        _rating: &str,
+        _rating: contracts::chat::MessageFeedbackRating,
     ) -> Result<(), TransportError> {
         self.unavailable()
     }
@@ -319,7 +319,7 @@ impl BrowserRestClient {
     pub async fn get_public_user_shares(
         &self,
         _user_id: &str,
-    ) -> Result<serde_json::Value, TransportError> {
+    ) -> Result<contracts::share::PublicUserShares, TransportError> {
         self.unavailable()
     }
 
@@ -596,7 +596,10 @@ mod wasm_request {
     use crate::transport::{MAX_ERROR_BODY_BYTES, TransportError};
     use wasm_bindgen::JsCast;
     use wasm_bindgen_futures::JsFuture;
-    use web_sys::{Headers, Request, RequestInit, RequestMode, Response};
+    use web_sys::{AbortController, Headers, Request, RequestInit, RequestMode, Response};
+
+    /// 普通 REST 请求的兜底超时：无时限的 fetch 会把 loading/busy 态永久挂起。
+    const REST_TIMEOUT_MS: i32 = 30_000;
 
     pub async fn get_bytes(
         client: &BrowserRestClient,
@@ -650,9 +653,22 @@ mod wasm_request {
 
         let window = web_sys::window()
             .ok_or_else(|| TransportError::Unavailable("no window object".to_string()))?;
+        let controller = AbortController::new().map_err(network_error)?;
+        let signal = controller.signal();
+        let timeout = wasm_bindgen::closure::Closure::once(move || controller.abort());
+        let timeout_id = window
+            .set_timeout_with_callback_and_timeout_and_arguments_0(
+                timeout.as_ref().unchecked_ref(),
+                REST_TIMEOUT_MS,
+            )
+            .map_err(network_error)?;
+        init.set_signal(Some(&signal));
+
         let request = Request::new_with_str_and_init(url, &init).map_err(network_error)?;
-        let response: Response = JsFuture::from(window.fetch_with_request(&request))
-            .await
+        let fetch_result = JsFuture::from(window.fetch_with_request(&request)).await;
+        window.clear_timeout_with_handle(timeout_id);
+        drop(timeout);
+        let response: Response = fetch_result
             .map_err(network_error)?
             .dyn_into()
             .map_err(network_error)?;
@@ -665,7 +681,7 @@ mod wasm_request {
         if !(200..=299).contains(&status) {
             return Err(TransportError::from_http_status(
                 status,
-                body_text.chars().take(MAX_ERROR_BODY_BYTES).collect(),
+                extract_error_message(&body_text),
             ));
         }
         if body_text.is_empty() {
@@ -683,6 +699,21 @@ mod wasm_request {
             .await
             .map_err(network_error)?;
         text.as_string().ok_or_else(|| TransportError::Network("response body was not text".into()))
+    }
+
+    /// 后端错误体是 {"error": code, "message": msg}；优先取面向用户的 message。
+    fn extract_error_message(body: &str) -> String {
+        let truncated: String = body.chars().take(MAX_ERROR_BODY_BYTES).collect();
+        serde_json::from_str::<serde_json::Value>(&truncated)
+            .ok()
+            .and_then(|v| {
+                v.get("message")
+                    .or_else(|| v.get("error"))
+                    .and_then(|e| e.as_str())
+                    .map(str::to_string)
+            })
+            .filter(|m| !m.is_empty())
+            .unwrap_or(truncated)
     }
 
     fn network_error(value: wasm_bindgen::JsValue) -> TransportError {
@@ -844,15 +875,12 @@ impl BrowserRestClient {
         &self,
         session_id: &str,
         message_id: i64,
-        rating: &str,
+        rating: contracts::chat::MessageFeedbackRating,
     ) -> Result<(), TransportError> {
         let body = serde_json::to_vec(&contracts::chat::MessageFeedbackRequest {
             session_id: session_id.to_string(),
             message_id,
-            rating: match rating {
-                "down" => contracts::chat::MessageFeedbackRating::Down,
-                _ => contracts::chat::MessageFeedbackRating::Up,
-            },
+            rating,
         })?;
         wasm_request::request_bytes(
             self,
@@ -894,7 +922,10 @@ impl BrowserRestClient {
 
     pub async fn revoke_provider_secret(&self, id: &str) -> Result<(), TransportError> {
         let trimmed = crate::conversation_api::trim_base_url(&self.base_url);
-        let url = format!("{trimmed}/api/v1/settings/provider-secrets/{id}");
+        let url = format!(
+            "{trimmed}/api/v1/settings/provider-secrets/{}",
+            crate::conversation_api::encode_path_segment(id)
+        );
         wasm_request::request_bytes(self, "DELETE", &url, None, None, true).await?;
         Ok(())
     }
@@ -1088,7 +1119,11 @@ impl BrowserRestClient {
         token: &str,
     ) -> Result<(), TransportError> {
         let trimmed = crate::conversation_api::trim_base_url(&self.base_url);
-        let url = format!("{trimmed}/api/v1/workspaces/{workspace_id}/share/{token}");
+        let url = format!(
+            "{trimmed}/api/v1/workspaces/{}/share/{}",
+            crate::conversation_api::encode_path_segment(workspace_id),
+            crate::conversation_api::encode_path_segment(token)
+        );
         wasm_request::request_bytes(self, "DELETE", &url, None, None, true).await?;
         Ok(())
     }
@@ -1106,13 +1141,14 @@ impl BrowserRestClient {
     pub async fn get_public_user_shares(
         &self,
         user_id: &str,
-    ) -> Result<serde_json::Value, TransportError> {
-        let bytes = wasm_request::get_bytes(
-            self,
-            &crate::share_api::public_user_shares_url(&self.base_url, user_id),
+    ) -> Result<contracts::share::PublicUserShares, TransportError> {
+        crate::share_api::parse_public_user_shares(
+            &wasm_request::get_bytes(
+                self,
+                &crate::share_api::public_user_shares_url(&self.base_url, user_id),
+            )
+            .await?,
         )
-        .await?;
-        serde_json::from_slice(&bytes).map_err(TransportError::from)
     }
 
     pub async fn list_notifications(

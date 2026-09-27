@@ -1,9 +1,11 @@
+use crate::i18n::use_i18n;
 use super::admin_shell::{admin_client, resolve_admin_token, AdminPageState, AdminShell, ADMIN_NAV_ITEMS};
 use leptos::prelude::*;
 use web_sdk::AdminAccountInfo;
 
 #[component]
 pub fn AdminOverviewPage() -> impl IntoView {
+    let i18n = use_i18n();
     let token = expect_context::<RwSignal<String>>();
     let state = AdminPageState::new();
     provide_context(state);
@@ -29,7 +31,7 @@ pub fn AdminOverviewPage() -> impl IntoView {
     });
 
     view! {
-        <AdminShell title="管理后台" test_id="admin-overview">
+        <AdminShell title="admin.shellTitle" test_id="admin-overview">
             <section class="admin-panel" data-testid="admin-overview-grid">
                 <p class="admin-panel-desc">
                     "平台运营控制台：账户、用户、用量、计费与系统运维的统一入口。"
@@ -40,7 +42,7 @@ pub fn AdminOverviewPage() -> impl IntoView {
                         <span class="settings-usage-value">{move || accounts.get().len().to_string()}</span>
                     </div>
                     <div class="settings-usage-card">
-                        <span class="settings-usage-label">"已封禁"</span>
+                        <span class="settings-usage-label">{move || i18n.t("admin.status.blocked")}</span>
                         <span class="settings-usage-value" data-testid="admin-blocked-count">
                             {move || accounts.get().iter().filter(|a| a.blocked).count().to_string()}
                         </span>

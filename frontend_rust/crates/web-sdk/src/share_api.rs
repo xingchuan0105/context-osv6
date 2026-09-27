@@ -1,8 +1,8 @@
 use crate::conversation_api::{encode_path_segment, trim_base_url};
 use crate::transport::TransportError;
 use contracts::share::{
-    AccessLogsResponse, ShareAnalyticsResponse, ShareSettings, ShareTokenResponse,
-    SharedWorkspacePayload,
+    AccessLogsResponse, PublicUserShares, ShareAnalyticsResponse, ShareSettings,
+    ShareTokenResponse, SharedWorkspacePayload,
 };
 
 pub fn share_url(base_url: &str, workspace_id: &str) -> String {
@@ -77,6 +77,20 @@ pub fn parse_shared_workspace(body: &[u8]) -> Result<SharedWorkspacePayload, Tra
         error: Option<String>,
     }
     let response: SharedResponse = serde_json::from_slice(body)?;
+    if !response.success {
+        return Err(TransportError::Unavailable(response.error.unwrap_or_else(|| "Share unavailable".into())));
+    }
+    response.data.ok_or(TransportError::EmptyBody)
+}
+
+pub fn parse_public_user_shares(body: &[u8]) -> Result<PublicUserShares, TransportError> {
+    #[derive(serde::Deserialize)]
+    struct SharesResponse {
+        success: bool,
+        data: Option<PublicUserShares>,
+        error: Option<String>,
+    }
+    let response: SharesResponse = serde_json::from_slice(body)?;
     if !response.success {
         return Err(TransportError::Unavailable(response.error.unwrap_or_else(|| "Share unavailable".into())));
     }

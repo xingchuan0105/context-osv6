@@ -28,6 +28,17 @@ pub struct SourceCard {
     pub tombstone: bool,
 }
 
+/// 渲染期注入的本地化文案（SDK 不持有 i18n，由调用方按 locale 传入）。
+#[derive(Debug, Clone)]
+pub struct AnswerLabels {
+    /// 代码块复制按钮文案。
+    pub copy_label: String,
+    /// 来源兜底名 / chip aria-label 前缀（如 "来源" / "Source"）。
+    pub source_label: String,
+    /// 墓碑 chip 的 aria-label。
+    pub source_deleted_label: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RenderedAnswer {
     pub html: String,
@@ -84,20 +95,20 @@ impl CitationView {
         safe_key(&format!("id:{}", self.citation_id))
     }
 
-    fn title(&self) -> String {
+    fn title(&self, labels: &AnswerLabels) -> String {
         let name = self.doc_name.trim();
         if name.is_empty() {
-            "来源".to_string()
+            labels.source_label.clone()
         } else {
             name.to_string()
         }
     }
 
-    fn to_card(&self, seq: u32) -> SourceCard {
+    fn to_card(&self, seq: u32, labels: &AnswerLabels) -> SourceCard {
         SourceCard {
             key: self.identity_key(),
             seq,
-            title: self.title(),
+            title: self.title(labels),
             preview: self.preview.as_deref().unwrap_or("").trim().to_string(),
             href: self.url.clone(),
             tombstone: self.tombstone,
@@ -107,15 +118,19 @@ impl CitationView {
 
 /// 先把引用 marker 换成占位符，再走 Markdown，最后注入我们生成的 chip。
 /// `[[image:…]]` 本层不处理。
-pub fn render_assistant_answer(src: &str, citations: &[CitationView]) -> RenderedAnswer {
+pub fn render_assistant_answer(
+    src: &str,
+    citations: &[CitationView],
+    labels: &AnswerLabels,
+) -> RenderedAnswer {
     if src.is_empty() && citations.is_empty() {
         return RenderedAnswer {
             html: String::new(),
             cards: Vec::new(),
         };
     }
-    let (tokenized, chips, mut next_seq, mut seq_by_key) = tokenize_markers(src, citations);
-    let mut html = render_assistant_markdown(&tokenized);
+    let (tokenized, chips, mut next_seq, mut seq_by_key) = tokenize_markers(src, citations, labels);
+    let mut html = render_assistant_markdown(&tokenized, &labels.copy_label);
     for (index, chip) in chips.iter().enumerate() {
         let token = format!("CITATIONTOKEN{index}END");
         html = html.replace(&token, &chip.html);
@@ -132,7 +147,7 @@ pub fn render_assistant_answer(src: &str, citations: &[CitationView]) -> Rendere
         }
         if let Some(citation) = citations.iter().find(|citation| citation.identity_key() == *key)
         {
-            cards.push(citation.to_card(chip.seq));
+            cards.push(citation.to_card(chip.seq, labels));
         }
     }
     for citation in citations {
@@ -145,7 +160,7 @@ pub fn render_assistant_answer(src: &str, citations: &[CitationView]) -> Rendere
             next_seq += 1;
             seq
         });
-        cards.push(citation.to_card(seq));
+        cards.push(citation.to_card(seq, labels));
     }
 
     RenderedAnswer { html, cards }
@@ -166,6 +181,7 @@ struct ParsedMarker<'a> {
 fn tokenize_markers<'a>(
     src: &'a str,
     citations: &[CitationView],
+    labels: &AnswerLabels,
 ) -> (String, Vec<PendingChip>, u32, HashMap<String, u32>) {
     let mut out = String::with_capacity(src.len());
     let mut chips = Vec::new();
@@ -182,7 +198,7 @@ fn tokenize_markers<'a>(
             }
         }
         if let Some(marker) = parse_marker(rest) {
-            let chip = resolve_chip(&marker, citations, &mut seq_by_key, &mut next_seq);
+            let chip = resolve_chip(&marker, citations, &mut seq_by_key, &mut next_seq, labels);
             out.push_str(&format!("CITATIONTOKEN{}END", chips.len()));
             chips.push(chip);
             rest = marker.rest;
@@ -270,6 +286,7 @@ fn resolve_chip(
     citations: &[CitationView],
     seq_by_key: &mut HashMap<String, u32>,
     next_seq: &mut u32,
+    labels: &AnswerLabels,
 ) -> PendingChip {
     if let Some(citation) = resolve_citation(marker, citations) {
         let key = citation.identity_key();
@@ -279,7 +296,7 @@ fn resolve_chip(
             seq
         });
         PendingChip {
-            html: chip_html(seq, Some(&key), &citation.title(), citation.tombstone),
+            html: chip_html(seq, Some(&key), &citation.title(labels), citation.tombstone, labels),
             seq,
             key: Some(key),
         }
@@ -298,7 +315,7 @@ fn resolve_chip(
                 seq
             });
         PendingChip {
-            html: chip_html(seq, None, "", false),
+            html: chip_html(seq, None, "", false, labels),
             seq,
             key: None,
         }
@@ -343,19 +360,26 @@ fn resolve_citation<'a>(
     citations.get(usize::try_from(number).ok()?.checked_sub(1)?)
 }
 
-fn chip_html(seq: u32, key: Option<&str>, title: &str, tombstone: bool) -> String {
+fn chip_html(
+    seq: u32,
+    key: Option<&str>,
+    title: &str,
+    tombstone: bool,
+    labels: &AnswerLabels,
+) -> String {
     let seq_text = escape_text(&seq.to_string());
     match key {
         Some(key) if tombstone => format!(
-            "<button type=\"button\" class=\"chat-cite-chip\" data-cite-key=\"{}\" data-testid=\"citation-chip\" disabled aria-label=\"来源已删除\">{}</button>",
+            "<button type=\"button\" class=\"chat-cite-chip\" data-cite-key=\"{}\" data-testid=\"citation-chip\" disabled aria-label=\"{}\">{}</button>",
             escape_attr(key),
+            escape_attr(&labels.source_deleted_label),
             seq_text
         ),
         Some(key) => {
             let label = if title.is_empty() {
-                format!("来源 {seq}")
+                format!("{} {seq}", labels.source_label)
             } else {
-                format!("来源 {seq} {title}")
+                format!("{} {seq} {title}", labels.source_label)
             };
             format!(
                 "<button type=\"button\" class=\"chat-cite-chip\" data-cite-key=\"{}\" data-testid=\"citation-chip\" aria-label=\"{}\">{}</button>",

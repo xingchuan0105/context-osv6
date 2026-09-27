@@ -60,7 +60,7 @@ pub fn AdminBroadcastPage() -> impl IntoView {
     };
 
     view! {
-        <AdminShell title="公告广播" test_id="admin-broadcast-page">
+        <AdminShell title="admin.title.broadcast" test_id="admin-broadcast-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
                     <h2 class="admin-panel-title">"全平台系统公告广播"</h2>

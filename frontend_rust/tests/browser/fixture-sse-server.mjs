@@ -868,13 +868,32 @@ const server = http.createServer((req, res) => {
     if (publicUserMatch) {
       const uid = decodeURIComponent(publicUserMatch[1]);
       if (uid === 'u-disabled') {
-        jsonOk(res, { profile_enabled: false });
+        // 未开启公开主页：真实后端回 404
+        res.writeHead(404, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, data: null, error: 'not_found' }));
         return;
       }
       jsonOk(res, {
-        profile_enabled: true,
-        display_name: '李工',
-        bio: '高级材料工程师',
+        success: true,
+        data: {
+          owner: {
+            display_name: '李工',
+            bio: '高级材料工程师',
+            avatar_url: null,
+            profile_enabled: true,
+          },
+          shares: [
+            {
+              workspace_id: 'ws-materials',
+              title: '材料学资料库',
+              description: '公开材料文档',
+              share_token: 'tok-materials',
+              access_level: 'read',
+              allow_download: false,
+              source_count: 12,
+            },
+          ],
+        },
       });
       return;
     }

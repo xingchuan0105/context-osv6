@@ -42,7 +42,7 @@ pub fn AdminBillingPage() -> impl IntoView {
     });
 
     view! {
-        <AdminShell title="平台计费" test_id="admin-billing-page">
+        <AdminShell title="admin.title.billing" test_id="admin-billing-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
                     <h2 class="admin-panel-title">"全平台计费账单概览"</h2>

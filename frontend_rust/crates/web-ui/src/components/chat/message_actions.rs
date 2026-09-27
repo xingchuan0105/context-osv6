@@ -2,6 +2,7 @@ use crate::api_base::poc_api_base;
 use crate::i18n::{t_now, use_i18n};
 use leptos::prelude::*;
 use web_sdk::BrowserRestClient;
+use contracts::chat::MessageFeedbackRating;
 
 #[component]
 pub fn MessageActions(
@@ -66,7 +67,7 @@ pub fn MessageActions(
                             trigger_feedback(
                                 sid_up.clone(),
                                 message_id,
-                                "up",
+                                MessageFeedbackRating::Up,
                                 token,
                                 busy,
                                 rating,
@@ -92,7 +93,7 @@ pub fn MessageActions(
                             trigger_feedback(
                                 sid_down.clone(),
                                 message_id,
-                                "down",
+                                MessageFeedbackRating::Down,
                                 token,
                                 busy,
                                 rating,
@@ -120,7 +121,7 @@ pub fn MessageActions(
 fn trigger_feedback(
     session_id: Option<String>,
     message_id: Option<i64>,
-    new_rating: &'static str,
+    new_rating: MessageFeedbackRating,
     token: RwSignal<String>,
     busy: RwSignal<bool>,
     rating: RwSignal<Option<&'static str>>,
@@ -146,7 +147,10 @@ fn trigger_feedback(
         let client = BrowserRestClient::new(&poc_api_base(), Some(token_val));
         match client.submit_feedback(&sid, mid, new_rating).await {
             Ok(_) => {
-                rating.set(Some(new_rating));
+                rating.set(Some(match new_rating {
+                MessageFeedbackRating::Up => "up",
+                MessageFeedbackRating::Down => "down",
+            }));
                 feedback_error.set(None);
             }
             Err(_) => {

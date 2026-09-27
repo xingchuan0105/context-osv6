@@ -13,7 +13,7 @@ pub fn HelpAgentApiPageView(locale: &'static str) -> impl IntoView {
         .skip_while(|line| line.trim_start().starts_with('#') || line.trim().is_empty())
         .collect::<Vec<_>>()
         .join("\n");
-    let rendered = render_assistant_markdown(&body_md);
+    let rendered = render_assistant_markdown(&body_md, &crate::i18n::t_now("chat.codeCopy"));
     let (seo_title, seo_description, canonical) = if locale == "en" {
         (
             "Agent API access docs",

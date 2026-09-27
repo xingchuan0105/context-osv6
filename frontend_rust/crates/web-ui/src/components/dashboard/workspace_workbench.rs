@@ -597,8 +597,11 @@ fn run_workbench_action(
     busy.set(true); error.set(None);
     leptos::task::spawn_local(async move {
         let result = task.await;
+        // 锁必须与 stale-guard 解耦：结果可以丢弃，但 busy 不复位会让面板锁死。
+        if workspace_id.try_get_untracked().as_deref() == Some(wid.as_str()) {
+            busy.set(false);
+        }
         if workspace_id.try_get_untracked().as_deref() != Some(wid.as_str()) || refresh.try_get_untracked() != Some(generation) { return; }
-        busy.set(false);
         match result {
             Ok(()) => { success.run(()); refresh.update(|n| *n += 1); }
             Err(err) => error.set(Some(err.to_string())),

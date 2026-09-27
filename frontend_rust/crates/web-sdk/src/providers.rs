@@ -39,17 +39,3 @@ pub fn has_quick_chat_byok(secrets: &[ProviderSecretRow]) -> bool {
         s.purpose == "quick_chat" && s.revoked_at.is_none() && s.is_active != Some(false)
     })
 }
-
-pub fn model_role_label(model_role: &str, has_byok: bool) -> String {
-    match model_role {
-        "quick_chat" => {
-            if has_byok {
-                "对话 · qwen3.8-flash (自定义密钥)".to_string()
-            } else {
-                "对话 · qwen3.8-flash (默认)".to_string()
-            }
-        }
-        "agent" => "工作区 Agent".to_string(),
-        other => other.to_string(),
-    }
-}

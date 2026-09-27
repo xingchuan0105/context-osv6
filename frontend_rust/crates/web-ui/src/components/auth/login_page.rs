@@ -17,8 +17,12 @@ pub fn LoginPage() -> impl IntoView {
     let error = RwSignal::new(None::<String>);
     let loading = RwSignal::new(false);
 
+    // 只接受站内路径，杜绝 ?next=https://… 形态的开放重定向。
     let next_path = Signal::derive(move || {
-        query_map.with(|q| q.get("next").filter(|p| !p.trim().is_empty()))
+        query_map.with(|q| {
+            q.get("next")
+                .filter(|p| p.starts_with('/') && !p.starts_with("//"))
+        })
     });
 
     let nav_for_effect = navigate.clone();

@@ -3,7 +3,8 @@ use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd, html};
 /// 助手答案：CommonMark（表 / 删除线）→ HTML。
 /// 不经过 ammonia/html5ever（会拉 ICU，wasm 体积与本机 target 都不划算）。
 /// 原始 HTML 事件直接丢掉；链接只保留 http(s)。
-pub fn render_assistant_markdown(src: &str) -> String {
+/// `copy_label` 由调用方按当前 locale 传入（SDK 不持有 i18n）。
+pub fn render_assistant_markdown(src: &str, copy_label: &str) -> String {
     if src.is_empty() {
         return String::new();
     }
@@ -14,10 +15,10 @@ pub fn render_assistant_markdown(src: &str) -> String {
     let mut html_out = String::new();
     html::push_html(&mut html_out, filter_markdown_events(parser));
     let html_out = html_out.replace("<a href=\"", "<a rel=\"noopener noreferrer\" href=\"");
-    wrap_figures(&decorate_code_blocks(&html_out))
+    wrap_figures(&decorate_code_blocks(&html_out, copy_label))
 }
 
-fn decorate_code_blocks(html: &str) -> String {
+fn decorate_code_blocks(html: &str, copy_label: &str) -> String {
     let mut out = String::with_capacity(html.len() + 64);
     let mut rest = html;
     while let Some(idx) = rest.find("<pre><code") {
@@ -40,8 +41,10 @@ fn decorate_code_blocks(html: &str) -> String {
         out.push_str(lang);
         out.push_str("</span>");
         out.push_str(
-            "<button type=\"button\" class=\"chat-code-copy\" data-testid=\"chat-code-copy\">复制</button>",
+            "<button type=\"button\" class=\"chat-code-copy\" data-testid=\"chat-code-copy\">",
         );
+        out.push_str(&escape_text(copy_label));
+        out.push_str("</button>");
         out.push_str("</div>");
         out.push_str(open);
         out.push_str(&inner_and_rest[..end]);
@@ -192,6 +195,13 @@ where
             | Event::TaskListMarker(_) => Some(event),
         }
     })
+}
+
+fn escape_text(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 pub(crate) fn is_safe_href(url: &str) -> bool {

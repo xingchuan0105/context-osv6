@@ -4,20 +4,20 @@ use leptos_router::hooks::{use_location, use_navigate};
 use leptos_router::NavigateOptions;
 use web_sdk::{BrowserRestClient, TransportError};
 
-/// 管理后台子导航（13 端点中除账户详情外的全部目的地；入口闭环）。
+/// 管理后台子导航：第三段是 i18n catalog key（不再是字面文案）。
 pub const ADMIN_NAV_ITEMS: &[(&str, &str, &str)] = &[
-    ("overview", "/admin", "概览"),
-    ("accounts", "/admin/accounts", "账户管理"),
-    ("users", "/admin/users", "用户管理"),
-    ("usage", "/admin/usage", "用量监控"),
-    ("billing", "/admin/billing", "平台计费"),
-    ("health", "/admin/health", "服务健康"),
-    ("rag-health", "/admin/rag-health", "RAG 健康"),
-    ("workers", "/admin/system/workers", "Workers"),
-    ("degradation", "/admin/system/degradation", "降级策略"),
-    ("broadcast", "/admin/broadcast", "公告广播"),
-    ("audit-logs", "/admin/audit-logs", "审计日志"),
-    ("feature-flags", "/admin/feature-flags", "功能开关"),
+    ("overview", "/admin", "admin.nav.overview"),
+    ("accounts", "/admin/accounts", "admin.nav.accounts"),
+    ("users", "/admin/users", "admin.nav.users"),
+    ("usage", "/admin/usage", "admin.nav.usage"),
+    ("billing", "/admin/billing", "admin.nav.billing"),
+    ("health", "/admin/health", "admin.nav.health"),
+    ("rag-health", "/admin/rag-health", "admin.nav.ragHealth"),
+    ("workers", "/admin/system/workers", "admin.nav.workers"),
+    ("degradation", "/admin/system/degradation", "admin.nav.degradation"),
+    ("broadcast", "/admin/broadcast", "admin.nav.broadcast"),
+    ("audit-logs", "/admin/audit-logs", "admin.nav.auditLogs"),
+    ("feature-flags", "/admin/feature-flags", "admin.nav.featureFlags"),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,7 +61,7 @@ impl AdminPageState {
         match err {
             TransportError::Unauthorized => self.gate.set(AdminGateState::LoginRequired),
             TransportError::Forbidden(_) => self.gate.set(AdminGateState::Forbidden),
-            other => self.set_error(format!("加载失败：{other}")),
+            other => self.set_error(crate::i18n::tf_now("admin.loadFailedDetail", &[("error", &other.to_string())])),
         }
     }
 }
@@ -93,10 +93,12 @@ fn admin_path_is_active(pathname: &str, href: &str) -> bool {
 
 #[component]
 pub fn AdminShell(
+    /// i18n catalog key（非字面文案）。
     title: &'static str,
     test_id: &'static str,
     children: ChildrenFn,
 ) -> impl IntoView {
+    let i18n = crate::i18n::use_i18n();
     let token = expect_context::<RwSignal<String>>();
     let navigate = use_navigate();
     let location = use_location();
@@ -128,16 +130,16 @@ pub fn AdminShell(
     let login_href = Signal::derive(move || format!("/login?next={}", pathname.get()));
 
     view! {
-        <crate::components::shell::ApplicationLayout title=Signal::derive(move || title.to_string())>
+        <crate::components::shell::ApplicationLayout title=Signal::derive(move || i18n.t(title))>
         <div class="admin-shell" data-testid=test_id>
             <header class="admin-header">
                 <div class="admin-header-left">
-                    <a href="/dashboard" class="admin-back-link">"← 返回工作台"</a>
-                    <h1 class="admin-title">{title}</h1>
+                    <a href="/dashboard" class="admin-back-link">{move || i18n.t("admin.backToDashboard")}</a>
+                    <h1 class="admin-title">{move || i18n.t(title)}</h1>
                 </div>
             </header>
 
-            <nav class="admin-nav" aria-label="管理后台导航">
+            <nav class="admin-nav" aria-label=move || i18n.t("admin.navLabel")>
                 {ADMIN_NAV_ITEMS
                     .iter()
                     .map(|(id, href, label)| {
@@ -155,7 +157,7 @@ pub fn AdminShell(
                                 aria-current=move || admin_path_is_active(&pathname.get(), href).then_some("page")
                                 data-testid=format!("admin-nav-{id}")
                             >
-                                {*label}
+                                {move || i18n.t(*label)}
                             </a>
                         }
                     })
@@ -173,7 +175,7 @@ pub fn AdminShell(
                     AdminGateState::Loading => {
                         view! {
                             <p class="admin-loading" data-testid="admin-loading">
-                                "正在校验访问权限…"
+                                {move || i18n.t("admin.gate.checking")}
                             </p>
                         }
                             .into_any()
@@ -181,9 +183,9 @@ pub fn AdminShell(
                     AdminGateState::LoginRequired => {
                         view! {
                             <section class="admin-panel" data-testid="admin-login-required">
-                                <p class="admin-empty-text">"管理员功能需要登录后访问。"</p>
+                                <p class="admin-empty-text">{move || i18n.t("admin.gate.loginRequired")}</p>
                                 <a href=login_href class="admin-panel-btn" data-testid="admin-login-link">
-                                    "前往登录"
+                                    {move || i18n.t("admin.goLogin")}
                                 </a>
                             </section>
                         }
@@ -197,9 +199,9 @@ pub fn AdminShell(
                                 data-testid="admin-forbidden"
                             >
                                 <p class="admin-empty-text">
-                                    "当前账号无权访问管理后台。该区域仅限平台管理员使用。"
+                                    {move || i18n.t("admin.gate.forbidden")}
                                 </p>
-                                <a href="/dashboard" class="admin-panel-btn">"返回工作台"</a>
+                                <a href="/dashboard" class="admin-panel-btn">{move || i18n.t("admin.backToDashboard")}</a>
                             </section>
                         }
                             .into_any()

@@ -61,6 +61,25 @@ pub struct SharedWorkspacePayload {
     pub owner: Option<ShareOwnerCard>,
 }
 
+/// GET /api/public/users/{id}/shares 的单行条目（每行一个工作区）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PublicOwnerShareItem {
+    pub workspace_id: String,
+    pub title: String,
+    pub description: Option<String>,
+    pub share_token: String,
+    pub access_level: String,
+    pub allow_download: bool,
+    pub source_count: i64,
+}
+
+/// GET /api/public/users/{id}/shares 的 data 载荷。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PublicUserShares {
+    pub owner: ShareOwnerCard,
+    pub shares: Vec<PublicOwnerShareItem>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ShareAnalyticsResponse {
     pub total_views: i64,

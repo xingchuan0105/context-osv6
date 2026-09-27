@@ -43,7 +43,7 @@ pub async fn auth_register(
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub async fn auth_reset_send_code(_base_url: &str, _email: &str) -> Result<(), TransportError> {
+pub async fn auth_reset_send_code(_base_url: &str, _email: &str, _lang: &str) -> Result<(), TransportError> {
     Err(TransportError::Unavailable(
         "reset send code adapter only exists on wasm32 browser targets".to_string(),
     ))
@@ -236,7 +236,12 @@ mod wasm {
         if !(200..=299).contains(&status) {
             let error_msg = serde_json::from_str::<serde_json::Value>(&body)
                 .ok()
-                .and_then(|v| v.get("error").and_then(|e| e.as_str()).map(str::to_string))
+                .and_then(|v| {
+                    v.get("message")
+                        .or_else(|| v.get("error"))
+                        .and_then(|e| e.as_str())
+                        .map(str::to_string)
+                })
                 .unwrap_or_else(|| body.clone());
             if !error_msg.is_empty() {
                 return Err(TransportError::Network(error_msg));
@@ -246,7 +251,12 @@ mod wasm {
         let env: serde_json::Value = serde_json::from_str(&body)
             .map_err(|e| TransportError::Framing(format!("invalid json: {e}")))?;
         if env.get("success") == Some(&serde_json::Value::Bool(false)) {
-            let msg = env.get("error").and_then(|e| e.as_str()).unwrap_or("failed").to_string();
+            let msg = env
+                .get("message")
+                .or_else(|| env.get("error"))
+                .and_then(|e| e.as_str())
+                .unwrap_or("failed")
+                .to_string();
             return Err(TransportError::Network(msg));
         }
         let data_val = env.get("data").cloned().unwrap_or(serde_json::Value::Null);
@@ -281,14 +291,24 @@ mod wasm {
         if !(200..=299).contains(&status) {
             let error_msg = serde_json::from_str::<serde_json::Value>(&body)
                 .ok()
-                .and_then(|v| v.get("error").and_then(|e| e.as_str()).map(str::to_string))
+                .and_then(|v| {
+                    v.get("message")
+                        .or_else(|| v.get("error"))
+                        .and_then(|e| e.as_str())
+                        .map(str::to_string)
+                })
                 .unwrap_or_else(|| body.clone());
             return Err(TransportError::Network(error_msg));
         }
         let env: serde_json::Value = serde_json::from_str(&body)
             .map_err(|e| TransportError::Framing(format!("invalid json: {e}")))?;
         if env.get("success") == Some(&serde_json::Value::Bool(false)) {
-            let msg = env.get("error").and_then(|e| e.as_str()).unwrap_or("failed").to_string();
+            let msg = env
+                .get("message")
+                .or_else(|| env.get("error"))
+                .and_then(|e| e.as_str())
+                .unwrap_or("failed")
+                .to_string();
             return Err(TransportError::Network(msg));
         }
         Ok(())
@@ -324,12 +344,12 @@ mod wasm {
         post_json_envelope(&url, &body).await
     }
 
-    pub async fn auth_reset_send_code(base_url: &str, email: &str) -> Result<(), TransportError> {
+    pub async fn auth_reset_send_code(base_url: &str, email: &str, lang: &str) -> Result<(), TransportError> {
         let trimmed = crate::conversation_api::trim_base_url(base_url);
         let url = format!("{trimmed}/api/auth/reset/send-code");
         let body = serde_json::to_vec(&contracts::auth::SendResetCodeRequest {
             email: email.to_string(),
-            lang: Some("zh-CN".to_string()),
+            lang: Some(lang.to_string()),
         })?;
         post_json_void(&url, &body).await
     }

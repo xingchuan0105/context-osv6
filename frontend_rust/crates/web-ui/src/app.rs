@@ -142,7 +142,7 @@ pub fn App() -> impl IntoView {
 /// SSR HTML 外壳：包含可读的页面骨架与表单语义（由 App SSR 输出），
 /// 以及 hydration 脚本与样式链接。
 pub fn shell(options: LeptosOptions) -> impl IntoView {
-    let turnstile_site_key = std::env::var("NEXT_PUBLIC_TURNSTILE_SITE_KEY").unwrap_or_default();
+    let turnstile_site_key = std::env::var("TURNSTILE_SITE_KEY").unwrap_or_default();
     view! {
         <!DOCTYPE html>
         <html lang="zh-CN">

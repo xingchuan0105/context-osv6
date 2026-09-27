@@ -2,7 +2,7 @@ use crate::api_base::poc_api_base;
 use leptos::prelude::*;
 use leptos_router::hooks::use_params;
 use leptos_router::params::Params;
-use web_sdk::BrowserRestClient;
+use web_sdk::{BrowserRestClient, TransportError};
 
 #[derive(Params, PartialEq, Clone, Debug)]
 struct SharedUserParams {
@@ -23,9 +23,15 @@ pub fn SharedUserPage() -> impl IntoView {
             .unwrap_or_default()
     });
 
-    let profile_data = RwSignal::new(None::<serde_json::Value>);
-    let error = RwSignal::new(None::<String>);
-    let loading = RwSignal::new(false);
+    // 后端对"用户不存在"和"未开启公开主页"统一回 404，两者都落到私密视图。
+    #[derive(Clone)]
+    enum PageState {
+        Loading,
+        Private,
+        Error(String),
+        Ready(contracts::share::PublicUserShares),
+    }
+    let state = RwSignal::new(PageState::Loading);
 
     Effect::new(move |_| {
         let _ = retry.get();
@@ -34,73 +40,88 @@ pub fn SharedUserPage() -> impl IntoView {
             return;
         }
 
-        profile_data.set(None);
-        loading.set(true);
-        error.set(None);
+        state.set(PageState::Loading);
         leptos::task::spawn_local(async move {
             let client = BrowserRestClient::new(&poc_api_base(), None);
             let result = client.get_public_user_shares(&uid).await;
             if user_id.try_get_untracked().as_deref() != Some(uid.as_str()) { return; }
-            match result {
-                Ok(data) => {
-                    profile_data.set(Some(data));
-                }
-                Err(err) => {
-                    error.set(Some(format!("{err}")));
-                }
-            }
-            loading.set(false);
+            state.set(match result {
+                Ok(data) => PageState::Ready(data),
+                Err(TransportError::HttpStatus { status: 404, .. }) => PageState::Private,
+                Err(err) => PageState::Error(format!("{err}")),
+            });
         });
-    });
-
-    let is_enabled = Signal::derive(move || {
-        profile_data.with(|data| {
-            data.as_ref()
-                .and_then(|d| d.get("profile_enabled"))
-                .and_then(|v| v.as_bool())
-                .unwrap_or(true)
-        })
     });
 
     view! {
         <crate::components::shell::public_layout::PublicLayout>
         <div class="shared-user-shell" data-testid="shared-user-page">
-            <p role="status" hidden=move || !loading.get()>{move || i18n.t("common.loading")}</p>
-            <div hidden=move || error.get().is_none()><p role="alert">{move || error.get()}</p><button type="button" on:click=move |_| retry.update(|n| *n += 1)>{move || i18n.t("common.retry")}</button></div>
-            <Show when=move || profile_data.get().is_some() && error.get().is_none()>
-            <Show
-                when=move || is_enabled.get()
-                fallback=move || {
+            {move || match state.get() {
+                PageState::Loading => view! {
+                    <p role="status">{i18n.t("common.loading")}</p>
+                }.into_any(),
+                PageState::Private => view! {
+                    <div class="shared-user-disabled" role="alert" data-testid="profile-disabled">
+                        <h2>{i18n.t("share.profilePrivate")}</h2>
+                        <p>{i18n.t("share.profilePrivateBody")}</p>
+                    </div>
+                }.into_any(),
+                PageState::Error(message) => view! {
+                    <div>
+                        <p role="alert">{message}</p>
+                        <button type="button" on:click=move |_| retry.update(|n| *n += 1)>
+                            {i18n.t("common.retry")}
+                        </button>
+                    </div>
+                }.into_any(),
+                PageState::Ready(data) => {
+                    let owner = data.owner.clone();
+                    let shares = data.shares.clone();
                     view! {
-                        <div class="shared-user-disabled" role="alert" data-testid="profile-disabled">
-                            <h2>{move || i18n.t("share.profilePrivate")}</h2>
-                            <p>{move || i18n.t("share.profilePrivateBody")}</p>
-                        </div>
-                    }
+                        <main class="shared-user-card" data-testid="user-profile-card">
+                            <header class="shared-user-header">
+                                {owner.avatar_url.clone().map(|url| view! {
+                                    <img class="shared-user-avatar" src=url alt=""/>
+                                })}
+                                <h1 class="shared-user-name">
+                                    {if owner.display_name.is_empty() {
+                                        i18n.t("share.publicUser")
+                                    } else {
+                                        owner.display_name.clone()
+                                    }}
+                                </h1>
+                                <p class="shared-user-bio">
+                                    {owner.bio.clone().unwrap_or_else(|| i18n.t("share.noBio"))}
+                                </p>
+                            </header>
+                            <section>
+                                <h2>{i18n.t("share.workspaceShares")}</h2>
+                                <ul class="shared-user-shares" data-testid="shared-user-shares">
+                                    <For
+                                        each=move || shares.clone()
+                                        key=|item| item.workspace_id.clone()
+                                        children=move |item| {
+                                            view! {
+                                                <li>
+                                                    <a href=format!("/shared/kb/{}", item.share_token)>
+                                                        {item.title.clone()}
+                                                    </a>
+                                                    {item.description.clone().map(|d| view! {
+                                                        <p class="shared-user-share-desc">{d}</p>
+                                                    })}
+                                                    <span class="shared-user-share-meta">
+                                                        {i18n.tf("share.sourceCount", &[("count", &item.source_count.to_string())])}
+                                                    </span>
+                                                </li>
+                                            }
+                                        }
+                                    />
+                                </ul>
+                            </section>
+                        </main>
+                    }.into_any()
                 }
-            >
-                <main class="shared-user-card" data-testid="user-profile-card">
-                    <header class="shared-user-header">
-                        <h1 class="shared-user-name">
-                            {move || {
-                                profile_data
-                                    .get()
-                                    .and_then(|d| d.get("display_name").and_then(|v| v.as_str()).map(str::to_string))
-                                    .unwrap_or_else(|| i18n.t("share.publicUser"))
-                            }}
-                        </h1>
-                        <p class="shared-user-bio">
-                            {move || {
-                                profile_data
-                                    .get()
-                                    .and_then(|d| d.get("bio").and_then(|v| v.as_str()).map(str::to_string))
-                                    .unwrap_or_else(|| i18n.t("share.noBio"))
-                            }}
-                        </p>
-                    </header>
-                </main>
-            </Show>
-            </Show>
+            }}
         </div>
         </crate::components::shell::public_layout::PublicLayout>
     }

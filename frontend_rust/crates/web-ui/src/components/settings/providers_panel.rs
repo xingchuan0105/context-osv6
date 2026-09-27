@@ -40,6 +40,13 @@ const FIXED_PROVIDER_ROWS: &[FixedProviderRow] = &[
         model_hint: "BAAI/bge-m3",
         purpose: "embedding",
     },
+    FixedProviderRow {
+        id: "rerank",
+        provider: "siliconflow",
+        label: "providers.rerankLabel",
+        model_hint: "BAAI/bge-reranker-v2-m3",
+        purpose: "rerank",
+    },
 ];
 
 #[component]
@@ -92,6 +99,7 @@ pub fn ProvidersPanel() -> impl IntoView {
                 <ProviderRowItem row=&FIXED_PROVIDER_ROWS[1] secrets=secrets token=token busy=loading load_error=load_error/>
                 <ProviderRowItem row=&FIXED_PROVIDER_ROWS[2] secrets=secrets token=token busy=loading load_error=load_error/>
                 <ProviderRowItem row=&FIXED_PROVIDER_ROWS[3] secrets=secrets token=token busy=loading load_error=load_error/>
+                <ProviderRowItem row=&FIXED_PROVIDER_ROWS[4] secrets=secrets token=token busy=loading load_error=load_error/>
             </div>
         </section>
     }

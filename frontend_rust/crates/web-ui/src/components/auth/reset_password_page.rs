@@ -29,9 +29,10 @@ pub fn ResetPasswordRequestPage() -> impl IntoView {
             loading.set(true);
             error.set(None);
             let navigate = navigate.clone();
+            let lang = i18n.locale.get_untracked().as_str();
             leptos::task::spawn_local(async move {
                 let base = poc_api_base();
-                match auth_reset_send_code(&base, &email_val).await {
+                match auth_reset_send_code(&base, &email_val, lang).await {
                     Ok(_) => {
                         let encoded = web_sdk::encode_uri_component(&email_val);
                         navigate(

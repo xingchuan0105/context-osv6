@@ -324,7 +324,10 @@ async function installStreamMarks(page: Page) {
     w.__gate0_marks = { start: -1, first: null, complete: null, firstLen: null };
     const tick = () => {
       if (w.__gate0_marks.start < 0) return;
-      const live = document.querySelector("[data-testid='live-answer']");
+      const live = document.querySelector("[data-testid='live-answer']")
+        ?? Array.from(
+          document.querySelectorAll("[data-testid='chat-message'][data-role='assistant']"),
+        ).pop() ?? null;
       const status = document.querySelector("[data-testid='status-line']");
       const text = live?.textContent ?? "";
       const now = performance.now();

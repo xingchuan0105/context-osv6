@@ -1,3 +1,4 @@
+use crate::i18n::use_i18n;
 use super::admin_shell::{admin_client, resolve_admin_token, AdminGateState, AdminPageState, AdminShell};
 use leptos::prelude::*;
 use leptos_router::hooks::use_params;
@@ -31,6 +32,7 @@ pub fn fmt_epoch_date(ts: i64) -> String {
 
 #[component]
 pub fn AdminAccountsPage() -> impl IntoView {
+    let i18n = use_i18n();
     let token = expect_context::<RwSignal<String>>();
     let state = AdminPageState::new();
     provide_context(state);
@@ -74,7 +76,7 @@ pub fn AdminAccountsPage() -> impl IntoView {
     });
 
     view! {
-        <AdminShell title="账户管理" test_id="admin-accounts-page">
+        <AdminShell title="admin.title.accounts" test_id="admin-accounts-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
                     <h2 class="admin-panel-title">"全部账户"</h2>
@@ -95,11 +97,11 @@ pub fn AdminAccountsPage() -> impl IntoView {
                             <tr>
                                 <th>"账户名"</th>
                                 <th>"账户 ID"</th>
-                                <th>"用户数"</th>
+                                <th>{move || i18n.t("admin.table.users")}</th>
                                 <th>"资料数"</th>
                                 <th>"查询数"</th>
-                                <th>"状态"</th>
-                                <th>"操作"</th>
+                                <th>{move || i18n.t("admin.filter.statusLabel")}</th>
+                                <th>{move || i18n.t("admin.action.operations")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -163,6 +165,7 @@ pub fn AdminAccountsPage() -> impl IntoView {
 
 #[component]
 pub fn AdminAccountDetailPage() -> impl IntoView {
+    let i18n = use_i18n();
     let token = expect_context::<RwSignal<String>>();
     let state = AdminPageState::new();
     provide_context(state);
@@ -242,7 +245,7 @@ pub fn AdminAccountDetailPage() -> impl IntoView {
     });
 
     view! {
-        <AdminShell title="账户详情" test_id="admin-account-detail">
+        <AdminShell title="admin.title.accountDetail" test_id="admin-account-detail">
             <Show when=move || account.get().is_some()>
                 <section class="admin-panel">
                     <header class="admin-panel-header">
@@ -255,7 +258,7 @@ pub fn AdminAccountDetailPage() -> impl IntoView {
                     </header>
                     <div class="admin-stat-list" data-testid="admin-account-stats">
                         <div class="admin-stat-row">
-                            <span class="admin-stat-label">"用户数"</span>
+                            <span class="admin-stat-label">{move || i18n.t("admin.table.users")}</span>
                             <span class="admin-stat-value">
                                 {move || account.get().map(|a| a.user_count).unwrap_or(0)}
                             </span>
@@ -279,7 +282,7 @@ pub fn AdminAccountDetailPage() -> impl IntoView {
                             </span>
                         </div>
                         <div class="admin-stat-row">
-                            <span class="admin-stat-label">"状态"</span>
+                            <span class="admin-stat-label">{move || i18n.t("admin.filter.statusLabel")}</span>
                             <span class="admin-stat-value" data-testid="admin-account-status">
                                 {move || {
                                     if account.get().map(|a| a.blocked).unwrap_or(false) {

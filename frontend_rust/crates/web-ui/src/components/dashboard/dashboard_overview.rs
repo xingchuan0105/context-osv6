@@ -177,7 +177,6 @@ pub fn DashboardOverviewPage() -> impl IntoView {
 
             <nav class="dashboard-toolbar" aria-label=move || i18n.t("dashboard.filterLabel")>
                 <button type="button" class=move || if tab.get() == "all" { "settings-nav-item is-active" } else { "settings-nav-item" } data-testid="dash-tab-all" on:click=move |_| tab.set("all".into())>{move || i18n.t("dashboardTabAll")}</button>
-                <button type="button" class=move || if tab.get() == "mine" { "settings-nav-item is-active" } else { "settings-nav-item" } data-testid="dash-tab-mine" on:click=move |_| tab.set("mine".into())>{move || i18n.t("dashboard.tabMineShort")}</button>
                 <button type="button" class=move || if tab.get() == "favorites" { "settings-nav-item is-active" } else { "settings-nav-item" } data-testid="dash-tab-favorites" on:click=move |_| tab.set("favorites".into())>{move || i18n.t("dashboard.tabFavoritesShort")}</button>
                 <button type="button" class="dashboard-header-btn" data-testid="dash-sort" on:click=move |_| {
                     sort_mode.update(|mode| *mode = if *mode == "recent" { "name".into() } else { "recent".into() });
@@ -351,7 +350,8 @@ fn toggle_favorite(
     if tok.is_empty() {
         return;
     }
-    let mut next = favorite_ids.get_untracked();
+    let previous = favorite_ids.get_untracked();
+    let mut next = previous.clone();
     if next.contains(&workspace_id) {
         next.retain(|id| id != &workspace_id);
     } else {
@@ -360,10 +360,20 @@ fn toggle_favorite(
     favorite_ids.set(next.clone());
     leptos::task::spawn_local(async move {
         let client = BrowserRestClient::new(&poc_api_base(), Some(tok));
-        let mut prefs = client.get_preferences().await.unwrap_or_default();
-        prefs.dashboard.favorite_workspace_ids = next;
-        if client.put_preferences(&prefs).await.is_ok() {
-            toaster.push(t_now("dashboard.favoriteUpdated"));
+        // PUT 是整体替换：必须先拿到服务端全量偏好再写回，失败则回滚本地勾选，
+        // 不能 unwrap_or_default 兜底——空负载会抹掉笔记/钉选源/agent 记忆。
+        let result = async {
+            let mut prefs = client.get_preferences().await?;
+            prefs.dashboard.favorite_workspace_ids = next;
+            client.put_preferences(&prefs).await
+        }
+        .await;
+        match result {
+            Ok(_) => toaster.push(t_now("dashboard.favoriteUpdated")),
+            Err(err) => {
+                favorite_ids.set(previous);
+                toaster.push(tf_now("dashboard.favoriteFailed", &[("error", &err.to_string())]));
+            }
         }
     });
 }
@@ -382,16 +392,21 @@ fn apply_rename(
     }
     leptos::task::spawn_local(async move {
         let client = BrowserRestClient::new(&poc_api_base(), Some(tok));
-        if let Ok(resp) = client
+        match client
             .update_workspace(&workspace_id, name.trim(), &description)
             .await
         {
-            workspaces.update(|list| {
-                if let Some(item) = list.iter_mut().find(|ws| ws.id == workspace_id) {
-                    *item = resp.workspace;
-                }
-            });
-            toaster.push(t_now("dashboard.renamed"));
+            Ok(resp) => {
+                workspaces.update(|list| {
+                    if let Some(item) = list.iter_mut().find(|ws| ws.id == workspace_id) {
+                        *item = resp.workspace;
+                    }
+                });
+                toaster.push(t_now("dashboard.renamed"));
+            }
+            Err(err) => {
+                toaster.push(tf_now("dashboard.renameFailed", &[("error", &err.to_string())]));
+            }
         }
     });
 }
@@ -408,9 +423,14 @@ fn apply_delete(
     }
     leptos::task::spawn_local(async move {
         let client = BrowserRestClient::new(&poc_api_base(), Some(tok));
-        if client.delete_workspace(&workspace_id).await.is_ok() {
-            workspaces.update(|list| list.retain(|ws| ws.id != workspace_id));
-            toaster.push(t_now("dashboard.deleted"));
+        match client.delete_workspace(&workspace_id).await {
+            Ok(()) => {
+                workspaces.update(|list| list.retain(|ws| ws.id != workspace_id));
+                toaster.push(t_now("dashboard.deleted"));
+            }
+            Err(err) => {
+                toaster.push(tf_now("dashboard.deleteFailed", &[("error", &err.to_string())]));
+            }
         }
     });
 }

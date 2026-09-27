@@ -152,7 +152,6 @@ fn ProfilePanel() -> impl IntoView {
 
 #[component]
 fn PreferencesPanel() -> impl IntoView {
-    let toaster = expect_context::<Toaster>();
     let i18n = use_i18n();
     view! {
         <section class="settings-panel" data-testid="preferences-panel">
@@ -181,15 +180,6 @@ fn PreferencesPanel() -> impl IntoView {
                     <option value="en">{move || i18n.t("workspaceLanguageEnglish")}</option>
                 </select>
             </label>
-            <button
-                type="button"
-                data-testid="pref-save"
-                on:click=move |_| {
-                    toaster.push(t_now("settings.prefsSaved"));
-                }
-            >
-                {move || i18n.t("settings.savePrefs")}
-            </button>
         </section>
     }
 }

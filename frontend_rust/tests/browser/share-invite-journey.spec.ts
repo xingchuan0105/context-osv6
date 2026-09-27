@@ -78,7 +78,8 @@ test.describe('公开知识库与分享者主页（E3.3）', () => {
   });
 
   test('分享者公开主页呈现与未公开开关语义', async ({ page }) => {
-    const errors = collectPageErrors(page);
+    // 未公开主页走真实 404 响应，浏览器会记一条资源加载错误
+    const errors = collectPageErrors(page, [/Failed to load resource.*404/]);
 
     // 1. 开启主页展示
     await gotoShare(page, '/shared/u/u-materials-lead');

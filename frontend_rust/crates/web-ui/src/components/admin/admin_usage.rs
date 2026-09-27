@@ -1,3 +1,4 @@
+use crate::i18n::use_i18n;
 use super::admin_shell::{admin_client, resolve_admin_token, AdminPageState, AdminShell};
 use leptos::prelude::*;
 use leptos_router::hooks::query_signal;
@@ -13,6 +14,7 @@ fn period_label(period: &str) -> &'static str {
 
 #[component]
 pub fn AdminUsagePage() -> impl IntoView {
+    let i18n = use_i18n();
     let token = expect_context::<RwSignal<String>>();
     let state = AdminPageState::new();
     provide_context(state);
@@ -65,7 +67,7 @@ pub fn AdminUsagePage() -> impl IntoView {
     };
 
     view! {
-        <AdminShell title="用量监控" test_id="admin-usage-page">
+        <AdminShell title="admin.title.usage" test_id="admin-usage-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
                     <h2 class="admin-panel-title">"账户模型用量"</h2>
@@ -85,9 +87,9 @@ pub fn AdminUsagePage() -> impl IntoView {
                         prop:value=move || period_query.get().unwrap_or_else(|| "30d".to_string())
                         on:change=move |ev| set_period_query.set(Some(event_target_value(&ev)))
                     >
-                        <option value="7d">"近 7 天"</option>
-                        <option value="30d">"近 30 天"</option>
-                        <option value="90d">"近 90 天"</option>
+                        <option value="7d">{move || i18n.t("admin.period.7d")}</option>
+                        <option value="30d">{move || i18n.t("admin.period.30d")}</option>
+                        <option value="90d">{move || i18n.t("admin.period.90d")}</option>
                     </select>
                     <button type="submit" class="admin-panel-btn" data-testid="admin-usage-submit">
                         "查询用量"

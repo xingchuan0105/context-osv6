@@ -1,3 +1,4 @@
+use crate::i18n::use_i18n;
 use super::admin_shell::{
     admin_client, resolve_admin_token, AdminGateState, AdminPageState, AdminShell,
 };
@@ -56,6 +57,7 @@ fn trigger_csv_download(_bytes: &[u8], _filename: &str) {}
 
 #[component]
 pub fn AdminAuditLogsPage() -> impl IntoView {
+    let i18n = use_i18n();
     let token = expect_context::<RwSignal<String>>();
     let state = AdminPageState::new();
     provide_context(state);
@@ -148,7 +150,7 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
     };
 
     view! {
-        <AdminShell title="审计日志" test_id="admin-audit-page">
+        <AdminShell title="admin.title.auditLogs" test_id="admin-audit-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
                     <h2 class="admin-panel-title">"管理操作审计日志"</h2>
@@ -234,7 +236,7 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
                         <thead>
                             <tr>
                                 <th>"ID"</th>
-                                <th>"操作"</th>
+                                <th>{move || i18n.t("admin.action.operations")}</th>
                                 <th>"资源类型"</th>
                                 <th>"资源 ID"</th>
                                 <th>"操作者"</th>

@@ -4,6 +4,10 @@ import {seedNextAuth} from './auth-seed';
 import {mkdirSync} from 'node:fs';
 
 test.skip(process.env.LIVE_BACKEND !== '1', 'Real backend requires explicit opt-in');
+
+// Done 后答案由 appended message 承载（live-answer 仅在流式/取消/错误时存在）。
+const assistantAnswer = (page: Page) =>
+  page.locator("[data-testid='chat-message'][data-role='assistant']").last();
 const evidence = '/tmp/context-rust-real-journey';
 test.beforeEach(async ({page}) => {
   mkdirSync(evidence, {recursive:true});
@@ -47,8 +51,8 @@ test('real UI login and Excel/PPT attachments enter only the current turn', asyn
   expect(JSON.stringify(body.attachments)).toContain('137');
   expect(JSON.stringify(body.attachments)).toContain('Violet Harbor');
   await expect(page.getByTestId('status-line')).toHaveText('已完成', {timeout:120000});
-  await expect(page.getByTestId('live-answer')).toContainText('137');
-  await expect(page.getByTestId('live-answer')).toContainText('Violet Harbor');
+  await expect(assistantAnswer(page)).toContainText('137');
+  await expect(assistantAnswer(page)).toContainText('Violet Harbor');
   await expect(page.getByTestId('turn-attachment-item')).toHaveCount(0);
   expect(indexRequests).toEqual([]);
   await page.screenshot({path:`${evidence}/office-answer.png`});
@@ -75,7 +79,7 @@ test('real long answer grows before completion and survives history reload', asy
   await expect.poll(async () => (await page.getByTestId('live-answer').innerText()).length, {timeout:20000}).toBeGreaterThan(firstLength+80);
   await expect(page.getByTestId('stop-button')).toBeVisible();
   await expect(page.getByTestId('status-line')).toHaveText('已完成', {timeout:150000});
-  const answer = await page.getByTestId('live-answer').innerText();
+  const answer = await assistantAnswer(page).innerText();
   expect(answer.split(/\s+/).length).toBeGreaterThan(1000);
   const events = (await stream.text()).split('\n').filter(line => line.startsWith('data:')).map(line => JSON.parse(line.slice(5)));
   expect(events.filter(event => event.event === 'error')).toEqual([]);
@@ -143,7 +147,7 @@ test('real workspace note persists and uploaded source becomes searchable', asyn
   await page.getByTestId('composer-input').fill('According to the source, where was the Cedar equipment inspected?');
   await page.getByTestId('send-button').click();
   await expect(page.getByTestId('status-line')).toHaveText('已完成',{timeout:120000});
-  await expect(page.getByTestId('live-answer')).toContainText('Amber Dock');
+  await expect(assistantAnswer(page)).toContainText('Amber Dock');
   await expect(page.getByTestId('workspace-session-item')).toHaveCount(1);
   await page.screenshot({path:`${evidence}/workspace-answer.png`});
   await page.reload({waitUntil:'networkidle'});

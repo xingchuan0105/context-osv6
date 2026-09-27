@@ -5,7 +5,8 @@ const WEB_BASE = `http://127.0.0.1:${Number(process.env.POC_WEB_PORT || 3200)}`;
 const FIXTURE_BASE = `http://127.0.0.1:${Number(process.env.POC_FIXTURE_PORT || 3201)}`;
 
 // 每个用例独立注入测试用 API base（内存态全局变量，非 URL token、非持久化）。
-async function gotoChat(page: Page, apiBase: string, path = '/chat', token?: string) {
+// token 默认注入：/chat 的 composer 对匿名用户显示登录门控。
+async function gotoChat(page: Page, apiBase: string, path = '/chat', token: string | undefined = 'poc-test-token') {
   if (token) {
     await seedNextAuth(page, token);
   }
@@ -28,6 +29,12 @@ function collectPageErrors(page: Page, allow: RegExp[] = []) {
     errors.push(`console.error: ${text}`);
   });
   return errors;
+}
+
+
+// Done 后答案由 appended message 承载（live-answer 仅在流式/取消/错误时存在）。
+function assistantAnswer(page: Page) {
+  return page.locator("[data-testid='chat-message'][data-role='assistant']").last();
 }
 
 async function fixtureState(request: import('@playwright/test').APIRequestContext) {
@@ -80,16 +87,21 @@ test.describe('Rust/UI composer', () => {
     expect(errors).toEqual([]);
   });
 
-  test('水合前输入的内容在事件就绪后完整保留', async ({ page }) => {
+  test('SSR 匿名渲染登录门控，水合后 composer 就绪', async ({ page }) => {
     let release!: () => void;
     const pending = new Promise<void>(resolve => { release = resolve; });
     await page.route('**/*.wasm', async route => { await pending; await route.continue(); });
+    await seedNextAuth(page, 'poc-test-token');
     await page.addInitScript(base => { (window as any).__POC_CHAT_API_BASE__ = base; }, FIXTURE_BASE);
     await page.goto('/chat', { waitUntil: 'domcontentloaded' });
+    // SSR 不读凭据：首屏恒为登录门控
+    await expect(page.getByTestId('composer-auth-gate')).toBeVisible();
+    await expect(page.getByTestId('composer-signin-link')).toHaveAttribute('href', '/login?next=%2Fchat');
+    release();
+    // 水合后凭据恢复，composer 挂载
+    await expect(page.getByTestId('composer-input')).toBeVisible();
     const input = page.getByTestId('composer-input');
     await input.fill('Keep this question');
-    await expect(page.getByTestId('send-button')).toBeDisabled();
-    release();
     await expect(page.getByTestId('send-button')).toBeEnabled();
     await expect(input).toHaveValue('Keep this question');
   });
@@ -152,14 +164,12 @@ test.describe('SSR smoke（Gate D）', () => {
       const response = await request.get(`${WEB_BASE}${path}`);
       expect(response.status()).toBe(200);
       const html = await response.text();
-      // 初始表单只展示发送，停止和重试按运行状态出现。
-      expect(html).toContain('for="chat-composer-input"');
-      expect(html).toContain('<textarea');
-      expect(html).toContain('发送');
+      // SSR 不读浏览器凭据：首屏渲染登录门控，composer 由水合补挂。
+      expect(html).toContain('data-testid="composer-auth-gate"');
+      expect(html).toContain('data-testid="composer-signin-link"');
+      expect(html).toContain('/login?next=');
       expect(html).not.toContain('data-testid="stop-button"');
       expect(html).not.toContain('data-testid="retry-button"');
-      expect(html).toContain('知识库');
-      expect(html).toContain('网络搜索');
       // 不再是占位壳，且带 hydration 接线
       expect(html).not.toContain('Context-OS Chat PoC');
       expect(html).toMatch(/\/pkg\/web_ui[^"']*\.js/);
@@ -225,14 +235,20 @@ test.describe('助手 Markdown（W2）', () => {
     await page.getByTestId('composer-input').fill('markdown 清洗');
     await page.getByTestId('send-button').click();
 
-    const live = page.getByTestId('live-answer');
     await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 15_000 });
+    const live = assistantAnswer(page);
     await expect(live.locator('h1')).toHaveText('标题');
     await expect(live.locator('li')).toContainText('一项');
     await expect(live).toContainText('安全段落');
     await expect(live.locator('script')).toHaveCount(0);
     await expect(live.locator('img')).toHaveCount(0);
     await expect(live.locator('a[href^="javascript"]')).toHaveCount(0);
+    // Done 后不重复渲染：live 气泡卸载，答案只在历史消息里出现一次
+    await expect(page.getByTestId('live-answer')).toHaveCount(0);
+    await expect(page.getByTestId('chat-message').filter({ hasText: '安全段落' })).toHaveCount(1);
+    // Done 的 message_id/session_id 写入 appended message → feedback 按钮立即可用
+    await expect(live.getByTestId('feedback-up')).toBeVisible();
+    await expect(live.getByTestId('feedback-down')).toBeVisible();
     expect(errors).toEqual([]);
   });
 });
@@ -245,13 +261,13 @@ test.describe('引用 chip 与来源卡（W2）', () => {
     await page.getByTestId('send-button').click();
 
     await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 15_000 });
-    const live = page.getByTestId('live-answer');
+    const live = assistantAnswer(page);
     await expect(live).not.toContainText('[[1]]');
     const chip = live.getByTestId('citation-chip');
     await expect(chip).toHaveText('1');
     await expect(live.locator('script')).toHaveCount(0);
 
-    const card = page.getByTestId('citations-region').getByTestId('citation-card');
+    const card = page.locator('.chat-message-citations').last().getByTestId('citation-card');
     await expect(card).toContainText('手册');
     await expect(card).toContainText('背压与窗口');
     await chip.click();
@@ -277,8 +293,10 @@ test.describe('进度与推理终态折叠（W2）', () => {
     await expect(activity).toHaveAttribute('data-collapsed', 'false');
     await expect(page.getByTestId('activity-steps')).toContainText('组织短答');
 
-    const reasoning = page.getByTestId('reasoning-region');
-    await expect(reasoning).toContainText('因果链已对齐');
+    // Done 后推理摘要随 appended message 渲染（live 侧的 reasoning-region 已卸载）
+    const reasoning = assistantAnswer(page).locator('.chat-message-reasoning');
+    // 折叠态 details 的 innerText 为空，用 textContent 断言
+    expect((await reasoning.textContent()) || '').toContain('因果链已对齐');
     await expect(reasoning).toHaveJSProperty('open', false);
     await reasoning.locator('summary').click();
     await expect(reasoning).toHaveJSProperty('open', true);
@@ -569,20 +587,21 @@ test.describe('浏览器聊天旅程（Gate C/D）', () => {
 
     // 区域分离：activity / reasoning / citations 各自区域，不进主气泡
     await expect(page.getByTestId('activity-region')).toContainText('组织长篇回答');
-    await expect(page.getByTestId('reasoning-region')).toContainText('因果链');
-    await expect(page.getByTestId('citations-region')).toContainText('流式系统手册');
 
     // 完整答案：尾部 marker 出现且总长度 ≥3000 字
-    const liveAnswer = page.getByTestId('live-answer');
-    await expect(liveAnswer).toContainText('退化成早已演练过的常规操作。', { timeout: 60_000 });
+    await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 60_000 });
+    const liveAnswer = assistantAnswer(page).locator('.chat-message-content');
+    await expect(liveAnswer).toContainText('退化成早已演练过的常规操作。');
+    // Done 后推理摘要 / 来源卡折叠进消息本体
+    const finalMessage = assistantAnswer(page);
+    expect((await finalMessage.locator('.chat-message-reasoning').textContent()) || '').toContain('因果链');
+    await expect(finalMessage.locator('.chat-message-citations')).toContainText('流式系统手册');
     // Markdown 把源串里的空行收成 <p>，textContent.length 会短一截；完整性看 reducer 源字符数。
     const sourceChars = Number(await liveAnswer.getAttribute('data-source-chars'));
     expect(sourceChars).toBeGreaterThanOrEqual(3000);
     // 主气泡只含模型答案：不含 activity/trace 文案
     await expect(liveAnswer).not.toContainText('组织长篇回答');
     await expect(liveAnswer).not.toContainText('plan');
-
-    await expect(page.getByTestId('status-line')).toHaveText('已完成');
 
     // Bearer 头只在 token 非空时注入
     const state = await fixtureState(request);
@@ -672,9 +691,9 @@ test.describe('浏览器聊天旅程（Gate C/D）', () => {
     }, FIXTURE_BASE);
     await page.getByTestId('retry-button').click();
 
-    const liveAnswer = page.getByTestId('live-answer');
-    await expect(liveAnswer).toContainText('退化成早已演练过的常规操作。', { timeout: 60_000 });
-    await expect(page.getByTestId('status-line')).toHaveText('已完成');
+    await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 60_000 });
+    const liveAnswer = assistantAnswer(page);
+    await expect(liveAnswer).toContainText('退化成早已演练过的常规操作。');
     // 旧慢速流的迟到 token（"慢速片段"）不得出现在新流答案中
     await expect(liveAnswer).not.toContainText('慢速片段');
 
@@ -715,7 +734,7 @@ test.describe('Chat 呈现（E5.3 / G5.3）', () => {
     await page.getByTestId('send-button').click();
     await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 15_000 });
 
-    const live = page.getByTestId('live-answer');
+    const live = assistantAnswer(page);
     await expect(live.getByTestId('chat-code-block')).toBeVisible();
     await expect(live.getByTestId('chat-code-lang')).toBeVisible();
     await expect(live.getByTestId('chat-code-block')).toContainText('fn main() {}');

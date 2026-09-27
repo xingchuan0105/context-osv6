@@ -30,17 +30,12 @@ function collectPageErrors(page: Page, allow: RegExp[] = []) {
 }
 
 test.describe('live backend smoke', () => {
-  test('无 token 打到真实 API 时显示 unauthorized（401 对照）', async ({ page }) => {
+  test('无 token 时 composer 显示登录门控', async ({ page }) => {
     const errors = collectPageErrors(page, [/Failed to load resource.*401/]);
     await gotoChat(page, API_BASE);
 
-    await page.getByTestId('composer-input').fill('401 对照');
-    await page.getByTestId('send-button').click();
-
-    const alert = page.getByRole('alert');
-    await expect(alert).toBeVisible({ timeout: 15_000 });
-    await expect(alert).toContainText('unauthorized');
-    await expect(page.getByTestId('live-answer')).toHaveText('');
+    await expect(page.getByTestId('composer-auth-gate')).toBeVisible();
+    await expect(page.getByTestId('composer-signin-link')).toBeVisible();
 
     expect(errors).toEqual([]);
   });
@@ -56,6 +51,7 @@ test.describe('live backend smoke', () => {
 
     await expect(page).toHaveURL(/\/chat\/[0-9a-fA-F-]{8,}$/, { timeout: 60_000 });
 
+    // 流式中途 live-answer 有内容；Done 后卸载，答案移入 appended 消息
     const liveAnswer = page.getByTestId('live-answer');
     await expect(liveAnswer).not.toHaveText('', { timeout: 120_000 });
     const answerText = ((await liveAnswer.textContent()) || '').trim();
@@ -65,15 +61,20 @@ test.describe('live backend smoke', () => {
       timeout: 120_000,
     });
 
+    const doneAnswer = page
+      .locator("[data-testid='chat-message'][data-role='assistant']")
+      .last();
+    await expect(doneAnswer).toContainText(answerText.slice(0, 16));
+
     const activity = page.getByTestId('activity-region');
     if (await activity.isVisible()) {
       const activityText = ((await activity.textContent()) || '').trim();
       if (activityText.length > 0) {
-        await expect(liveAnswer).not.toContainText(activityText);
+        await expect(doneAnswer).not.toContainText(activityText);
       }
     }
-    await expect(liveAnswer).not.toContainText('[retrieval_summary]');
-    await expect(liveAnswer).not.toContainText('DSML');
+    await expect(doneAnswer).not.toContainText('[retrieval_summary]');
+    await expect(doneAnswer).not.toContainText('DSML');
 
     expect(errors).toEqual([]);
   });

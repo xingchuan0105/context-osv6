@@ -11,7 +11,7 @@ use contracts::workspaces::ChatSession;
 use futures_util::StreamExt;
 use leptos::prelude::*;
 use leptos_router::NavigateOptions;
-use leptos_router::hooks::{query_signal, use_navigate, use_params};
+use leptos_router::hooks::{query_signal, use_location, use_navigate, use_params};
 use leptos_router::params::Params;
 use web_sdk::{
     BrowserHttpTransport, BrowserRestClient, Capability, ChatClient, CitationView, SourceCard,
@@ -44,6 +44,7 @@ pub fn ChatPage(
     let i18n = use_i18n();
     let params = use_params::<ChatParams>();
     let navigate = use_navigate();
+    let location = use_location();
     let history_error = RwSignal::new(None::<String>);
     let history_loading = RwSignal::new(false);
     let history_load_gen = RwSignal::new(0_u64);
@@ -384,7 +385,10 @@ pub fn ChatPage(
             }
         }
     };
-
+    // Callback 是 Copy；下面 Show 的 fallback 是 Fn 闭包，不能 move 非 Copy 捕获。
+    let send_cb = Callback::new(send);
+    let stop_cb = Callback::new(stop);
+    let retry_cb = Callback::new(retry);
     let start_new = {
         let navigate = navigate.clone();
         move |_| {
@@ -636,7 +640,12 @@ pub fn ChatPage(
                     />
 
                     <Show when=move || {
-                        model.with(|m| !matches!(m.live_turn().status, TurnStatus::Idle))
+                        // Done 之后答案由 appended message 承载；继续渲染 live 气泡
+                        // 会让同一条回答在转录里出现两次。
+                        model.with(|m| !matches!(
+                            m.live_turn().status,
+                            TurnStatus::Idle | TurnStatus::Done
+                        ))
                     }>
                         <article class="chat-message chat-live" data-role="assistant">
                             <div
@@ -662,16 +671,28 @@ pub fn ChatPage(
                         </article>
                     </Show>
 
+                    // Done 时 notice / tool cards / 网页来源已由 appended message 渲染，
+                    // live_turn 侧的同一批装饰会重复，故只对未完成 turn 渲染。
                     {move || {
-                        let turn = model.with(|m| m.live_turn().clone());
-                        notice_view(turn.degrade_reasons, turn.guarded)
+                        if model.with(|m| matches!(m.live_turn().status, TurnStatus::Done)) {
+                            None
+                        } else {
+                            let turn = model.with(|m| m.live_turn().clone());
+                            Some(notice_view(turn.degrade_reasons, turn.guarded))
+                        }
                     }}
-                    {move || tool_cards_view(model.with(|m| m.live_turn().tool_results.clone()))}
                     {move || {
-                        web_sources_button(
-                            model.with(|m| m.live_turn().citations.clone()),
-                            web_sources_open,
-                        )
+                        (!model.with(|m| matches!(m.live_turn().status, TurnStatus::Done)))
+                            .then(|| tool_cards_view(model.with(|m| m.live_turn().tool_results.clone())))
+                    }}
+                    {move || {
+                        (!model.with(|m| matches!(m.live_turn().status, TurnStatus::Done)))
+                            .then(|| {
+                                web_sources_button(
+                                    model.with(|m| m.live_turn().citations.clone()),
+                                    web_sources_open,
+                                )
+                            })
                     }}
 
                     {move || {
@@ -781,7 +802,10 @@ pub fn ChatPage(
                         </section>
                     </Show>
 
-                    <Show when=move || model.with(|m| !m.live_turn().reasoning_summary.is_empty())>
+                    <Show when=move || model.with(|m| {
+                        !m.live_turn().reasoning_summary.is_empty()
+                            && !matches!(m.live_turn().status, TurnStatus::Done)
+                    })>
                         {move || {
                             let text = model.with(|m| m.live_turn().reasoning_summary.clone());
                             if model.with(|m| progress_folded(&m.live_turn().status)) {
@@ -812,7 +836,10 @@ pub fn ChatPage(
                         }}
                     </Show>
 
-                    <Show when=move || !live_rendered(&model).cards.is_empty()>
+                    <Show when=move || {
+                        !live_rendered(&model).cards.is_empty()
+                            && !model.with(|m| matches!(m.live_turn().status, TurnStatus::Done))
+                    }>
                         <section
                             class="chat-citations"
                             aria-label=move || i18n.t("chat.citationsLabel")
@@ -845,26 +872,47 @@ pub fn ChatPage(
                     </div>
                 </section>
 
-                <ChatComposer
-                    model_role=current_model_role
-                    has_byok=Signal::derive(move || has_byok.get())
-                    value=composer
-                    streaming=Signal::derive(is_streaming)
-                    locked=Signal::derive(composer_locked)
-                    can_retry=Signal::derive(can_retry)
-                    history_loading=history_loading
-                    files_blocked=files_blocked
-                    ready_count=ready_count
-                    knowledge_chat=knowledge_chat
-                    attachments=attachments
-                    epoch=Signal::derive(move || model.with(|m| m.manager().conversation_epoch))
-                    attach_disabled=attach_disabled
-                    capabilities=capabilities
-                    capabilities_manual=capabilities_manual
-                    on_submit=Callback::new(send)
-                    on_stop=Callback::new(stop)
-                    on_retry=Callback::new(retry)
-                />
+                // 匿名分享会话（share_challenge 存在）是合法通路；其余未登录时
+                // 用登录引导替代不可用的输入框，避免发送后才发现 401。
+                <Show
+                    when=move || {
+                        token.with(|value| value.is_empty()) && share_challenge.is_none()
+                    }
+                    fallback=move || {
+                        view! {
+                            <ChatComposer
+                                model_role=current_model_role
+                                has_byok=Signal::derive(move || has_byok.get())
+                                value=composer
+                                streaming=Signal::derive(is_streaming)
+                                locked=Signal::derive(composer_locked)
+                                can_retry=Signal::derive(can_retry)
+                                history_loading=history_loading
+                                files_blocked=files_blocked
+                                ready_count=ready_count
+                                knowledge_chat=knowledge_chat
+                                attachments=attachments
+                                epoch=Signal::derive(move || model.with(|m| m.manager().conversation_epoch))
+                                attach_disabled=attach_disabled
+                                capabilities=capabilities
+                                capabilities_manual=capabilities_manual
+                                on_submit=send_cb
+                                on_stop=stop_cb
+                                on_retry=retry_cb
+                            />
+                        }
+                    }
+                >
+                    <div class="chat-composer-auth-gate" data-testid="composer-auth-gate">
+                        <a
+                            class="chat-composer-auth-link"
+                            href=move || format!("/login?next={}", web_sdk::encode_uri_component(&location.pathname.get()))
+                            data-testid="composer-signin-link"
+                        >
+                            {move || i18n.t("chat.signInToSend")}
+                        </a>
+                    </div>
+                </Show>
                 <Show when=move || attachment_error.get()>
                     <p role="alert" class="chat-file-error">{move || i18n.t("chat.attachmentContextLimit")}</p>
                 </Show>
@@ -965,6 +1013,7 @@ fn message_view(
                     <div
                         class="chat-md chat-message-content"
                         inner_html=html
+                        data-source-chars=message.content.chars().count().to_string()
                         on:click=move |ev| on_markdown_click(ev, active_cite)
                     ></div>
                 }
@@ -1034,7 +1083,12 @@ fn live_rendered(model: &RwSignal<ChatCanvasModel>) -> web_sdk::RenderedAnswer {
 
 fn render_message_answer(text: &str, citations: &[serde_json::Value]) -> web_sdk::RenderedAnswer {
     let cites: Vec<CitationView> = citations.iter().map(CitationView::from_value).collect();
-    render_assistant_answer(text, &cites)
+    let labels = web_sdk::AnswerLabels {
+        copy_label: crate::i18n::t_now("chat.codeCopy"),
+        source_label: crate::i18n::t_now("chat.sourceLabel"),
+        source_deleted_label: crate::i18n::t_now("chat.sourceDeleted"),
+    };
+    render_assistant_answer(text, &cites, &labels)
 }
 
 fn source_card_view(card: SourceCard, active_cite: RwSignal<Option<String>>) -> impl IntoView {

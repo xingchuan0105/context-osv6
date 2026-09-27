@@ -1,3 +1,4 @@
+use crate::i18n::use_i18n;
 use super::admin_accounts::fmt_epoch_date;
 use super::admin_shell::{
     admin_client, resolve_admin_token, AdminGateState, AdminPageState, AdminShell,
@@ -17,6 +18,7 @@ fn role_label(role: &str) -> String {
 
 #[component]
 pub fn AdminUsersPage() -> impl IntoView {
+    let i18n = use_i18n();
     let token = expect_context::<RwSignal<String>>();
     let state = AdminPageState::new();
     provide_context(state);
@@ -92,7 +94,7 @@ pub fn AdminUsersPage() -> impl IntoView {
     };
 
     view! {
-        <AdminShell title="用户管理" test_id="admin-users-page">
+        <AdminShell title="admin.title.users" test_id="admin-users-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
                     <h2 class="admin-panel-title">"账户内用户列表"</h2>
@@ -131,10 +133,10 @@ pub fn AdminUsersPage() -> impl IntoView {
                         <thead>
                             <tr>
                                 <th>"邮箱"</th>
-                                <th>"角色"</th>
+                                <th>{move || i18n.t("admin.filter.roleLabel")}</th>
                                 <th>"用户 ID"</th>
                                 <th>"创建日期"</th>
-                                <th>"操作"</th>
+                                <th>{move || i18n.t("admin.action.operations")}</th>
                             </tr>
                         </thead>
                         <tbody>

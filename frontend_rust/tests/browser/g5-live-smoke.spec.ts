@@ -38,8 +38,12 @@ test.describe('G5 live smoke（真实 avrag-api）', () => {
     await page.getByTestId('composer-input').fill('只回答：pong');
     await page.getByTestId('send-button').click();
     await expect(page).toHaveURL(/\/chat\/[0-9a-fA-F-]{8,}$/, { timeout: 60_000 });
-    await expect(page.getByTestId('live-answer')).not.toHaveText('', { timeout: 120_000 });
     await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 120_000 });
+    // Done 后 live-answer 卸载，答案在 appended 消息里
+    const assistantMsg = page
+      .locator("[data-testid='chat-message'][data-role='assistant']")
+      .last();
+    await expect(assistantMsg).not.toHaveText('');
     expect(errors).toEqual([]);
   });
 

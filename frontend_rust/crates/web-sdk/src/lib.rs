@@ -65,7 +65,9 @@ pub use conversation_api::{
     session_messages_url, session_url, sessions_url, trim_base_url,
 };
 pub use fixture_transport::FixtureTransport;
-pub use citations::{CitationView, RenderedAnswer, SourceCard, render_assistant_answer};
+pub use citations::{
+    AnswerLabels, CitationView, RenderedAnswer, SourceCard, render_assistant_answer,
+};
 pub use markdown::render_assistant_markdown;
 pub use notifications::{
     NotificationRow, NotificationsResponse, notification_read_url, notifications_url,
@@ -77,7 +79,7 @@ pub use preferences::{
 };
 pub use progress::{activities_for_display, progress_folded, progress_summary_label};
 pub use providers::{
-    ProviderSecretRow, ProviderSecretsResponse, has_quick_chat_byok, model_role_label,
+    ProviderSecretRow, ProviderSecretsResponse, has_quick_chat_byok,
     parse_provider_secrets, provider_secrets_url,
 };
 pub use scope::{

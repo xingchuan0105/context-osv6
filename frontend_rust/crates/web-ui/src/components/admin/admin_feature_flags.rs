@@ -1,3 +1,4 @@
+use crate::i18n::use_i18n;
 use super::admin_shell::{
     admin_client, resolve_admin_token, AdminGateState, AdminPageState, AdminShell,
 };
@@ -6,6 +7,7 @@ use web_sdk::{AdminFeatureFlagChangeRequest, AdminFeatureFlagEntry};
 
 #[component]
 pub fn AdminFeatureFlagsPage() -> impl IntoView {
+    let i18n = use_i18n();
     let token = expect_context::<RwSignal<String>>();
     let state = AdminPageState::new();
     provide_context(state);
@@ -111,7 +113,7 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
     };
 
     view! {
-        <AdminShell title="功能开关" test_id="admin-flags-page">
+        <AdminShell title="admin.title.featureFlags" test_id="admin-flags-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
                     <h2 class="admin-panel-title">"功能灰度开关"</h2>
@@ -182,7 +184,7 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
                                 <th>"当前"</th>
                                 <th>"申请"</th>
                                 <th>"理由"</th>
-                                <th>"状态"</th>
+                                <th>{move || i18n.t("admin.filter.statusLabel")}</th>
                                 <th>"复核"</th>
                             </tr>
                         </thead>

@@ -172,7 +172,8 @@ impl ConversationManager {
         });
     }
 
-    /// 记录助手终答
+    /// 记录助手终答。`message_id` 来自 Done 载荷的服务端权威值——丢失它会让
+    /// 刚完成的回答在重载历史之前没有 feedback 入口。
     pub fn append_assistant_message(
         &mut self,
         text: &str,
@@ -182,12 +183,13 @@ impl ConversationManager {
         tool_results: Vec<serde_json::Value>,
         degrade_reasons: Vec<String>,
         guarded: bool,
+        message_id: Option<i64>,
     ) {
         let sid = self.active.session_id.clone();
         self.active.messages.push(ConversationMessage {
             id: format!("msg-assistant-{}", self.active.messages.len() + 1),
             session_id: sid,
-            message_id: None,
+            message_id,
             role: MessageRole::Assistant,
             attachment_names: Vec::new(),
             content: text.to_string(),
