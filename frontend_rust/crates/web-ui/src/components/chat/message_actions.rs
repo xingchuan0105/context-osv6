@@ -57,7 +57,7 @@ pub fn MessageActions(
                     <CosButton
                         icon=Icon::ThumbUp
                         size=CosButtonSize::Sm
-                            active=move || rating.get() == Some("up")
+                            active=move || rating.get() == Some("up") pressed=Signal::derive(move || rating.get() == Some("up"))
                                 test_id="feedback-up"
                             aria_label=move || i18n.t("chat.feedbackUp")
                         disabled=move || busy.get()
@@ -78,7 +78,7 @@ pub fn MessageActions(
                     <CosButton
                         icon=Icon::ThumbDown
                         size=CosButtonSize::Sm
-                            active=move || rating.get() == Some("down")
+                            active=move || rating.get() == Some("down") pressed=Signal::derive(move || rating.get() == Some("down"))
                                 test_id="feedback-down"
                             aria_label=move || i18n.t("chat.feedbackDown")
                         disabled=move || busy.get()

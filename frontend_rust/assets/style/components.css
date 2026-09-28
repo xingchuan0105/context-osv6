@@ -358,15 +358,15 @@ dialog.app-dialog::backdrop {
     transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard);
 }
 .cos-btn > svg { width: var(--cos-btn-icon-size); height: var(--cos-btn-icon-size); flex-shrink: 0; }
-.cos-btn:hover:not(:disabled) { border-color: var(--cos-border-strong); background: var(--cos-surface-hover); }
+.cos-btn:hover:not(:disabled):not([aria-disabled="true"]) { border-color: var(--cos-border-strong); background: var(--cos-surface-hover); }
 .cos-btn:focus-visible { outline: none; box-shadow: var(--shadow-focus-ring); }
 .cos-btn:disabled,
 .cos-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
-.cos-btn:active:not(:disabled) { opacity: 0.8; }
+.cos-btn:active:not(:disabled):not([aria-disabled="true"]) { opacity: 0.8; }
 .cos-btn--primary { border-color: transparent; background: var(--cos-cta-bg); color: var(--cos-cta-fg); }
 .cos-btn--primary:hover:not(:disabled) { background: var(--cos-cta-bg); opacity: 0.85; border-color: transparent; }
 .cos-btn--primary:focus-visible { outline: none; box-shadow: var(--shadow-focus-ring); }
-.cos-btn--danger { color: var(--cos-danger); }
+.cos-btn--danger { color: var(--cos-danger); border-color: var(--cos-danger); }
 .cos-btn--danger:hover:not(:disabled) { border-color: var(--cos-danger); background: transparent; color: var(--cos-danger); }
 
 /* 深色默认按钮 = 透明底 + 白 25% 描边（STYLE_BASELINE 深色按钮纪律）。*/
@@ -385,6 +385,11 @@ dialog.app-dialog::backdrop {
 .cos-btn--lg { min-height: var(--cos-btn-h-lg); padding: 0 1rem; font-size: 0.875rem; }
 .cos-btn--block { width: 100%; }
 .cos-btn.is-active { border-color: var(--cos-accent); background: var(--cos-accent-soft); color: var(--cos-text); }
+.cos-icon-btn.is-active { background: var(--cos-accent-soft); color: var(--cos-accent); }
+/* loading 时 spinner 绝对居中覆盖，内容隐藏占位 → 宽度不变 */
+.cos-btn.is-loading { position: relative; }
+.cos-btn.is-loading > :not(.cos-btn-spinner) { visibility: hidden; }
+.cos-btn.is-loading > .cos-btn-spinner { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
 
 .cos-icon-btn {
     display: inline-flex;
@@ -402,7 +407,7 @@ dialog.app-dialog::backdrop {
     flex-shrink: 0;
     transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard);
 }
-.cos-icon-btn > svg { width: var(--cos-btn-icon-size); height: var(--cos-btn-icon-size); flex-shrink: 0; }
+.cos-icon-btn > svg { flex-shrink: 0; }
 .cos-icon-btn:hover:not(:disabled) { background: var(--cos-surface-hover); color: var(--cos-text); }
 .cos-icon-btn:focus-visible { outline: none; box-shadow: var(--shadow-focus-ring); }
 .cos-icon-btn:disabled,
@@ -442,7 +447,7 @@ dialog.app-dialog::backdrop {
     gap: 8px;
     width: 100%;
     min-height: 32px;
-    padding: 0 10px;
+    padding: 0 12px;
     border: 0;
     border-radius: var(--radius-sm);
     background: transparent;
@@ -453,8 +458,8 @@ dialog.app-dialog::backdrop {
     text-decoration: none;
     cursor: pointer;
 }
-.cos-menu-item:hover,
-.cos-menu-item:focus-visible { background: var(--cos-surface-hover); outline: none; }
+.cos-menu-item:hover { background: var(--cos-surface-hover); }
+.cos-menu-item:focus-visible { background: var(--cos-surface-hover); outline: none; box-shadow: var(--shadow-focus-ring); }
 .chat-scope-chip.is-pressed:hover:not(:disabled),
 .settings-nav-item.is-active:hover,
 .rail-tab.is-active:hover {

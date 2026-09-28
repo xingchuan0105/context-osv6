@@ -197,13 +197,13 @@ order by last_active_at desc
 ```css
 --cos-btn-h: 32px;            /* 默认高度 */
 --cos-btn-h-sm: 28px;         /* 行内/致密高度 */
---cos-btn-px: 12px;           /* 横向 padding */
---cos-btn-radius: 8px;
---cos-btn-font: 13px;
+--cos-btn-h-lg: 44px;         /* 触控档/主 CTA */
+--cos-btn-px: 16px;           /* 横向 padding（§9.1「8px 16px 起步」） */
+--cos-btn-font-size: 13px;
 --cos-btn-gap: 6px;           /* 图标-文字间距 */
---cos-icon-size: 16px;        /* 按钮内图标统一尺寸 */
---cos-icon-btn: 32px;         /* 工具栏图标按钮 */
---cos-icon-btn-sm: 28px;      /* 行内图标按钮 */
+--cos-btn-icon-size: 16px;    /* 按钮内图标统一尺寸 */
+--cos-icon-btn-size: 32px;    /* 工具栏图标按钮 */
+--cos-icon-btn-size-sm: 28px; /* 行内图标按钮 */
 ```
 
 颜色不新增 token——复用现有 accent/danger/fg/muted 变量，**视觉风格不变，只统一几何与交互**。
@@ -212,8 +212,8 @@ order by last_active_at desc
 
 | 构件 | 类名 | 规格 | 用途 |
 |---|---|---|---|
-| 文字按钮 | `.cos-btn` | h32 · px12 · r8 · 13px · ghost 底 | 次级动作（取消/返回/次入口） |
-| 主按钮 | `.cos-btn--primary` | `.cos-btn` 修饰符 + accent 实底 | 确认/提交/新建 |
+| 文字按钮 | `.cos-btn` | h32 · px16 · pill · 13px · surface 底+描边 | 次级动作（取消/返回/次入口） |
+| 主按钮 | `.cos-btn--primary` | `.cos-btn` 修饰符 + `--cos-cta-bg` 实底 | 确认/提交/新建 |
 | 危险按钮 | `.cos-btn--danger` | `.cos-btn` 修饰符 + danger 配色 | 删除/撤销类文字按钮 |
 | 图标按钮 | `.cos-icon-btn` | 32×32 · 图标16 · `aria-label` 必备 | 工具栏/rail 头部 |
 | 行内图标按钮 | `.cos-icon-btn.cos-icon-btn--sm` | 28×28 · 图标16 | 行内动作 |

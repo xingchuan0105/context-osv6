@@ -121,10 +121,10 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
 
             <main class="pricing-content">
                 <div class="pricing-interval" data-testid="interval-toggle">
-                    <CosButton size=CosButtonSize::Sm test_id="interval-month" on_click=Callback::new(move |_| interval.set("month".to_string())) active=move || interval.get() == "month">
+                    <CosButton size=CosButtonSize::Sm test_id="interval-month" on_click=Callback::new(move |_| interval.set("month".to_string())) active=move || interval.get() == "month" pressed=Signal::derive(move || interval.get() == "month")>
                         {move || t("pricingMonthly")}
                     </CosButton>
-                    <CosButton size=CosButtonSize::Sm test_id="interval-year" on_click=Callback::new(move |_| interval.set("year".to_string())) active=move || interval.get() == "year">
+                    <CosButton size=CosButtonSize::Sm test_id="interval-year" on_click=Callback::new(move |_| interval.set("year".to_string())) active=move || interval.get() == "year" pressed=Signal::derive(move || interval.get() == "year")>
                         {move || t("pricingYearly")}
                     </CosButton>
                 </div>
@@ -136,10 +136,10 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                     <div class="topup-provider-selector">
                         <label class="topup-label">{move || t("pricingPayMethodLabel")}</label>
                         <div class="topup-providers-row">
-                            <CosButton size=CosButtonSize::Sm test_id="provider-alipay" on_click=Callback::new(move |_| selected_provider.set("alipay".to_string())) active=move || selected_provider.get() == "alipay">
+                            <CosButton size=CosButtonSize::Sm test_id="provider-alipay" on_click=Callback::new(move |_| selected_provider.set("alipay".to_string())) active=move || selected_provider.get() == "alipay" pressed=Signal::derive(move || selected_provider.get() == "alipay")>
                                 {move || t("pricing.alipayButton")}
                             </CosButton>
-                            <CosButton size=CosButtonSize::Sm test_id="provider-creem" on_click=Callback::new(move |_| selected_provider.set("creem".to_string())) active=move || selected_provider.get() == "creem">
+                            <CosButton size=CosButtonSize::Sm test_id="provider-creem" on_click=Callback::new(move |_| selected_provider.set("creem".to_string())) active=move || selected_provider.get() == "creem" pressed=Signal::derive(move || selected_provider.get() == "creem")>
                                 {move || t("pricing.creemButton")}
                             </CosButton>
                         </div>
@@ -233,11 +233,13 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                                     .into_iter()
                                     .map(|(id, yuan)| {
                                         let id_click = id.clone();
+                                        let id_pressed = id.clone();
                                         let test_id = format!("pack-{yuan}");
                                         view! {
                                             <CosButton
                                                 size=CosButtonSize::Sm
                                                 active=move || selected_pack.get() == id
+                                                    pressed=Signal::derive(move || selected_pack.get() == id_pressed)
                                                     test_id=test_id
                                                         on_click=Callback::new(move |_| selected_pack.set(id_click.clone()))
                                             >

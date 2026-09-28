@@ -86,7 +86,7 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
             return;
         }
         state.set_loading();
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             match admin_client(&tok).list_admin_audit_logs(&query).await {
                 Ok(page) => {
@@ -125,6 +125,12 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
         applied.update(|q| q.page = Some(q.page.unwrap_or(1).saturating_sub(1).max(1)));
     };
     let prev_disabled = Signal::derive(move || applied.get().page.unwrap_or(1) <= 1);
+    let next_disabled = Signal::derive(move || {
+        let q = applied.get();
+        let total = logs.get().total;
+        let max_page = total.div_ceil(q.per_page.unwrap_or(AUDIT_PAGE_SIZE).max(1)).max(1);
+        q.page.unwrap_or(1) >= max_page
+    });
     let on_next = move |_| {
         applied.update(|q| {
             let total = logs.get_untracked().total;
@@ -142,7 +148,7 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
         if tok.is_empty() {
             return;
         }
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             match admin_client(&tok).get_admin_audit_logs_csv(&query).await {
                 Ok(bytes) => trigger_csv_download(&bytes, "audit-logs.csv"),
@@ -273,7 +279,7 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
                     <span class="admin-pager-label" data-testid="admin-audit-page-label">
                         {move || format!("第 {} 页", applied.get().page.unwrap_or(1))}
                     </span>
-                    <CosButton size=CosButtonSize::Sm test_id="admin-audit-next" on_click=Callback::new(on_next)>
+                    <CosButton size=CosButtonSize::Sm test_id="admin-audit-next" disabled=move || next_disabled.get() on_click=Callback::new(on_next)>
                         "下一页"
                     </CosButton>
                 </div>

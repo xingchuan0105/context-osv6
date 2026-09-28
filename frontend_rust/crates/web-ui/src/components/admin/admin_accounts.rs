@@ -65,7 +65,7 @@ pub fn AdminAccountsPage() -> impl IntoView {
             return;
         }
         state.set_loading();
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             match admin_client(&tok).list_admin_accounts(1, 500).await {
                 Ok(list) => {
@@ -177,7 +177,8 @@ pub fn AdminAccountDetailPage() -> impl IntoView {
                 owner.set(id);
             }
         }
-        let wid = owner.get();
+        // owner 仅在本 Effect 内赋值；untracked 避免自身写入触发二次拉取。
+        let wid = owner.get_untracked();
         if wid.is_empty() {
             return;
         }
@@ -186,7 +187,7 @@ pub fn AdminAccountDetailPage() -> impl IntoView {
             return;
         }
         state.set_loading();
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             match admin_client(&tok).get_admin_account(&wid).await {
                 Ok(acc) => {
@@ -208,7 +209,7 @@ pub fn AdminAccountDetailPage() -> impl IntoView {
         }
         let target = !acc.blocked;
         busy.set(true);
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             let client = admin_client(&tok);
             match client.block_admin_account(&acc.id, target).await {

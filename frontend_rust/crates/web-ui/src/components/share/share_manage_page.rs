@@ -60,7 +60,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
         } else {
             token.get_untracked()
         };
-        if tok.is_empty() { loading.set(false); error.set(Some(i18n.t("pricing.loginRequired"))); return; }
+        if tok.is_empty() { loading.set(false); error.set(Some(i18n.t("share.loginRequired"))); return; }
 
         leptos::task::spawn_local(async move {
             let client = BrowserRestClient::new(&poc_api_base(), Some(tok));
@@ -84,7 +84,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
         } else {
             token.get_untracked()
         };
-        if wid.is_empty() || tok.is_empty() || busy.get() {
+        if wid.is_empty() || tok.is_empty() || busy.get_untracked() {
             return;
         }
 
@@ -115,7 +115,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
         } else {
             token.get_untracked()
         };
-        if wid.is_empty() || tok.is_empty() || busy.get() {
+        if wid.is_empty() || tok.is_empty() || busy.get_untracked() {
             return;
         }
 
@@ -238,7 +238,7 @@ pub fn WorkspaceShareLogsPage() -> impl IntoView {
         } else {
             token.get_untracked()
         };
-        if wid.is_empty() || tok.is_empty() { loading.set(false); error.set(Some(i18n.t("pricing.loginRequired"))); return; }
+        if wid.is_empty() || tok.is_empty() { loading.set(false); error.set(Some(i18n.t("share.loginRequired"))); return; }
 
         leptos::task::spawn_local(async move {
             let client = BrowserRestClient::new(&poc_api_base(), Some(tok));
@@ -319,7 +319,7 @@ pub fn WorkspaceShareAnalyticsPage() -> impl IntoView {
         } else {
             token.get_untracked()
         };
-        if wid.is_empty() || tok.is_empty() { loading.set(false); error.set(Some(i18n.t("pricing.loginRequired"))); return; }
+        if wid.is_empty() || tok.is_empty() { loading.set(false); error.set(Some(i18n.t("share.loginRequired"))); return; }
 
         leptos::task::spawn_local(async move {
             let client = BrowserRestClient::new(&poc_api_base(), Some(tok));

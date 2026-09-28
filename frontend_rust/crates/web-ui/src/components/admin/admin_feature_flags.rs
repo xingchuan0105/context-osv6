@@ -27,7 +27,7 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
         if tok.is_empty() {
             return;
         }
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             let client = admin_client(&tok);
             match client.list_admin_feature_flags().await {
@@ -73,7 +73,7 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
         }
         busy.set(true);
         result.set(None);
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             match admin_client(&tok)
                 .create_admin_feature_flag_change_request(&key, enabled, &reason)
@@ -101,7 +101,7 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
             return;
         }
         busy.set(true);
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             if let Err(err) = admin_client(&tok)
                 .review_admin_feature_flag_change_request(&request_id, approved, None)

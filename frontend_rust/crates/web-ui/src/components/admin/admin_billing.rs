@@ -17,7 +17,7 @@ pub fn AdminBillingPage() -> impl IntoView {
             return;
         }
         state.set_loading();
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             match admin_client(&tok).get_admin_billing_overview().await {
                 Ok(value) => {

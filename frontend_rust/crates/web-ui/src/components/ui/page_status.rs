@@ -14,8 +14,8 @@ pub fn PageStatus(
 ) -> impl IntoView {
     let i18n = use_i18n();
     view! {
-        <p class="page-status-loading" data-testid="page-loading" hidden=move || !loading.get()>
-            {move || i18n.t("commonLoading")}
+        <p class="page-status-loading" role="status" data-testid="page-loading" hidden=move || !loading.get()>
+            {move || i18n.t("common.loading")}
         </p>
         <div
             class="page-status-error"

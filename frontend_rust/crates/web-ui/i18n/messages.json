@@ -223,6 +223,10 @@
     "en": "The share may have expired, or it could not be loaded. Retry or contact its owner.",
     "zh": "分享可能已失效，或暂时无法加载。可重试或联系分享者。"
   },
+  "share.loginRequired": {
+    "en": "Sign in to manage share settings",
+    "zh": "登录后管理分享设置"
+  },
   "share.signIn": {
     "en": "Sign in",
     "zh": "返回首页登录"

@@ -82,8 +82,8 @@ pub fn UpgradeSuccessPage() -> impl IntoView {
                     </Show>
                     <div class="success-actions">
                         <Show when=move || order_id.get().is_some()>
-                            <button type="button" data-testid="payment-refresh" disabled=move || loading.get()
-                                on:click=move |_| refresh.update(|n| *n += 1)>{move || i18n.t("payment.refresh")}</button>
+                            <CosButton size=CosButtonSize::Sm test_id="payment-refresh" loading=move || loading.get()
+                                on_click=Callback::new(move |_| refresh.update(|n| *n += 1))>{move || i18n.t("payment.refresh")}</CosButton>
                         </Show>
                         <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg block=true href="/chat" test_id="back-to-chat-btn">
                             {move || i18n.t("upgradeSuccess.chatCta")}

@@ -36,7 +36,7 @@ pub fn AdminUsersPage() -> impl IntoView {
             return;
         }
         state.set_loading();
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             match admin_client(&tok).list_admin_users(&owner).await {
                 Ok(list) => {
@@ -65,8 +65,7 @@ pub fn AdminUsersPage() -> impl IntoView {
             state.set_error("请输入要查询的账户 ID (owner_user_id)。");
             return;
         }
-        set_owner_query.set(Some(owner.clone()));
-        fetch_users(owner);
+        set_owner_query.set(Some(owner));
     };
 
     let on_delete = move |user_id: String| {
@@ -84,7 +83,7 @@ pub fn AdminUsersPage() -> impl IntoView {
         let owner = owner_input.get_untracked().trim().to_string();
         confirm_id.set(None);
         delete_busy.set(Some(user_id.clone()));
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             if let Err(err) = admin_client(&tok).delete_admin_user(&user_id).await {
                 delete_busy.set(None);
@@ -92,6 +91,7 @@ pub fn AdminUsersPage() -> impl IntoView {
                 return;
             }
             if owner.is_empty() {
+                delete_busy.set(None);
                 return;
             }
             match admin_client(&tok).list_admin_users(&owner).await {

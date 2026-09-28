@@ -85,6 +85,9 @@ pub fn CosButton(
         if active.get() {
             c.push_str(" is-active");
         }
+        if loading.get() {
+            c.push_str(" is-loading");
+        }
         c
     };
     let spinner = view! {
@@ -103,8 +106,8 @@ pub fn CosButton(
                 title=move || or_empty(title.get())
                 aria-expanded=move || aria_expanded.get().map(|v| v.to_string())
                 aria-controls=move || or_empty(aria_controls.get())
-                aria-pressed=move || pressed.get().map(|v| v.to_string())
                 aria-disabled=move || (disabled.get() || loading.get()).then_some("true")
+                tabindex=move || (disabled.get() || loading.get()).then_some(-1)
                 hidden=move || hidden.get()
                 download=move || download.get()
                 on:click=move |ev| {
@@ -163,6 +166,8 @@ pub fn CosIconButton(
     #[prop(default = Signal::derive(|| false), into)] disabled: Signal<bool>,
     #[prop(optional, into)] pressed: MaybeProp<bool>,
     #[prop(default = Signal::derive(|| false), into)] loading: Signal<bool>,
+    /// 选中态（is-active 语义类）。
+    #[prop(default = Signal::derive(|| false), into)] active: Signal<bool>,
     #[prop(optional)] id: Option<&'static str>,
     #[prop(optional, into)] test_id: MaybeProp<String>,
     #[prop(optional, into)] aria_expanded: MaybeProp<bool>,
@@ -172,7 +177,13 @@ pub fn CosIconButton(
     /// 附加语义类（场景钩子/状态类，可响应式）。
     #[prop(default = Signal::derive(|| String::new()), into)] class: Signal<String>,
 ) -> impl IntoView {
-    let cls = move || modifier_class("cos-icon-btn", kind, size, &class.get());
+    let cls = move || {
+        let mut c = modifier_class("cos-icon-btn", kind, size, &class.get());
+        if active.get() {
+            c.push_str(" is-active");
+        }
+        c
+    };
     let tip = move || {
         let v = title.get();
         Some(if v.is_empty() { aria_label.get() } else { v })

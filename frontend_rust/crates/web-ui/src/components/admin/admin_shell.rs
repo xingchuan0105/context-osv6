@@ -54,6 +54,7 @@ impl AdminPageState {
 
     pub fn set_ready(&self) {
         self.gate.set(AdminGateState::Ready);
+        self.error.set(None);
     }
 
     pub fn set_error(&self, message: impl Into<String>) {

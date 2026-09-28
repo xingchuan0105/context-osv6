@@ -45,7 +45,7 @@ pub fn AdminBroadcastPage() -> impl IntoView {
         };
         busy.set(true);
         created.set(None);
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             match admin_client(&tok).broadcast_admin_notification(&req).await {
                 Ok(result) => {

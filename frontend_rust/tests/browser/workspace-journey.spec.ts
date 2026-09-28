@@ -23,6 +23,8 @@ async function gotoDashboard(page: Page, path = '/chat') {
     (window as unknown as { __POC_CHAT_API_BASE__: string }).__POC_CHAT_API_BASE__ = base;
   }, FIXTURE_BASE);
   await page.goto(path, { waitUntil: 'domcontentloaded' });
+  // SSR 壳先于水合可见；交互前先等事件绑定完成。
+  await page.waitForSelector('html[data-hydrated="1"]');
 }
 
 test.describe('项目分区与创建（E3.2）', () => {

@@ -36,15 +36,14 @@ pub fn SharedKbPage() -> impl IntoView {
         let _ = retry.get();
         load_gen.update(|n| *n += 1);
         let generation = load_gen.get_untracked();
+        loading.set(true);
+        payload.set(None);
+        error.set(None);
         let tok = token.get();
         if tok.is_empty() {
             loading.set(false);
             return;
         }
-
-        loading.set(true);
-        payload.set(None);
-        error.set(None);
         leptos::task::spawn_local(async move {
             let client = BrowserRestClient::new(&poc_api_base(), None);
             let result = client.get_shared_workspace(&tok).await;

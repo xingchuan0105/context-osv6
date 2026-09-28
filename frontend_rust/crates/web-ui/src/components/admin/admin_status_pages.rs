@@ -46,7 +46,7 @@ pub fn AdminHealthPage() -> impl IntoView {
             return;
         }
         state.set_loading();
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             match admin_client(&tok).get_admin_health().await {
                 Ok(value) => {
@@ -96,7 +96,7 @@ pub fn AdminRagHealthPage() -> impl IntoView {
             return;
         }
         state.set_loading();
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             match admin_client(&tok).get_admin_rag_health().await {
                 Ok(value) => {
@@ -148,7 +148,7 @@ pub fn AdminWorkersPage() -> impl IntoView {
             return;
         }
         state.set_loading();
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             match admin_client(&tok).get_admin_worker_status().await {
                 Ok(value) => {
@@ -200,7 +200,7 @@ pub fn AdminDegradationPage() -> impl IntoView {
             return;
         }
         state.set_loading();
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             match admin_client(&tok).get_admin_degradation_status().await {
                 Ok(value) => {

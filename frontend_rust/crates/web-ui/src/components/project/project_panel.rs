@@ -561,10 +561,10 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
         >
             <p role="status" hidden=move || !store.preview_loading.get()>{move || i18n.t("common.loading")}</p>
             <p role="alert">{move || store.preview_error.get()}</p>
-            <button type="button" hidden=move || store.preview_error.get().is_none()
-                on:click=move |_| store.preview_refresh.update(|n| *n += 1)>
+            <CosButton size=CosButtonSize::Sm hidden=move || store.preview_error.get().is_none()
+                on_click=Callback::new(move |_| store.preview_refresh.update(|n| *n += 1))>
                 {move || i18n.t("common.retry")}
-            </button>
+            </CosButton>
             <pre class="source-preview-text">{move || store.preview.get()}</pre>
         </AppDialog>
         <AppDialog

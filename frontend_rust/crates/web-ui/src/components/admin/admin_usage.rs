@@ -31,7 +31,7 @@ pub fn AdminUsagePage() -> impl IntoView {
             return;
         }
         state.set_loading();
-        let state = state.clone();
+        let state = state;
         leptos::task::spawn_local(async move {
             match admin_client(&tok).get_admin_usage(&owner, &period).await {
                 Ok(usage) => {
@@ -63,9 +63,8 @@ pub fn AdminUsagePage() -> impl IntoView {
             return;
         }
         let period = period_query.get_untracked().unwrap_or_else(|| "30d".to_string());
-        set_owner_query.set(Some(owner.clone()));
-        set_period_query.set(Some(period.clone()));
-        fetch_usage(owner, period);
+        set_owner_query.set(Some(owner));
+        set_period_query.set(Some(period));
     };
 
     view! {
