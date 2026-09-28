@@ -132,7 +132,7 @@
   --cos-btn-h: 2rem;          /* 32px 默认 */
   --cos-btn-h-sm: 1.75rem;    /* 28px 行内 */
   --cos-btn-h-lg: 2.75rem;    /* 44px 触控档 */
-  --cos-btn-px: 0.75rem;
+  --cos-btn-px: 1rem;
   --cos-btn-font-size: 0.8125rem;
   --cos-btn-icon-size: 1rem;  /* 16px */
   --cos-btn-gap: 0.375rem;

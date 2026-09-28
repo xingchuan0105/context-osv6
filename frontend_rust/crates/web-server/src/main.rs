@@ -1,3 +1,5 @@
+#![recursion_limit = "256"]
+
 mod static_files;
 
 use axum::http::{HeaderValue, header};

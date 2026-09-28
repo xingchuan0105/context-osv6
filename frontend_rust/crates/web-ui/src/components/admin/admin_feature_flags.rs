@@ -49,6 +49,7 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
     };
 
     Effect::new(move |_| {
+        let _ = state.refresh.get();
         let tok = resolve_admin_token(&token);
         if tok.is_empty() {
             return;

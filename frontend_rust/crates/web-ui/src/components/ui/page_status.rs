@@ -1,3 +1,4 @@
+use crate::components::ui::{CosButton, CosButtonSize};
 use crate::i18n::use_i18n;
 use leptos::prelude::*;
 
@@ -7,6 +8,8 @@ pub fn PageStatus(
     error: Signal<Option<String>>,
     empty: Signal<bool>,
     empty_key: &'static str,
+    /// 传了就在错误态下方给重试钮。
+    #[prop(optional)] on_retry: Option<Callback<()>>,
     children: Children,
 ) -> impl IntoView {
     let i18n = use_i18n();
@@ -14,14 +17,18 @@ pub fn PageStatus(
         <p class="page-status-loading" data-testid="page-loading" hidden=move || !loading.get()>
             {move || i18n.t("commonLoading")}
         </p>
-        <p
+        <div
             class="page-status-error"
-            role="alert"
             data-testid="page-error"
             hidden=move || error.get().is_none()
         >
-            {move || error.get().unwrap_or_default()}
-        </p>
+            <p role="alert">{move || error.get().unwrap_or_default()}</p>
+            {on_retry.map(|cb| view! {
+                <CosButton size=CosButtonSize::Sm test_id="page-retry" on_click=cb>
+                    {move || i18n.t("common.retry")}
+                </CosButton>
+            })}
+        </div>
         <p
             class="page-status-empty"
             data-testid="page-empty"

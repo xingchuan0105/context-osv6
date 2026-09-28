@@ -218,20 +218,21 @@ fn test_button_class_denylist() {
     ];
 
     let corpus = StyleCorpus::load();
-    let class_re = regex_lite::Regex::new(r#"class\s*=\s*(?:move\s*\|\|)?[^;]*"#).unwrap();
+    // class= 属性可跨行（move || 闭包），扫描到 `;`/`>` 为止。
+    let class_span_re = regex_lite::Regex::new(r#"class\s*=\s*[^;>]{0,400}"#).unwrap();
     let testid_re = regex_lite::Regex::new(r#"data-testid\s*=\s*\"[^\"]*\""#).unwrap();
+    // 构件类只能由 CosButton/CosIconButton/CosMenuItem 输出，业务代码不得手写。
+    const COMPONENT_OWNED: [&str; 3] = ["cos-btn", "cos-icon-btn", "cos-menu-item"];
 
     let mut violations = Vec::new();
     for file in &corpus.rs_files {
         let content = fs::read_to_string(file).unwrap_or_default();
-        for (i, line) in content.lines().enumerate() {
-            let trimmed = line.trim();
+        for m in class_span_re.find_iter(&content) {
+            let span = m.as_str();
+            let line_no = content[..m.start()].lines().count();
             // data-testid 行为钩子允许保留同名（如 admin-account-block-btn），
-            // 但不能豁免同行 class= 里的禁用类——先把 data-testid 段抠掉再查。
-            let stripped = testid_re.replace_all(trimmed, "");
-            if !stripped.contains("class") {
-                continue;
-            }
+            // 但不能豁免 class= 里的禁用类——先把 data-testid 段抠掉再查。
+            let stripped = testid_re.replace_all(span, "");
             for name in BANNED {
                 let needle = format!("\"{name}\"");
                 let spaced = format!(" {name} ");
@@ -241,13 +242,25 @@ fn test_button_class_denylist() {
                     || stripped.contains(&spaced)
                     || stripped.contains(&quoted)
                     || stripped.contains(&head);
-                if contains && class_re.is_match(&stripped) {
+                if contains {
                     violations.push(format!(
                         "{}:{} -> {name} in {}",
                         file.display(),
-                        i + 1,
-                        trimmed
+                        line_no,
+                        span.lines().next().unwrap_or_default().trim()
                     ));
+                }
+            }
+            for owned in COMPONENT_OWNED {
+                for variant in [format!("\"{owned}\""), format!("\"{owned} "), format!(" {owned}\""), format!(" {owned} "), format!(" {owned}--")] {
+                    if stripped.contains(&variant) {
+                        violations.push(format!(
+                            "{}:{} -> handwritten component class {owned} in {}",
+                            file.display(),
+                            line_no,
+                            span.lines().next().unwrap_or_default().trim()
+                        ));
+                    }
                 }
             }
         }

@@ -237,10 +237,10 @@ pub fn DesktopProductPage(locale: &'static str) -> impl IntoView {
                             <div class="cos-btn-row" data-testid="desktop-cta-row">
                                 {move || match state.get() {
                                     DownloadState::Loading => view! {
-                                        <CosButton >{t.download_loading}</CosButton>
+                                        <CosButton loading=true>{t.download_loading}</CosButton>
                                     }.into_any(),
                                     DownloadState::Unavailable => view! {
-                                        <CosButton test_id="desktop-download-unavailable">{t.download_unavailable}</CosButton>
+                                        <CosButton disabled=true test_id="desktop-download-unavailable">{t.download_unavailable}</CosButton>
                                     }.into_any(),
                                     DownloadState::Ready(manifest, win) => {
                                         let meta = format!("v{} · {}", manifest.version, format_bytes(win.size_bytes));

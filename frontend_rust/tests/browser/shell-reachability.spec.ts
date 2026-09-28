@@ -28,6 +28,8 @@ async function collectHrefs(page: Page): Promise<Set<string>> {
 }
 
 async function collectChromeHrefs(page: Page): Promise<Set<string>> {
+  // SSR 顶栏在水合前就可见；菜单依赖事件绑定，需先等 data-hydrated。
+  await expect(page.locator('html')).toHaveAttribute('data-hydrated', '1');
   const hrefs = await collectHrefs(page);
   const share = page.getByTestId('app-topbar-share-menu');
   if (await share.count()) {

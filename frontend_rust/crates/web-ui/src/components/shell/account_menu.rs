@@ -83,6 +83,38 @@ pub fn AccountMenu() -> impl IntoView {
                 <div class="app-menu-panel" role="menu" node_ref=menu_panel data-testid="dashboard-account-menu"
                 on:keydown=move |event: leptos::ev::KeyboardEvent| {
                 let key = event.key();
+                #[cfg(target_arch = "wasm32")]
+                {
+                    use wasm_bindgen::JsCast;
+                    let panel = menu_panel.get().map(|el| el.unchecked_into::<web_sys::Element>());
+                    let active = panel.as_ref().and_then(|p| p.owner_document()).and_then(|d| d.active_element());
+                    match key.as_str() {
+                        "ArrowRight" => {
+                            let Some(active) = active else { return };
+                            if active.get_attribute("aria-haspopup").as_deref() != Some("menu") { return; }
+                            event.prevent_default();
+                            let id = active.get_attribute("data-testid").unwrap_or_default();
+                            let which = if id.contains("theme") { "theme" } else { "locale" };
+                            flyout.set(Some(which));
+                            request_animation_frame(move || {
+                                if let Some(item) = panel.and_then(|p| p.query_selector(".app-menu-flyout [role='menuitem']").ok().flatten()) {
+                                    let _ = item.dyn_into::<web_sys::HtmlElement>().map(|el| el.focus());
+                                }
+                            });
+                            return;
+                        }
+                        "ArrowLeft" => {
+                            let Some(fly) = active.and_then(|a| a.closest(".app-menu-flyout").ok().flatten()) else { return };
+                            event.prevent_default();
+                            flyout.set(None);
+                            if let Some(prev) = fly.previous_element_sibling() {
+                                let _ = prev.dyn_into::<web_sys::HtmlElement>().map(|el| el.focus());
+                            }
+                            return;
+                        }
+                        _ => {}
+                    }
+                }
                 if !matches!(key.as_str(), "ArrowDown" | "ArrowUp" | "Home" | "End") { return; }
                 event.prevent_default();
                 #[cfg(target_arch = "wasm32")]
@@ -132,7 +164,7 @@ pub fn AccountMenu() -> impl IntoView {
                                     {move || i18n.t("accountMenu.adminConsole")}
                                 </CosMenuItem>
                             </Show>
-                            <CosMenuItem test_id="account-theme-toggle" aria_expanded=Signal::derive(move || flyout.get() == Some("theme")) on_click=Callback::new(move |_| {
+                            <CosMenuItem test_id="account-theme-toggle" haspopup_menu=true aria_expanded=Signal::derive(move || flyout.get() == Some("theme")) on_click=Callback::new(move |_| {
                                     flyout.update(|current| {
                                         *current = if *current == Some("theme") { None } else { Some("theme") };
                                     });
@@ -170,7 +202,7 @@ pub fn AccountMenu() -> impl IntoView {
                                     </CosMenuItem>
                                 </div>
                             </Show>
-                            <CosMenuItem test_id="account-locale-toggle" aria_expanded=Signal::derive(move || flyout.get() == Some("locale")) on_click=Callback::new(move |_| {
+                            <CosMenuItem test_id="account-locale-toggle" haspopup_menu=true aria_expanded=Signal::derive(move || flyout.get() == Some("locale")) on_click=Callback::new(move |_| {
                                     flyout.update(|current| {
                                         *current = if *current == Some("locale") { None } else { Some("locale") };
                                     });

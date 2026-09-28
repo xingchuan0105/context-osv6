@@ -94,9 +94,9 @@ pub fn ProductHomePage(locale: &'static str) -> impl IntoView {
         <Meta name="description" content=t.seo_description/>
         <Link rel="canonical" href=t.canonical/>
         <Link rel="alternate" hreflang="zh-CN" href="/"/>
-        {((locale == "en").then(|| {
+        {(locale == "en").then(|| {
             view! { <Link rel="alternate" hreflang="en" href="/en"/> }.into_any()
-        }))}
+        })}
         <Link rel="alternate" hreflang="x-default" href="/"/>
         <OrganizationJsonLd locale=locale/>
         <SoftwareApplicationJsonLd locale=locale/>

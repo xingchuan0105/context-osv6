@@ -120,12 +120,6 @@ paywall */
     display: flex;
     gap: 0.75rem;
     flex-wrap: wrap;
-}.topup-packs-row .cos-btn.is-active,
-.topup-providers-row .cos-btn.is-active,
-.pricing-interval .cos-btn.is-active {
-    border-color: var(--cos-primary);
-    background: var(--cos-surface);
-    color: var(--cos-primary);
 }
 
 .topup-action-row {

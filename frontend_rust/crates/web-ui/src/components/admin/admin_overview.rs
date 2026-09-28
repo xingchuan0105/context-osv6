@@ -15,6 +15,7 @@ pub fn AdminOverviewPage() -> impl IntoView {
     let sort_blocked = RwSignal::new(false);
 
     Effect::new(move |_| {
+        let _ = state.refresh.get();
         let tok = resolve_admin_token(&token);
         if tok.is_empty() {
             return;
@@ -57,7 +58,7 @@ pub fn AdminOverviewPage() -> impl IntoView {
                         prop:value=move || query.get()
                         on:input=move |ev| query.set(event_target_value(&ev))
                     />
-                    <CosButton size=CosButtonSize::Sm active=sort_blocked test_id="admin-sort-blocked" on_click=Callback::new(move |_| sort_blocked.update(|v| *v = !*v))>
+                    <CosButton size=CosButtonSize::Sm active=sort_blocked pressed=Signal::derive(move || sort_blocked.get()) test_id="admin-sort-blocked" on_click=Callback::new(move |_| sort_blocked.update(|v| *v = !*v))>
                         "筛选封禁"
                     </CosButton>
                 </div>

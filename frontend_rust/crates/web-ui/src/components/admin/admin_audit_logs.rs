@@ -99,6 +99,7 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
     };
 
     Effect::new(move |_| {
+        let _ = state.refresh.get();
         let query = applied.get();
         fetch_logs(query);
     });

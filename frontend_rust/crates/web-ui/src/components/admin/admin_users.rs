@@ -28,6 +28,7 @@ pub fn AdminUsersPage() -> impl IntoView {
     let users = RwSignal::new(Vec::<AdminUserInfo>::new());
     let owner_input = RwSignal::new(String::new());
     let confirm_id = RwSignal::new(None::<String>);
+    let delete_busy = RwSignal::new(None::<String>);
 
     let fetch_users = move |owner: String| {
         let tok = resolve_admin_token(&token);
@@ -48,6 +49,7 @@ pub fn AdminUsersPage() -> impl IntoView {
     };
 
     Effect::new(move |_| {
+        let _ = state.refresh.get();
         if let Some(owner) = owner_query.get().filter(|o| !o.is_empty()) {
             owner_input.set(owner.clone());
             fetch_users(owner);
@@ -72,15 +74,20 @@ pub fn AdminUsersPage() -> impl IntoView {
             confirm_id.set(Some(user_id));
             return;
         }
+        if delete_busy.get_untracked().is_some() {
+            return;
+        }
         let tok = resolve_admin_token(&token);
         if tok.is_empty() {
             return;
         }
         let owner = owner_input.get_untracked().trim().to_string();
         confirm_id.set(None);
+        delete_busy.set(Some(user_id.clone()));
         let state = state.clone();
         leptos::task::spawn_local(async move {
             if let Err(err) = admin_client(&tok).delete_admin_user(&user_id).await {
+                delete_busy.set(None);
                 state.report_error(&err);
                 return;
             }
@@ -91,6 +98,7 @@ pub fn AdminUsersPage() -> impl IntoView {
                 Ok(list) => users.set(list),
                 Err(err) => state.report_error(&err),
             }
+            delete_busy.set(None);
         });
     };
 
@@ -116,7 +124,7 @@ pub fn AdminUsersPage() -> impl IntoView {
                 <Show
                     when=move || {
                         state.gate.get() == AdminGateState::Ready
-                            && !owner_input.get_untracked().is_empty()
+                            && !owner_input.get().is_empty()
                             && users.get().is_empty()
                     }
                 >
@@ -124,7 +132,7 @@ pub fn AdminUsersPage() -> impl IntoView {
                         "该账户下暂无用户，或账户 ID 无效。"
                     </p>
                 </Show>
-                <Show when=move || owner_input.get_untracked().is_empty()>
+                <Show when=move || owner_input.get().is_empty()>
                     <p class="admin-empty" data-testid="admin-users-no-owner">
                         "请输入账户 ID 查询该账户下的用户；也可以从账户详情页进入。"
                     </p>
@@ -155,7 +163,7 @@ pub fn AdminUsersPage() -> impl IntoView {
                                             <td class="admin-table-mono">{user_id}</td>
                                             <td>{fmt_epoch_date(user.created_at)}</td>
                                             <td>
-                                                <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Danger test_id=format!("admin-user-delete-{}", user_id2) on_click=Callback::new(move |_| on_delete(user_id2.clone()))>
+                                                <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Danger test_id=format!("admin-user-delete-{}", user_id2) disabled=move || delete_busy.get().is_some() on_click=Callback::new(move |_| on_delete(user_id2.clone()))>
                                                     {move || {
                                                         if confirm_id.get().as_deref() == Some(user_id_label.as_str()) {
                                                             "确认删除"

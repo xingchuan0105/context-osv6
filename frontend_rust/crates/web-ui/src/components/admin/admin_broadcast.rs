@@ -17,6 +17,7 @@ pub fn AdminBroadcastPage() -> impl IntoView {
 
     // 首次 token 校验后即可显示表单（无初始拉取）。
     Effect::new(move |_| {
+        let _ = state.refresh.get();
         if resolve_admin_token(&token).is_empty() {
             return;
         }

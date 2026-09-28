@@ -16,8 +16,10 @@ pub fn UsagePage() -> impl IntoView {
     let forecast = RwSignal::new(None::<UsageForecastResponse>);
     let loading = RwSignal::new(true);
     let error = RwSignal::new(None::<String>);
+    let refresh = RwSignal::new(0u32);
 
     Effect::new(move |_| {
+        let _ = refresh.get();
         let tok = if token.get().is_empty() {
             web_sdk::read_browser_auth().map(|a| a.token).unwrap_or_default()
         } else {
@@ -64,6 +66,7 @@ pub fn UsagePage() -> impl IntoView {
                 error=Signal::derive(move || error.get())
                 empty=Signal::derive(move || window.get().is_none())
                 empty_key="usage.empty"
+                on_retry=Callback::new(move |_| refresh.update(|n| *n += 1))
             >
                 <main class="settings-content">
                     <section class="settings-panel">

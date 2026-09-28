@@ -34,6 +34,8 @@ pub enum AdminGateState {
 pub struct AdminPageState {
     pub gate: RwSignal<AdminGateState>,
     pub error: RwSignal<Option<String>>,
+    /// 页面 Effect 订阅它即可支持错误态重试。
+    pub refresh: RwSignal<u32>,
 }
 
 impl AdminPageState {
@@ -41,11 +43,13 @@ impl AdminPageState {
         Self {
             gate: RwSignal::new(AdminGateState::Loading),
             error: RwSignal::new(None),
+            refresh: RwSignal::new(0),
         }
     }
 
     pub fn set_loading(&self) {
         self.gate.set(AdminGateState::Loading);
+        self.error.set(None);
     }
 
     pub fn set_ready(&self) {
@@ -168,7 +172,11 @@ pub fn AdminShell(
             <main class="admin-content">
                 {move || {
                     state.error.get().map(|msg| {
-                        view! { <p class="admin-error" role="alert" data-testid="admin-error">{msg}</p> }
+                        view! { <div class="admin-error" data-testid="admin-error"><p role="alert">{msg}</p>
+                            <CosButton size=CosButtonSize::Sm test_id="admin-retry"
+                                on_click=Callback::new(move |_| state.refresh.update(|n| *n += 1))>
+                                {move || i18n.t("common.retry")}
+                            </CosButton></div> }
                     })
                 }}
                 {move || match state.gate.get() {

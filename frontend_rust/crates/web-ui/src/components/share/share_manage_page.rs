@@ -52,6 +52,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
         current_token.set(None); share_settings.set(None); busy.set(false);
         let wid = workspace_id.get();
         if wid.is_empty() {
+            loading.set(false);
             return;
         }
         let tok = if token.get_untracked().is_empty() {

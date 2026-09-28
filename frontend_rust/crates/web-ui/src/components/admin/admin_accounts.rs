@@ -59,6 +59,7 @@ pub fn AdminAccountsPage() -> impl IntoView {
     });
 
     Effect::new(move |_| {
+        let _ = state.refresh.get();
         let tok = resolve_admin_token(&token);
         if tok.is_empty() {
             return;
@@ -169,6 +170,7 @@ pub fn AdminAccountDetailPage() -> impl IntoView {
     let owner = RwSignal::new(String::new());
 
     Effect::new(move |_| {
+        let _ = state.refresh.get();
         if owner.get_untracked().is_empty() {
             let id = owner_from_path.get_untracked();
             if !id.is_empty() {

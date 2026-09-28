@@ -44,6 +44,7 @@ pub fn AdminUsagePage() -> impl IntoView {
     };
 
     Effect::new(move |_| {
+        let _ = state.refresh.get();
         let owner = owner_query.get().filter(|o| !o.is_empty());
         let period = period_query.get().unwrap_or_else(|| "30d".to_string());
         if let Some(owner) = owner {
@@ -96,7 +97,7 @@ pub fn AdminUsagePage() -> impl IntoView {
                         "查询用量"
                     </CosButton>
                 </form>
-                <Show when=move || owner_input.get_untracked().is_empty()>
+                <Show when=move || owner_input.get().is_empty()>
                     <p class="admin-empty" data-testid="admin-usage-empty">
                         "输入账户 ID 并选择统计周期后查询；也可以从账户详情页进入。"
                     </p>

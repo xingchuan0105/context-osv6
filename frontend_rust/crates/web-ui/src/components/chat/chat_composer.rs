@@ -1,8 +1,8 @@
 // Adapted from Rust/UI Input Prompt; see frontend_rust/THIRD_PARTY.md.
 use crate::components::chat::speech_input::{SpeechInput, VoicePhase};
 use crate::components::chat::{ModelRoleBadge, ScopeBar, TurnAttachmentTray};
-use crate::components::icons::{Icon, IconView};
-use crate::components::ui::{Button, ButtonVariant};
+use crate::components::icons::Icon;
+use crate::components::ui::{CosButtonSize, CosIconButton};
 use crate::i18n::use_i18n;
 use leptos::prelude::*;
 use web_sdk::Capability;
@@ -118,44 +118,37 @@ pub fn ChatComposer(
                     <ModelRoleBadge model_role=model_role/>
                     {speech_supported.then(|| {
                         view! {
-                            <button
-                                type="button"
+                            <CosIconButton
+                                icon=Icon::Mic
+                                icon_size=18
                                 class=move || match speech.phase() {
-                                    VoicePhase::Recording => "cos-icon-btn is-listening",
-                                    VoicePhase::Transcribing => "cos-icon-btn is-busy",
-                                    VoicePhase::Idle => "cos-icon-btn",
+                                    VoicePhase::Recording => "is-listening",
+                                    VoicePhase::Transcribing => "is-busy",
+                                    VoicePhase::Idle => "",
                                 }
-                                data-testid="voice-input-button"
-                                aria-label=move || i18n.t("chat.voiceInput")
-                                aria-pressed=Signal::derive(move || (speech.phase() == VoicePhase::Recording).to_string())
+                                test_id="voice-input-button"
+                                aria_label=move || i18n.t("chat.voiceInput")
+                                pressed=Signal::derive(move || speech.phase() == VoicePhase::Recording)
                                 disabled=move || streaming.get() || locked.get() || speech.phase() == VoicePhase::Transcribing
-                                on:click=move |_| {
+                                on_click=Callback::new(move |_| {
                                     let lang = if matches!(i18n.locale.get(), crate::i18n::UiLocale::En) { "en" } else { "zh" };
                                     speech.toggle(lang, value);
-                                }
-                            >
-                                <IconView kind=Icon::Mic size=18/>
-                            </button>
+                                })
+                            />
                         }
                     })}
                     <Show when=move || can_retry.get()>
-                        <Button variant=ButtonVariant::Secondary test_id="retry-button"
-                            on_click=Callback::new(move |_| { on_retry.run(()); focus(); })>
-                            <span class="sr-only">{move || i18n.t("chat.retry")}</span>
-                            <IconView kind=Icon::Retry size=18/>
-                        </Button>
+                        <CosIconButton icon=Icon::Retry icon_size=18 size=CosButtonSize::Lg test_id="retry-button"
+                            aria_label=move || i18n.t("chat.retry")
+                            on_click=Callback::new(move |_| { on_retry.run(()); focus(); })/>
                     </Show>
                     <Show when=move || streaming.get() fallback=move || view! {
-                        <Button button_type="submit" disabled=send_disabled test_id="send-button">
-                            <span class="sr-only">{move || i18n.t("workspaceSend")}</span>
-                            <IconView kind=Icon::Send/>
-                        </Button>
+                        <CosIconButton button_type="submit" icon=Icon::Send icon_size=18 size=CosButtonSize::Lg disabled=send_disabled test_id="send-button"
+                            aria_label=move || i18n.t("workspaceSend")/>
                     }>
-                        <Button test_id="stop-button"
-                            on_click=Callback::new(move |_| { on_stop.run(()); focus(); })>
-                            <span class="sr-only">{move || i18n.t("workspaceChatStop")}</span>
-                            <IconView kind=Icon::Stop/>
-                        </Button>
+                        <CosIconButton icon=Icon::Stop icon_size=18 size=CosButtonSize::Lg test_id="stop-button"
+                            aria_label=move || i18n.t("workspaceChatStop")
+                            on_click=Callback::new(move |_| { on_stop.run(()); focus(); })/>
                     </Show>
                 </div>
             </div>

@@ -68,77 +68,77 @@ pub fn App() -> impl IntoView {
                     </main>
                 }
             }>
-                <Route path=path!("/") view=|| view! { <crate::components::shell::public_layout::PublicLayout><HomePage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/chat/:session_id?") view=|| view! { <ChatPage/> }/>
-                <Route path=path!("/chat/p/:workspace_id/:session_id?") view=|| view! { <ChatPage/> }/>
+                <Route path=path!("/") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><HomePage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/chat/:session_id?") view=move || { (|| view! { <ChatPage/> })().into_any() }/>
+                <Route path=path!("/chat/p/:workspace_id/:session_id?") view=move || { (|| view! { <ChatPage/> })().into_any() }/>
                 // 旧 dashboard 壳已并入 chat 侧栏；对象页（分享）保持 canonical。
                 // 全局/工作区分析页随 dashboard 退役（无入口），旧链重定向回 chat。
-                <Route path=path!("/dashboard") view=DashboardRedirect/>
-                <Route path=path!("/dashboard/analytics") view=DashboardRedirect/>
-                <Route path=path!("/dashboard/:workspace_id/analyze") view=DashboardRedirect/>
-                <Route path=path!("/dashboard/:workspace_id/share/access-logs") view=WorkspaceShareLogsPage/>
-                <Route path=path!("/dashboard/:workspace_id/share/analytics") view=WorkspaceShareAnalyticsPage/>
-                <Route path=path!("/dashboard/:workspace_id/share") view=WorkspaceSharePage/>
-                <Route path=path!("/dashboard/:workspace_id") view=DashboardRedirect/>
-                <Route path=path!("/shared/kb/:token") view=SharedKbPage/>
-                <Route path=path!("/shared/u/:user_id") view=SharedUserPage/>
-                <Route path=path!("/invite/:workspace_id/:member_id") view=InvitePage/>
-                <Route path=path!("/login") view=|| view! { <crate::components::shell::public_layout::PublicLayout><LoginPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/register") view=|| view! { <crate::components::shell::public_layout::PublicLayout><RegisterPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/reset-password") view=|| view! { <crate::components::shell::public_layout::PublicLayout><ResetPasswordRequestPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/reset-password/verify") view=|| view! { <crate::components::shell::public_layout::PublicLayout><ResetPasswordVerifyPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/reset-password/confirm") view=|| view! { <crate::components::shell::public_layout::PublicLayout><ResetPasswordConfirmPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/settings") view=SettingsPage/>
-                <Route path=path!("/settings/usage") view=UsagePage/>
-                <Route path=path!("/admin") view=AdminOverviewPage/>
-                <Route path=path!("/admin/accounts") view=AdminAccountsPage/>
-                <Route path=path!("/admin/accounts/:owner_user_id") view=AdminAccountDetailPage/>
-                <Route path=path!("/admin/users") view=AdminUsersPage/>
-                <Route path=path!("/admin/usage") view=AdminUsagePage/>
-                <Route path=path!("/admin/billing") view=AdminBillingPage/>
-                <Route path=path!("/admin/health") view=AdminHealthPage/>
-                <Route path=path!("/admin/rag-health") view=AdminRagHealthPage/>
-                <Route path=path!("/admin/system/workers") view=AdminWorkersPage/>
-                <Route path=path!("/admin/system/degradation") view=AdminDegradationPage/>
-                <Route path=path!("/admin/broadcast") view=AdminBroadcastPage/>
-                <Route path=path!("/admin/audit-logs") view=AdminAuditLogsPage/>
-                <Route path=path!("/admin/feature-flags") view=AdminFeatureFlagsPage/>
-                <Route path=path!("/help") view=HelpPage/>
-                <Route path=path!("/help/write") view=HelpWritePage/>
-                <Route path=path!("/help/faq") view=|| view! { <crate::components::shell::public_layout::PublicLayout><HelpFaqPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/help/compare") view=|| view! { <crate::components::shell::public_layout::PublicLayout><HelpComparePage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/help/api-access") view=|| view! { <crate::components::shell::public_layout::PublicLayout><HelpApiAccessPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/help/api-access/agents") view=|| view! { <crate::components::shell::public_layout::PublicLayout><HelpAgentApiPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/integrations") view=|| view! { <crate::components::shell::public_layout::PublicLayout><IntegrationIndexPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/integrations/mcp") view=|| view! { <crate::components::shell::public_layout::PublicLayout><IntegrationMcpPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/integrations/claude-desktop") view=|| view! { <crate::components::shell::public_layout::PublicLayout><IntegrationClaudeDesktopPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/integrations/cursor") view=|| view! { <crate::components::shell::public_layout::PublicLayout><IntegrationCursorPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/desktop") view=DesktopPage/>
-                <Route path=path!("/activate") view=|| view! { <crate::components::shell::public_layout::PublicLayout><DesktopActivatePage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/setup") view=|| view! { <crate::components::shell::public_layout::PublicLayout><DesktopSetupPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/legal") view=LegalCenterPage/>
-                <Route path=path!("/legal/terms") view=LegalTermsPage/>
-                <Route path=path!("/legal/privacy") view=LegalPrivacyPage/>
-                <Route path=path!("/legal/licenses") view=LegalLicensesPage/>
-                <Route path=path!("/legal/licenses/project") view=LegalProjectLicensePage/>
-                <Route path=path!("/legal/licenses/third-party") view=LegalThirdPartyPage/>
-                <Route path=path!("/en") view=|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHomePage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/en/pricing") view=EnPricingPage/>
-                <Route path=path!("/en/desktop") view=EnDesktopPage/>
-                <Route path=path!("/en/help/faq") view=|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHelpFaqPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/en/help/compare") view=|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHelpComparePage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/en/help/api-access") view=|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHelpApiAccessPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/en/help/api-access/agents") view=|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHelpAgentApiPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/en/legal") view=EnLegalCenterPage/>
-                <Route path=path!("/en/legal/terms") view=EnLegalTermsPage/>
-                <Route path=path!("/en/legal/privacy") view=EnLegalPrivacyPage/>
-                <Route path=path!("/en/legal/licenses") view=EnLegalLicensesPage/>
-                <Route path=path!("/en/legal/licenses/project") view=EnLegalProjectLicensePage/>
-                <Route path=path!("/en/legal/licenses/third-party") view=EnLegalThirdPartyPage/>
-                <Route path=path!("/pricing") view=ZhPricingPage/>
-                <Route path=path!("/upgrade/paywall") view=|| view! { <crate::components::shell::public_layout::PublicLayout><PaywallPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/upgrade/success") view=|| view! { <crate::components::shell::public_layout::PublicLayout><UpgradeSuccessPage/></crate::components::shell::public_layout::PublicLayout> }/>
-                <Route path=path!("/desktop/buy") view=|| view! { <crate::components::shell::public_layout::PublicLayout><DesktopBuyPage/></crate::components::shell::public_layout::PublicLayout> }/>
+                <Route path=path!("/dashboard") view=move || view!{<DashboardRedirect/>}.into_any()/>
+                <Route path=path!("/dashboard/analytics") view=move || view!{<DashboardRedirect/>}.into_any()/>
+                <Route path=path!("/dashboard/:workspace_id/analyze") view=move || view!{<DashboardRedirect/>}.into_any()/>
+                <Route path=path!("/dashboard/:workspace_id/share/access-logs") view=move || view!{<WorkspaceShareLogsPage/>}.into_any()/>
+                <Route path=path!("/dashboard/:workspace_id/share/analytics") view=move || view!{<WorkspaceShareAnalyticsPage/>}.into_any()/>
+                <Route path=path!("/dashboard/:workspace_id/share") view=move || view!{<WorkspaceSharePage/>}.into_any()/>
+                <Route path=path!("/dashboard/:workspace_id") view=move || view!{<DashboardRedirect/>}.into_any()/>
+                <Route path=path!("/shared/kb/:token") view=move || view!{<SharedKbPage/>}.into_any()/>
+                <Route path=path!("/shared/u/:user_id") view=move || view!{<SharedUserPage/>}.into_any()/>
+                <Route path=path!("/invite/:workspace_id/:member_id") view=move || view!{<InvitePage/>}.into_any()/>
+                <Route path=path!("/login") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><LoginPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/register") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><RegisterPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/reset-password") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><ResetPasswordRequestPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/reset-password/verify") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><ResetPasswordVerifyPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/reset-password/confirm") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><ResetPasswordConfirmPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/settings") view=move || view!{<SettingsPage/>}.into_any()/>
+                <Route path=path!("/settings/usage") view=move || view!{<UsagePage/>}.into_any()/>
+                <Route path=path!("/admin") view=move || view!{<AdminOverviewPage/>}.into_any()/>
+                <Route path=path!("/admin/accounts") view=move || view!{<AdminAccountsPage/>}.into_any()/>
+                <Route path=path!("/admin/accounts/:owner_user_id") view=move || view!{<AdminAccountDetailPage/>}.into_any()/>
+                <Route path=path!("/admin/users") view=move || view!{<AdminUsersPage/>}.into_any()/>
+                <Route path=path!("/admin/usage") view=move || view!{<AdminUsagePage/>}.into_any()/>
+                <Route path=path!("/admin/billing") view=move || view!{<AdminBillingPage/>}.into_any()/>
+                <Route path=path!("/admin/health") view=move || view!{<AdminHealthPage/>}.into_any()/>
+                <Route path=path!("/admin/rag-health") view=move || view!{<AdminRagHealthPage/>}.into_any()/>
+                <Route path=path!("/admin/system/workers") view=move || view!{<AdminWorkersPage/>}.into_any()/>
+                <Route path=path!("/admin/system/degradation") view=move || view!{<AdminDegradationPage/>}.into_any()/>
+                <Route path=path!("/admin/broadcast") view=move || view!{<AdminBroadcastPage/>}.into_any()/>
+                <Route path=path!("/admin/audit-logs") view=move || view!{<AdminAuditLogsPage/>}.into_any()/>
+                <Route path=path!("/admin/feature-flags") view=move || view!{<AdminFeatureFlagsPage/>}.into_any()/>
+                <Route path=path!("/help") view=move || view!{<HelpPage/>}.into_any()/>
+                <Route path=path!("/help/write") view=move || view!{<HelpWritePage/>}.into_any()/>
+                <Route path=path!("/help/faq") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><HelpFaqPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/help/compare") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><HelpComparePage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/help/api-access") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><HelpApiAccessPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/help/api-access/agents") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><HelpAgentApiPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/integrations") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><IntegrationIndexPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/integrations/mcp") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><IntegrationMcpPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/integrations/claude-desktop") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><IntegrationClaudeDesktopPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/integrations/cursor") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><IntegrationCursorPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/desktop") view=move || view!{<DesktopPage/>}.into_any()/>
+                <Route path=path!("/activate") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><DesktopActivatePage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/setup") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><DesktopSetupPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/legal") view=move || view!{<LegalCenterPage/>}.into_any()/>
+                <Route path=path!("/legal/terms") view=move || view!{<LegalTermsPage/>}.into_any()/>
+                <Route path=path!("/legal/privacy") view=move || view!{<LegalPrivacyPage/>}.into_any()/>
+                <Route path=path!("/legal/licenses") view=move || view!{<LegalLicensesPage/>}.into_any()/>
+                <Route path=path!("/legal/licenses/project") view=move || view!{<LegalProjectLicensePage/>}.into_any()/>
+                <Route path=path!("/legal/licenses/third-party") view=move || view!{<LegalThirdPartyPage/>}.into_any()/>
+                <Route path=path!("/en") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHomePage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/en/pricing") view=move || view!{<EnPricingPage/>}.into_any()/>
+                <Route path=path!("/en/desktop") view=move || view!{<EnDesktopPage/>}.into_any()/>
+                <Route path=path!("/en/help/faq") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHelpFaqPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/en/help/compare") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHelpComparePage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/en/help/api-access") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHelpApiAccessPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/en/help/api-access/agents") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHelpAgentApiPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/en/legal") view=move || view!{<EnLegalCenterPage/>}.into_any()/>
+                <Route path=path!("/en/legal/terms") view=move || view!{<EnLegalTermsPage/>}.into_any()/>
+                <Route path=path!("/en/legal/privacy") view=move || view!{<EnLegalPrivacyPage/>}.into_any()/>
+                <Route path=path!("/en/legal/licenses") view=move || view!{<EnLegalLicensesPage/>}.into_any()/>
+                <Route path=path!("/en/legal/licenses/project") view=move || view!{<EnLegalProjectLicensePage/>}.into_any()/>
+                <Route path=path!("/en/legal/licenses/third-party") view=move || view!{<EnLegalThirdPartyPage/>}.into_any()/>
+                <Route path=path!("/pricing") view=move || view!{<ZhPricingPage/>}.into_any()/>
+                <Route path=path!("/upgrade/paywall") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><PaywallPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/upgrade/success") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><UpgradeSuccessPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/desktop/buy") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><DesktopBuyPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
             </Routes>
         </Router>
     }

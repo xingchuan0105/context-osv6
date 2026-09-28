@@ -1,5 +1,5 @@
 use crate::api_base::poc_api_base;
-use crate::components::icons::{Icon, IconView};
+use crate::components::icons::Icon;
 use crate::components::ui::{CosButton, CosButtonSize};
 use crate::i18n::{t_now, use_i18n};
 use leptos::prelude::*;
@@ -41,8 +41,7 @@ pub fn MessageActions(
 
     view! {
         <div class="chat-message-actions" data-testid="message-actions">
-            <CosButton size=CosButtonSize::Sm test_id="copy-answer-button" aria_label=move || i18n.t("chat.copyAnswer") on_click=Callback::new(on_copy)>
-                {move || if copied.get() { view! { <IconView kind=Icon::Check size=14/> }.into_any() } else { view! { <IconView kind=Icon::Copy size=14/> }.into_any() }}
+            <CosButton icon=Signal::derive(move || if copied.get() { Icon::Check } else { Icon::Copy }) size=CosButtonSize::Sm test_id="copy-answer-button" aria_label=move || i18n.t(if copied.get() { "workspaceChatCodeCopied" } else { "chat.copyAnswer" }) on_click=Callback::new(on_copy)>
                 {move || {
                     if copied.get() {
                         i18n.t("workspaceChatCodeCopied")

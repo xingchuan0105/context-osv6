@@ -29,12 +29,16 @@ pub fn SharedKbPage() -> impl IntoView {
     let payload = RwSignal::new(None::<SharedWorkspacePayload>);
     let error = RwSignal::new(None::<String>);
     let loading = RwSignal::new(false);
+    let load_gen = RwSignal::new(0_u64);
     let challenge = super::turnstile::ShareChallenge::new();
 
     Effect::new(move |_| {
         let _ = retry.get();
+        load_gen.update(|n| *n += 1);
+        let generation = load_gen.get_untracked();
         let tok = token.get();
         if tok.is_empty() {
+            loading.set(false);
             return;
         }
 
@@ -44,7 +48,7 @@ pub fn SharedKbPage() -> impl IntoView {
         leptos::task::spawn_local(async move {
             let client = BrowserRestClient::new(&poc_api_base(), None);
             let result = client.get_shared_workspace(&tok).await;
-            if token.try_get_untracked().as_deref() != Some(tok.as_str()) { return; }
+            if load_gen.get_untracked() != generation { return; }
             match result {
                 Ok(data) => {
                     payload.set(Some(data));

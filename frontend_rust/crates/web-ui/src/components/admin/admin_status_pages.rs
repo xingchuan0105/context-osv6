@@ -40,6 +40,7 @@ pub fn AdminHealthPage() -> impl IntoView {
     let health = RwSignal::new(None::<AdminHealthStatus>);
 
     Effect::new(move |_| {
+        let _ = state.refresh.get();
         let tok = resolve_admin_token(&token);
         if tok.is_empty() {
             return;
@@ -89,6 +90,7 @@ pub fn AdminRagHealthPage() -> impl IntoView {
     let rag = RwSignal::new(None::<AdminRagHealthStatus>);
 
     Effect::new(move |_| {
+        let _ = state.refresh.get();
         let tok = resolve_admin_token(&token);
         if tok.is_empty() {
             return;
@@ -140,6 +142,7 @@ pub fn AdminWorkersPage() -> impl IntoView {
     let workers = RwSignal::new(None::<AdminWorkerStatus>);
 
     Effect::new(move |_| {
+        let _ = state.refresh.get();
         let tok = resolve_admin_token(&token);
         if tok.is_empty() {
             return;
@@ -191,6 +194,7 @@ pub fn AdminDegradationPage() -> impl IntoView {
     let degradation = RwSignal::new(None::<AdminDegradationStatus>);
 
     Effect::new(move |_| {
+        let _ = state.refresh.get();
         let tok = resolve_admin_token(&token);
         if tok.is_empty() {
             return;

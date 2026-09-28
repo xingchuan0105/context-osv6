@@ -11,6 +11,7 @@ pub fn AdminBillingPage() -> impl IntoView {
     let billing = RwSignal::new(None::<AdminBillingOverview>);
 
     Effect::new(move |_| {
+        let _ = state.refresh.get();
         let tok = resolve_admin_token(&token);
         if tok.is_empty() {
             return;

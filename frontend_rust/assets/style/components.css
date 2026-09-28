@@ -1,10 +1,6 @@
 /* Button / input / link / card / table state matrix.
    Domain sheets own layout; this file adds hover / focus / active / disabled. */
 
-.cos-btn {
-    transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
-}
-
 .chat-session-item {
     transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
 }
@@ -27,7 +23,6 @@
 .chat-progress-toggle,
 .chat-code-copy,
 .chat-file-action,
-.cos-btn,
 .app-top-bar-capsule,
 .cos-menu-item {
     transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
@@ -37,7 +32,6 @@
     transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
 }
 .mkt-nav-link,
-.cos-btn,
 summary {
     transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
 }
@@ -374,9 +368,23 @@ dialog.app-dialog::backdrop {
 .cos-btn--primary:focus-visible { outline: none; box-shadow: var(--shadow-focus-ring); }
 .cos-btn--danger { color: var(--cos-danger); }
 .cos-btn--danger:hover:not(:disabled) { border-color: var(--cos-danger); background: transparent; color: var(--cos-danger); }
+
+/* 深色默认按钮 = 透明底 + 白 25% 描边（STYLE_BASELINE 深色按钮纪律）。*/
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .cos-btn:not(.cos-btn--primary) {
+        background: transparent;
+        border-color: hsl(0 0% 100% / 0.25);
+    }
+}
+:root[data-theme="dark"] .cos-btn:not(.cos-btn--primary) {
+    background: transparent;
+    border-color: hsl(0 0% 100% / 0.25);
+}
+
 .cos-btn--sm { min-height: var(--cos-btn-h-sm); padding: 0 0.625rem; font-size: 0.75rem; }
 .cos-btn--lg { min-height: var(--cos-btn-h-lg); padding: 0 1rem; font-size: 0.875rem; }
 .cos-btn--block { width: 100%; }
+.cos-btn.is-active { border-color: var(--cos-accent); background: var(--cos-accent-soft); color: var(--cos-text); }
 
 .cos-icon-btn {
     display: inline-flex;
@@ -386,7 +394,7 @@ dialog.app-dialog::backdrop {
     height: var(--cos-icon-btn-size);
     padding: 0;
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     background: transparent;
     color: var(--cos-text-muted);
     cursor: pointer;
@@ -407,7 +415,7 @@ dialog.app-dialog::backdrop {
 
 .cos-btn-spinner {
     width: var(--cos-btn-icon-size); height: var(--cos-btn-icon-size); flex-shrink: 0;
-    border: 2px solid var(--cos-border); border-top-color: var(--cos-accent);
+    border: 2px solid var(--cos-border); border-top-color: currentColor;
     border-radius: 50%; animation: cos-spin 0.8s linear infinite;
 }
 .cos-btn--primary .cos-btn-spinner { border-color: var(--cos-cta-fg); border-top-color: transparent; }
@@ -447,7 +455,6 @@ dialog.app-dialog::backdrop {
 }
 .cos-menu-item:hover,
 .cos-menu-item:focus-visible { background: var(--cos-surface-hover); outline: none; }
-.cos-menu-item--danger { color: var(--cos-danger); }
 .chat-scope-chip.is-pressed:hover:not(:disabled),
 .settings-nav-item.is-active:hover,
 .rail-tab.is-active:hover {

@@ -7263,6 +7263,10 @@
     "en": "Complete the verification before sending. If it cannot load, reload this page or sign in.",
     "zh": "完成验证后即可发送；若验证无法加载，请刷新页面或登录后提问。"
   },
+  "share.challengeFailed": {
+    "en": "The verification failed to load. Check your connection and retry.",
+    "zh": "人机验证加载失败，请检查网络后重试。"
+  },
   "workspaceUntitledSession": {
     "en": "New chat",
     "zh": "新对话"

@@ -1,4 +1,8 @@
+use crate::components::ui::{CosButton, CosButtonSize};
 use leptos::prelude::*;
+
+/// 脚本加载失败时 JS 侧写入的哨兵 token，用来区分"待验证"与"验证组件坏掉"。
+const TURNSTILE_FAILED: &str = "__turnstile_failed__";
 
 #[derive(Clone, Copy)]
 pub struct ShareChallenge {
@@ -17,10 +21,17 @@ impl ShareChallenge {
     }
 
     pub fn blocked(self) -> bool {
-        self.required.get() && self.token.get().is_empty()
+        self.required.get() && (self.token.get().is_empty() || self.failed())
     }
     pub fn blocked_untracked(self) -> bool {
-        self.required.get_untracked() && self.token.get_untracked().is_empty()
+        self.required.get_untracked() && (self.token.get_untracked().is_empty() || self.failed_untracked())
+    }
+    /// 验证组件脚本加载失败（区别于"未通过"）。
+    pub fn failed(self) -> bool {
+        self.required.get() && self.token.get() == TURNSTILE_FAILED
+    }
+    pub fn failed_untracked(self) -> bool {
+        self.required.get_untracked() && self.token.get_untracked() == TURNSTILE_FAILED
     }
     pub fn consume(self) -> Option<String> {
         if !self.required.get_untracked() {
@@ -69,7 +80,14 @@ pub fn Turnstile(challenge: ShareChallenge) -> impl IntoView {
         <div node_ref=host data-testid="share-turnstile">
             <input type="hidden" on:input=move |event| challenge.token.set(event_target_value(&event))/>
             <div data-challenge-host></div>
-            <p role="status" hidden=move || !challenge.blocked()>{move || i18n.t("share.challengeRequired")}</p>
+            <p role="status" hidden=move || !challenge.blocked() || challenge.failed()>{move || i18n.t("share.challengeRequired")}</p>
+            <div hidden=move || !challenge.failed() data-testid="share-turnstile-error">
+                <p role="alert" class="chat-error">{move || i18n.t("share.challengeFailed")}</p>
+                <CosButton size=CosButtonSize::Sm test_id="share-turnstile-retry"
+                    on_click=Callback::new(move |_| challenge.reset.update(|n| *n += 1))>
+                    {move || i18n.t("common.retry")}
+                </CosButton>
+            </div>
         </div>
     }
 }
@@ -115,7 +133,7 @@ export function mount(host, key) {
       'expired-callback': () => report(''),
       'error-callback': () => report(''),
     });
-  }).catch(() => report(''));
+  }).catch(() => report('__turnstile_failed__'));
 }
 "#)]
 extern "C" {

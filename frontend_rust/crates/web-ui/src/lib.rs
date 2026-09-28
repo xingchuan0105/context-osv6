@@ -23,4 +23,11 @@ pub use session::{
 pub fn hydrate() {
     console_error_panic_hook::set_once();
     leptos::mount::hydrate_body(App);
+    // 水合就绪标记：测试与外部脚本可据 `html[data-hydrated]` 等待事件绑定完成。
+    if let Some(root) = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.document_element())
+    {
+        let _ = root.set_attribute("data-hydrated", "1");
+    }
 }
