@@ -333,12 +333,7 @@ dialog.app-dialog::backdrop {
 
 .admin-badge.is-blocked {
     color: var(--cos-text);
-}/* Last in the product cascade so it beats domain `display` rules. */
-.is-hidden,
-[hidden] {
-    display: none;
-}
-button:disabled,
+}button:disabled,
 .chat-cite-chip:disabled,
 .chat-file-attach:disabled,
 .chat-scope-chip:disabled {
@@ -470,4 +465,10 @@ button:disabled,
 
 .app-menu-dismiss {
     height: calc(100dvh - 3.25rem);
+}
+
+/* Last in the product cascade so it beats domain `display` rules. */
+.is-hidden,
+[hidden] {
+    display: none;
 }

@@ -436,7 +436,7 @@ pub fn LegalLicensesPageView(locale: &'static str) -> impl IntoView {
                                 <CosButton href=third_party_href>
                                     {if en { "View full third-party notices" } else { "查看完整第三方声明" }}
                                 </CosButton>
-                                <CosButton href="/legal/third-party-notices.md">
+                                <CosButton href="/legal/third-party-notices.md" download="third-party-notices.md">
                                     {if en { "Download Markdown" } else { "下载Markdown" }}
                                 </CosButton>
                             </div>
@@ -533,7 +533,7 @@ pub fn LegalThirdPartyPageView(locale: &'static str) -> impl IntoView {
                                 </p>
                             </div>
                             <div class="cos-btn-row">
-                                <CosButton href="/legal/third-party-notices.md">
+                                <CosButton href="/legal/third-party-notices.md" download="third-party-notices.md">
                                     {if en { "Download .md" } else { "下载 .md" }}
                                 </CosButton>
                             </div>

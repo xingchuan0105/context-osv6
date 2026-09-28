@@ -192,7 +192,7 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                                             <h2 class="pricing-plan-name">{name}</h2>
                                             <div class="pricing-plan-price">{price}</div>
                                             <p class="pricing-plan-desc">{desc}</p>
-                                            <CosButton kind=CosButtonKind::Primary block=true test_id="subscribe-plan" disabled=move || current || free || catalog_loading.get() loading=move || loading.get() on_click=Callback::new(move |_| checkout(Some(purchase_id.clone())))>{move || t(if current { "pricing.currentPlan" } else if free { "pricing.freePlan" } else if loading.get() { "common.saving" } else { "pricing.subscribe" })}</CosButton>
+                                            <CosButton kind=CosButtonKind::Primary block=true test_id="subscribe-plan" disabled=move || current || free || catalog_loading.get() on_click=Callback::new(move |_| checkout(Some(purchase_id.clone())))>{move || t(if current { "pricing.currentPlan" } else if free { "pricing.freePlan" } else if loading.get() { "common.saving" } else { "pricing.subscribe" })}</CosButton>
                                         </div>
                                     }
                                 })
