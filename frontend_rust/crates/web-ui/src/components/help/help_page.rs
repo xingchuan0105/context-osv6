@@ -51,6 +51,17 @@ pub fn HelpPage() -> impl IntoView {
                     </p>
                     <CosButton size=CosButtonSize::Sm href="/chat">"打开对话"<IconView kind=Icon::ArrowRight size=14/></CosButton>
                 </section>
+                <section class="help-card" data-testid="help-card-legal">
+                    <h2 class="help-card-title">"法律与条款"</h2>
+                    <p class="help-card-desc">
+                        "服务条款、隐私政策与开源许可清单。"
+                    </p>
+                    <div class="help-card-links">
+                        <a href="/legal/terms">"服务条款"</a>
+                        <a href="/legal/privacy">"隐私政策"</a>
+                        <a href="/legal/licenses">"开源许可"</a>
+                    </div>
+                </section>
             </main>
         </div>
         </AppShell>

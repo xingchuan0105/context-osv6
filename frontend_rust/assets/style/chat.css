@@ -149,7 +149,7 @@ citations */
 
 .chat-hero-title {
     margin: 0;
-    font-size: clamp(var(--font-size-display-xs), 4vw, var(--font-size-display-sm));
+    font-size: var(--font-size-display-hero);
     font-weight: var(--font-weight-regular, 400);
     letter-spacing: var(--letter-spacing-title);
     color: var(--cos-text);
@@ -829,7 +829,6 @@ citations */
 @media (max-height: 600px) {
     .chat-canvas.is-hero { padding-top: 16px; }
     .chat-hero { padding-bottom: 8px; }
-    .chat-hero-title { font-size: var(--font-size-title); }
 }
 
 .chat-composer-actions button[data-testid="retry-button"] { padding: 0; min-width: 36px; width: 36px; height: 44px; border: 0; }

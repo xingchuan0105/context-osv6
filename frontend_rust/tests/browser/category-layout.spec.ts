@@ -43,9 +43,9 @@ for (const width of [390, 1280]) {
       await page.goto('/settings');
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
       await page.screenshot({path:`/tmp/context-rust-w3-visual/settings-${width}-${theme}.png`, animations:'disabled'});
-      await page.goto('/settings/usage');
+      await page.goto('/usage');
       await expect(page.getByTestId('usage-page')).toBeVisible();
-      await expect(page.getByTestId('tab-usage')).toHaveAttribute('aria-current', 'page');
+      await expect(page.getByTestId('back-to-context')).toBeVisible();
       await page.getByTestId('usage-plan').waitFor();
       await expect(page.locator('.settings-usage-card').first()).toHaveCSS('opacity', '1');
       await page.screenshot({path:`/tmp/context-rust-w3-visual/usage-${width}-${theme}.png`, animations:'disabled'});

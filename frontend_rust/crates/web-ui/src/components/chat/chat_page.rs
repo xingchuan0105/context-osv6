@@ -746,6 +746,8 @@ pub fn ChatPage(
 
     // embedded（分享页/外部宿主）不挂应用壳；项目上下文是独立壳，照常显示。
     let show_app_bar = Signal::derive(move || !embedded);
+    // D7：个人聊天页不渲染顶栏；仅项目会话页显示上下文栏（项目名/分享/面板开关）。
+    let show_top_bar = Signal::derive(move || !embedded && route_workspace_id.get().is_some());
 
     let open_search = Callback::new(move |_| palette_open.set(true));
 
@@ -1022,7 +1024,14 @@ pub fn ChatPage(
             </NavigationRail>
             })}
             <div class="app-layout-main" inert=move || navigation.open.get()>
-            <Show when=move || show_app_bar.get()>
+            <Show when=move || !embedded && route_workspace_id.get().is_none()>
+                <CosIconButton icon=Icon::Sidebar size=CosButtonSize::Lg
+                    class="chat-rail-fab" id="navigation-toggle-fab" test_id="chat-rail-fab"
+                    aria_controls="chat-session-drawer" aria_expanded=Signal::derive(move || navigation.open.get())
+                    aria_label=move || i18n.t("chat.sessionsToggle")
+                    on_click=Callback::new(move |_| navigation.toggle())/>
+            </Show>
+            <Show when=move || show_top_bar.get()>
                 <ContextTopBar state=navigation title=Signal::derive(move || {
                     match route_workspace_id.get() {
                         Some(wid) => workspaces
@@ -1090,9 +1099,6 @@ pub fn ChatPage(
                     }>
                         <div class="chat-hero" data-testid="chat-hero">
                             <p class="chat-hero-title">{move || i18n.t("chat.heroTitle")}</p>
-                            <p class="chat-hero-hint" data-testid="chat-empty">
-                                {move || i18n.t(if knowledge_chat { "chat.heroEmpty" } else { "chat.heroSubtitle" })}
-                            </p>
                         </div>
                     </Show>
                     <Show when=move || history_loading.get()>

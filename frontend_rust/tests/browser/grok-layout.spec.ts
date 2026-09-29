@@ -34,7 +34,7 @@ test('mobile drawer traps focus, dismisses with Escape, and keeps the draft', as
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/chat', { waitUntil: 'networkidle' });
   await page.getByTestId('composer-input').fill('手机草稿');
-  await page.getByTestId('chat-rail-toggle').click();
+  await page.getByTestId('chat-rail-fab').click();
   await expect(page.getByTestId('session-list')).toBeVisible();
   await expect(page.getByTestId('navigation-collapse')).toBeFocused();
   await page.getByTestId('app-topbar-brand').focus();
@@ -42,7 +42,7 @@ test('mobile drawer traps focus, dismisses with Escape, and keeps the draft', as
   await expect(page.getByTestId('dashboard-account-menu-trigger')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('session-list')).toBeHidden();
-  await expect(page.getByTestId('chat-rail-toggle')).toBeFocused();
+  await expect(page.getByTestId('chat-rail-fab')).toBeFocused();
   await expect(page.getByTestId('composer-input')).toHaveValue('手机草稿');
 });
 

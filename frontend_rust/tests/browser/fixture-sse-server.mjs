@@ -836,6 +836,15 @@ const server = http.createServer((req, res) => {
       handleAdminGet(pathname, url, res);
       return;
     }
+    if (pathname.endsWith('/api/v1/notifications')) {
+      jsonOk(res, {
+        notifications: [
+          { id: 'ntf-1', owner_user_id: 'fixture-user', user_id: 'fixture-user', event_type: 'share.view', title: '分享链接被访问', body: '材料研发知识库的分享页有新的访客。', data: {}, read_at: null, created_at: '2026-09-29T08:00:00Z', updated_at: '2026-09-29T08:00:00Z' },
+          { id: 'ntf-2', owner_user_id: 'fixture-user', user_id: 'fixture-user', event_type: 'system', title: '索引完成', body: '合金强度报告的索引已完成。', data: {}, read_at: '2026-09-28T10:00:00Z', created_at: '2026-09-28T10:00:00Z', updated_at: '2026-09-28T10:00:00Z' },
+        ],
+      });
+      return;
+    }
     const filesMatch = pathname.match(/\/api\/v1\/chat\/sessions\/([^/]+)\/files$/);
     if (filesMatch) {
       if (pathname.includes('/case/files-busy/')) {
@@ -1519,6 +1528,10 @@ const server = http.createServer((req, res) => {
 
   if (req.method === 'POST') {
     const pathname = url.pathname;
+    if (/\/api\/v1\/notifications\/[^/]+\/read$/.test(pathname)) {
+      jsonOk(res, { ok: true });
+      return;
+    }
     const shareCreateMatch = pathname.match(/\/api\/v1\/workspaces\/([^/]+)\/share$/);
     if (shareCreateMatch) {
       readBody(req).then((buf) => {

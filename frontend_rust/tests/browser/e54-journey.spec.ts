@@ -27,7 +27,7 @@ async function gotoApp(page: Page, path: string) {
 test.describe('E5.4 业务页真数据与交互件', () => {
   test('用量页绑定 API 并绘制趋势图', async ({ page }) => {
     const errors = collectPageErrors(page);
-    await gotoApp(page, '/settings/usage');
+    await gotoApp(page, '/usage');
     await expect(page.getByTestId('usage-page')).toBeVisible();
     await expect(page.getByTestId('usage-5h')).toHaveText('120', { timeout: 15_000 });
     await expect(page.getByTestId('usage-7d')).toHaveText('800');

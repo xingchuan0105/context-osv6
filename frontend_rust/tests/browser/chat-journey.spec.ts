@@ -123,18 +123,13 @@ test.describe('Rust/UI composer', () => {
     for (const theme of ['light', 'dark']) {
       test(`${locale} ${theme} 输入区在桌面和窄屏完整可见`, async ({ page }, testInfo) => {
         const errors = collectPageErrors(page);
-        await page.addInitScript((theme) => {
+        await page.addInitScript(({ theme, locale }) => {
           localStorage.setItem('avrag.ui.theme.v1', theme);
-        }, theme);
+          // B6：语言切换移至设置-偏好；预置存储即等同用户已选（存储优先于 cookie）。
+          localStorage.setItem('avrag.ui.locale.v1', locale);
+          document.cookie = `avrag.ui.locale=${locale};path=/`;
+        }, { theme, locale });
         await gotoChat(page, FIXTURE_BASE);
-        if (locale === 'en') {
-          await page.getByTestId('dashboard-account-menu-trigger').click();
-          await page.getByTestId('account-locale-toggle').click();
-          await page.getByTestId('account-locale-en').click();
-          if (await page.getByTestId('dashboard-account-menu').isVisible()) {
-            await page.getByTestId('dashboard-account-menu-trigger').click();
-          }
-        }
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await page.getByTestId('composer-input').fill(locale === 'en' ? 'Summarize my project notes' : '整理项目资料，提炼下一步行动');
         await expect(page.getByTestId('send-button')).toBeEnabled();
@@ -715,14 +710,16 @@ test.describe('Chat 呈现（E5.3 / G5.3）', () => {
     const errors = collectPageErrors(page);
     await gotoChat(page, FIXTURE_BASE);
     await expect(page.getByTestId('chat-hero')).toBeVisible();
-    await expect(page.getByTestId('chat-empty')).toHaveText('有什么可以帮你？');
+    await expect(page.locator('.chat-hero-title')).toHaveText('今天想探索什么？');
+    // 欢迎语无副标题（B6）
+    await expect(page.getByTestId('chat-empty')).toHaveCount(0);
     await expect(page.getByTestId('turn-attachment-add')).toBeVisible();
     await expect(page.getByTestId('composer-resize')).toHaveCount(0);
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.getByTestId('chat-rail-toggle')).toBeVisible();
+    await expect(page.getByTestId('chat-rail-fab')).toBeVisible();
     await expect(page.getByTestId('session-list')).toBeHidden();
-    await page.getByTestId('chat-rail-toggle').click();
+    await page.getByTestId('chat-rail-fab').click();
     await expect(page.getByTestId('session-list')).toBeVisible();
     await expect(page.getByTestId('chat-rail-dismiss')).toBeVisible();
     expect(errors).toEqual([]);

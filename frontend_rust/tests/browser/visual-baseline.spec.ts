@@ -39,7 +39,7 @@ for (const theme of ['light', 'dark']) {
       await expect(page.getByTestId('scope-cap-search')).toHaveCSS('background-color', selectedBackground);
       await page.screenshot({ path: `${output}/${theme}-${width}-composer-active.png`, fullPage: true, animations: 'disabled' });
       const account = page.getByTestId('dashboard-account-menu-trigger');
-      if (width === 390 && !(await account.isVisible())) await page.getByTestId('chat-rail-toggle').click();
+      if (width === 390 && !(await account.isVisible())) await page.getByTestId('chat-rail-fab').click();
       await account.click();
       const menu = page.getByTestId('dashboard-account-menu');
       await expect(menu).toBeVisible();
@@ -56,14 +56,14 @@ for (const theme of ['light', 'dark']) {
       await expect(account).toBeFocused();
       if (width === 390) {
         await page.keyboard.press('Escape');
-        await page.getByTestId('chat-rail-toggle').click();
+        await page.getByTestId('chat-rail-fab').click();
         const dismiss = page.getByTestId('chat-rail-dismiss');
         await expect(dismiss).toBeVisible();
         expect((await dismiss.boundingBox())!.height).toBe(844);
         await page.mouse.click(width - 2, 400);
         await expect(dismiss).toBeHidden();
       }
-      if (width === 390) await page.getByTestId('chat-rail-toggle').click();
+      if (width === 390) await page.getByTestId('chat-rail-fab').click();
       await page.getByTestId('navigation-search').click();
       const dialog = page.getByTestId('search-palette');
       await expect(dialog).toBeVisible();
@@ -103,7 +103,7 @@ for (const theme of ['light', 'dark']) {
           const describe = (el: Element) => `${el.tagName}.${el.className}: ${el.textContent?.trim().slice(0, 45)}`;
           return {
             overflow: document.documentElement.scrollWidth - innerWidth,
-            heavy: [...document.querySelectorAll('h1,h2,h3,h4,strong,b,th,button')].filter(visible).filter(el => Number(getComputedStyle(el).fontWeight) > 400).map(describe),
+            heavy: [...document.querySelectorAll('h1,h2,h3,h4,strong,b,th,button')].filter(visible).filter(el => Number(getComputedStyle(el).fontWeight) > 500).map(describe),
             headers: document.querySelectorAll('[data-testid="app-top-bar"],.public-layout-header,.mkt-chrome').length,
             applicationFooters: document.querySelectorAll('.application-layout [data-testid="product-chrome-footer"]').length,
             wide: [...document.querySelectorAll('main *,section *,form *')].filter(visible).filter(el => el.getBoundingClientRect().right > innerWidth + 1 && !el.closest('pre,.admin-table-scroll,.pub-table-wrap')).slice(0, 8).map(describe),
@@ -112,9 +112,14 @@ for (const theme of ['light', 'dark']) {
         report.push({ path, finalUrl: page.url(), ...state });
         await page.screenshot({ path: `${output}/${theme}-${width}-${path.replaceAll('/', '_').replaceAll('?', '_')}.png`, fullPage: true, animations: 'disabled' });
         if (phase !== 'before') {
+          const finalPath = new URL(page.url()).pathname;
+          // B6：个人聊天页（/chat、/chat/:id）无顶栏；B3：付费墙用无壳头 FocusShell。
+          const headerless = /^\/chat(\/[^/]+)?$/.test(finalPath) && !finalPath.startsWith('/chat/p/')
+            || finalPath === '/upgrade/paywall';
           expect.soft(state.overflow, `${path}: horizontal overflow`).toBeLessThanOrEqual(1);
+          // 字重 500 为标题/选中项合法值；UA 默认 bold（≥600）才算违规。
           expect.soft(state.heavy, `${path}: browser-default bold`).toEqual([]);
-          expect.soft(state.headers, `${path}: one page header`).toBe(1);
+          expect.soft(state.headers, `${path}: one page header`).toBe(headerless ? 0 : 1);
           expect.soft(state.applicationFooters, `${path}: no marketing footer in app`).toBe(0);
         }
       }

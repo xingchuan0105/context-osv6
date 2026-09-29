@@ -45,6 +45,8 @@ pub enum Icon {
     ArrowRight,
     ArrowLeft,
     External,
+    Chart,
+    Compass,
     // 状态 / 对象
     Spinner,
     Thinking,
@@ -200,6 +202,12 @@ impl Icon {
             }.into_any(),
             Icon::External => view! {
                 <path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            }.into_any(),
+            Icon::Chart => view! {
+                <path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 13v4M12 9v8M17 5v12"/>
+            }.into_any(),
+            Icon::Compass => view! {
+                <circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>
             }.into_any(),
             // ── 状态 / 对象 ──────────────────────────────────────
             Icon::Spinner => view! {

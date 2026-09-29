@@ -53,6 +53,16 @@ desktop product */
     margin: 0;
 }
 
+.help-card-links {
+    display: flex;
+    gap: 1rem;
+}
+
+.help-card-links a {
+    color: var(--cos-accent);
+    font-size: var(--font-size-caption);
+}
+
 .help-article-section {
     display: flex;
     flex-direction: column;

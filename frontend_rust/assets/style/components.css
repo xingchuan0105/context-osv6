@@ -587,3 +587,22 @@ dialog.app-dialog::backdrop {
         gap: 0.375rem;
     }
 }
+
+/* 上手指南（产品地图）弹窗 */
+.guide-body { display: flex; gap: 16px; min-height: 320px; }
+.guide-nav { display: flex; flex-direction: column; gap: 2px; min-width: 140px; border-right: 1px solid var(--cos-border); padding-right: 12px; }
+.guide-nav-item { display: flex; align-items: center; min-height: 32px; padding: 0 10px; border: 0; border-radius: var(--cos-radius-sm); background: transparent; color: var(--cos-text); font: inherit; font-size: var(--font-size-body); text-align: left; cursor: pointer; }
+.guide-nav-item:hover { background: var(--cos-surface-hover); }
+.guide-nav-item.is-active { background: var(--cos-surface-hover); font-weight: var(--font-weight-medium); }
+.guide-content { flex: 1; min-width: 0; font-size: var(--font-size-body); line-height: 1.7; }
+.guide-content h3 { margin: 0 0 8px; font-size: var(--font-size-body-lg); font-weight: var(--font-weight-medium); }
+.guide-subtitle { color: var(--cos-text-muted); font-size: var(--font-size-caption); margin-top: 0; }
+.guide-steps { padding-left: 1.25rem; }
+.guide-link, .guide-graph a { color: var(--cos-accent); text-decoration: none; }
+.guide-graph { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 767px) { .guide-body { flex-direction: column; } .guide-nav { flex-direction: row; flex-wrap: wrap; border-right: 0; padding-right: 0; } }
+
+/* /shares 分享总览 */
+.shares-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.shares-item-link { display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: var(--cos-radius-md); color: var(--cos-text); text-decoration: none; font-size: var(--font-size-body); }
+.shares-item-link:hover { background: var(--cos-surface-hover); }

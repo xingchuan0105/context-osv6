@@ -27,6 +27,8 @@ pub const ROUTE_FAMILIES: &[RouteFamily] = &[
 pub mod dest {
     pub const CHAT: &str = "/chat";
     pub const SETTINGS: &str = "/settings";
+    pub const USAGE: &str = "/usage";
+    pub const SHARES: &str = "/shares";
     pub const PRICING: &str = "/pricing";
     pub const TOPUP: &str = "/pricing#topup";
     pub const HELP: &str = "/help";

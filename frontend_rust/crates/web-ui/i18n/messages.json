@@ -387,10 +387,6 @@
     "en": "Copy failed. Select and copy the address below.",
     "zh": "复制失败，请选中下方地址手动复制。"
   },
-  "accountMenu.allSettings": {
-    "en": "All settings",
-    "zh": "所有设置"
-  },
   "accountMenu.helpCenter": {
     "en": "Help center",
     "zh": "帮助中心"
@@ -454,14 +450,6 @@
   "accountMenu.help": {
     "en": "Help",
     "zh": "帮助"
-  },
-  "accountMenu.manageMembership": {
-    "en": "Plan",
-    "zh": "套餐"
-  },
-  "accountMenu.upgradeMembership": {
-    "en": "Upgrade plan",
-    "zh": "升级套餐"
   },
   "admin.auditLogs.sectionSubtitle": {
     "en": "Trace admin activity by action, resource, and actor.",
@@ -1862,14 +1850,6 @@
   "chat.heroTitle": {
     "en": "What would you like to explore today?",
     "zh": "今天想探索什么？"
-  },
-  "chat.heroEmpty": {
-    "en": "Ask a question about the available materials.",
-    "zh": "围绕当前资料开始提问。"
-  },
-  "chat.heroSubtitle": {
-    "en": "Ask directly, or turn on web search when you need current information.",
-    "zh": "有什么可以帮你？"
   },
   "chat.historyLoading": {
     "en": "Loading this chat…",
@@ -7114,5 +7094,21 @@
   "pageTitle.admin": {
     "zh": "管理后台 · Context OS",
     "en": "Admin · Context OS"
+  },
+  "accountMenu.usage": {
+    "en": "Usage",
+    "zh": "用量查询"
+  },
+  "accountMenu.shares": {
+    "en": "Shared links",
+    "zh": "分享管理"
+  },
+  "accountMenu.mcp": {
+    "en": "MCP integration",
+    "zh": "MCP 接入"
+  },
+  "accountMenu.guide": {
+    "en": "Product guide",
+    "zh": "上手指南"
   }
 }

@@ -1,4 +1,4 @@
-use super::{AccountMenu, NotificationBell};
+use super::AccountMenu;
 use crate::components::icons::{ContextOsMark, Icon};
 use crate::components::ui::{CosButtonSize, CosIconButton};
 use crate::i18n::use_i18n;
@@ -31,10 +31,14 @@ impl NavigationState {
 
     pub fn close(self) {
         self.open.set(false);
-        request_animation_frame(move || focus_id("navigation-toggle"));
+        // 项目页顶栏开关与个人页浮动开关二选一存在；焦点归还可见的那个。
+        request_animation_frame(move || {
+            focus_id("navigation-toggle");
+            focus_id("navigation-toggle-fab");
+        });
     }
 
-    fn toggle(self) {
+    pub(crate) fn toggle(self) {
         #[cfg(target_arch = "wasm32")]
         {
             if crate::narrow_viewport() {
@@ -93,8 +97,8 @@ pub fn NavigationRail(
         <nav class="app-navigation" id="chat-session-drawer" data-testid="session-list"
             aria-label=move || i18n.t("chat.sessionsListLabel") on:keydown=move |ev| trap_navigation(ev, state)>
             <div class="app-navigation-head">
-                <a href=dest::CHAT class="app-navigation-brand" data-testid="app-topbar-brand">
-                    <ContextOsMark size=20/><span>"Context OS"</span>
+                <a href=dest::CHAT class="app-navigation-brand" data-testid="app-topbar-brand" aria-label="Context OS">
+                    <ContextOsMark size=20/>
                 </a>
                 {on_search.map(|open_search| view! {
                     <CosIconButton icon=Icon::Search id="navigation-search" test_id="navigation-search" aria_label=move || i18n.t("nav.search") title=move || i18n.t("nav.search") on_click=Callback::new(move |_| open_search.run(()))/>
@@ -118,7 +122,6 @@ pub fn ContextTopBar(state: NavigationState, title: Signal<String>, #[prop(optio
                 aria_label=move || i18n.t("chat.sessionsToggle") on_click=Callback::new(move |_| state.toggle())/>
             <span class="app-context-title">{move || title.get()}</span>
             <div class="app-context-actions">{children.map(|render| render())}</div>
-            <NotificationBell/>
         </header>
     }
 }

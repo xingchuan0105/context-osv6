@@ -84,13 +84,6 @@ pub fn SettingsPage() -> impl IntoView {
                                 </a>
                             }
                         }).collect_view()}
-                        <a
-                            class="settings-modal-nav-item"
-                            data-testid="tab-usage"
-                            href="/settings/usage"
-                        >
-                            {move || i18n.t("settings.usageLink")}
-                        </a>
                     </nav>
                     <div class="settings-modal-nav-footer">
                         <a class="settings-modal-nav-item" href="/help" data-testid="settings-help-link">{move || i18n.t("productChrome.help")}</a>
@@ -271,7 +264,7 @@ fn BillingPanel() -> impl IntoView {
                 <CosButton size=CosButtonSize::Sm href="/pricing" test_id="billing-goto-pricing">{move || i18n.t("settings.billingGoto")}</CosButton>
             </SettingsRow>
             <SettingsRow title_key="settings.usageLink" desc_key="settings.usageDesc">
-                <CosButton size=CosButtonSize::Sm href="/settings/usage" test_id="billing-goto-usage">{move || i18n.t("settings.usageLink")}</CosButton>
+                <CosButton size=CosButtonSize::Sm href="/usage" test_id="billing-goto-usage">{move || i18n.t("settings.usageLink")}</CosButton>
             </SettingsRow>
         </section>
     }

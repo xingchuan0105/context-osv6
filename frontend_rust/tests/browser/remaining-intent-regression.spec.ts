@@ -105,11 +105,14 @@ test('notification failure has retry, not an empty inbox message', async ({ page
   await page.route('**/api/v1/notifications', route => route.fulfill({ status: 503, body: 'notifications unavailable' }));
   await page.goto('/chat/p/ws-materials');
   await expect(page.getByTestId('workspace-open-panel')).toBeEnabled();
-  await page.getByTestId('notification-bell').click();
+  // B6：通知从用户菜单进入抽屉
+  await page.getByTestId('dashboard-account-menu-trigger').click();
+  await page.getByTestId('account-notifications').click();
+  await expect(page.getByTestId('notification-drawer')).toBeVisible();
   await expect(page.getByTestId('notification-error')).toBeVisible();
   await expect(page.getByTestId('notification-empty')).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId('notification-bell')).toBeFocused();
+  await expect(page.getByTestId('dashboard-account-menu-trigger')).toBeFocused();
 });
 
 test('share analytics failure displays unknown rather than zero', async ({ page }) => {
@@ -153,11 +156,9 @@ test('pin waits for the write and refreshes only after the server confirms it', 
 
 test('sharing labels follow the account language setting', async ({ page }) => {
   await setup(page);
-  // 分享中心无应用壳；先在 /chat 的 account menu 切英文（写入 storage+cookie），再进分享页。
-  await page.goto('/chat');
-  await page.getByTestId('dashboard-account-menu-trigger').click();
-  await page.getByTestId('account-locale-toggle').click();
-  await page.getByTestId('account-locale-en').click();
+  // B6：语言切换移至设置-偏好；预置存储等价（存储优先于 cookie）。
+  await page.addInitScript(() => localStorage.setItem('avrag.ui.locale.v1', 'en'));
+  await page.context().addCookies([{ name: 'avrag.ui.locale', value: 'en', url: 'http://127.0.0.1:3200' }]);
   await page.goto('/dashboard/ws-materials/share');
   await expect(page.getByTestId('share-active-box')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Share & track', exact: true })).toBeVisible();

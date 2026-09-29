@@ -62,11 +62,20 @@ async function collectChromeHrefs(page: Page): Promise<Set<string>> {
 }
 
 test.describe('E5.2 全局壳可达性', () => {
-  test('/chat 顶栏与项目/聊天分区入口齐备', async ({ page }) => {
+  test('/chat 无顶栏、项目页顶栏含分享与面板入口', async ({ page }) => {
     await seedNextAuth(page, 'fixture-token');
     await page.addInitScript(base => { (window as any).__POC_CHAT_API_BASE__ = base; }, FIXTURE_BASE);
     await page.goto(`${WEB_BASE}/chat`, { waitUntil: 'networkidle' });
+    // D7：个人聊天页不渲染顶栏；移动抽屉由浮动开关承担。
+    await expect(page.getByTestId('app-top-bar')).toHaveCount(0);
+    await expect(page.getByTestId('rail-projects-section')).toBeVisible();
+    await expect(page.getByTestId('rail-chats-section')).toBeVisible();
+    await expect(page.getByTestId('navigation-search')).toBeVisible();
+    await page.goto(`${WEB_BASE}/chat/p/ws-materials`, { waitUntil: 'networkidle' });
     await expect(page.getByTestId('app-top-bar')).toBeVisible();
+    await expect(page.getByTestId('goto-share')).toBeVisible();
+    await expect(page.getByTestId('workspace-open-panel')).toBeVisible();
+    await page.goto(`${WEB_BASE}/chat`, { waitUntil: 'networkidle' });
     await expect(page.getByTestId('rail-projects-section')).toBeVisible();
     await expect(page.getByTestId('rail-chats-section')).toBeVisible();
     await expect(page.getByTestId('navigation-search')).toBeVisible();
@@ -95,12 +104,15 @@ test.describe('E5.2 全局壳可达性', () => {
       '/settings',
       '/pricing',
       '/help',
-      '/settings/usage',
+      '/usage',
     ];
     for (const start of starts) {
       await page.goto(`${WEB_BASE}${start}`, { waitUntil: 'domcontentloaded' });
       if (start === '/pricing') {
         await expect(page.getByTestId('marketing-chrome')).toBeVisible();
+      } else if (start === '/chat') {
+        // B6：个人聊天页无顶栏，壳层导航由 rail 承担。
+        await expect(page.getByTestId('session-list')).toBeVisible();
       } else {
         await expect(page.getByTestId('app-top-bar')).toBeVisible();
       }
@@ -131,9 +143,9 @@ test.describe('E5.2 全局壳可达性', () => {
 
   test('深层页顶栏存在，返回链不再是唯一出口', async ({ page }) => {
     await seedNextAuth(page, 'fixture-token');
-    await page.goto(`${WEB_BASE}/settings/usage`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${WEB_BASE}/usage`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('app-top-bar')).toBeVisible();
-    await expect(page.getByTestId('usage-page').locator('a.settings-back-link')).toHaveCount(1);
+    await expect(page.getByTestId('back-to-context')).toHaveCount(1);
     await page.getByTestId('dashboard-account-menu-trigger').click();
     await expect(page.getByTestId('account-settings-link')).toBeVisible();
   });

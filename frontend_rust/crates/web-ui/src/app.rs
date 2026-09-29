@@ -30,7 +30,7 @@ use crate::components::marketing::{
 };
 use crate::components::settings::{SettingsPage, UsagePage};
 use crate::components::share::{
-    InvitePage, SharedKbPage, SharedUserPage, WorkspaceShareAnalyticsPage,
+    InvitePage, SharedKbPage, SharedUserPage, SharesPage, WorkspaceShareAnalyticsPage,
     WorkspaceShareLogsPage, WorkspaceSharePage,
 };
 use crate::components::ui::{ToastHost, provide_toaster};
@@ -84,7 +84,11 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/reset-password/verify") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><ResetPasswordVerifyPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
                 <Route path=path!("/reset-password/confirm") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><ResetPasswordConfirmPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
                 <Route path=path!("/settings") view=move || view!{<SettingsPage/>}.into_any()/>
-                <Route path=path!("/settings/usage") view=move || view!{<UsagePage/>}.into_any()/>
+                // 用量查询提升为顶层页（§3.5）；旧 /settings/usage 重定向。
+                <Route path=path!("/usage") view=move || view!{<UsagePage/>}.into_any()/>
+                <Route path=path!("/settings/usage") view=move || view!{<leptos_router::components::Redirect path="/usage"/>}.into_any()/>
+                // §3.6 分享总览（分享壳在 B8 接入；先保证路由与列表可用）。
+                <Route path=path!("/shares") view=move || view!{<SharesPage/>}.into_any()/>
                 <Route path=path!("/admin") view=move || view!{<AdminOverviewPage/>}.into_any()/>
                 <Route path=path!("/admin/accounts") view=move || view!{<AdminAccountsPage/>}.into_any()/>
                 <Route path=path!("/admin/accounts/:owner_user_id") view=move || view!{<AdminAccountDetailPage/>}.into_any()/>

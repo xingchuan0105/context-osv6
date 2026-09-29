@@ -62,7 +62,10 @@ fn AppRailContent() -> impl IntoView {
     let workspaces = RwSignal::new(Vec::<Workspace>::new());
     let sessions = RwSignal::new(Vec::<ChatSession>::new());
     let error = RwSignal::new(false);
+    let creating = RwSignal::new(false);
+    let rail_error = RwSignal::new(None::<String>);
     let refresh = RwSignal::new(0_u64);
+    let navigate = leptos_router::hooks::use_navigate();
     Effect::new(move |_| {
         let current = token.get();
         let generation = refresh.get();
@@ -101,6 +104,33 @@ fn AppRailContent() -> impl IntoView {
                     <span>{move || i18n.t("nav.projects")}</span>
                 </span>
             </div>
+            {move || rail_error.get().map(|message| view! {
+                <p class="chat-error" role="alert" data-testid="rail-project-error">{message}</p>
+            })}
+            <a class="rail-nav-link rail-new-project" data-testid="rail-new-project" href="#"
+                on:click=move |ev| {
+                    ev.prevent_default();
+                    let tok = token.get_untracked();
+                    if tok.is_empty() || creating.get_untracked() { return; }
+                    creating.set(true);
+                    rail_error.set(None);
+                    let navigate = navigate.clone();
+                    leptos::task::spawn_local(async move {
+                        let result = BrowserRestClient::new(&poc_api_base(), Some(tok))
+                            .create_workspace("", "")
+                            .await;
+                        creating.set(false);
+                        match result {
+                            Ok(resp) => {
+                                navigate(&format!("/chat/p/{}?panel=sources", resp.workspace.id), Default::default());
+                            }
+                            Err(err) => rail_error.set(Some(err.to_string())),
+                        }
+                    });
+                }>
+                <IconView kind=Icon::Plus size=14/>
+                {move || i18n.t("nav.newProject")}
+            </a>
             <ul class="rail-project-items">
                 <For each=move || workspaces.get() key=|ws| ws.id.clone() children=move |ws| {
                     let href = format!("/chat/p/{}", ws.id);

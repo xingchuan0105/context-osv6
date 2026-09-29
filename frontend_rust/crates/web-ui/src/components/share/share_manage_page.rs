@@ -1,6 +1,6 @@
 use crate::api_base::poc_api_base;
 use crate::components::icons::ContextOsMark;
-use crate::components::shell::{AccountMenu, NotificationBell};
+use crate::components::shell::AccountMenu;
 use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::routes::dest;
 use contracts::share::{AccessLogEntry, MemberRow, ShareAnalyticsResponse, ShareSettings};
@@ -587,7 +587,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                 <ContextOsMark size=20/><span class="app-top-bar-wordmark">"Context OS"</span>
             </a>
             <span class="app-context-title">{move || i18n.t("shareCenter.pageTitle")}</span>
-            <div class="app-context-actions"><NotificationBell/><AccountMenu/></div>
+            <div class="app-context-actions"><AccountMenu/></div>
         </header>
         <div class="settings-shell share-center" data-testid="workspace-share-page">
             <header class="settings-header">

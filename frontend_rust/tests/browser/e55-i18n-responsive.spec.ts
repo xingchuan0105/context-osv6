@@ -25,28 +25,27 @@ async function gotoApp(page: Page, path: string) {
 }
 
 test.describe('E5.5 i18n + responsive', () => {
-  test('账户菜单语言切换：中文 → English → 中文', async ({ page }) => {
+  test('语言切换：cookie 预设 → English，设置-偏好 → 中文', async ({ page }) => {
     const errors = collectPageErrors(page);
     await gotoApp(page, '/chat');
     await expect(page.getByTestId('new-chat-button')).toHaveText('新对话');
     await expect(page.getByTestId('send-button')).toHaveText('发送');
 
-    await page.getByTestId('dashboard-account-menu-trigger').click();
-    await expect(page.getByTestId('dashboard-account-menu')).toBeVisible();
-    await page.getByTestId('account-locale-toggle').click();
-    await page.getByTestId('account-locale-en').click();
+    // B6：语言切换移至设置-偏好；预置存储与设置页写入同构（存储优先于 cookie）。
+    await page.evaluate(() => localStorage.setItem('avrag.ui.locale.v1', 'en'));
+    await page.context().addCookies([{ name: 'avrag.ui.locale', value: 'en', url: new URL(page.url()).origin }]);
+    await page.reload({ waitUntil: 'networkidle' });
 
     await expect(page.getByTestId('new-chat-button')).toHaveText('New chat');
     await expect(page.getByTestId('send-button')).toHaveText('Send');
     await expect(page.getByTestId('scope-cap-rag')).toHaveCount(0);
     await expect(page.getByTestId('scope-cap-search')).toHaveAccessibleName('Web search');
 
-    const localeToggle = page.getByTestId('account-locale-toggle');
-    if (!(await localeToggle.isVisible())) {
-      await page.getByTestId('dashboard-account-menu-trigger').click();
-    }
-    await localeToggle.click();
-    await page.getByTestId('account-locale-zh-CN').click();
+    // 通过设置-偏好切回中文，验证设置页切换通道可用。
+    await page.goto('/settings?tab=preferences');
+    await expect(page.getByTestId('pref-locale')).toBeVisible();
+    await page.getByTestId('pref-locale').selectOption('zh-CN');
+    await page.goto('/chat');
     await expect(page.getByTestId('new-chat-button')).toHaveText('新对话');
     expect(errors).toEqual([]);
   });
@@ -70,8 +69,8 @@ test.describe('E5.5 i18n + responsive', () => {
     const errors = collectPageErrors(page);
     await gotoApp(page, '/chat');
     await expect(page.getByTestId('chat-canvas')).toBeVisible();
-    await expect(page.getByTestId('chat-rail-toggle')).toBeVisible();
-    await page.getByTestId('chat-rail-toggle').click();
+    await expect(page.getByTestId('chat-rail-fab')).toBeVisible();
+    await page.getByTestId('chat-rail-fab').click();
     await expect(page.getByTestId('session-list')).toBeVisible();
     await expect(page.getByTestId('new-chat-button')).toBeVisible();
     expect(errors).toEqual([]);
@@ -81,7 +80,7 @@ test.describe('E5.5 i18n + responsive', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     const errors = collectPageErrors(page);
     await gotoApp(page, '/chat');
-    await page.getByTestId('chat-rail-toggle').click();
+    await page.getByTestId('chat-rail-fab').click();
     await expect(page.getByTestId('session-list')).toBeVisible();
     await expect(page.getByTestId('rail-projects-section')).toBeVisible();
     await expect(page.getByTestId('new-project-button')).toBeVisible();
