@@ -13,9 +13,9 @@ use web_sdk::clear_browser_auth;
 const SETTINGS_TABS: &[(&str, &str)] = &[
     ("profile", "settings.tabs.profile"),
     ("preferences", "settings.tabs.preferences"),
-    ("billing", "settings.tabs.billing"),
-    ("data", "settings.tabs.data"),
     ("security", "settings.tabs.security"),
+    ("data", "settings.tabs.data"),
+    ("legal", "settings.tabs.legal"),
 ];
 
 #[component]
@@ -87,7 +87,6 @@ pub fn SettingsPage() -> impl IntoView {
                     </nav>
                     <div class="settings-modal-nav-footer">
                         <a class="settings-modal-nav-item" href="/help" data-testid="settings-help-link">{move || i18n.t("productChrome.help")}</a>
-                        <a class="settings-modal-nav-item" href="/legal" data-testid="settings-legal-link">{move || i18n.t("productChrome.legalCenter")}</a>
                         <CosButton kind=CosButtonKind::Danger size=CosButtonSize::Sm test_id="settings-logout" hidden=move || token.get().is_empty() on_click=Callback::new(move |_| {
                             clear_browser_auth();
                             token.set(String::new());
@@ -114,9 +113,9 @@ pub fn SettingsPage() -> impl IntoView {
                         match current_tab.get().as_str() {
                             "profile" => view! { <ProfilePanel/> }.into_any(),
                             "preferences" => view! { <PreferencesPanel/> }.into_any(),
-                            "billing" => view! { <BillingPanel/> }.into_any(),
-                            "data" => view! { <DataPanel/> }.into_any(),
                             "security" => view! { <SecurityPanel/> }.into_any(),
+                            "data" => view! { <DataPanel/> }.into_any(),
+                            "legal" => view! { <LegalPanel/> }.into_any(),
                             _ => view! { <ProfilePanel/> }.into_any(),
                         }
                     }}
@@ -254,18 +253,31 @@ fn PreferencesPanel() -> impl IntoView {
     }
 }
 
+/// 法律与条款分区：文档为独立公开路由，统一新标签页打开。
 #[component]
-fn BillingPanel() -> impl IntoView {
+fn LegalPanel() -> impl IntoView {
     let i18n = use_i18n();
+    let links: &[(&str, &str)] = &[
+        ("/legal", "productChrome.legalCenter"),
+        ("/legal/terms", "productChrome.terms"),
+        ("/legal/privacy", "productChrome.privacy"),
+        ("/legal/licenses", "productChrome.licenses"),
+    ];
     view! {
-        <section class="settings-panel" data-testid="billing-panel">
-            <h2 class="settings-panel-title">{move || i18n.t("settings.tabs.billing")}</h2>
-            <SettingsRow title_key="settings.billingHint" desc_key="settings.billingGoto">
-                <CosButton size=CosButtonSize::Sm href="/pricing" test_id="billing-goto-pricing">{move || i18n.t("settings.billingGoto")}</CosButton>
-            </SettingsRow>
-            <SettingsRow title_key="settings.usageLink" desc_key="settings.usageDesc">
-                <CosButton size=CosButtonSize::Sm href="/usage" test_id="billing-goto-usage">{move || i18n.t("settings.usageLink")}</CosButton>
-            </SettingsRow>
+        <section class="settings-panel" data-testid="legal-panel">
+            <h2 class="settings-panel-title">{move || i18n.t("settings.tabs.legal")}</h2>
+            <nav class="settings-legal-links" aria-label=move || i18n.t("settings.tabs.legal")>
+                {links.iter().map(|(href, key)| {
+                    let href = *href;
+                    let key = *key;
+                    view! {
+                        <a class="settings-legal-link" href=href target="_blank" rel="noopener noreferrer"
+                            data-testid=format!("legal-link-{}", href.rsplit('/').next().unwrap_or("index"))>
+                            {move || i18n.t(key)}
+                        </a>
+                    }
+                }).collect_view()}
+            </nav>
         </section>
     }
 }
@@ -291,7 +303,7 @@ fn DataPanel() -> impl IntoView {
                 <p class="settings-data-note" role="status" data-testid="data-cleared">{move || i18n.t("settings.data.localCacheDone")}</p>
             </Show>
             <SettingsRow title_key="settings.data.sharesTitle" desc_key="settings.data.sharesDesc">
-                <CosButton size=CosButtonSize::Sm href="/chat" test_id="data-goto-shares">{move || i18n.t("settings.data.sharesAction")}</CosButton>
+                <CosButton size=CosButtonSize::Sm href="/shares" test_id="data-goto-shares">{move || i18n.t("settings.data.sharesAction")}</CosButton>
             </SettingsRow>
         </section>
     }

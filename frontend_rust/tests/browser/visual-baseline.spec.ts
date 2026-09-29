@@ -8,7 +8,7 @@ const routes = [...source.matchAll(/path!\("([^"]+)"\)/g)].map((match) => match[
   .replace('/:session_id?', '').replace(':workspace_id', 'ws-materials')
   .replace(':member_id', 'mem-99').replace(':owner_user_id', 'fixture-user')
   .replace(':user_id', 'u-materials-lead').replace(':token', 'tok-valid-123'));
-routes.push('/settings?tab=providers', '/settings?tab=preferences', '/settings?tab=security', '/settings?tab=billing');
+routes.push('/settings?tab=providers', '/settings?tab=preferences', '/settings?tab=security', '/settings?tab=legal');
 const phase = process.env.VISUAL_AUDIT_PHASE || 'after';
 const output = `/tmp/context-rust-visual/${phase}`;
 

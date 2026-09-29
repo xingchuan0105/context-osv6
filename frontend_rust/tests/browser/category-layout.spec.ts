@@ -28,8 +28,12 @@ for (const width of [390, 1280]) {
       } else {
         expect(contentBox!.x).toBeGreaterThan(navBox!.x + navBox!.width - 1);
       }
-      await page.goto('/settings?tab=billing');
-      await expect(page.getByTestId('billing-goto-pricing')).toHaveAttribute('href', '/pricing');
+      // B7：设置内无订阅/充值入口，法律分区直达各文档（新标签页）
+      await page.goto('/settings?tab=legal');
+      await expect(page.getByTestId('legal-panel')).toBeVisible();
+      await expect(page.getByTestId('legal-link-terms')).toHaveAttribute('target', '_blank');
+      await expect(page.getByTestId('tab-billing')).toHaveCount(0);
+      await expect(page.getByTestId('settings-page')).not.toContainText('/pricing');
       await page.goto('/settings?tab=data');
       await expect(page.getByTestId('data-panel')).toBeVisible();
       await page.goto('/settings?tab=security');

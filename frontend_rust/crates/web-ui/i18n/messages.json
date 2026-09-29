@@ -3891,202 +3891,6 @@
     "en": "Theme",
     "zh": "主题"
   },
-  "settings.billing.availablePlansTitle": {
-    "en": "Available plans",
-    "zh": "可用方案"
-  },
-  "settings.billing.changePlanAction": {
-    "en": "Change plan",
-    "zh": "更换方案"
-  },
-  "settings.billing.currentPlanBadge": {
-    "en": "Current",
-    "zh": "当前"
-  },
-  "settings.billing.currentPlanLabel": {
-    "en": "Current tier",
-    "zh": "当前档位"
-  },
-  "settings.billing.documentsLabel": {
-    "en": "Documents",
-    "zh": "文档"
-  },
-  "settings.billing.failedData": {
-    "en": "Some plan data failed to load: {items}",
-    "zh": "部分套餐信息加载失败：{items}"
-  },
-  "settings.billing.failedItem.plans": {
-    "en": "plans",
-    "zh": "方案"
-  },
-  "settings.billing.failedItem.subscription": {
-    "en": "subscription",
-    "zh": "订阅"
-  },
-  "settings.billing.failedItem.usage": {
-    "en": "usage",
-    "zh": "用量"
-  },
-  "settings.billing.failedItem.wallet": {
-    "en": "balance",
-    "zh": "余额"
-  },
-  "settings.billing.loading": {
-    "en": "Loading plan information...",
-    "zh": "正在加载套餐信息…"
-  },
-  "settings.billing.loadingPlans": {
-    "en": "Loading plans...",
-    "zh": "正在加载方案…"
-  },
-  "settings.billing.loadingPortal": {
-    "en": "Loading...",
-    "zh": "加载中…"
-  },
-  "settings.billing.loadingUsage": {
-    "en": "Loading usage...",
-    "zh": "正在加载用量…"
-  },
-  "settings.billing.managePlanAction": {
-    "en": "Upgrade / manage plan",
-    "zh": "升级 / 管理方案"
-  },
-  "settings.billing.noPlans": {
-    "en": "No plans available.",
-    "zh": "暂无可用方案。"
-  },
-  "settings.billing.noUsageData": {
-    "en": "No usage data.",
-    "zh": "暂无用量数据。"
-  },
-  "settings.billing.notActive": {
-    "en": "Not active",
-    "zh": "未开通"
-  },
-  "settings.billing.openPricingPage": {
-    "en": "Open pricing",
-    "zh": "打开定价页"
-  },
-  "settings.billing.planPickerHint": {
-    "en": "Selecting a plan opens the pricing/checkout page to complete the change.",
-    "zh": "选择方案后将进入定价/结账页完成变更。"
-  },
-  "settings.billing.portalAction": {
-    "en": "Open payment portal",
-    "zh": "打开支付门户"
-  },
-  "settings.billing.portalEmpty": {
-    "en": "Billing portal URL is empty.",
-    "zh": "订阅入口返回为空。"
-  },
-  "settings.billing.portalFallbackHint": {
-    "en": "Open pricing for Creem/Alipay checkout.",
-    "zh": "请打开定价页，通过 Creem 或支付宝完成支付。"
-  },
-  "settings.billing.portalUnavailable": {
-    "en": "Self-service payment portal is not available. Try again later, or contact support.",
-    "zh": "自助支付门户暂未开通。请稍后重试，或联系支持。"
-  },
-  "settings.billing.referralCodeLabel": {
-    "en": "Your code",
-    "zh": "我的邀请码"
-  },
-  "settings.billing.referralCopied": {
-    "en": "Copied",
-    "zh": "已复制"
-  },
-  "settings.billing.referralCopy": {
-    "en": "Copy",
-    "zh": "复制"
-  },
-  "settings.billing.referralRewardedLabel": {
-    "en": "Rewarded invites",
-    "zh": "已成功邀请"
-  },
-  "settings.billing.referralSubtitle": {
-    "en": "Friends who register with your code earn ¥5 gift credit each.",
-    "zh": "好友注册填写你的邀请码，双方各得 ¥5 赠送金。"
-  },
-  "settings.billing.referralTitle": {
-    "en": "Referral",
-    "zh": "邀请码"
-  },
-  "settings.billing.renewsOnLabel": {
-    "en": "Renews on",
-    "zh": "续费日期"
-  },
-  "settings.billing.sectionSubtitle": {
-    "en": "Plan tier, share slots, renewal, and balance. Open pricing to change plan.",
-    "zh": "档位、分享名额、到期时间与余额一览。更换方案请前往定价页。"
-  },
-  "settings.billing.sectionTitle": {
-    "en": "Usage",
-    "zh": "用量信息"
-  },
-  "settings.billing.shareQuotaLabel": {
-    "en": "Share slots",
-    "zh": "分享名额"
-  },
-  "settings.billing.shareQuotaValue": {
-    "en": "{used} / {max}",
-    "zh": "{used} / {max}"
-  },
-  "settings.billing.status.active": {
-    "en": "Active",
-    "zh": "有效"
-  },
-  "settings.billing.status.canceled": {
-    "en": "Canceled",
-    "zh": "已取消"
-  },
-  "settings.billing.status.past_due": {
-    "en": "Past due",
-    "zh": "逾期"
-  },
-  "settings.billing.statusLabel": {
-    "en": "Status",
-    "zh": "状态"
-  },
-  "settings.billing.tokensLabel": {
-    "en": "Tokens",
-    "zh": "令牌"
-  },
-  "settings.billing.usageDetailsLink": {
-    "en": "Usage details",
-    "zh": "消费明细"
-  },
-  "settings.billing.usageTitle": {
-    "en": "Usage",
-    "zh": "用量"
-  },
-  "settings.billing.walletBalanceLabel": {
-    "en": "Available balance",
-    "zh": "可用余额"
-  },
-  "settings.billing.walletLifetimePaidLabel": {
-    "en": "Lifetime paid top-ups",
-    "zh": "累计充值"
-  },
-  "settings.billing.walletLoading": {
-    "en": "Loading balance…",
-    "zh": "正在加载余额…"
-  },
-  "settings.billing.walletTopupCta": {
-    "en": "Top up on pricing",
-    "zh": "去定价页充值"
-  },
-  "settings.billing.walletTopupHint": {
-    "en": "Packs and payment complete under Pricing → Top-up (canonical checkout).",
-    "zh": "套餐包与支付在定价页「充值」区完成（唯一结账入口）。"
-  },
-  "settings.billingGoto": {
-    "en": "Open pricing & top-up",
-    "zh": "打开定价与充值"
-  },
-  "settings.billingHint": {
-    "en": "Change plan or top up on the pricing page.",
-    "zh": "套餐与充值请前往定价页完成。"
-  },
   "settings.changePassword": {
     "en": "Change password",
     "zh": "修改密码"
@@ -4136,12 +3940,12 @@
     "zh": "本地缓存与草稿"
   },
   "settings.data.sharesAction": {
-    "en": "Manage in project",
-    "zh": "前往项目管理"
+    "en": "Open share management",
+    "zh": "打开分享管理"
   },
   "settings.data.sharesDesc": {
-    "en": "Shared links belong to their projects; manage them in each project's share center.",
-    "zh": "分享链接归属于各项目，请在项目的分享中心管理。"
+    "en": "View and manage share links across all projects in one place.",
+    "zh": "集中查看与管理所有项目的分享链接。"
   },
   "settings.data.sharesTitle": {
     "en": "Shared links",
@@ -4423,18 +4227,6 @@
     "en": "Data",
     "zh": "数据管理"
   },
-  "settings.tabs.appearance": {
-    "en": "Preferences",
-    "zh": "偏好"
-  },
-  "settings.tabs.billing": {
-    "en": "Billing",
-    "zh": "计费与套餐"
-  },
-  "settings.tabs.notifications": {
-    "en": "Notifications",
-    "zh": "通知"
-  },
   "settings.tabs.preferences": {
     "en": "Preferences",
     "zh": "偏好"
@@ -4518,10 +4310,6 @@
   "settings.usage.window7d": {
     "en": "7-day window",
     "zh": "7 天窗口"
-  },
-  "settings.usageDesc": {
-    "en": "Token windows, trends, and forecast for the current plan.",
-    "zh": "当前套餐的令牌窗口、趋势与用量预估。"
   },
   "settings.usageLink": {
     "en": "Usage",
@@ -7110,5 +6898,9 @@
   "accountMenu.guide": {
     "en": "Product guide",
     "zh": "上手指南"
+  },
+  "settings.tabs.legal": {
+    "en": "Legal & terms",
+    "zh": "法律与条款"
   }
 }

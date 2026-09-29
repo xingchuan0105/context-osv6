@@ -59,7 +59,15 @@ a.rail-project-name:hover, a.rail-session-open:hover { background: var(--cos-sur
 .app-navigation-account { flex-shrink: 0; padding-top: 12px; }
 .app-account-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-radius: var(--cos-radius-md); background: transparent; color: var(--cos-text); font: inherit; font-size: var(--font-size-body); text-align: left; cursor: pointer; }
 .app-account-trigger:hover { background: var(--cos-surface-hover); }
-.app-account-trigger .app-account-avatar { width: 28px; height: 28px; flex-shrink: 0; color: #fff; font-size: var(--font-size-caption); font-weight: var(--font-weight-medium); overflow: hidden; }
+.app-account-trigger .app-account-avatar { width: 28px; height: 28px; flex-shrink: 0; background: hsl(var(--avatar-hue) 45% 45%); color: var(--cos-cta-fg); font-size: var(--font-size-caption); font-weight: var(--font-weight-medium); overflow: hidden; }
+.avatar-hue-0 { --avatar-hue: 15; }
+.avatar-hue-1 { --avatar-hue: 60; }
+.avatar-hue-2 { --avatar-hue: 105; }
+.avatar-hue-3 { --avatar-hue: 150; }
+.avatar-hue-4 { --avatar-hue: 195; }
+.avatar-hue-5 { --avatar-hue: 240; }
+.avatar-hue-6 { --avatar-hue: 285; }
+.avatar-hue-7 { --avatar-hue: 330; }
 .app-account-avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .app-account-trigger .app-account-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--font-weight-medium); }
 .app-account-dot { width: 8px; height: 8px; border-radius: var(--cos-radius-pill); background: var(--cos-accent); flex-shrink: 0; margin-right: 4px; }
@@ -164,7 +172,7 @@ a.rail-project-name:hover, a.rail-session-open:hover { background: var(--cos-sur
 /* §3.3 通知抽屉：自左滑出，宽 380px，遮罩压暗+模糊 */
 .notify-layer { position: fixed; inset: 0; z-index: var(--z-modal); }
 .notify-scrim { position: fixed; inset: 0; border: 0; padding: 0; background: hsl(var(--dashboard-overlay) / 0.4); backdrop-filter: blur(2px); cursor: default; }
-.notify-drawer { position: fixed; top: 0; left: 248px; bottom: 0; width: min(380px, calc(100vw - 24px)); background: var(--cos-bg); border-right: 1px solid var(--cos-border); box-shadow: var(--shadow-overlay, 0 8px 32px rgb(0 0 0 / 0.18)); display: flex; flex-direction: column; padding: 0 12px 12px; overflow-y: auto; animation: notify-slide-in 160ms ease-out; }
+.notify-drawer { position: fixed; top: 0; left: 248px; bottom: 0; width: min(380px, calc(100vw - 24px)); background: var(--cos-bg); border-right: 1px solid var(--cos-border); box-shadow: 0 8px 32px hsl(var(--dashboard-overlay) / 0.18); display: flex; flex-direction: column; padding: 0 12px 12px; overflow-y: auto; animation: notify-slide-in 160ms ease-out; }
 .app-layout[data-navigation-collapsed="true"] .notify-drawer { left: 60px; }
 @keyframes notify-slide-in { from { transform: translateX(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .notify-drawer { animation: none; } }
@@ -180,5 +188,5 @@ a.rail-project-name:hover, a.rail-session-open:hover { background: var(--cos-sur
 /* §3.1 个人聊天页无顶栏时，窄屏抽屉关闭状态下提供浮动 rail 开关 */
 .chat-rail-fab { display: none; }
 @media (max-width: 1199px) {
-    .app-layout[data-navigation-open="false"] .chat-rail-fab { display: inline-flex; position: fixed; top: 10px; left: 10px; z-index: var(--z-raised, 30); }
+    .app-layout[data-navigation-open="false"] .chat-rail-fab { display: inline-flex; position: fixed; top: 10px; left: 10px; z-index: var(--z-dropdown); }
 }

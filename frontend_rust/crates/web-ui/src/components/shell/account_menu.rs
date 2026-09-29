@@ -78,7 +78,7 @@ pub fn AccountMenu() -> impl IntoView {
                 let has_email = !email.is_empty();
                 let avatar_href = avatar_url.clone();
                 let has_avatar = avatar_url.is_some();
-                let hue = avatar_hue(&user_id);
+                let hue_class = avatar_hue_class(&user_id);
                 view! {
                     <button
                         type="button"
@@ -94,7 +94,7 @@ pub fn AccountMenu() -> impl IntoView {
                             if !next { help_flyout.set(false); }
                         }
                     >
-                        <span class="app-account-avatar" style=format!("background: hsl({hue} 45% 45%)")>
+                        <span class=format!("app-account-avatar {hue_class}")>
                             {avatar_href.map(|url| view! { <img src=url alt="" class="app-account-avatar-img"/> })}
                             {(!has_avatar).then(|| initial.clone())}
                         </span>
@@ -233,12 +233,19 @@ pub fn AccountMenu() -> impl IntoView {
     }
 }
 
-/// 头像底色：由用户 id 确定性派生（同一用户恒定），无 id 时用中性灰。
-fn avatar_hue(user_id: &str) -> u32 {
-    if user_id.is_empty() {
-        return 0;
+/// 头像底色类：由用户 id 确定性映射到 8 档色相板（同一用户恒定）。
+fn avatar_hue_class(user_id: &str) -> &'static str {
+    let sum = user_id.bytes().fold(0u32, |acc, b| acc.wrapping_add(b as u32));
+    match sum % 8 {
+        1 => "avatar-hue-1",
+        2 => "avatar-hue-2",
+        3 => "avatar-hue-3",
+        4 => "avatar-hue-4",
+        5 => "avatar-hue-5",
+        6 => "avatar-hue-6",
+        7 => "avatar-hue-7",
+        _ => "avatar-hue-0",
     }
-    user_id.bytes().fold(0u32, |acc, b| acc.wrapping_add(b as u32)) % 360
 }
 
 /// APG menu-button 模式：方向键在 menuitem 间移动焦点。

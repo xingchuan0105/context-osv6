@@ -398,6 +398,26 @@
     gap: 8px;
 }
 
+/* B7 法律与条款分区：新标签页打开的文档链接列 */
+.settings-legal-links {
+    display: flex;
+    flex-direction: column;
+}
+
+.settings-legal-link {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 2px;
+    color: var(--cos-text);
+    font-size: var(--font-size-body);
+    text-decoration: none;
+    border-bottom: 1px solid var(--cos-border);
+}
+
+.settings-legal-link:last-child { border-bottom: 0; }
+.settings-legal-link:hover { color: var(--cos-accent); }
+
 .settings-data-note {
     font-size: var(--font-size-control);
     color: var(--cos-text-secondary);

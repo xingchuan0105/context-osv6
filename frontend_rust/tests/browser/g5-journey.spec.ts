@@ -79,7 +79,9 @@ test.describe('G5 PRODUCT_IA §1 旅程（fixture）', () => {
     await page.getByTestId('login-submit').click();
     await expect(page).toHaveURL(/\/settings$/);
     await expect(page.getByTestId('tab-providers')).toHaveCount(0);
-    await expect(page.getByTestId('tab-billing')).toBeVisible();
+    // B7：计费 tab 已移除，法律 tab 存在
+    await expect(page.getByTestId('tab-billing')).toHaveCount(0);
+    await expect(page.getByTestId('tab-legal')).toBeVisible();
     expect(errors).toEqual([]);
   });
 

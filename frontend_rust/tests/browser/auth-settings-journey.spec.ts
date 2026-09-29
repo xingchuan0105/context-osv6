@@ -129,9 +129,9 @@ test.describe('设置页（E3.1，BYOK 已退役）', () => {
     await page.goto('/settings?tab=providers');
     await expect(page.getByTestId('profile-panel')).toBeVisible();
 
-    // 其余分区仍可切换
-    await page.getByTestId('tab-billing').click();
-    await expect(page.getByTestId('billing-panel')).toBeVisible();
+    // 其余分区仍可切换（B7：计费/用量入口移出设置）
+    await page.getByTestId('tab-legal').click();
+    await expect(page.getByTestId('legal-panel')).toBeVisible();
     await page.getByTestId('tab-security').click();
     await expect(page.getByTestId('security-panel')).toBeVisible();
 

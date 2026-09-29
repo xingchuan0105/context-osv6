@@ -68,12 +68,12 @@ test.describe('E5.4 业务页真数据与交互件', () => {
     expect(errors).toEqual([]);
   });
 
-  test('设置页 billing / security / profile 面板', async ({ page }) => {
+  test('设置页 legal / security / profile 面板', async ({ page }) => {
     const errors = collectPageErrors(page);
     await gotoApp(page, '/settings?tab=profile');
     await expect(page.getByTestId('profile-panel')).toBeVisible();
-    await page.getByTestId('tab-billing').click();
-    await expect(page.getByTestId('billing-panel')).toBeVisible();
+    await page.getByTestId('tab-legal').click();
+    await expect(page.getByTestId('legal-panel')).toBeVisible();
     await page.getByTestId('tab-security').click();
     await expect(page.getByTestId('security-panel')).toBeVisible();
     expect(errors).toEqual([]);

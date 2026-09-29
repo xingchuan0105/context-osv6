@@ -31,7 +31,7 @@ test('profile save persists the server response and preserves other profile fiel
   expect(writes).toBe(1);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('avrag.auth.v1')!).user.full_name)).toBe('New Name');
   // Navigate away and back without reseeding localStorage; readback uses the saved account.
-  await page.getByTestId('tab-billing').click();
+  await page.getByTestId('tab-security').click();
   await page.getByTestId('tab-profile').click();
   await expect(page.getByTestId('profile-name')).toHaveValue('New Name');
 });
