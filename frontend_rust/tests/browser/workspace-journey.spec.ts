@@ -62,8 +62,7 @@ test.describe('项目工作台控制台与持久资料/笔记（E3.2）', () => 
 
     // 1. 验证 chat 外壳与项目侧栏
     await expect(page.getByTestId('chat-canvas')).toBeVisible();
-    await expect(page.getByTestId('workspace-side-rail')).not.toBeVisible();
-    await page.getByTestId('workspace-open-sources').click();
+    // 项目上下文默认展开资料栏
     await expect(page.getByTestId('workspace-side-rail')).toBeVisible();
 
     // 2. 验证持久文件列表与删除操作
@@ -100,7 +99,7 @@ test.describe('旧 dashboard 路由重定向（E3.2）', () => {
 
     // 1. 旧 /dashboard/:id/analyze 重定向到项目页
     await gotoDashboard(page, '/dashboard/ws-materials/analyze');
-    await expect(page).toHaveURL(/\/chat\/p\/ws-materials$/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/chat\/p\/ws-materials(\?.*)?$/, { timeout: 15_000 });
 
     // 2. 旧全局分析页并入 chat
     await gotoDashboard(page, '/dashboard/analytics');

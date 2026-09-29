@@ -2612,6 +2612,7 @@ dependencies = [
  "console_error_panic_hook",
  "contracts",
  "futures-util",
+ "http",
  "js-sys",
  "leptos",
  "leptos_config",

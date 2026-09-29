@@ -16,10 +16,16 @@ test('successful REST JSON larger than the error-body limit remains complete', a
   await expect(page.getByTestId('session-list')).not.toContainText('加载会话失败');
 });
 
-test('creating a public share sends the explicit read-only JSON contract', async ({page}) => {
+test('enabling a public share sends the explicit read-only JSON contract', async ({page}) => {
   await seedNextAuth(page, 'poc-test-token');
   await page.addInitScript(() => { (window as any).__POC_CHAT_API_BASE__ = 'http://127.0.0.1:3201'; });
-  await page.route('**/share/settings', route => route.fulfill({json:{share_token:'', access_level:'none', allow_download:false}}));
+  let enabled = false;
+  await page.route('**/share/settings', route => {
+    if (route.request().method() === 'PUT') { enabled = true; }
+    return route.fulfill({json: enabled
+      ? {share_token:'read-only-test', access_level:'read_only', expires_at:null, allow_download:false}
+      : {share_token:'', access_level:'private', expires_at:null, allow_download:false}});
+  });
   let body:unknown;
   let contentType = '';
   await page.route('**/api/v1/workspaces/ws-materials/share', route => {
@@ -28,7 +34,7 @@ test('creating a public share sends the explicit read-only JSON contract', async
     return route.fulfill({json:{share_token:'read-only-test'}});
   });
   await page.goto('/dashboard/ws-materials/share', {waitUntil:'networkidle'});
-  await page.getByTestId('create-share-btn').click();
+  await page.getByTestId('share-switch').click();
   await expect(page.getByTestId('share-url')).toContainText('read-only-test');
   expect(body).toEqual({role:'viewer'});
   expect(contentType).toContain('application/json');

@@ -148,6 +148,38 @@ impl AdminStorePort for RecordingAdminStore {
     }
 
 
+    async fn submit_feedback(
+        &self,
+        _auth: &AuthContext,
+        _user_id: Uuid,
+        kind: &str,
+        message: &str,
+        _page_url: &str,
+        _locale: &str,
+        _app_version: &str,
+    ) -> Result<common::FeedbackRow, AppError> {
+        Ok(common::FeedbackRow {
+            id: "fb-test".to_string(),
+            owner_user_id: String::new(),
+            user_id: String::new(),
+            kind: kind.to_string(),
+            message: message.to_string(),
+            page_url: String::new(),
+            locale: String::new(),
+            app_version: String::new(),
+            created_at: String::new(),
+        })
+    }
+
+    async fn list_feedback(
+        &self,
+        _auth: &AuthContext,
+        _limit: usize,
+        _offset: usize,
+    ) -> Result<Vec<common::FeedbackRow>, AppError> {
+        Ok(vec![])
+    }
+
     async fn ensure_admin_access(&self, _auth: &AuthContext) -> Result<(), AppError> {
         Ok(())
     }
@@ -569,6 +601,38 @@ impl AdminStorePort for SeededProfileAdminStore {
         Ok(0)
     }
 
+
+    async fn submit_feedback(
+        &self,
+        _auth: &AuthContext,
+        _user_id: Uuid,
+        kind: &str,
+        message: &str,
+        _page_url: &str,
+        _locale: &str,
+        _app_version: &str,
+    ) -> Result<common::FeedbackRow, AppError> {
+        Ok(common::FeedbackRow {
+            id: "fb-test".to_string(),
+            owner_user_id: String::new(),
+            user_id: String::new(),
+            kind: kind.to_string(),
+            message: message.to_string(),
+            page_url: String::new(),
+            locale: String::new(),
+            app_version: String::new(),
+            created_at: String::new(),
+        })
+    }
+
+    async fn list_feedback(
+        &self,
+        _auth: &AuthContext,
+        _limit: usize,
+        _offset: usize,
+    ) -> Result<Vec<common::FeedbackRow>, AppError> {
+        Ok(vec![])
+    }
 
     async fn ensure_admin_access(&self, _auth: &AuthContext) -> Result<(), AppError> {
         Ok(())

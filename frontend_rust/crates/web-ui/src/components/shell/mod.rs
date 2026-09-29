@@ -1,4 +1,5 @@
 pub mod account_menu;
+pub mod feedback_dialog;
 pub mod public_site_header;
 pub mod notification_bell;
 pub mod public_footer;

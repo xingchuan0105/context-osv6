@@ -31,6 +31,10 @@ async function collectChromeHrefs(page: Page): Promise<Set<string>> {
   // SSR 顶栏在水合前就可见；菜单依赖事件绑定，需先等 data-hydrated。
   await expect(page.locator('html')).toHaveAttribute('data-hydrated', '1');
   const hrefs = await collectHrefs(page);
+  // 设置页是模态层（D-SETTINGS）：顶栏菜单被遮罩挡住属预期，模态内链接已收集。
+  if (await page.locator('.settings-modal-layer').count()) {
+    return hrefs;
+  }
   const share = page.getByTestId('app-topbar-share-menu');
   if (await share.count()) {
     await share.click();
@@ -45,6 +49,13 @@ async function collectChromeHrefs(page: Page): Promise<Set<string>> {
     await account.click();
     await expect(page.getByTestId('dashboard-account-menu')).toBeVisible();
     for (const href of await collectHrefs(page)) hrefs.add(href);
+    // 帮助 flyout：帮助中心/发行说明链在展开后才进 DOM。
+    const helpToggle = page.getByTestId('account-help-toggle');
+    if (await helpToggle.count()) {
+      await helpToggle.click();
+      await expect(page.getByTestId('account-help-menu')).toBeVisible();
+      for (const href of await collectHrefs(page)) hrefs.add(href);
+    }
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('dashboard-account-menu')).toBeHidden();
   }
@@ -63,7 +74,18 @@ test.describe('E5.2 全局壳可达性', () => {
     await expect(page.getByTestId('app-topbar-share-menu')).toHaveCount(0);
     await page.getByTestId('dashboard-account-menu-trigger').click();
     await expect(page.getByTestId('account-settings-link')).toHaveAttribute('href', '/settings');
+    // D-ADMIN: 产品内零 admin 入口
+    await expect(page.getByTestId('account-admin-link')).toHaveCount(0);
+    // D-FB/D-REL: 帮助 flyout → 帮助中心 / 发行说明 / 反馈
+    await page.getByTestId('account-help-toggle').click();
     await expect(page.getByTestId('account-help-link')).toHaveAttribute('href', '/help');
+    await expect(page.getByTestId('account-release-notes-link')).toHaveAttribute('href', '/help/release-notes');
+    await page.getByTestId('account-feedback-item').click();
+    await expect(page.getByTestId('feedback-dialog')).toBeVisible();
+    await page.getByTestId('feedback-kind').selectOption('bug');
+    await page.getByTestId('feedback-message').fill('页面按钮点击无响应');
+    await page.getByTestId('feedback-submit').click();
+    await expect(page.getByTestId('feedback-sent')).toBeVisible();
   });
 
   test('产品页与营销页都能在两跳内到达 canonical 目的地', async ({ page }) => {

@@ -23,7 +23,7 @@ test.describe('英文公共站（E4.4）', () => {
 
     await expect(page.getByTestId('home-page')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
-      'locally deployable personal AI knowledge base',
+      'searchable, shareable personal AI knowledge base',
     );
     await expect(page.getByTestId('home-page')).toContainText('Documents & Q&A');
     await expect(page.getByRole('link', { name: 'Open the app' })).toHaveAttribute('href', '/chat');
@@ -118,7 +118,7 @@ test.describe('英文公共站（E4.4）', () => {
     await page.goto('/en/help/api-access', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('help-api-access-page-en')).toBeVisible();
     await expect(page.getByTestId('api-access-overview')).toContainText(
-      'Each workspace can create and revoke its own API keys',
+      'Each project can create and revoke its own API keys',
     );
 
     expect(errors).toEqual([]);

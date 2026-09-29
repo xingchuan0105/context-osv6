@@ -429,22 +429,20 @@ test.describe('能力标签（W2.5）', () => {
 });
 
 test.describe('模型角色与 BYOK 状态（W2.6）', () => {
-  test('个人默认显示对话 · qwen3.8-flash (默认)', async ({ page }) => {
+  test('个人默认无模型徽标，工具行显示快速聊天', async ({ page }) => {
     const errors = collectPageErrors(page);
     await gotoChat(page, FIXTURE_BASE, '/chat', 'poc-test-token');
-    const badge = page.getByTestId('model-role-badge');
-    await expect(badge).toBeVisible();
-    await expect(badge).toContainText('对话 · qwen3.8-flash (默认)');
+    await expect(page.getByTestId('model-role-badge')).toHaveCount(0);
+    await expect(page.getByTestId('scope-mode-line')).toContainText('快速聊天');
     expect(errors).toEqual([]);
   });
 
-  test('BYOK 已退役：载荷带自备密钥标记时徽标仍显示平台模型', async ({ page }) => {
+  test('BYOK 已退役：载荷带自备密钥标记时工具行不暴露密钥文案', async ({ page }) => {
     const errors = collectPageErrors(page);
     await gotoChat(page, `${FIXTURE_BASE}/case/byok`, '/chat', 'poc-test-token');
-    const badge = page.getByTestId('model-role-badge');
-    await expect(badge).toBeVisible();
-    await expect(badge).not.toContainText('自定义密钥');
-    await expect(badge).toContainText('对话 · qwen3.8-flash');
+    await expect(page.getByTestId('model-role-badge')).toHaveCount(0);
+    await expect(page.getByTestId('chat-composer')).not.toContainText('自定义密钥');
+    await expect(page.getByTestId('scope-mode-line')).toContainText('快速聊天');
     expect(errors).toEqual([]);
   });
 });
@@ -515,13 +513,14 @@ test.describe('Workspace 最小 Shell 与归属隔离（W2.8）', () => {
 
     // 2. 点击项目内会话导航至 /chat/p/:wid/:sid
     await wsItem.getByTestId('open-session').click();
-    await expect(page).toHaveURL(/\/chat\/p\/ws-materials\/sess-ws-901$/);
+    await expect(page).toHaveURL(/\/chat\/p\/ws-materials\/sess-ws-901(\?.*)?$/);
 
     // 3. 项目会话仍在项目分区，个人会话留在聊天分区。
     await expect(page.getByTestId('chat-canvas')).toBeVisible();
     await expect(page.locator('.rail-project-sessions')).toContainText('合金强度分析');
     await expect(page.getByTestId('rail-chats-section')).toContainText('夹具会话');
-    await expect(page.getByTestId('model-role-badge')).toContainText('工作区 Agent');
+    await expect(page.getByTestId('scope-cap-rag')).toBeVisible();
+    await expect(page.getByTestId('scope-mode-line')).toContainText('资料检索');
 
     // 4. 工作区内发问自动携带 workspace_id
     await page.getByTestId('composer-input').fill('测试工作区发问');
@@ -534,7 +533,7 @@ test.describe('Workspace 最小 Shell 与归属隔离（W2.8）', () => {
     await page.locator('a[href="/chat"]').first().click();
     await expect(page).toHaveURL(/\/chat$/);
     await expect(page.getByTestId('workspace-banner')).toHaveCount(0);
-    await expect(page.getByTestId('model-role-badge')).toContainText('对话 · qwen3.8-flash');
+    await expect(page.getByTestId('scope-mode-line')).toContainText('快速聊天');
 
     expect(errors).toEqual([]);
   });

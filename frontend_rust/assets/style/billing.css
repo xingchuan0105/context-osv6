@@ -164,3 +164,9 @@ paywall */
     border-radius: var(--cos-radius-sm);
     margin: 0;
 }
+
+.pricing-plan-price-alt {
+    font-size: 0.8125rem;
+    color: var(--cos-text-secondary);
+    margin-top: -0.75rem;
+}

@@ -54,7 +54,7 @@ impl ChatTransport for BrowserHttpTransport {
 mod wasm_fetch {
     use super::BrowserHttpTransport;
     use crate::sse_decoder::events_from_byte_stream;
-    use crate::transport::{Cancellation, ChatEventStream, TransportError};
+    use crate::transport::{Cancellation, ChatEventStream, TransportError, extract_error_message};
     use contracts::chat::{ChatEvent, ChatRequest};
     use futures_util::future::{Either, select};
     use futures_util::{Stream, StreamExt, pin_mut};
@@ -106,7 +106,10 @@ mod wasm_fetch {
         let status = response.status();
         if !(200..=299).contains(&status) {
             let body_text = read_bounded_text(&response).await;
-            return Err(TransportError::from_http_status(status, body_text));
+            return Err(TransportError::from_http_status(
+                status,
+                extract_error_message(&body_text),
+            ));
         }
 
         let raw_body = response.body().ok_or(TransportError::EmptyBody)?;

@@ -199,6 +199,23 @@ impl BrowserRestClient {
         self.unavailable()
     }
 
+    pub async fn submit_user_feedback(
+        &self,
+        _kind: &str,
+        _message: &str,
+        _page_url: Option<&str>,
+        _locale: Option<&str>,
+        _app_version: Option<&str>,
+    ) -> Result<crate::feedback_api::FeedbackRow, TransportError> {
+        self.unavailable()
+    }
+
+    pub async fn list_admin_feedback(
+        &self,
+    ) -> Result<crate::feedback_api::FeedbackListResponse, TransportError> {
+        self.unavailable()
+    }
+
     pub async fn list_workspaces(
         &self,
     ) -> Result<contracts::workspaces::WorkspaceListResponse, TransportError> {
@@ -265,6 +282,7 @@ impl BrowserRestClient {
     pub async fn create_share(
         &self,
         _workspace_id: &str,
+        _expires_at: Option<&str>,
     ) -> Result<contracts::share::ShareTokenResponse, TransportError> {
         self.unavailable()
     }
@@ -273,6 +291,39 @@ impl BrowserRestClient {
         &self,
         _workspace_id: &str,
     ) -> Result<contracts::share::ShareSettings, TransportError> {
+        self.unavailable()
+    }
+
+    pub async fn update_share_settings(
+        &self,
+        _workspace_id: &str,
+        _access_level: &str,
+        _allow_download: bool,
+    ) -> Result<contracts::share::ShareSettings, TransportError> {
+        self.unavailable()
+    }
+
+    pub async fn list_members(
+        &self,
+        _workspace_id: &str,
+    ) -> Result<contracts::share::MembersResponse, TransportError> {
+        self.unavailable()
+    }
+
+    pub async fn invite_member(
+        &self,
+        _workspace_id: &str,
+        _email: &str,
+        _role: &str,
+    ) -> Result<(), TransportError> {
+        self.unavailable()
+    }
+
+    pub async fn remove_member(
+        &self,
+        _workspace_id: &str,
+        _member_id: &str,
+    ) -> Result<(), TransportError> {
         self.unavailable()
     }
 
@@ -323,10 +374,6 @@ impl BrowserRestClient {
         _notification_id: &str,
     ) -> Result<(), TransportError> {
         self.unavailable()
-    }
-
-    pub async fn probe_admin_access(&self) -> bool {
-        false
     }
 
     pub async fn get_billing_plans(
@@ -559,15 +606,6 @@ impl BrowserRestClient {
         self.unavailable()
     }
 
-    pub async fn add_workspace_source_paste(
-        &self,
-        _workspace_id: &str,
-        _title: &str,
-        _content: &str,
-    ) -> Result<CreateDocumentUploadResponse, TransportError> {
-        self.unavailable()
-    }
-
     pub async fn update_workspace_note(
         &self,
         _workspace_id: &str,
@@ -582,7 +620,7 @@ impl BrowserRestClient {
 #[cfg(target_arch = "wasm32")]
 mod wasm_request {
     use super::BrowserRestClient;
-    use crate::transport::{MAX_ERROR_BODY_BYTES, TransportError};
+    use crate::transport::{TransportError, extract_error_message};
     use wasm_bindgen::JsCast;
     use wasm_bindgen_futures::JsFuture;
     use web_sys::{AbortController, Headers, Request, RequestInit, RequestMode, Response};
@@ -688,21 +726,6 @@ mod wasm_request {
             .await
             .map_err(network_error)?;
         text.as_string().ok_or_else(|| TransportError::Network("response body was not text".into()))
-    }
-
-    /// 后端错误体是 {"error": code, "message": msg}；优先取面向用户的 message。
-    fn extract_error_message(body: &str) -> String {
-        let truncated: String = body.chars().take(MAX_ERROR_BODY_BYTES).collect();
-        serde_json::from_str::<serde_json::Value>(&truncated)
-            .ok()
-            .and_then(|v| {
-                v.get("message")
-                    .or_else(|| v.get("error"))
-                    .and_then(|e| e.as_str())
-                    .map(str::to_string)
-            })
-            .filter(|m| !m.is_empty())
-            .unwrap_or(truncated)
     }
 
     fn network_error(value: wasm_bindgen::JsValue) -> TransportError {
@@ -1031,15 +1054,62 @@ impl BrowserRestClient {
     pub async fn create_share(
         &self,
         workspace_id: &str,
+        expires_at: Option<&str>,
     ) -> Result<contracts::share::ShareTokenResponse, TransportError> {
+        let body = match expires_at {
+            Some(at) => serde_json::json!({"role": "viewer", "expires_at": at}).to_string(),
+            None => r#"{"role":"viewer"}"#.to_string(),
+        };
         crate::share_api::parse_share_token(
             &wasm_request::request_bytes(
                 self,
                 "POST",
                 &crate::share_api::share_url(&self.base_url, workspace_id),
-                Some(br#"{"role":"viewer"}"#),
+                Some(body.as_bytes()),
                 Some("application/json"),
                 true,
+            )
+            .await?,
+        )
+    }
+
+    /// D-FB: submit feedback to the platform inbox (distinct from
+    /// message-level `submit_feedback` ratings).
+    pub async fn submit_user_feedback(
+        &self,
+        kind: &str,
+        message: &str,
+        page_url: Option<&str>,
+        locale: Option<&str>,
+        app_version: Option<&str>,
+    ) -> Result<crate::feedback_api::FeedbackRow, TransportError> {
+        let body = serde_json::to_vec(&crate::feedback_api::SubmitUserFeedbackRequest {
+            kind,
+            message,
+            page_url,
+            locale,
+            app_version,
+        })?;
+        crate::feedback_api::parse_feedback_row(
+            &wasm_request::request_bytes(
+                self,
+                "POST",
+                &crate::feedback_api::feedback_url(&self.base_url),
+                Some(&body),
+                Some("application/json"),
+                true,
+            )
+            .await?,
+        )
+    }
+
+    pub async fn list_admin_feedback(
+        &self,
+    ) -> Result<crate::feedback_api::FeedbackListResponse, TransportError> {
+        crate::feedback_api::parse_feedback_list(
+            &wasm_request::get_bytes(
+                self,
+                &crate::feedback_api::admin_feedback_url(&self.base_url),
             )
             .await?,
         )
@@ -1056,6 +1126,86 @@ impl BrowserRestClient {
             )
             .await?,
         )
+    }
+
+    pub async fn update_share_settings(
+        &self,
+        workspace_id: &str,
+        access_level: &str,
+        allow_download: bool,
+    ) -> Result<contracts::share::ShareSettings, TransportError> {
+        let body = serde_json::json!({
+            "access_level": access_level,
+            "allow_download": allow_download,
+        })
+        .to_string();
+        crate::share_api::parse_share_settings(
+            &wasm_request::request_bytes(
+                self,
+                "PUT",
+                &crate::share_api::share_settings_url(&self.base_url, workspace_id),
+                Some(body.as_bytes()),
+                Some("application/json"),
+                true,
+            )
+            .await?,
+        )
+    }
+
+    pub async fn list_members(
+        &self,
+        workspace_id: &str,
+    ) -> Result<contracts::share::MembersResponse, TransportError> {
+        crate::share_api::parse_members(
+            &wasm_request::get_bytes(
+                self,
+                &crate::share_api::members_url(&self.base_url, workspace_id),
+            )
+            .await?,
+        )
+    }
+
+    pub async fn invite_member(
+        &self,
+        workspace_id: &str,
+        email: &str,
+        role: &str,
+    ) -> Result<(), TransportError> {
+        let body = serde_json::json!({"email": email, "role": role}).to_string();
+        wasm_request::request_bytes(
+            self,
+            "POST",
+            &format!(
+                "{}/invite",
+                crate::share_api::members_url(&self.base_url, workspace_id)
+            ),
+            Some(body.as_bytes()),
+            Some("application/json"),
+            true,
+        )
+        .await?;
+        Ok(())
+    }
+
+    pub async fn remove_member(
+        &self,
+        workspace_id: &str,
+        member_id: &str,
+    ) -> Result<(), TransportError> {
+        wasm_request::request_bytes(
+            self,
+            "DELETE",
+            &format!(
+                "{}/{}",
+                crate::share_api::members_url(&self.base_url, workspace_id),
+                crate::conversation_api::encode_path_segment(member_id)
+            ),
+            None,
+            None,
+            true,
+        )
+        .await?;
+        Ok(())
     }
 
     pub async fn get_share_analytics(
@@ -1146,10 +1296,6 @@ impl BrowserRestClient {
         )
         .await?;
         Ok(())
-    }
-
-    pub async fn probe_admin_access(&self) -> bool {
-        self.get_admin_health().await.is_ok()
     }
 
     pub async fn get_billing_plans(
@@ -1639,32 +1785,6 @@ impl BrowserRestClient {
         )
     }
 
-    pub async fn add_workspace_source_paste(
-        &self,
-        workspace_id: &str,
-        title: &str,
-        content: &str,
-    ) -> Result<CreateDocumentUploadResponse, TransportError> {
-        let body = serde_json::to_vec(&serde_json::json!({
-            "title": title,
-            "content": content,
-        }))?;
-        parse_upload_response(
-            &wasm_request::request_bytes(
-                self,
-                "POST",
-                &crate::workspace_api::workspace_sources_paste_endpoint(
-                    &self.base_url,
-                    workspace_id,
-                ),
-                Some(&body),
-                Some("application/json"),
-                true,
-            )
-            .await?,
-        )
-    }
-
     pub async fn update_workspace_note(
         &self,
         workspace_id: &str,
@@ -1676,7 +1796,7 @@ impl BrowserRestClient {
         serde_json::from_slice(
             &wasm_request::request_bytes(
                 self,
-                "PATCH",
+                "PUT",
                 &crate::workspace_api::workspace_note_url(&self.base_url, workspace_id, note_id),
                 Some(&body),
                 Some("application/json"),

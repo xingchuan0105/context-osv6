@@ -85,6 +85,24 @@ let workspaceNotesState = [
   },
 ];
 
+// 分享中心夹具：settings/members 可变状态，POST/PUT/DELETE 端点驱动。
+let shareSettingsState = {
+  share_token: 'tok-valid-123',
+  access_level: 'read_only',
+  expires_at: null,
+  allow_download: true,
+};
+let membersState = [
+  {
+    member_id: 'm-owner',
+    user_id: 'fixture-user',
+    email: 'owner@example.com',
+    role: 'admin',
+    status: 'accepted',
+    invited_at: '2026-09-01T00:00:00Z',
+  },
+];
+
 // E3.5 管理后台夹具：accounts / users / flags / change-requests / audit-logs / broadcasts。
 function seedAdminState() {
   const accounts = [];
@@ -102,6 +120,7 @@ function seedAdminState() {
   }
   return {
     accounts,
+    feedback: [],
     users: {
       'ow-1': [
         { id: 'u-1', email: 'alice@acme.dev', role: 'super_admin', created_at: 1725148800 },
@@ -726,6 +745,10 @@ function handleAdminGet(pathname, url, res) {
     adminOk(res, adminState.flags);
     return;
   }
+  if (pathname.endsWith('/api/v1/admin/feedback')) {
+    adminOk(res, { feedback: adminState.feedback });
+    return;
+  }
   if (pathname.endsWith('/api/v1/admin/audit-logs')) {
     const like = (value) => (value || '').toLowerCase();
     const q = like(url.searchParams.get('query'));
@@ -915,15 +938,29 @@ const server = http.createServer((req, res) => {
             name: '免费体验版',
             description: '个人基础问答',
             price_label_cny: '¥0',
+            price_label_usd: '$0',
             interval: 'month',
+            checkout_available: false,
             current: true,
+          },
+          {
+            plan_id: 'plus',
+            name: 'Plus 进阶版',
+            description: '更高频次的检索与写作',
+            price_label_cny: '¥39/月',
+            price_label_usd: '$5.9/月',
+            interval: 'month',
+            checkout_available: true,
+            current: false,
           },
           {
             plan_id: 'pro',
             name: 'Pro 专业版',
             description: '深度知识库与高速 Agent',
             price_label_cny: '¥99/月',
+            price_label_usd: '$14.9/月',
             interval: 'month',
+            checkout_available: true,
             current: false,
           },
         ],
@@ -1000,12 +1037,12 @@ const server = http.createServer((req, res) => {
     }
     const shareSettingsMatch = pathname.match(/\/api\/v1\/workspaces\/([^/]+)\/share\/settings$/);
     if (shareSettingsMatch) {
-      jsonOk(res, {
-        share_token: 'tok-valid-123',
-        access_level: 'read_only',
-        expires_at: null,
-        allow_download: true,
-      });
+      jsonOk(res, shareSettingsState);
+      return;
+    }
+    const membersGetMatch = pathname.match(/\/api\/v1\/workspaces\/([^/]+)\/members$/);
+    if (membersGetMatch) {
+      jsonOk(res, { members: membersState });
       return;
     }
     const shareLogsMatch = pathname.match(/\/api\/v1\/workspaces\/([^/]+)\/share\/access-logs$/);
@@ -1240,6 +1277,22 @@ const server = http.createServer((req, res) => {
         updated_at: '2026-09-03T00:00:00Z',
       },
     ];
+    shareSettingsState = {
+      share_token: 'tok-valid-123',
+      access_level: 'read_only',
+      expires_at: null,
+      allow_download: true,
+    };
+    membersState = [
+      {
+        member_id: 'm-owner',
+        user_id: 'fixture-user',
+        email: 'owner@example.com',
+        role: 'admin',
+        status: 'accepted',
+        invited_at: '2026-09-01T00:00:00Z',
+      },
+    ];
     res.writeHead(204);
     res.end();
     return;
@@ -1339,6 +1392,33 @@ const server = http.createServer((req, res) => {
     }
   }
 
+  if (req.method === 'PUT') {
+    const shareSettingsPut = url.pathname.match(/\/api\/v1\/workspaces\/([^/]+)\/share\/settings$/);
+    if (shareSettingsPut) {
+      readBody(req).then((buf) => {
+        const body = JSON.parse(buf.toString('utf8') || '{}');
+        if (body.access_level !== undefined) shareSettingsState.access_level = body.access_level;
+        if (body.allow_download !== undefined) shareSettingsState.allow_download = body.allow_download;
+        jsonOk(res, shareSettingsState);
+      });
+      return;
+    }
+    const noteUpdateMatch = url.pathname.match(/\/api\/v1\/workspaces\/([^/]+)\/notes\/([^/]+)$/);
+    if (noteUpdateMatch) {
+      const noteId = decodeURIComponent(noteUpdateMatch[2]);
+      readBody(req).then((buf) => {
+        const body = JSON.parse(buf.toString('utf8') || '{}');
+        const note = workspaceNotesState.find((n) => n.id === noteId);
+        if (!note) { jsonOk(res, { error: 'not found' }); return; }
+        if (body.title !== undefined) note.title = body.title;
+        if (body.content !== undefined) { note.content = body.content; note.preview = body.content.slice(0, 50); }
+        note.updated_at = new Date().toISOString();
+        jsonOk(res, { note });
+      });
+      return;
+    }
+  }
+
   if (req.method === 'PUT' && url.pathname.endsWith('/api/v1/settings/provider-secrets')) {
     readBody(req).then((buf) => {
       const body = JSON.parse(buf.toString('utf8') || '{}');
@@ -1364,6 +1444,19 @@ const server = http.createServer((req, res) => {
         adminState.users[owner] = adminState.users[owner].filter((u) => u.id !== userId);
       }
       adminOk(res, null);
+      return;
+    }
+    const shareTokenDelete = url.pathname.match(/\/api\/v1\/workspaces\/([^/]+)\/share\/([^/]+)$/);
+    if (shareTokenDelete) {
+      shareSettingsState.share_token = '';
+      jsonOk(res, {});
+      return;
+    }
+    const memberDelete = url.pathname.match(/\/api\/v1\/workspaces\/([^/]+)\/members\/([^/]+)$/);
+    if (memberDelete) {
+      const memberId = decodeURIComponent(memberDelete[2]);
+      membersState = membersState.filter((m) => m.member_id !== memberId);
+      jsonOk(res, {});
       return;
     }
     const wsDelete = url.pathname.match(/\/api\/v1\/workspaces\/([^/]+)$/);
@@ -1416,6 +1509,34 @@ const server = http.createServer((req, res) => {
 
   if (req.method === 'POST') {
     const pathname = url.pathname;
+    const shareCreateMatch = pathname.match(/\/api\/v1\/workspaces\/([^/]+)\/share$/);
+    if (shareCreateMatch) {
+      readBody(req).then((buf) => {
+        const body = JSON.parse(buf.toString('utf8') || '{}');
+        shareSettingsState.share_token = `tok-${Date.now()}`;
+        shareSettingsState.access_level = 'read_only';
+        shareSettingsState.expires_at = body.expires_at || null;
+        jsonOk(res, { share_token: shareSettingsState.share_token });
+      });
+      return;
+    }
+    const memberInviteMatch = pathname.match(/\/api\/v1\/workspaces\/([^/]+)\/members\/invite$/);
+    if (memberInviteMatch) {
+      readBody(req).then((buf) => {
+        const body = JSON.parse(buf.toString('utf8') || '{}');
+        const member = {
+          member_id: `m-${Date.now()}`,
+          user_id: '',
+          email: body.email || '',
+          role: body.role === 'editor' ? 'write' : 'read',
+          status: 'pending',
+          invited_at: new Date().toISOString(),
+        };
+        membersState.push(member);
+        jsonOk(res, member);
+      });
+      return;
+    }
     if (pathname.endsWith('/api/v1/workspaces')) {
       readBody(req).then((buf) => {
         const body = JSON.parse(buf.toString('utf8') || '{}');
@@ -1473,15 +1594,6 @@ const server = http.createServer((req, res) => {
       });
       return;
     }
-    const sourcePasteMatch = pathname.match(/\/api\/v1\/workspaces\/([^/]+)\/sources\/paste$/);
-    if (sourcePasteMatch) {
-      jsonOk(res, {
-        document_id: `doc-paste-${Date.now()}`,
-        upload_url: '',
-        status: 'completed',
-      });
-      return;
-    }
     const createNoteMatch = pathname.match(/\/api\/v1\/workspaces\/([^/]+)\/notes$/);
     if (createNoteMatch) {
       const wid = decodeURIComponent(createNoteMatch[1]);
@@ -1522,6 +1634,31 @@ const server = http.createServer((req, res) => {
         }
         acc.blocked = Boolean(body.blocked);
         adminOk(res, null);
+      });
+      return;
+    }
+    if (pathname.endsWith('/api/v1/feedback')) {
+      readBody(req).then((buf) => {
+        const body = JSON.parse(buf.toString('utf8') || '{}');
+        if (!body.message || !String(body.message).trim()) {
+          res.writeHead(400, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ error: 'feedback_message_empty', message: 'message must not be empty' }));
+          return;
+        }
+        const row = {
+          id: `fb-${Date.now()}`,
+          owner_user_id: 'fixture-user',
+          user_id: 'fixture-user',
+          kind: body.kind === 'bug' ? 'bug' : 'general',
+          message: String(body.message),
+          page_url: body.page_url || '',
+          locale: body.locale || '',
+          app_version: body.app_version || '',
+          created_at: new Date().toISOString(),
+        };
+        adminState.feedback.unshift(row);
+        res.writeHead(201, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(row));
       });
       return;
     }

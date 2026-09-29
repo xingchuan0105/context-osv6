@@ -1,5 +1,6 @@
 pub mod help_page;
 pub mod help_write_page;
+pub mod release_notes_page;
 pub mod json_ld;
 pub mod public_common;
 pub mod public_content;
@@ -14,3 +15,4 @@ pub use help_compare_page::{EnHelpComparePage, HelpComparePage, HelpComparePageV
 pub use help_faq_page::{EnHelpFaqPage, HelpFaqPage, HelpFaqPageView};
 pub use help_page::HelpPage;
 pub use help_write_page::HelpWritePage;
+pub use release_notes_page::ReleaseNotesPage;

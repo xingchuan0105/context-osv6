@@ -17,6 +17,7 @@ pub const ADMIN_NAV_ITEMS: &[(&str, &str, &str)] = &[
     ("workers", "/admin/system/workers", "admin.nav.workers"),
     ("degradation", "/admin/system/degradation", "admin.nav.degradation"),
     ("broadcast", "/admin/broadcast", "admin.nav.broadcast"),
+    ("feedback", "/admin/feedback", "admin.nav.feedback"),
     ("audit-logs", "/admin/audit-logs", "admin.nav.auditLogs"),
     ("feature-flags", "/admin/feature-flags", "admin.nav.featureFlags"),
 ];

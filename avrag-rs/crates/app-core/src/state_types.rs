@@ -54,6 +54,8 @@ pub struct MemoryState {
     pub messages: BTreeMap<String, Vec<ChatMessage>>,
     pub user_preferences: BTreeMap<String, UserPreferences>,
     pub notifications: Vec<NotificationRow>,
+    /// D-FB feedback inbox rows (submitter-owned; admin lists all).
+    pub feedback: Vec<common::FeedbackRow>,
     pub next_message_id: i64,
 }
 

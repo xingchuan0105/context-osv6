@@ -40,7 +40,7 @@ pub fn PublicSiteHeader(
             <div class="mkt-chrome-inner">
                 <a class="app-top-bar-brand" href=dest::CHAT data-testid="mkt-brand-lockup">
                     <ContextOsMark size=28/>
-                    <span class="app-top-bar-wordmark">"Context-OS"</span>
+                    <span class="app-top-bar-wordmark">"Context OS"</span>
                 </a>
                 <nav class="mkt-chrome-nav" aria-label=t("marketingChrome.navAria")>
                     <a
@@ -56,6 +56,13 @@ pub fn PublicSiteHeader(
                         data-testid="mkt-nav-desktop"
                     >
                         {t("productChrome.client")}
+                    </a>
+                    <a
+                        href=dest::MCP
+                        class=if active == "mcp" { "mkt-nav-link is-active" } else { "mkt-nav-link" }
+                        data-testid="mkt-nav-mcp"
+                    >
+                        {t("productChrome.mcp")}
                     </a>
                     <a
                         href=if en { "/en/legal" } else { dest::LEGAL }

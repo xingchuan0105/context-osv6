@@ -132,7 +132,9 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                     {move || t("pricing.catalogFailed")}
                 </p>
                 <p role="status" hidden=move || !catalog_loading.get()>{move || t("common.loading")}</p>
-                <CosButton size=CosButtonSize::Sm test_id="pricing-retry" loading=move || catalog_loading.get() on_click=Callback::new(move |_| refresh.update(|n| *n += 1))>{move || t("common.retry")}</CosButton>
+                <Show when=move || plans_failed.get()>
+                    <CosButton size=CosButtonSize::Sm test_id="pricing-retry" loading=move || catalog_loading.get() on_click=Callback::new(move |_| refresh.update(|n| *n += 1))>{move || t("common.retry")}</CosButton>
+                </Show>
                     <div class="topup-provider-selector">
                         <label class="topup-label">{move || t("pricingPayMethodLabel")}</label>
                         <div class="topup-providers-row">
@@ -176,23 +178,52 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                             let selected = interval.get();
                             let cards: Vec<_> = live.into_iter()
                                 .filter(|plan| plan.interval == selected || plan.plan_id == "free")
-                                .map(|plan| (plan.plan_id, plan.name, plan.price_label_cny, plan.description, plan.current))
                                 .collect();
                             cards
                                 .into_iter()
-                                .map(|(id, name, price, desc, current)| {
-                                    let free = id == "free";
-                                    let purchase_id = id.clone();
-                                    let test_id = format!("plan-{id}");
+                                .map(|plan| {
+                                    let popular = plan.plan_id == "plus";
+                                    let free = plan.plan_id == "free";
+                                    let purchase_id = plan.plan_id.clone();
+                                    let test_id = format!("plan-{}", plan.plan_id);
+                                    let purchasable = plan.checkout_available;
+                                    let current = plan.current;
+                                    let name = plan.name;
+                                    let price_cny = plan.price_label_cny;
+                                    let price_usd = plan.price_label_usd;
+                                    let desc = plan.description;
+                                    let limits = plan_rolling_limits(&purchase_id);
+                                    let margin = plan_margin(&purchase_id);
+                                    let period_key = if selected == "year" { "pricingYearlyInterval" } else { "pricingMonthlyInterval" };
                                     view! {
                                         <div
-                                            class="pricing-plan-card"
+                                            class=if popular { "pricing-plan-card is-popular" } else { "pricing-plan-card" }
                                             data-testid=test_id
                                         >
+                                            {popular.then(|| view! {
+                                                <span class="pricing-popular-badge" data-testid="plan-popular-badge">{t("pricingTierPlusBadge")}</span>
+                                            })}
                                             <h2 class="pricing-plan-name">{name}</h2>
-                                            <div class="pricing-plan-price">{price}</div>
+                                            <div class="pricing-plan-price">
+                                                {price_cny}
+                                                <span class="pricing-plan-period">
+                                                    {move || t(period_key)}
+                                                </span>
+                                            </div>
+                                            {(!price_usd.is_empty()).then(|| {
+                                                view! { <div class="pricing-plan-price-alt">{price_usd}</div> }
+                                            })}
+                                            {limits.map(|(h5, d7)| {
+                                                view! {
+                                                    <ul class="pricing-plan-features">
+                                                        <li>{interpolate(&lookup(loc(), "pricing.limitApprox5h"), &[("tokens", format_compact_token(h5).as_str())])}</li>
+                                                        <li>{interpolate(&lookup(loc(), "pricing.limitApprox7d"), &[("tokens", format_compact_token(d7).as_str())])}</li>
+                                                        <li>{interpolate(&lookup(loc(), "pricing.marginLabel"), &[("m", format!("{margin}").as_str())])}</li>
+                                                    </ul>
+                                                }
+                                            })}
                                             <p class="pricing-plan-desc">{desc}</p>
-                                            <CosButton kind=CosButtonKind::Primary block=true test_id="subscribe-plan" disabled=move || current || free || catalog_loading.get() on_click=Callback::new(move |_| checkout(Some(purchase_id.clone())))>{move || t(if current { "pricing.currentPlan" } else if free { "pricing.freePlan" } else if loading.get() { "common.saving" } else { "pricing.subscribe" })}</CosButton>
+                                            <CosButton kind=CosButtonKind::Primary block=true test_id="subscribe-plan" disabled=move || current || free || !purchasable || catalog_loading.get() on_click=Callback::new(move |_| checkout(Some(purchase_id.clone())))>{move || t(if current { "pricing.currentPlan" } else if free { "pricing.freePlan" } else if loading.get() { "common.saving" } else { "pricing.subscribe" })}</CosButton>
                                         </div>
                                     }
                                 })
@@ -287,6 +318,35 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                 </section>
             </main>
         </div>
+    }
+}
+
+/// 产品面约 tokens 限额（对齐生产前端 planLimits 表；API 未下发限额字段时的呈现口径）。
+fn plan_rolling_limits(plan_id: &str) -> Option<(u64, u64)> {
+    match plan_id {
+        "free" => Some((100_000, 400_000)),
+        "plus" => Some((600_000, 4_000_000)),
+        "pro" => Some((2_500_000, 15_000_000)),
+        _ => None,
+    }
+}
+
+/// 方案折算乘数 M（free 2.0 / plus 1.5 / pro 1.3）。
+fn plan_margin(plan_id: &str) -> f64 {
+    match plan_id {
+        "plus" => 1.5,
+        "pro" => 1.3,
+        _ => 2.0,
+    }
+}
+
+fn format_compact_token(n: u64) -> String {
+    if n >= 1_000_000 {
+        format!("{}M", n / 1_000_000)
+    } else if n >= 1_000 {
+        format!("{}K", n / 1_000)
+    } else {
+        n.to_string()
     }
 }
 

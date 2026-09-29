@@ -1,19 +1,19 @@
 use super::public_common::PublicSeoHead;
 use crate::components::ui::{CosButton};
-use super::public_content::{api_access_copy, author_line};
+use super::public_content::api_access_copy;
 use leptos::prelude::*;
 
 fn api_access_seo(locale: &str) -> (&'static str, &'static str, &'static str) {
     if locale == "en" {
         (
             "API access",
-            "Context OS API access guide: each workspace manages its own keys; automated agents should use the agent docs and Agent Pack.",
+            "Context OS API access guide: each project manages its own keys; automated agents should use the agent docs and Agent Pack.",
             "/en/help/api-access",
         )
     } else {
         (
             "API 访问",
-            "Context OS API 接入说明：每个工作区单独管理密钥；自动化代理（Agent）请使用 agent 文档与 Agent Pack。",
+            "Context OS API 接入说明：每个项目单独管理密钥；自动化代理（Agent）请使用 agent 文档与 Agent Pack。",
             "/help/api-access",
         )
     }
@@ -41,7 +41,6 @@ pub fn HelpApiAccessPageView(locale: &'static str) -> impl IntoView {
                         <div>
                             <h1 class="pub-title">{c.title}</h1>
                             <p class="pub-subtitle">{c.subtitle}</p>
-                            <p class="pub-muted">{author_line(locale)}</p>
                             <p class="pub-muted">{c.updated}</p>
                             <p class="pub-muted">{c.evidence_line}</p>
                         </div>

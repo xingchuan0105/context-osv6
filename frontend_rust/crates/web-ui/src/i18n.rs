@@ -165,9 +165,11 @@ fn read_initial_locale() -> UiLocale {
         if let Some(value) = storage_get(LOCALE_STORAGE_KEY) {
             return UiLocale::parse(&value);
         }
-        if let Some(value) = cookie_get(LOCALE_COOKIE_NAME) {
-            return UiLocale::parse(&value);
-        }
+    }
+    // SSR 与 wasm 兜底都读 cookie：水合采用 SSR 文本后仅信号变化才重算，
+    // 若 SSR 恒 zh 而客户端初始 en，静态文案会永久停留在 zh。
+    if let Some(value) = cookie_get(LOCALE_COOKIE_NAME) {
+        return UiLocale::parse(&value);
     }
     UiLocale::ZhCn
 }
@@ -226,6 +228,22 @@ fn cookie_get(name: &str) -> Option<String> {
         };
         if key == name {
             return Some(js_unescape(value));
+        }
+    }
+    None
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn cookie_get(name: &str) -> Option<String> {
+    // leptos_axum 在 SSR 渲染时把 axum 的 http::request::Parts 放进 context。
+    let parts = use_context::<http::request::Parts>()?;
+    let header = parts.headers.get("cookie")?.to_str().ok()?;
+    for part in header.split(';') {
+        let part = part.trim();
+        if let Some((key, value)) = part.split_once('=') {
+            if key == name {
+                return Some(value.to_string());
+            }
         }
     }
     None

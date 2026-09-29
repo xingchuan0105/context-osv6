@@ -14,26 +14,30 @@ for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await page.addInitScript(theme => localStorage.setItem('avrag.ui.theme.v1', theme), theme);
       await page.goto('/settings');
-      const nav = page.locator('.settings-nav');
+      // Grok 式模态层：左分组导航 + 右内容区（窄屏上下堆叠），Esc/遮罩回 /chat。
+      const nav = page.locator('.settings-modal-nav');
       await expect(nav).toBeVisible();
-      if (width < 768) await expect(page.locator('.settings-content')).toBeHidden();
+      await expect(page.locator('.settings-modal-content')).toBeVisible();
       await page.getByTestId('tab-preferences').click();
       await expect(page).toHaveURL(/tab=preferences/);
-      await expect(page.locator('.settings-content')).toBeVisible();
+      await expect(page.locator('.settings-modal-content')).toBeVisible();
+      const navBox = await nav.boundingBox();
+      const contentBox = await page.locator('.settings-modal-content').boundingBox();
       if (width < 768) {
-        await expect(nav).toBeHidden();
-        await page.getByRole('link', {name:'全部设置', exact:true}).click();
-        await expect(nav).toBeVisible();
+        expect(contentBox!.y).toBeGreaterThan(navBox!.y);
       } else {
-        const left = await nav.boundingBox();
-        const content = await page.locator('.settings-content').boundingBox();
-        expect(content!.x).toBeGreaterThan(left!.x + left!.width);
+        expect(contentBox!.x).toBeGreaterThan(navBox!.x + navBox!.width - 1);
       }
       await page.goto('/settings?tab=billing');
       await expect(page.getByTestId('billing-goto-pricing')).toHaveAttribute('href', '/pricing');
+      await page.goto('/settings?tab=data');
+      await expect(page.getByTestId('data-panel')).toBeVisible();
       await page.goto('/settings?tab=security');
-      await expect(page.locator('.settings-content')).toBeVisible();
+      await expect(page.locator('.settings-modal-content')).toBeVisible();
       await expect(page.getByTestId('tab-security')).toHaveAttribute('aria-current', 'page');
+      await page.keyboard.press('Escape');
+      await expect(page).toHaveURL(/\/chat(\?.*)?$/);
+      await page.goto('/settings');
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
       await page.screenshot({path:`/tmp/context-rust-w3-visual/settings-${width}-${theme}.png`, animations:'disabled'});
       await page.goto('/settings/usage');
@@ -48,19 +52,21 @@ for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await page.addInitScript(theme => localStorage.setItem('avrag.ui.theme.v1', theme), theme);
       await page.goto('/dashboard/ws-materials/share');
-      const nav = page.locator('.settings-nav');
-      await expect(nav.getByRole('link')).toHaveCount(3);
-      await nav.locator('a[href$="/access-logs"]').click();
-      await expect(page.getByTestId('share-logs-page')).toBeVisible();
-      await expect(nav.locator('[aria-current="page"]')).toHaveAttribute('href', '/dashboard/ws-materials/share/access-logs');
-      await nav.locator('a[href$="/analytics"]').click();
-      await expect(page.getByTestId('share-analytics-page')).toBeVisible();
+      await expect(page.getByTestId('workspace-share-page')).toBeVisible();
+      await expect(page.getByTestId('share-active-box')).toBeVisible();
+      // 分享中心是单页对象管理面：无会话历史 rail，旧子路由重定向回本页。
+      await expect(page.getByTestId('session-list')).toHaveCount(0);
+      await expect(page.getByTestId('share-invite-section')).toBeVisible();
+      await page.goto('/dashboard/ws-materials/share/access-logs');
+      await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share$/);
+      await expect(page.getByTestId('share-activity-section')).toBeVisible();
+      await page.goto('/dashboard/ws-materials/share/analytics');
+      await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share$/);
+      await expect(page.getByTestId('share-trend-section')).toBeVisible();
       await page.screenshot({path:`/tmp/context-rust-w3-visual/share-${width}-${theme}.png`, animations:'disabled'});
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
       await page.locator('.settings-back-link').click();
-      await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share$/);
-      await page.locator('.settings-back-link').click();
-      await expect(page).toHaveURL(/\/chat\/p\/ws-materials$/);
+      await expect(page).toHaveURL(/\/chat\/p\/ws-materials(\?.*)?$/);
     });
   }
 }
@@ -84,8 +90,8 @@ test('public pages use a light header without private navigation requests', asyn
 test('an unknown settings tab selects the visible profile category', async ({page}) => {
   await page.goto('/settings?tab=unknown');
   await expect(page.getByTestId('tab-profile')).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('.settings-content')).toBeVisible();
-  await expect(page.locator('.settings-content')).not.toBeEmpty();
+  await expect(page.locator('.settings-modal-content')).toBeVisible();
+  await expect(page.locator('.settings-modal-content')).not.toBeEmpty();
 });
 
 test('signed-out settings provide login instead of a logout action', async ({browser}) => {

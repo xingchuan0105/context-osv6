@@ -44,6 +44,20 @@ pub(crate) fn router() -> Router<AppState> {
             "/admin/notifications/broadcast",
             axum::routing::post(broadcast_notification),
         )
+        .route("/admin/feedback", get(list_feedback))
+}
+
+async fn list_feedback(
+    Extension(RequestState(state)): Extension<RequestState>,
+) -> Response {
+    ops_json(
+        state
+            .admin_api()
+            .list_feedback(200, 0)
+            .await
+            .map(|feedback| serde_json::json!({ "feedback": feedback })),
+    )
+    .await
 }
 
 #[derive(Deserialize)]

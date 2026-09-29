@@ -1,6 +1,6 @@
 use super::public_common::{PublicPageHeader, PublicSeoHead};
 use crate::components::ui::{CosButton};
-use super::public_content::{author_line, compare_copy, compare_updated_line};
+use super::public_content::{compare_copy, compare_updated_line};
 use leptos::prelude::*;
 
 fn compare_seo(locale: &str) -> (&'static str, &'static str, &'static str) {
@@ -39,7 +39,6 @@ pub fn HelpComparePageView(locale: &'static str) -> impl IntoView {
                     subtitle=c.subtitle
                     title=c.h1
                     updated=compare_updated_line(locale)
-                    author=author_line(locale)
                     buttons=view! {
                             <CosButton href="/help/faq">{c.button_faq}</CosButton>
                             <CosButton href="/help/api-access/agents">{c.button_agents}</CosButton>

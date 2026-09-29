@@ -18,13 +18,13 @@ pub fn HelpAgentApiPageView(locale: &'static str) -> impl IntoView {
     let (seo_title, seo_description, canonical) = if locale == "en" {
         (
             "Agent API access docs",
-            "Agent-facing Context OS API access guide: MCP / HTTP calls, workspace keys, and permission boundaries.",
+            "Agent-facing Context OS API access guide: MCP / HTTP calls, project keys, and permission boundaries.",
             "/en/help/api-access/agents",
         )
     } else {
         (
             "Agent API 接入文档",
-            "面向 Agent 的 Context OS API 接入说明：MCP / HTTP 调用、工作区密钥与权限边界。",
+            "面向 Agent 的 Context OS API 接入说明：MCP / HTTP 调用、项目密钥与权限边界。",
             "/help/api-access/agents",
         )
     };
@@ -43,7 +43,6 @@ pub fn HelpAgentApiPageView(locale: &'static str) -> impl IntoView {
                 <header class="pub-header">
                     <p class="pub-subtitle">"Agent-readable API access"</p>
                     <h1 class="pub-title">"Context OS Agent API"</h1>
-                    <p class="pub-muted">"Product: Context OS · Brand: ContextLM · Operator: Xing Chuan"</p>
                     <p class="pub-muted">{format!("Page copy last updated: {AGENT_DOC_UPDATED}")}</p>
                     <div class="cos-btn-row">
                         <CosButton href="/help/api-access">"Human guide"</CosButton>

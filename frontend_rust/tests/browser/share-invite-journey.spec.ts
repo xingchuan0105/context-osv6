@@ -43,15 +43,16 @@ test.describe('工作区分享中心与子页面（E3.3）', () => {
     await expect(copyBtn).toHaveText('已复制！');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${WEB_BASE}/shared/kb/tok-valid-123`);
 
-    // 2. 访问审计日志子页面
+    // 2. 旧审计日志子路由 → 重定向回分享中心，活动区块展示访问记录
     await gotoShare(page, '/dashboard/ws-materials/share/access-logs', 'poc-test-token');
-    await expect(page.getByTestId('share-logs-page')).toBeVisible();
-    await expect(page.getByText('visitor-88')).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share$/);
+    await expect(page.getByTestId('share-activity-section')).toBeVisible();
+    await expect(page.getByTestId('share-activity-list')).toContainText('view');
 
-    // 3. 分享互动分析子页面
+    // 3. 旧分析子路由 → 重定向回分享中心，概览展示总访问量
     await gotoShare(page, '/dashboard/ws-materials/share/analytics', 'poc-test-token');
-    await expect(page.getByTestId('share-analytics-page')).toBeVisible();
-    await expect(page.getByText('45')).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share$/);
+    await expect(page.getByTestId('share-total-views')).toHaveText('45');
 
     expect(errors).toEqual([]);
   });
@@ -64,7 +65,7 @@ test.describe('公开知识库与分享者主页（E3.3）', () => {
     // 1. 正常 Token 访问
     await gotoShare(page, '/shared/kb/tok-valid-123');
     await expect(page.getByTestId('shared-kb-page')).toBeVisible();
-    await expect(page.getByTestId('shared-kb-header')).toContainText('公开材料知识库');
+    await expect(page.getByTestId('shared-kb-header')).toContainText('材料知识库');
     await expect(page.getByTestId('owner-card')).toContainText('公开分享者');
     await expect(page.getByTestId('shared-source-item')).toContainText('titanium-guide.pdf');
 
@@ -118,7 +119,7 @@ test.describe('工作区邀请加入页面（E3.3）', () => {
     await expect(acceptBtn).toBeVisible();
     await acceptBtn.click();
 
-    await expect(page).toHaveURL(/\/chat\/p\/ws-materials$/);
+    await expect(page).toHaveURL(/\/chat\/p\/ws-materials(\?.*)?$/);
     expect(accepted).toBe(true);
 
     expect(errors).toEqual([]);

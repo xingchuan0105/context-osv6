@@ -1,4 +1,5 @@
 use crate::api_base::poc_api_base;
+use crate::components::icons::{Icon, IconView};
 use crate::components::notes::NoteEditor;
 use crate::components::ui::{AppDialog, CosButton, CosButtonKind, CosButtonSize, SidePanel, Toaster};
 use crate::i18n::{t_now, use_i18n};
@@ -27,11 +28,10 @@ pub struct ProjectStore {
     pub new_note_title: RwSignal<String>,
     pub new_note_content: RwSignal<String>,
     pub is_creating_note: RwSignal<bool>,
+    pub editing_note_id: RwSignal<Option<String>>,
     pub show_upload: RwSignal<bool>,
-    pub upload_tab: RwSignal<String>,
+    pub url_input_open: RwSignal<bool>,
     pub source_url: RwSignal<String>,
-    pub paste_title: RwSignal<String>,
-    pub paste_body: RwSignal<String>,
     pub preview: RwSignal<Option<String>>,
     pub preview_error: RwSignal<Option<String>>,
     pub preview_loading: RwSignal<bool>,
@@ -59,11 +59,10 @@ impl ProjectStore {
             new_note_title: RwSignal::new(String::new()),
             new_note_content: RwSignal::new(String::new()),
             is_creating_note: RwSignal::new(false),
+            editing_note_id: RwSignal::new(None),
             show_upload: RwSignal::new(false),
-            upload_tab: RwSignal::new("file".to_string()),
+            url_input_open: RwSignal::new(false),
             source_url: RwSignal::new(String::new()),
-            paste_title: RwSignal::new(String::new()),
-            paste_body: RwSignal::new(String::new()),
             preview: RwSignal::new(None),
             preview_error: RwSignal::new(None),
             preview_loading: RwSignal::new(false),
@@ -133,56 +132,41 @@ fn run_project_action(
     });
 }
 
-pub(crate) fn start_file_upload(
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn upload_workspace_file(
     token: RwSignal<String>,
     workspace_id: Signal<String>,
-    file_input: NodeRef<leptos::html::Input>,
+    file: web_sys::File,
     toaster: Toaster,
     store: ProjectStore,
 ) {
-    #[cfg(target_arch = "wasm32")]
-    {
-        let Some(file) = file_input
-            .get()
-            .and_then(|i| i.files())
-            .and_then(|f| f.item(0))
-        else {
-            store.action_error.set(Some(t_now("workbench.chooseFile")));
-            return;
-        };
-        let tok = current_token(token);
-        let wid = workspace_id.get_untracked();
-        run_project_action(
-            workspace_id,
-            store,
-            async move {
-                let client = BrowserRestClient::new(&poc_api_base(), Some(tok));
-                let mime = if file.type_().is_empty() {
-                    "application/octet-stream".to_string()
-                } else {
-                    file.type_()
-                };
-                let buffer = wasm_bindgen_futures::JsFuture::from(file.array_buffer())
-                    .await
-                    .map_err(|_| web_sdk::TransportError::Unavailable(t_now("workbench.readFailed")))?;
-                let bytes = js_sys::Uint8Array::new(&buffer).to_vec();
-                let upload = client
-                    .create_workspace_document_upload(&wid, &file.name(), file.size() as u64, &mime)
-                    .await?;
-                client.put_upload_bytes(&upload.upload_url, &bytes, &mime).await?;
-                client.complete_upload(&upload.document_id).await
-            },
-            Callback::new(move |_| {
-                toaster.push(t_now("workbench.uploaded"));
-                store.show_upload.set(false);
-                if let Some(input) = file_input.get_untracked() {
-                    input.set_value("");
-                }
-            }),
-        );
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    let _ = (token, workspace_id, file_input, toaster, store);
+    let tok = current_token(token);
+    let wid = workspace_id.get_untracked();
+    run_project_action(
+        workspace_id,
+        store,
+        async move {
+            let client = BrowserRestClient::new(&poc_api_base(), Some(tok));
+            let mime = if file.type_().is_empty() {
+                "application/octet-stream".to_string()
+            } else {
+                file.type_()
+            };
+            let buffer = wasm_bindgen_futures::JsFuture::from(file.array_buffer())
+                .await
+                .map_err(|_| web_sdk::TransportError::Unavailable(t_now("workbench.readFailed")))?;
+            let bytes = js_sys::Uint8Array::new(&buffer).to_vec();
+            let upload = client
+                .create_workspace_document_upload(&wid, &file.name(), file.size() as u64, &mime)
+                .await?;
+            client.put_upload_bytes(&upload.upload_url, &bytes, &mime).await?;
+            client.complete_upload(&upload.document_id).await
+        },
+        Callback::new(move |_| {
+            toaster.push(t_now("workbench.uploaded"));
+            store.show_upload.set(false);
+        }),
+    );
 }
 
 /// 项目知识库右侧面板：内容源管理 + 笔记管理。
@@ -194,6 +178,8 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
     let i18n = use_i18n();
     let file_input = NodeRef::<leptos::html::Input>::new();
     let (source_query, set_source_query) = query_signal::<String>("source");
+    // 面板关闭统一写 ?panel=closed（参数是唯一事实源），不再回写本地信号。
+    let (_, set_panel_param) = query_signal::<String>("panel");
     let previous_workspace = RwSignal::new(String::new());
 
     // 项目切换 → 重置本地态并按 generation 加载资料与笔记。
@@ -218,6 +204,8 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
             store.busy.set(false);
             store.action_error.set(None);
             store.show_upload.set(false);
+            store.url_input_open.set(false);
+            store.editing_note_id.set(None);
             store.active_tab.set("sources");
             let (title, content) = crate::components::notes::draft::read(&wid);
             store.is_creating_note.set(!title.is_empty() || !content.is_empty());
@@ -349,7 +337,7 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
         );
     };
 
-    let on_create_note = move |ev: leptos::ev::SubmitEvent| {
+    let on_save_note = move |ev: leptos::ev::SubmitEvent| {
         ev.prevent_default();
         let title = store.new_note_title.get().trim().to_string();
         let content = store.new_note_content.get().trim().to_string();
@@ -361,19 +349,28 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
         if wid.is_empty() || tok.is_empty() {
             return;
         }
+        let note_id = store.editing_note_id.get_untracked();
         run_project_action(
             workspace_id,
             store,
             async move {
-                BrowserRestClient::new(&poc_api_base(), Some(tok))
-                    .create_workspace_note(&wid, &title, &content)
-                    .await
-                    .map(|_| ())
+                let client = BrowserRestClient::new(&poc_api_base(), Some(tok));
+                match note_id {
+                    Some(id) => client
+                        .update_workspace_note(&wid, &id, &title, &content)
+                        .await
+                        .map(|_| ()),
+                    None => client
+                        .create_workspace_note(&wid, &title, &content)
+                        .await
+                        .map(|_| ()),
+                }
             },
             Callback::new(move |_| {
                 store.new_note_title.set(String::new());
                 store.new_note_content.set(String::new());
                 store.is_creating_note.set(false);
+                store.editing_note_id.set(None);
             }),
         );
     };
@@ -401,13 +398,16 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
         <p role="alert" data-testid="project-action-error">{move || store.action_error.get()}</p>
         <SidePanel
             open=store.panel_open
+            on_close=Callback::new(move |_| set_panel_param.set(Some("closed".to_string())))
             title=Signal::derive(move || {
                 i18n.t(if store.active_tab.get() == "notes" { "workbench.notesTab" } else { "workbench.sourcesTab" })
             })
         >
-            <div class="rail-tabs">
+            <div class="rail-tabs" role="tablist">
                 <button
                     type="button"
+                    role="tab"
+                    aria-selected=move || (store.active_tab.get() == "sources").to_string()
                     class=move || if store.active_tab.get() == "sources" { "rail-tab is-active" } else { "rail-tab" }
                     data-testid="tab-sources"
                     on:click=move |_| store.active_tab.set("sources")
@@ -416,6 +416,8 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                 </button>
                 <button
                     type="button"
+                    role="tab"
+                    aria-selected=move || (store.active_tab.get() == "notes").to_string()
                     class=move || if store.active_tab.get() == "notes" { "rail-tab is-active" } else { "rail-tab" }
                     data-testid="tab-notes"
                     on:click=move |_| store.active_tab.set("notes")
@@ -426,6 +428,10 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
             <div class="rail-content">
                 <Show when=move || store.active_tab.get() == "sources">
                     <section class="rail-section" data-testid="sources-section">
+                        <CosButton kind=CosButtonKind::Primary block=true icon=Icon::Plus test_id="workspace-add-source"
+                            on_click=Callback::new(move |_| { store.url_input_open.set(false); store.show_upload.set(true); })>
+                            {move || i18n.t("workbench.addSource")}
+                        </CosButton>
                         <div class="rail-section-header">
                             <span class="rail-section-title">{move || i18n.t("workbench.fileList")}</span>
                             <span class="rail-section-count">
@@ -434,9 +440,6 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                     i18n.tf("workbench.docCount", &[("count", count.as_str())])
                                 }}
                             </span>
-                            <CosButton size=CosButtonSize::Sm test_id="open-upload" on_click=Callback::new(move |_| store.show_upload.set(true))>
-                                {move || i18n.t("workbench.upload")}
-                            </CosButton>
                         </div>
                         <p class="page-status-empty" data-testid="sources-empty"
                             hidden=move || store.loading.get() || store.load_error.get().is_some() || !store.documents.get().is_empty()>
@@ -457,6 +460,7 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                     let select_id = doc.id.clone();
                                     let checked_id = doc.id.clone();
                                     let preview_id = doc.id.clone();
+                                    let name_aria = doc.file_name.clone();
                                     let status_key = match doc.status.as_str() {
                                         "completed" => "dashboardStatusReady",
                                         "failed" | "upload_invalid" => "dashboardStatusFailed",
@@ -467,6 +471,7 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                             <label class="rail-doc-select">
                                                 <input
                                                     type="checkbox"
+                                                    aria-label=move || i18n.tf("workbench.selectDoc", &[("name", &name_aria)])
                                                     data-testid="doc-select"
                                                     disabled=doc.status != "completed"
                                                     prop:checked=move || store.selected_docs.get().contains(&checked_id)
@@ -502,41 +507,34 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                     <section class="rail-section" data-testid="notes-section">
                         <div class="rail-section-header">
                             <span class="rail-section-title">{move || i18n.t("workbench.notesTab")}</span>
-                            <CosButton size=CosButtonSize::Sm test_id="btn-new-note" on_click=Callback::new(move |_| store.is_creating_note.set(true))>
+                            <CosButton size=CosButtonSize::Sm test_id="btn-new-note"
+                                on_click=Callback::new(move |_| {
+                                    store.editing_note_id.set(None);
+                                    store.is_creating_note.set(true);
+                                })>
                                 {move || i18n.t("workbench.newNote")}
                             </CosButton>
                         </div>
-                        <Show when=move || store.is_creating_note.get()>
-                            <form on:submit=on_create_note class="rail-note-form">
-                                <input
-                                    type="text"
-                                    placeholder=move || i18n.t("workbench.noteTitlePlaceholder")
-                                    data-testid="note-title-input"
-                                    prop:value=move || store.new_note_title.get()
-                                    on:input=move |ev| store.new_note_title.set(event_target_value(&ev))
-                                    required
-                                />
-                                <NoteEditor value=store.new_note_content/>
-                                <div class="rail-note-form-actions">
-                                    <CosButton on_click=Callback::new(move |_| store.is_creating_note.set(false))>
-                                        {move || i18n.t("commonCancel")}
-                                    </CosButton>
-                                    <CosButton kind=CosButtonKind::Primary button_type="submit" test_id="submit-note-btn" disabled=move || store.busy.get()>
-                                        {move || i18n.t("workbench.saveNote")}
-                                    </CosButton>
-                                </div>
-                            </form>
-                        </Show>
                         <ul class="rail-note-list">
                             <For
                                 each=move || store.notes.get()
                                 key=|note| (note.id.clone(), note.title.clone(), note.preview.clone())
                                 children=move |note| {
                                     let note_id = note.id.clone();
+                                    let edit_id = note.id.clone();
+                                    let edit_title = note.title.clone();
+                                    let edit_content = note.content.clone();
                                     view! {
                                         <li class="rail-note-item" data-testid="workspace-note-item">
                                             <div class="rail-note-info">
-                                                <span class="rail-note-title">{note.title}</span>
+                                                <button type="button" class="rail-note-title" data-testid="edit-note"
+                                                    on:click=move |_| {
+                                                        store.editing_note_id.set(Some(edit_id.clone()));
+                                                        store.new_note_title.set(edit_title.clone());
+                                                        store.new_note_content.set(edit_content.clone());
+                                                    }>
+                                                    {note.title}
+                                                </button>
                                                 <p class="rail-note-preview">{note.preview}</p>
                                             </div>
                                             <span class="cos-row-actions">
@@ -568,68 +566,103 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
             <pre class="source-preview-text">{move || store.preview.get()}</pre>
         </AppDialog>
         <AppDialog
+            open=Signal::derive(move || store.is_creating_note.get() || store.editing_note_id.get().is_some())
+            title_key="workbench.noteDialogTitle"
+            test_id="note-dialog"
+            wide=true
+            on_close=Callback::new(move |_| {
+                store.is_creating_note.set(false);
+                store.editing_note_id.set(None);
+            })
+        >
+            <form on:submit=on_save_note class="rail-note-form">
+                <input
+                    type="text"
+                    placeholder=move || i18n.t("workbench.noteTitlePlaceholder")
+                    data-testid="note-title-input"
+                    prop:value=move || store.new_note_title.get()
+                    on:input=move |ev| store.new_note_title.set(event_target_value(&ev))
+                    required
+                />
+                <NoteEditor value=store.new_note_content/>
+                <div class="rail-note-form-actions">
+                    <CosButton on_click=Callback::new(move |_| {
+                        store.is_creating_note.set(false);
+                        store.editing_note_id.set(None);
+                    })>
+                        {move || i18n.t("commonCancel")}
+                    </CosButton>
+                    <CosButton kind=CosButtonKind::Primary button_type="submit" test_id="submit-note-btn" disabled=move || store.busy.get()>
+                        {move || i18n.t("workbench.saveNote")}
+                    </CosButton>
+                </div>
+            </form>
+        </AppDialog>
+        <AppDialog
             open=Signal::derive(move || store.show_upload.get())
             title_key="workbench.uploadTitle"
             test_id="upload-dialog"
             on_close=Callback::new(move |_| store.show_upload.set(false))
         >
-            <p role="alert">{move || store.action_error.get()}</p>
-            <div class="upload-tabs" role="tablist">
-                <button type="button" role="tab" aria-selected=move || (store.upload_tab.get() == "file").to_string() data-testid="upload-tab-file" on:click=move |_| store.upload_tab.set("file".into())>{move || i18n.t("workbench.uploadFile")}</button>
-                <button type="button" role="tab" aria-selected=move || (store.upload_tab.get() == "url").to_string() data-testid="upload-tab-url" on:click=move |_| store.upload_tab.set("url".into())>{move || i18n.t("workbench.uploadUrl")}</button>
-                <button type="button" role="tab" aria-selected=move || (store.upload_tab.get() == "paste").to_string() data-testid="upload-tab-paste" on:click=move |_| store.upload_tab.set("paste".into())>{move || i18n.t("workbench.uploadPaste")}</button>
+            <p role="alert" hidden=move || store.action_error.get().is_none()>{move || store.action_error.get()}</p>
+            <input type="file" hidden data-testid="workspace-file-input" accept=SESSION_FILE_ACCEPT node_ref=file_input
+                on:change=move |_| {
+                    #[cfg(target_arch = "wasm32")]
+                    if let Some(file) = file_input.get().and_then(|i| i.files()).and_then(|f| f.item(0)) {
+                        if let Some(input) = file_input.get_untracked() { input.set_value(""); }
+                        upload_workspace_file(token, workspace_id, file, toaster, store);
+                    }
+                }/>
+            <div
+                class="source-add-dropzone"
+                data-testid="source-dropzone"
+                on:dragover=move |ev: leptos::ev::DragEvent| ev.prevent_default()
+                on:drop=move |ev: leptos::ev::DragEvent| {
+                    ev.prevent_default();
+                    #[cfg(target_arch = "wasm32")]
+                    if let Some(file) = ev.data_transfer().and_then(|d| d.files()).and_then(|f| f.get(0)) {
+                        upload_workspace_file(token, workspace_id, file, toaster, store);
+                    }
+                }
+            >
+                <IconView kind=Icon::Upload size=24 class="source-add-icon"/>
+                <p class="source-add-hint">{move || i18n.t("workbench.dropHint")}</p>
+                <p class="source-add-types">{move || i18n.t("workbench.dropTypes")}</p>
             </div>
-            <div hidden=move || store.upload_tab.get() != "file">
-                <input type="file" data-testid="workspace-file-input" accept=SESSION_FILE_ACCEPT node_ref=file_input/>
-                <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Primary test_id="workspace-file-submit" loading=move || store.busy.get()
-                    on_click=Callback::new(move |_| start_file_upload(token, workspace_id, file_input, toaster, store))>
-                    {move || i18n.t("workbench.startUpload")}
+            <div class="source-add-chips">
+                <CosButton icon=Icon::Upload test_id="upload-chip-file" disabled=move || store.busy.get()
+                    on_click=Callback::new(move |_| { if let Some(input) = file_input.get() { input.click(); } })>
+                    {move || i18n.t("workbench.uploadFile")}
+                </CosButton>
+                <CosButton icon=Icon::Link test_id="upload-chip-url" active=move || store.url_input_open.get() disabled=move || store.busy.get()
+                    on_click=Callback::new(move |_| store.url_input_open.update(|v| *v = !*v))>
+                    {move || i18n.t("workbench.uploadUrl")}
                 </CosButton>
             </div>
-            <div hidden=move || store.upload_tab.get() != "url">
-                <input type="url" data-testid="workspace-url-input" prop:value=move || store.source_url.get()
-                    on:input=move |ev| store.source_url.set(event_target_value(&ev))/>
-                <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Primary test_id="workspace-url-submit" loading=move || store.busy.get()
-                    on_click=Callback::new(move |_| {
-                        let tok = current_token(token);
-                        let wid = workspace_id.get_untracked();
-                        let url = store.source_url.get();
-                        run_project_action(workspace_id, store, async move {
-                            BrowserRestClient::new(&poc_api_base(), Some(tok))
-                                .add_workspace_source_url(&wid, &url).await.map(|_| ())
-                        }, Callback::new(move |_| {
-                            toaster.push(t_now("workbench.linkSubmitted"));
-                            store.source_url.set(String::new());
-                            store.show_upload.set(false);
-                        }));
-                    })>
-                    {move || i18n.t("workbench.addLink")}
-                </CosButton>
-            </div>
-            <div hidden=move || store.upload_tab.get() != "paste">
-                <input data-testid="workspace-paste-title" prop:value=move || store.paste_title.get()
-                    on:input=move |ev| store.paste_title.set(event_target_value(&ev))/>
-                <textarea data-testid="workspace-paste-body" prop:value=move || store.paste_body.get()
-                    on:input=move |ev| store.paste_body.set(event_target_value(&ev))></textarea>
-                <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Primary test_id="workspace-paste-submit" loading=move || store.busy.get()
-                    on_click=Callback::new(move |_| {
-                        let tok = current_token(token);
-                        let wid = workspace_id.get_untracked();
-                        let title = store.paste_title.get();
-                        let content = store.paste_body.get();
-                        run_project_action(workspace_id, store, async move {
-                            BrowserRestClient::new(&poc_api_base(), Some(tok))
-                                .add_workspace_source_paste(&wid, &title, &content).await.map(|_| ())
-                        }, Callback::new(move |_| {
-                            toaster.push(t_now("workbench.textSubmitted"));
-                            store.paste_title.set(String::new());
-                            store.paste_body.set(String::new());
-                            store.show_upload.set(false);
-                        }));
-                    })>
-                    {move || i18n.t("workbench.addText")}
-                </CosButton>
-            </div>
+            <Show when=move || store.url_input_open.get()>
+                <form class="source-add-url" on:submit=move |ev| {
+                    ev.prevent_default();
+                    let tok = current_token(token);
+                    let wid = workspace_id.get_untracked();
+                    let url = store.source_url.get();
+                    if url.trim().is_empty() { return; }
+                    run_project_action(workspace_id, store, async move {
+                        BrowserRestClient::new(&poc_api_base(), Some(tok))
+                            .add_workspace_source_url(&wid, &url).await.map(|_| ())
+                    }, Callback::new(move |_| {
+                        toaster.push(t_now("workbench.linkSubmitted"));
+                        store.source_url.set(String::new());
+                        store.show_upload.set(false);
+                    }));
+                }>
+                    <input type="url" required data-testid="workspace-url-input" prop:value=move || store.source_url.get()
+                        placeholder=move || i18n.t("workbench.urlPlaceholder")
+                        on:input=move |ev| store.source_url.set(event_target_value(&ev))/>
+                    <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Primary button_type="submit" test_id="workspace-url-submit" loading=move || store.busy.get()>
+                        {move || i18n.t("workbench.addLink")}
+                    </CosButton>
+                </form>
+            </Show>
         </AppDialog>
     }
 }

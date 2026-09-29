@@ -104,7 +104,7 @@ impl ConversationManager {
         }
     }
 
-    /// 新建个人对话（Canonical /chat：workspace_id 为空，不暗建工作区）
+    /// 新建个人对话（Canonical /chat：workspace_id 为空，不暗建项目）
     pub fn new_personal_chat(&mut self, model_role: Option<&str>) {
         self.conversation_epoch += 1;
         self.active = ActiveConversation {
@@ -140,7 +140,7 @@ impl ConversationManager {
         };
     }
 
-    /// 切换到工作区上下文（工作区默认为 agent，递增 epoch）
+    /// 切换到项目上下文（项目默认为 agent，递增 epoch）
     pub fn switch_to_workspace(&mut self, workspace_id: &str, session_id: Option<&str>) {
         self.conversation_epoch += 1;
         self.active = ActiveConversation {

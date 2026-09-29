@@ -79,6 +79,7 @@ mod wasm {
         parse_persisted_auth_cookie, parse_persisted_auth_json, persisted_clear_cookie,
         persisted_set_cookie, session_hint_clear_cookie, session_hint_set_cookie,
     };
+    use crate::transport::extract_error_message;
     use wasm_bindgen::JsCast;
     use wasm_bindgen::closure::Closure;
     use wasm_bindgen_futures::JsFuture;
@@ -189,7 +190,10 @@ mod wasm {
         let status = response.status();
         let body = read_text(&response).await;
         if !(200..=299).contains(&status) {
-            return Err(TransportError::from_http_status(status, body));
+            return Err(TransportError::from_http_status(
+                status,
+                extract_error_message(&body),
+            ));
         }
         parse_auth_me_json(body.as_bytes()).ok_or(TransportError::Unauthorized)
     }
@@ -234,15 +238,7 @@ mod wasm {
         let status = response.status();
         let body = read_text(&response).await;
         if !(200..=299).contains(&status) {
-            let error_msg = serde_json::from_str::<serde_json::Value>(&body)
-                .ok()
-                .and_then(|v| {
-                    v.get("message")
-                        .or_else(|| v.get("error"))
-                        .and_then(|e| e.as_str())
-                        .map(str::to_string)
-                })
-                .unwrap_or_else(|| body.clone());
+            let error_msg = extract_error_message(&body);
             if !error_msg.is_empty() {
                 return Err(TransportError::Network(error_msg));
             }

@@ -43,6 +43,10 @@ pub(crate) fn router() -> Router<AppState> {
             "/org/api-keys/{key_id}",
             axum::routing::delete(handlers::revoke_account_api_key_handler),
         )
+        .route(
+            "/feedback",
+            axum::routing::post(handlers::submit_feedback_handler),
+        )
         .route("/notifications", get(handlers::list_notifications_handler))
         .route(
             "/notifications/{notification_id}/read",

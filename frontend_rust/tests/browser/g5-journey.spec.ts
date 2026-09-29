@@ -66,7 +66,7 @@ test.describe('G5 PRODUCT_IA §1 旅程（fixture）', () => {
     await expect(page.getByTestId('workspace-side-rail')).toBeVisible();
     await page.getByTestId('workspace-panel-close').click();
     await expect(page.getByTestId('workspace-side-rail')).toBeHidden();
-    await page.getByTestId('workspace-open-sources').click();
+    await page.getByTestId('workspace-open-panel').click();
     await expect(page.getByTestId('workspace-side-rail')).toBeVisible();
     expect(errors).toEqual([]);
   });
@@ -108,10 +108,11 @@ test.describe('G5 PRODUCT_IA §1 旅程（fixture）', () => {
 
   test('J5 分享效果查看', async ({ page }) => {
     const errors = collectPageErrors(page);
+    // 旧 analytics 子路由重定向到单页分享中心（含趋势/活动区块）。
     await gotoApp(page, '/dashboard/ws-materials/share/analytics');
-    await expect(page.getByTestId('share-analytics-page')).toBeVisible();
-    await expect(page.getByTestId('share-analytics-page')).toContainText('总公开浏览量', { timeout: 15_000 });
-    await expect(page.getByTestId('share-analytics-page')).toContainText('45');
+    await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share$/, { timeout: 15_000 });
+    await expect(page.getByTestId('share-insights-section')).toContainText('总访问次数', { timeout: 15_000 });
+    await expect(page.getByTestId('share-total-views')).toHaveText('45');
     expect(errors).toEqual([]);
   });
 

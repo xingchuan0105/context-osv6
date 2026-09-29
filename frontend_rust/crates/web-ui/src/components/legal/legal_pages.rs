@@ -117,7 +117,7 @@ pub fn LegalFooterLinks(locale: &'static str) -> impl IntoView {
                 <span class="legal-footer-separator">"·"</span>
                 <a href=licenses_href>{licenses_label}</a>
             </div>
-            <div class="legal-footer-copyright">"© 2026 Context-OS"</div>
+            <div class="legal-footer-copyright">"© 2026 Context OS"</div>
         </footer>
     }
 }
@@ -176,7 +176,7 @@ fn legal_seo(locale: &str) -> (&'static str, &'static str, &'static str) {
     if locale == "en" {
         (
             "Legal center",
-            "Context-OS legal center: terms of service, privacy policy, and open-source notices.",
+            "Context OS legal center: terms of service, privacy policy, and open-source notices.",
             "/en/legal",
         )
     } else {
@@ -193,14 +193,14 @@ pub fn LegalCenterPageView(locale: &'static str) -> impl IntoView {
     let (seo_title, seo_description, canonical) = legal_seo(locale);
     let en = locale == "en";
     let (title, lead, updated_label, contact) = if en {
-        ("Legal center", "Please read the following documents before using Context-OS", "Last updated", "For legal questions, contact")
+        ("Legal center", "Please read the following documents before using Context OS", "Last updated", "For legal questions, contact")
     } else {
-        ("法律中心", "使用Context-OS前请阅读以下文档", "最后更新", "如有法律问题，请联系")
+        ("法律中心", "使用Context OS前请阅读以下文档", "最后更新", "如有法律问题，请联系")
     };
     let (terms_title, terms_desc, privacy_title, privacy_desc, licenses_title, licenses_desc) = if en {
         (
             "Terms of service",
-            "Read these terms before using Context-OS",
+            "Read these terms before using Context OS",
             "Privacy policy",
             "How we collect, use, and protect your personal information",
             "Open-source notices",
@@ -209,7 +209,7 @@ pub fn LegalCenterPageView(locale: &'static str) -> impl IntoView {
     } else {
         (
             "用户服务协议",
-            "使用Context-OS服务前请阅读本协议",
+            "使用Context OS服务前请阅读本协议",
             "隐私政策",
             "了解我们如何收集、使用和保护您的个人信息",
             "开源声明",
@@ -273,13 +273,13 @@ pub fn LegalTermsPageView(locale: &'static str) -> impl IntoView {
     let (seo_title, seo_description, canonical) = if en {
         (
             "Terms of Service",
-            "Full text of the Context-OS Terms of Service (Chinese version prevails).",
+            "Full text of the Context OS Terms of Service (Chinese version prevails).",
             "/en/legal/terms",
         )
     } else {
         (
             "用户服务协议 - Context OS",
-            "Context-OS 用户服务协议，了解使用我们服务的条款与条件。",
+            "Context OS 用户服务协议，了解使用我们服务的条款与条件。",
             "/legal/terms",
         )
     };
@@ -307,13 +307,13 @@ pub fn LegalPrivacyPageView(locale: &'static str) -> impl IntoView {
     let (seo_title, seo_description, canonical) = if en {
         (
             "Privacy Policy",
-            "Context-OS Privacy Policy: how we collect, use, and protect your personal information.",
+            "Context OS Privacy Policy: how we collect, use, and protect your personal information.",
             "/en/legal/privacy",
         )
     } else {
         (
             "隐私政策 - Context OS",
-            "Context-OS 隐私政策，了解我们如何收集、使用和保护您的个人信息。",
+            "Context OS 隐私政策，了解我们如何收集、使用和保护您的个人信息。",
             "/legal/privacy",
         )
     };
@@ -340,13 +340,13 @@ pub fn LegalLicensesPageView(locale: &'static str) -> impl IntoView {
     let (seo_title, seo_description, canonical) = if en {
         (
             "Open-source notices",
-            "Open-source components used by Context-OS and a summary of their licenses.",
+            "Open-source components used by Context OS and a summary of their licenses.",
             "/en/legal/licenses",
         )
     } else {
         (
             "开源软件说明 - Context OS",
-            "Context-OS 使用的开源组件及其许可证摘要。",
+            "Context OS 使用的开源组件及其许可证摘要。",
             "/legal/licenses",
         )
     };
@@ -368,9 +368,9 @@ pub fn LegalLicensesPageView(locale: &'static str) -> impl IntoView {
                             <h2 class="pub-h2">{if en { "Our product" } else { "我们的产品" }}</h2>
                             <p class="pub-p">
                                 {if en {
-                                    "The Context-OS server and web client are primarily built in-house; distribution follows the MIT license."
+                                    "The Context OS server and web client are primarily built in-house; distribution follows the MIT license."
                                 } else {
-                                    "Context-OS服务端与Web客户端以自研为主；整体分发遵守MIT许可证。"
+                                    "Context OS服务端与Web客户端以自研为主；整体分发遵守MIT许可证。"
                                 }}
                             </p>
                             <CosButton href=project_href>
@@ -464,13 +464,13 @@ pub fn LegalProjectLicensePageView(locale: &'static str) -> impl IntoView {
     let (seo_title, seo_description, canonical) = if en {
         (
             "MIT License",
-            "Full text of the MIT license used by the Context-OS project.",
+            "Full text of the MIT license used by the Context OS project.",
             "/en/legal/licenses/project",
         )
     } else {
         (
             "MIT 许可证 - Context OS",
-            "Context-OS 项目使用的 MIT 许可证全文。",
+            "Context OS 项目使用的 MIT 许可证全文。",
             "/legal/licenses/project",
         )
     };
@@ -502,13 +502,13 @@ pub fn LegalThirdPartyPageView(locale: &'static str) -> impl IntoView {
     let (seo_title, seo_description, canonical) = if en {
         (
             "Full third-party notices",
-            "Complete list of all third-party open-source components used by Context-OS and their licenses.",
+            "Complete list of all third-party open-source components used by Context OS and their licenses.",
             "/en/legal/licenses/third-party",
         )
     } else {
         (
             "完整第三方组件声明 - Context OS",
-            "Context-OS 使用的所有第三方开源组件及其许可证完整列表。",
+            "Context OS 使用的所有第三方开源组件及其许可证完整列表。",
             "/legal/licenses/third-party",
         )
     };

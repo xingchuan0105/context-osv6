@@ -1,8 +1,8 @@
 // Adapted from Rust/UI Input Prompt; see frontend_rust/THIRD_PARTY.md.
 use crate::components::chat::speech_input::{SpeechInput, VoicePhase};
-use crate::components::chat::{ModelRoleBadge, ScopeBar, TurnAttachmentTray};
+use crate::components::chat::{ScopeBar, TurnAttachmentTray};
 use crate::components::icons::Icon;
-use crate::components::ui::{CosButtonSize, CosIconButton};
+use crate::components::ui::{CosButtonSize, CosIconButton, Toaster};
 use crate::i18n::use_i18n;
 use leptos::prelude::*;
 use web_sdk::Capability;
@@ -10,8 +10,6 @@ use web_sdk::Capability;
 /// Input presentation and DOM behavior. Conversation and upload policy stay with their owners.
 #[component]
 pub fn ChatComposer(
-    model_role: Signal<String>,
-
     value: RwSignal<String>,
     streaming: Signal<bool>,
     locked: Signal<bool>,
@@ -37,6 +35,12 @@ pub fn ChatComposer(
     let send_disabled = Signal::derive(move || locked.get() || value.get().trim().is_empty());
     let speech = SpeechInput::new();
     let speech_supported = SpeechInput::available();
+    let toaster = expect_context::<Toaster>();
+    Effect::new(move |_| {
+        if let Some(key) = speech.error_key() {
+            toaster.push(i18n.t(key));
+        }
+    });
     let focus = move || {
         if let Some(area) = composer_ref.get() {
             let _ = area.focus();
@@ -115,12 +119,12 @@ pub fn ChatComposer(
                     knowledge_chat=knowledge_chat
                 />
                 <div class="chat-composer-actions">
-                    <ModelRoleBadge model_role=model_role/>
                     {speech_supported.then(|| {
                         view! {
                             <CosIconButton
                                 icon=Icon::Mic
                                 icon_size=18
+                                size=CosButtonSize::Lg
                                 class=move || match speech.phase() {
                                     VoicePhase::Recording => "is-listening",
                                     VoicePhase::Transcribing => "is-busy",
@@ -152,11 +156,6 @@ pub fn ChatComposer(
                     </Show>
                 </div>
             </div>
-            <Show when=move || speech.error_key().is_some()>
-                <p class="chat-voice-error" role="alert" data-testid="voice-input-error">
-                    {move || speech.error_key().map(|key| i18n.t(key))}
-                </p>
-            </Show>
             <p id="chat-composer-hint" class=move || if history_loading.get() || files_blocked.get() || streaming.get() { "chat-composer-hint" } else { "sr-only" } role="status">
                 {move || i18n.t(if history_loading.get() {
                     "chat.historyLoading"

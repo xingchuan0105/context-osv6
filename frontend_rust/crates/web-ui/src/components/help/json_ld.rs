@@ -56,7 +56,7 @@ pub fn SoftwareApplicationJsonLd(locale: &'static str) -> impl IntoView {
     } else {
         (
             "zh-CN",
-            "Agentic 知识工作台：以私有知识库为中心，Agent 调度多路检索，支持知识库只读对话式分享与余额按量计费。ContextLM 旗下产品。",
+            "Agentic 知识项目：以私有知识库为中心，Agent 调度多路检索，支持知识库只读对话式分享与余额按量计费。ContextLM 旗下产品。",
             "邢川",
             "免费注册；余额充值按量计费",
         )

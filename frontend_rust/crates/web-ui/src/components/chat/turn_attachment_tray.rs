@@ -130,7 +130,6 @@ pub fn TurnAttachmentTray(
                 on:click=move |_| { if let Some(el) = input.get() { el.click(); } }>
                 <IconView kind=Icon::Attach size=16/>
             </button>
-            <span class="chat-attachment-scope">{move || i18n.t("chat.attachmentScope")}</span>
             </div>
             <p id="turn-attachment-hint" class="sr-only">{move || i18n.t("chat.attachmentHint")}</p>
             <Show when=move || busy.get()><p role="status">{move || i18n.t("chat.attachmentParsing")}</p></Show>

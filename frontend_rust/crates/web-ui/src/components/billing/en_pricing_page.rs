@@ -11,7 +11,7 @@ use leptos_meta::{Link, Meta, Title};
 pub fn EnPricingPage() -> impl IntoView {
     view! {
         <Title text="Pricing"/>
-        <Meta name="description" content="Context OS membership tiers and on-page top-up: start free, upgrade to unlock more share slots."/>
+        <Meta name="description" content="Context OS plan tiers: start free, upgrade to unlock more share slots."/>
         <Link rel="canonical" href="/en/pricing"/>
         <Link rel="alternate" hreflang="zh-CN" href="/pricing"/>
         <Link rel="alternate" hreflang="en" href="/en/pricing"/>

@@ -111,14 +111,6 @@ pub fn workspace_sources_url_endpoint(base_url: &str, workspace_id: &str) -> Str
     )
 }
 
-pub fn workspace_sources_paste_endpoint(base_url: &str, workspace_id: &str) -> String {
-    format!(
-        "{}/api/v1/workspaces/{}/sources/paste",
-        trim_base_url(base_url),
-        encode_path_segment(workspace_id)
-    )
-}
-
 pub fn create_note_json(title: &str, content: &str) -> Result<Vec<u8>, TransportError> {
     Ok(serde_json::to_vec(&CreateWorkspaceNoteRequest {
         title: Some(title.to_string()),

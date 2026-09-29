@@ -32,11 +32,18 @@ test.describe('套餐定价与按需充值（E3.4）', () => {
     const errors = collectPageErrors(page);
     await gotoBilling(page, '/pricing', 'poc-test-token');
 
-    // 1. 套餐卡片展示
+    // 1. 套餐卡片展示（三档：free / plus 推荐 / pro）
     await expect(page.getByTestId('pricing-page')).toBeVisible();
     await expect(page.getByTestId('plan-free')).toBeVisible();
+    await expect(page.getByTestId('plan-plus')).toBeVisible();
     await expect(page.getByTestId('plan-pro')).toBeVisible();
     await expect(page.getByTestId('plan-pro')).toContainText('¥99');
+    // plus 档推荐徽标 + USD 价 + 滚动限额行
+    await expect(page.getByTestId('plan-plus')).toContainText('推荐');
+    await expect(page.getByTestId('plan-plus')).toContainText('$5.9');
+    await expect(page.getByTestId('plan-plus').locator('.pricing-plan-features li').first()).toContainText('600K');
+    // 无企业档
+    await expect(page.getByTestId('plan-enterprise')).toHaveCount(0);
 
     // 2. 钱包余额呈现与充值包选择
     const balance = page.getByTestId('wallet-balance');

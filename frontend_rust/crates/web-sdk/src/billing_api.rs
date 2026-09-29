@@ -3,14 +3,32 @@ use crate::transport::TransportError;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BillingPlanQuota {
+    pub metric_type: String,
+    pub soft_limit: Option<i64>,
+    pub hard_limit: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BillingPlan {
     pub plan_id: String,
     pub name: String,
     pub description: String,
     pub price_label_cny: String,
+    #[serde(default)]
+    pub price_label_usd: String,
     pub interval: String,
+    // 后端恒定输出；缺省按可购处理，避免旧适配器静默禁掉购买入口。
+    #[serde(default = "default_checkout_available")]
+    pub checkout_available: bool,
     #[serde(default)]
     pub current: bool,
+    #[serde(default)]
+    pub quotas: Vec<BillingPlanQuota>,
+}
+
+fn default_checkout_available() -> bool {
+    true
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

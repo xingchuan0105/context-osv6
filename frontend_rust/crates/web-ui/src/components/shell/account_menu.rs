@@ -1,10 +1,9 @@
-use crate::api_base::poc_api_base;
 use crate::components::icons::{Icon, IconView};
 use crate::components::ui::{CosMenuItem};
 use crate::i18n::{UiLocale, UiTheme, use_i18n};
 use crate::routes::dest;
 use leptos::prelude::*;
-use web_sdk::{clear_browser_auth, read_browser_auth, BrowserRestClient};
+use web_sdk::{clear_browser_auth, read_browser_auth};
 
 #[component]
 pub fn AccountMenu() -> impl IntoView {
@@ -13,29 +12,8 @@ pub fn AccountMenu() -> impl IntoView {
     let open = RwSignal::new(false);
     let trigger = NodeRef::<leptos::html::Button>::new();
     let menu_panel = NodeRef::<leptos::html::Div>::new();
-    let show_admin = RwSignal::new(false);
     let flyout = RwSignal::new(None::<&'static str>);
-
-    let probe_admin = move || {
-        let tok = if token.get_untracked().is_empty() {
-            read_browser_auth()
-                .map(|auth| {
-                    token.set(auth.token.clone());
-                    auth.token
-                })
-                .unwrap_or_default()
-        } else {
-            token.get_untracked()
-        };
-        if tok.is_empty() {
-            show_admin.set(false);
-            return;
-        }
-        leptos::task::spawn_local(async move {
-            let client = BrowserRestClient::new(&poc_api_base(), Some(tok));
-            show_admin.set(client.probe_admin_access().await);
-        });
-    };
+    let feedback_open = RwSignal::new(false);
 
     view! {
         <div class="app-menu" on:keydown=move |event: leptos::ev::KeyboardEvent| {
@@ -57,9 +35,6 @@ pub fn AccountMenu() -> impl IntoView {
                     let next = !open.get();
                     open.set(next);
                     flyout.set(None);
-                    if next {
-                        probe_admin();
-                    }
                 }
             >
                 <IconView kind=Icon::User size=16/>
@@ -94,7 +69,13 @@ pub fn AccountMenu() -> impl IntoView {
                             if active.get_attribute("aria-haspopup").as_deref() != Some("menu") { return; }
                             event.prevent_default();
                             let id = active.get_attribute("data-testid").unwrap_or_default();
-                            let which = if id.contains("theme") { "theme" } else { "locale" };
+                            let which = if id.contains("theme") {
+                                "theme"
+                            } else if id.contains("locale") {
+                                "locale"
+                            } else {
+                                "help"
+                            };
                             flyout.set(Some(which));
                             request_animation_frame(move || {
                                 if let Some(item) = panel.and_then(|p| p.query_selector(".app-menu-flyout [role='menuitem']").ok().flatten()) {
@@ -153,17 +134,39 @@ pub fn AccountMenu() -> impl IntoView {
                             <CosMenuItem href=dest::SETTINGS test_id="account-settings-link" on_click=Callback::new(move |_| open.set(false))>
                                 {move || i18n.t("appPrimaryNav.settings")}
                             </CosMenuItem>
-                            <CosMenuItem href=dest::HELP test_id="account-help-link" on_click=Callback::new(move |_| open.set(false))>
-                                {move || i18n.t("accountMenu.help")}
+                            <CosMenuItem test_id="account-help-toggle" haspopup_menu=true aria_expanded=Signal::derive(move || flyout.get() == Some("help")) on_click=Callback::new(move |_| {
+                                    flyout.update(|current| {
+                                        *current = if *current == Some("help") { None } else { Some("help") };
+                                    });
+                                })>
+                                {move || format!("{} ▸", i18n.t("accountMenu.help"))}
                             </CosMenuItem>
+                            <Show when=move || flyout.get() == Some("help")>
+                                <div class="app-menu-flyout" role="menu" data-testid="account-help-menu">
+                                    <CosMenuItem href=dest::HELP test_id="account-help-link" on_click=Callback::new(move |_| {
+                                            flyout.set(None);
+                                            open.set(false);
+                                        })>
+                                        {move || i18n.t("accountMenu.helpCenter")}
+                                    </CosMenuItem>
+                                    <CosMenuItem href=dest::RELEASE_NOTES test_id="account-release-notes-link" on_click=Callback::new(move |_| {
+                                            flyout.set(None);
+                                            open.set(false);
+                                        })>
+                                        {move || i18n.t("accountMenu.releaseNotes")}
+                                    </CosMenuItem>
+                                    <CosMenuItem test_id="account-feedback-item" on_click=Callback::new(move |_| {
+                                            flyout.set(None);
+                                            open.set(false);
+                                            feedback_open.set(true);
+                                        })>
+                                        {move || i18n.t("accountMenu.feedback")}
+                                    </CosMenuItem>
+                                </div>
+                            </Show>
                             <CosMenuItem href=dest::LEGAL test_id="account-legal-link" on_click=Callback::new(move |_| open.set(false))>
                                 {move || i18n.t("productChrome.legalCenter")}
                             </CosMenuItem>
-                            <Show when=move || show_admin.get()>
-                                <CosMenuItem href="/admin" test_id="account-admin-link" on_click=Callback::new(move |_| open.set(false))>
-                                    {move || i18n.t("accountMenu.adminConsole")}
-                                </CosMenuItem>
-                            </Show>
                             <CosMenuItem test_id="account-theme-toggle" haspopup_menu=true aria_expanded=Signal::derive(move || flyout.get() == Some("theme")) on_click=Callback::new(move |_| {
                                     flyout.update(|current| {
                                         *current = if *current == Some("theme") { None } else { Some("theme") };
@@ -254,6 +257,7 @@ pub fn AccountMenu() -> impl IntoView {
                     }}
                 </div>
             </Show>
+            <crate::components::shell::feedback_dialog::FeedbackDialog open=feedback_open/>
         </div>
         }
         }

@@ -32,6 +32,9 @@ pub mod dest {
     pub const TOPUP: &str = "/pricing#topup";
     pub const DESKTOP: &str = "/desktop";
     pub const HELP: &str = "/help";
+    pub const RELEASE_NOTES: &str = "/help/release-notes";
+    /// D-MCP: MCP/Agent 集成页是公开导航的顶层入口（与文档同级）。
+    pub const MCP: &str = "/integrations/mcp";
     pub const API_ACCESS: &str = "/help/api-access";
     pub const LEGAL: &str = "/legal";
     pub const LEGAL_TERMS: &str = "/legal/terms";

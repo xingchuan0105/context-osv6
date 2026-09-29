@@ -37,8 +37,7 @@ impl NavigationState {
     fn toggle(self) {
         #[cfg(target_arch = "wasm32")]
         {
-            let narrow = web_sys::window().and_then(|w| w.inner_width().ok()).and_then(|v| v.as_f64()).is_some_and(|w| w < 1200.0);
-            if narrow {
+            if crate::narrow_viewport() {
                 if self.open.get_untracked() { self.close(); }
                 else { self.open.set(true); request_animation_frame(move || focus_id("navigation-collapse")); }
                 return;
@@ -93,7 +92,7 @@ pub fn NavigationRail(
             aria-label=move || i18n.t("chat.sessionsListLabel") on:keydown=move |ev| trap_navigation(ev, state)>
             <div class="app-navigation-head">
                 <a href=dest::CHAT class="app-navigation-brand" data-testid="app-topbar-brand">
-                    <ContextOsMark size=20/><span>"Context-OS"</span>
+                    <ContextOsMark size=20/><span>"Context OS"</span>
                 </a>
                 {on_search.map(|open_search| view! {
                     <CosIconButton icon=Icon::Search id="navigation-search" test_id="navigation-search" aria_label=move || i18n.t("nav.search") title=move || i18n.t("nav.search") on_click=Callback::new(move |_| open_search.run(()))/>

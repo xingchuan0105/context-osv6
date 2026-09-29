@@ -59,7 +59,7 @@ test('failed invitation acceptance stays on the invitation and supports retry', 
   await expect(page.getByTestId('invite-error')).toBeVisible();
   await expect(page).toHaveURL(/\/invite\/ws-materials\/mem-99$/);
   await page.getByTestId('accept-invite-btn').click();
-  await expect(page).toHaveURL(/\/chat\/p\/ws-materials$/);
+  await expect(page).toHaveURL(/\/chat\/p\/ws-materials(\?.*)?$/);
   expect(attempts).toBe(2);
 });
 
@@ -96,7 +96,7 @@ test('clipboard rejection reports failure and leaves a full address for manual c
   });
   await page.goto('/dashboard/ws-materials/share');
   await page.getByTestId('copy-share-btn').click();
-  await expect(page.getByTestId('share-error')).toContainText('复制失败');
+  await expect(page.getByTestId('share-action-error')).toContainText('复制分享链接失败');
   await expect(page.getByTestId('copy-share-btn')).not.toContainText('已复制');
   await expect(page.getByTestId('share-url')).toHaveText(new URL('/shared/kb/tok-valid-123', page.url()).href);
 });
@@ -109,7 +109,7 @@ test('workspace selection enters the request without conversation file uploads',
   await page.goto('/chat/p/ws-materials');
   await expect(page.getByTestId('scope-cap-rag')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('turn-attachment-tray')).toHaveCount(0);
-  await page.getByTestId('workspace-open-sources').click();
+  await page.getByTestId('tab-sources').click();
   await page.getByTestId('doc-select').first().check();
   await page.getByTestId('workspace-panel-close').click();
   await page.getByTestId('composer-input').fill('Compare the selected materials');
@@ -123,7 +123,7 @@ test('workspace selection enters the request without conversation file uploads',
 test('a workspace session opened on chat moves to its canonical workspace', async ({ page }) => {
   await setup(page);
   await page.goto('/chat/sess-ws-901');
-  await expect(page).toHaveURL(/\/chat\/p\/ws-materials\/sess-ws-901$/);
+  await expect(page).toHaveURL(/\/chat\/p\/ws-materials\/sess-ws-901(\?.*)?$/);
   await expect(page.getByTestId('scope-cap-rag')).toBeVisible();
   await expect(page.getByTestId('turn-attachment-tray')).toHaveCount(0);
 });
@@ -142,13 +142,13 @@ test('public sharing submits the share credential and keeps the visitor on the s
   await expect.poll(() => body).toBeTruthy();
   expect(body.source_type).toBe('share');
   expect(body.source_token).toBe('tok-valid-123');
-  await expect(page).toHaveURL(/\/shared\/kb\/tok-valid-123$/);
+  await expect(page).toHaveURL(/\/shared\/kb\/tok-valid-123(\?.*)?$/);
   await expect(page.getByTestId('chat-rail-toggle')).toHaveCount(0);
 });
 
 test('anonymous verification blocks sending and renews its token before retry', async ({ page }) => {
   const bodies: any[] = [];
-  await page.route(/\/shared\/kb\/tok-valid-123$/, async route => {
+  await page.route(/\/shared\/kb\/tok-valid-123(\?.*)?$/, async route => {
     if (route.request().resourceType() !== 'document') return route.continue();
     const response = await route.fetch();
     await route.fulfill({ response, body: (await response.text()).replace('<head>', '<head><meta name="turnstile-site-key" content="test-site-key">') });

@@ -118,6 +118,43 @@ pub struct NotificationsResponse {
     pub notifications: Vec<NotificationRow>,
 }
 
+/// One user feedback inbox row (D-FB design 2026-09-28): kind + free text +
+/// page context. `owner_user_id` is the submitter; `user_id` mirrors it for
+/// parity with notification rows.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FeedbackRow {
+    pub id: String,
+    pub owner_user_id: String,
+    pub user_id: String,
+    /// `general` | `bug`
+    pub kind: String,
+    pub message: String,
+    #[serde(default)]
+    pub page_url: String,
+    #[serde(default)]
+    pub locale: String,
+    #[serde(default)]
+    pub app_version: String,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FeedbackListResponse {
+    pub feedback: Vec<FeedbackRow>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SubmitFeedbackRequest {
+    pub kind: String,
+    pub message: String,
+    #[serde(default)]
+    pub page_url: Option<String>,
+    #[serde(default)]
+    pub locale: Option<String>,
+    #[serde(default)]
+    pub app_version: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ShareTokenResponse {
     pub share_token: String,

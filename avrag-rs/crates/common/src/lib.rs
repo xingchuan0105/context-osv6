@@ -33,7 +33,8 @@ pub use documents::{
 pub use errors::{ApiError, ApiResponse, AppError, ErrorBody};
 pub use guards_access::{
     AnswerContextChunk, ApiKeyListResponse, ApiKeyRow, CreateApiKeyRequest, CreateApiKeyResponse,
-    InputGuardType, NotificationRow, NotificationsResponse, OutputGuardType, ShareTokenResponse,
+    FeedbackListResponse, FeedbackRow, InputGuardType, NotificationRow, NotificationsResponse,
+    OutputGuardType, ShareTokenResponse, SubmitFeedbackRequest,
 };
 pub use identity::{
     UserId, default_owner_user_id, default_rag_agent, default_user_id,

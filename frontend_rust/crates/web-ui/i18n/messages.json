@@ -24,8 +24,8 @@
     "zh": "聊天"
   },
   "navigation.workspace": {
-    "en": "Workspaces",
-    "zh": "工作区"
+    "en": "Projects",
+    "zh": "项目"
   },
   "navigation.primary": {
     "en": "Main navigation",
@@ -36,8 +36,8 @@
     "zh": "最近对话"
   },
   "navigation.workspaceNew": {
-    "en": "New workspace chat",
-    "zh": "工作区新对话"
+    "en": "New project chat",
+    "zh": "项目新对话"
   },
   "nav.projects": {
     "en": "Projects",
@@ -92,8 +92,8 @@
     "zh": "无结果"
   },
   "workbench.unsavedNote": {
-    "en": "This note is not saved to the workspace. Leave this page? Its draft can be recovered in this browser tab.",
-    "zh": "笔记尚未保存到工作区。确定离开？草稿可在此浏览器标签页中恢复。"
+    "en": "This note is not saved to the project. Leave this page? Its draft can be recovered in this browser tab.",
+    "zh": "笔记尚未保存到项目。确定离开？草稿可在此浏览器标签页中恢复。"
   },
   "workbench.noteDraft": {
     "en": "Unsaved draft",
@@ -117,55 +117,51 @@
   },
   "pricing.currentPlan": {
     "en": "Current plan",
-    "zh": "当前会员"
+    "zh": "当前套餐"
   },
   "pricing.freePlan": {
     "en": "Free plan",
     "zh": "免费方案"
   },
   "pricing.subscribe": {
-    "en": "Buy membership",
-    "zh": "购买会员"
+    "en": "Buy plan",
+    "zh": "购买套餐"
   },
   "pricing.catalogFailed": {
     "en": "Plans could not be loaded. Retry to see current prices.",
-    "zh": "会员方案加载失败，请重试查看当前价格。"
+    "zh": "套餐方案加载失败，请重试查看当前价格。"
   },
   "workbench.sourceUnavailable": {
-    "en": "This document is not available in the current workspace.",
-    "zh": "当前工作区中找不到这份资料。"
+    "en": "This document is not available in the current project.",
+    "zh": "当前项目中找不到这份资料。"
   },
   "workbench.previewTitle": {
     "en": "Document content",
     "zh": "资料内容"
-  },
-  "workbench.chooseFile": {
-    "en": "Choose a file first.",
-    "zh": "请先选择文件。"
   },
   "workbench.readFailed": {
     "en": "The file could not be read. Select it again to retry.",
     "zh": "文件读取失败，请重新选择后重试。"
   },
   "analytics.incomplete": {
-    "en": "Some workspace statistics could not be loaded. Totals are unavailable until a successful retry.",
-    "zh": "部分工作区统计加载失败，暂不显示合计，请重试。"
+    "en": "Some project statistics could not be loaded. Totals are unavailable until a successful retry.",
+    "zh": "部分项目统计加载失败，暂不显示合计，请重试。"
   },
   "analytics.visitorsSum": {
-    "en": "Sum of workspace UV (not deduplicated across workspaces)",
-    "zh": "各工作区 UV 合计（跨库未去重）"
+    "en": "Sum of project UV (not deduplicated across projects)",
+    "zh": "各项目 UV 合计（跨库未去重）"
   },
   "analytics.countedWorkspaces": {
-    "en": "Workspaces included",
-    "zh": "已统计工作区"
+    "en": "Projects included",
+    "zh": "已统计项目"
   },
   "share.backWorkbench": {
     "en": "← Back to project",
     "zh": "← 返回项目"
   },
   "share.centerTitle": {
-    "en": "Workspace sharing",
-    "zh": "工作区公开分享中心"
+    "en": "Project sharing",
+    "zh": "项目公开分享中心"
   },
   "share.navLabel": {
     "en": "Sharing navigation",
@@ -188,8 +184,8 @@
     "zh": "只读公开分享"
   },
   "share.readOnlyBody": {
-    "en": "Visitors can read and ask questions about shared documents. They cannot edit documents or access other workspaces.",
-    "zh": "生成公开链接后，访客可以阅读分享资料并提问，无法修改资料或访问其他工作区。"
+    "en": "Visitors can read and ask questions about shared documents. They cannot edit documents or access other projects.",
+    "zh": "生成公开链接后，访客可以阅读分享资料并提问，无法修改资料或访问其他项目。"
   },
   "share.revoke": {
     "en": "Stop sharing",
@@ -232,16 +228,16 @@
     "zh": "返回首页登录"
   },
   "share.workspaceShares": {
-    "en": "Shared workspaces",
-    "zh": "共享的工作区"
+    "en": "Shared projects",
+    "zh": "共享的项目"
   },
   "share.sourceCount": {
     "en": "{count} documents",
     "zh": "{count} 篇资料"
   },
   "share.publicKnowledge": {
-    "en": "Public knowledge base",
-    "zh": "公开知识库"
+    "en": "Public project",
+    "zh": "公开项目"
   },
   "share.owner": {
     "en": "Shared by",
@@ -276,16 +272,12 @@
     "zh": "快速聊天 · 联网搜索"
   },
   "chat.workspaceEmpty": {
-    "en": "No workspace documents are ready for retrieval.",
-    "zh": "工作区还没有可检索的就绪资料。"
+    "en": "No project documents are ready for retrieval.",
+    "zh": "项目还没有可检索的就绪资料。"
   },
   "chat.attachmentHint": {
-    "en": "Files provide extracted text for this turn only. Up to 5 files, 20 MiB each; question and extracted text up to 64 KiB. No knowledge-base indexing.",
-    "zh": "附件提取文字仅用于本轮，不进入知识库。每轮最多 5 个、单文件 20 MiB；提问与提取文字合计最多 64 KiB。"
-  },
-  "chat.attachmentScope": {
-    "en": "This turn only",
-    "zh": "仅用于本轮对话"
+    "en": "Files provide extracted text for this turn only and are not added to project sources. Up to 5 files, 20 MiB each; question and extracted text up to 64 KiB.",
+    "zh": "附件提取文字仅用于本轮，不进入项目资料。每轮最多 5 个、单文件 20 MiB；提问与提取文字合计最多 64 KiB。"
   },
   "chat.attachmentLimits": {
     "en": "Choose up to 5 non-empty files, at most 20 MiB each.",
@@ -332,16 +324,16 @@
     "zh": "资料保存失败：{error}"
   },
   "invite.title": {
-    "en": "Workspace invitation",
-    "zh": "工作区加入邀请"
+    "en": "Project invitation",
+    "zh": "项目加入邀请"
   },
   "invite.description": {
-    "en": "You have been invited to workspace {id}.",
-    "zh": "您受邀加入工作区 {id}。"
+    "en": "You have been invited to project {id}.",
+    "zh": "您受邀加入项目 {id}。"
   },
   "invite.accept": {
     "en": "Accept invitation",
-    "zh": "接受邀请并进入工作区"
+    "zh": "接受邀请并进入项目"
   },
   "invite.failed": {
     "en": "Invitation could not be accepted: {error}",
@@ -395,25 +387,81 @@
     "en": "Copy failed. Select and copy the address below.",
     "zh": "复制失败，请选中下方地址手动复制。"
   },
-  "accountMenu.adminConsole": {
-    "en": "Admin console",
-    "zh": "管理后台"
-  },
   "accountMenu.allSettings": {
     "en": "All settings",
     "zh": "所有设置"
+  },
+  "accountMenu.helpCenter": {
+    "en": "Help center",
+    "zh": "帮助中心"
+  },
+  "accountMenu.releaseNotes": {
+    "en": "Release notes",
+    "zh": "发行说明"
+  },
+  "accountMenu.feedback": {
+    "en": "Feedback",
+    "zh": "意见反馈"
+  },
+  "feedback.title": {
+    "en": "Send feedback",
+    "zh": "意见反馈"
+  },
+  "feedback.kindLabel": {
+    "en": "Category",
+    "zh": "反馈类型"
+  },
+  "feedback.kind.general": {
+    "en": "General feedback",
+    "zh": "一般意见"
+  },
+  "feedback.kind.bug": {
+    "en": "Report a bug",
+    "zh": "报告问题"
+  },
+  "feedback.messageLabel": {
+    "en": "Description",
+    "zh": "详细描述"
+  },
+  "feedback.messagePlaceholder": {
+    "en": "Tell us what you think, or describe what went wrong.",
+    "zh": "说说你的想法，或描述遇到的问题。"
+  },
+  "feedback.submit": {
+    "en": "Send",
+    "zh": "发送"
+  },
+  "feedback.sending": {
+    "en": "Sending…",
+    "zh": "发送中…"
+  },
+  "feedback.sent": {
+    "en": "Thanks — your feedback was received.",
+    "zh": "感谢反馈，我们已收到。"
+  },
+  "releaseNotes.title": {
+    "en": "Release notes",
+    "zh": "发行说明"
+  },
+  "releaseNotes.subtitle": {
+    "en": "What's new in Context OS, newest first.",
+    "zh": "Context OS 的更新记录，最新在前。"
+  },
+  "releaseNotes.back": {
+    "en": "Back to help",
+    "zh": "返回帮助中心"
   },
   "accountMenu.help": {
     "en": "Help",
     "zh": "帮助"
   },
   "accountMenu.manageMembership": {
-    "en": "Membership",
-    "zh": "会员管理"
+    "en": "Plan",
+    "zh": "套餐"
   },
   "accountMenu.upgradeMembership": {
     "en": "Upgrade plan",
-    "zh": "升级会员"
+    "zh": "升级套餐"
   },
   "admin.auditLogs.sectionSubtitle": {
     "en": "Trace admin activity by action, resource, and actor.",
@@ -622,6 +670,42 @@
   "admin.title.broadcast": {
     "en": "Broadcast",
     "zh": "公告广播"
+  },
+  "admin.title.feedback": {
+    "en": "Feedback inbox",
+    "zh": "反馈收件箱"
+  },
+  "admin.feedback.heading": {
+    "en": "User feedback",
+    "zh": "用户反馈"
+  },
+  "admin.feedback.empty": {
+    "en": "No feedback yet.",
+    "zh": "暂无反馈。"
+  },
+  "admin.feedback.col.kind": {
+    "en": "Type",
+    "zh": "类型"
+  },
+  "admin.feedback.col.message": {
+    "en": "Message",
+    "zh": "内容"
+  },
+  "admin.feedback.col.user": {
+    "en": "User",
+    "zh": "用户"
+  },
+  "admin.feedback.col.page": {
+    "en": "Page",
+    "zh": "页面"
+  },
+  "admin.feedback.col.time": {
+    "en": "Time",
+    "zh": "时间"
+  },
+  "admin.nav.feedback": {
+    "en": "Feedback",
+    "zh": "反馈"
   },
   "admin.title.auditLogs": {
     "en": "Audit logs",
@@ -896,8 +980,8 @@
     "zh": "访问量柱状图"
   },
   "analytics.empty": {
-    "en": "No workspaces to summarize yet.",
-    "zh": "还没有可统计的工作区。"
+    "en": "No projects to summarize yet.",
+    "zh": "还没有可统计的项目。"
   },
   "analytics.globalTitle": {
     "en": "Share traffic analytics",
@@ -924,8 +1008,8 @@
     "zh": "分享页面访问与互动统计"
   },
   "analytics.sharedWorkspaces": {
-    "en": "Shared workspaces",
-    "zh": "已开启分享的工作区"
+    "en": "Shared projects",
+    "zh": "已开启分享的项目"
   },
   "analytics.totalViews": {
     "en": "Public views",
@@ -952,23 +1036,23 @@
     "zh": "本机客户端默认 API 为 127.0.0.1:18080；请先确认客户端栈已启动。"
   },
   "apiAccess.agentProbeNote": {
-    "en": "Probe: context-os status. Desktop: context-os auth from-desktop --save. Tool args must use this page’s workspace_id.",
-    "zh": "探活：context-os status。本机可 context-os auth from-desktop --save。工具参数 workspace_id 须与本页一致。"
+    "en": "Probe: context-os status. Tool args must use workspace_id matching this page.",
+    "zh": "探活：context-os status。工具参数 workspace_id 须与本页一致。"
   },
   "apiAccess.agentSubtitle": {
     "en": "After creating a key, copy the full agent pack once and paste it into Cursor / Claude / an external agent.",
     "zh": "创建密钥后，一次复制完整接入包，粘贴给 Cursor / Claude / 外接 Agent 即可连接。"
   },
   "apiAccess.agentTitle": {
-    "en": "Connect this workspace (for agents)",
-    "zh": "接入本工作区（给 Agent）"
+    "en": "Connect this project (for agents)",
+    "zh": "接入本项目（给 Agent）"
   },
   "apiAccess.agentTokenHint": {
-    "en": "Short-lived user JWT (default 120 min). Workspace keys cannot create workspaces or manage share; advanced only.",
-    "zh": "短时用户 JWT（默认 120 分钟）。工作区密钥不能建库或管分享；仅高级自动化需要。"
+    "en": "Short-lived user JWT (default 120 min). Project keys cannot create projects or manage share; advanced only.",
+    "zh": "短时用户 JWT（默认 120 分钟）。项目密钥不能建库或管分享；仅高级自动化需要。"
   },
   "apiAccess.agentTokenTitle": {
-    "en": "User agent token (create workspace / share tools)",
+    "en": "User agent token (create project / share tools)",
     "zh": "用户态 agent token（建库 / 分享工具）"
   },
   "apiAccess.copied": {
@@ -1004,8 +1088,8 @@
     "zh": "创建密钥"
   },
   "apiAccess.createSubtitle": {
-    "en": "Keys are scoped to this workspace for indexing capability and rate limits.",
-    "zh": "按工作区粒度创建密钥，控制索引能力与频率限制。"
+    "en": "Keys are scoped to this project for indexing capability and rate limits.",
+    "zh": "按项目粒度创建密钥，控制索引能力与频率限制。"
   },
   "apiAccess.createTitle": {
     "en": "Create API key",
@@ -1040,8 +1124,8 @@
     "zh": "创建 API 密钥失败"
   },
   "apiAccess.errInvalidWorkspaceId": {
-    "en": "Invalid workspace id ({id} is not a UUID); no API call was made.",
-    "zh": "工作区 ID 无效（{id} 不是 UUID），未发起 API 请求。"
+    "en": "Invalid project id ({id} is not a UUID); no API call was made.",
+    "zh": "项目 ID 无效（{id} 不是 UUID），未发起 API 请求。"
   },
   "apiAccess.errLoadKeys": {
     "en": "Failed to load API keys",
@@ -1052,8 +1136,8 @@
     "zh": "签发 agent token 失败"
   },
   "apiAccess.errMissingWorkspaceId": {
-    "en": "Missing workspace id; no API call was made. Check the route.",
-    "zh": "工作区 ID 缺失，未发起 API 请求。请检查路由参数。"
+    "en": "Missing project id; no API call was made. Check the route.",
+    "zh": "项目 ID 缺失，未发起 API 请求。请检查路由参数。"
   },
   "apiAccess.errNameRequired": {
     "en": "Enter a key name.",
@@ -1092,8 +1176,8 @@
     "zh": "过期时间 RFC3339（可选）"
   },
   "apiAccess.listSubtitle": {
-    "en": "Only active workspace API keys are listed.",
-    "zh": "仅展示当前仍处于生效状态的工作区 API 密钥。"
+    "en": "Only active project API keys are listed.",
+    "zh": "仅展示当前仍处于生效状态的项目 API 密钥。"
   },
   "apiAccess.listTitle": {
     "en": "Created keys",
@@ -1160,8 +1244,8 @@
     "zh": "已复制完整接入包，可粘贴给 Agent"
   },
   "apiAccess.packNeedKey": {
-    "en": "Create a workspace key above to enable the primary copy action.",
-    "zh": "请先在上方创建工作区密钥，主按钮才会启用。"
+    "en": "Create a project key above to enable the primary copy action.",
+    "zh": "请先在上方创建项目密钥，主按钮才会启用。"
   },
   "apiAccess.packPreviewTitle": {
     "en": "Pack preview",
@@ -1176,8 +1260,8 @@
     "zh": "索引（index）"
   },
   "apiAccess.permNote": {
-    "en": "API keys cover source management and knowledge-base query only; chat and web search are not available by default.",
-    "zh": "API 密钥只支持资料管理与知识库查询；聊天与网络搜索默认不可用。"
+    "en": "API keys cover source management and project retrieval only; chat and web search are not available by default.",
+    "zh": "API 密钥只支持资料管理与项目检索；聊天与网络搜索默认不可用。"
   },
   "apiAccess.permQuery": {
     "en": "Query",
@@ -1248,8 +1332,8 @@
     "zh": "登录失败：{error}"
   },
   "auth.loginHeading": {
-    "en": "Sign in to Context-OS",
-    "zh": "登录 Context-OS"
+    "en": "Sign in to Context OS",
+    "zh": "登录 Context OS"
   },
   "auth.loginLead": {
     "en": "Enter your credentials to continue",
@@ -1280,8 +1364,8 @@
     "zh": "注册失败：{error}"
   },
   "auth.registerHeading": {
-    "en": "Create a Context-OS account",
-    "zh": "注册 Context-OS"
+    "en": "Create a Context OS account",
+    "zh": "注册 Context OS"
   },
   "auth.registerLead": {
     "en": "Create an account to get started",
@@ -1468,8 +1552,8 @@
     "zh": "登录中…"
   },
   "authLoginSubtitle": {
-    "en": "Sign in to continue into your workspace",
-    "zh": "登录以继续进入您的工作区"
+    "en": "Sign in to continue into your project",
+    "zh": "登录以继续进入您的项目"
   },
   "authLoginTitle": {
     "en": "Welcome back",
@@ -1528,8 +1612,8 @@
     "zh": "创建账号失败，请稍后再试。"
   },
   "authRegisterSubtitle": {
-    "en": "Create your account with email to get started with Context-OS.",
-    "zh": "使用邮箱创建账号，开始使用 Context-OS。"
+    "en": "Create your account with email to get started with Context OS.",
+    "zh": "使用邮箱创建账号，开始使用 Context OS。"
   },
   "authResetBackToLogin": {
     "en": "Back to sign in",
@@ -1632,8 +1716,8 @@
     "zh": "去注册"
   },
   "chat.allWorkspaces": {
-    "en": "View all workspaces",
-    "zh": "查看全部工作区"
+    "en": "View all projects",
+    "zh": "查看全部项目"
   },
   "chat.attachFile": {
     "en": "Attach file",
@@ -1652,8 +1736,8 @@
     "zh": "本会话文件"
   },
   "chat.citationScope.workspace": {
-    "en": "Workspace material",
-    "zh": "工作区资料"
+    "en": "Project material",
+    "zh": "项目资料"
   },
   "chat.citationTombstone": {
     "en": "Source deleted. Citation facts retained only.",
@@ -1779,6 +1863,10 @@
     "en": "Safety checks adjusted this answer. Retrieval notes: {reasons}",
     "zh": "本轮输出经过内容护栏处理。检索观察：{reasons}"
   },
+  "chat.heroTitle": {
+    "en": "What would you like to explore today?",
+    "zh": "今天想探索什么？"
+  },
   "chat.heroEmpty": {
     "en": "Ask a question about the available materials.",
     "zh": "围绕当前资料开始提问。"
@@ -1816,8 +1904,8 @@
     "zh": "当前模型配置"
   },
   "chat.modelRole.agent": {
-    "en": "Workspace agent",
-    "zh": "工作区 Agent"
+    "en": "Project agent",
+    "zh": "项目 Agent"
   },
   "chat.modelRole.quickChatDefault": {
     "en": "Chat · qwen3.8-flash (default)",
@@ -1840,8 +1928,8 @@
     "zh": "打开来源"
   },
   "chat.pageTitle": {
-    "en": "Context-OS chat",
-    "zh": "Context-OS 对话"
+    "en": "Context OS chat",
+    "zh": "Context OS 对话"
   },
   "chat.personalContext": {
     "en": "This chat",
@@ -1992,8 +2080,8 @@
     "zh": "关闭会话"
   },
   "chat.sidebarLabel": {
-    "en": "Chats and workspaces",
-    "zh": "对话与工作区"
+    "en": "Chats and projects",
+    "zh": "对话与项目"
   },
   "chat.signInToSend": {
     "en": "Sign in to ask",
@@ -2036,12 +2124,12 @@
     "zh": "网页来源"
   },
   "chat.workspaceContext": {
-    "en": "Workspace · {name}",
-    "zh": "工作区 · {name}"
+    "en": "Project · {name}",
+    "zh": "项目 · {name}"
   },
   "chat.workspaces": {
-    "en": "Workspaces",
-    "zh": "工作区"
+    "en": "Projects",
+    "zh": "项目"
   },
   "commandPalette.empty": {
     "en": "No matches",
@@ -2049,7 +2137,7 @@
   },
   "commandPalette.group.billing": {
     "en": "Plan & wallet",
-    "zh": "会员与余额"
+    "zh": "套餐与余额"
   },
   "commandPalette.group.help": {
     "en": "Help & client",
@@ -2068,8 +2156,8 @@
     "zh": "文档"
   },
   "commandPalette.group.workspaces": {
-    "en": "Workspaces",
-    "zh": "工作区"
+    "en": "Projects",
+    "zh": "项目"
   },
   "commandPalette.hint": {
     "en": "↑↓ select · Enter open · Esc close",
@@ -2092,12 +2180,12 @@
     "zh": "正在搜索…"
   },
   "commandPalette.loadingWorkspaces": {
-    "en": "Loading workspaces…",
-    "zh": "正在加载工作区…"
+    "en": "Loading projects…",
+    "zh": "正在加载项目…"
   },
   "commandPalette.placeholder": {
-    "en": "Search sessions, workspaces, docs, and pages…",
-    "zh": "搜索会话、工作区、文档与页面…"
+    "en": "Search sessions, projects, docs, and pages…",
+    "zh": "搜索会话、项目、文档与页面…"
   },
   "commandPalette.sessionLabel": {
     "en": "Session · {title}",
@@ -2164,20 +2252,20 @@
     "zh": "确认创建"
   },
   "dashboard.createFailed": {
-    "en": "Failed to create workspace: {error}",
-    "zh": "创建工作区失败：{error}"
+    "en": "Failed to create project: {error}",
+    "zh": "创建项目失败：{error}"
   },
   "dashboard.createWorkspace": {
-    "en": "+ New workspace",
-    "zh": "+ 新建工作区"
+    "en": "+ New project",
+    "zh": "+ 新建项目"
   },
   "dashboard.creating": {
     "en": "Creating…",
     "zh": "创建中…"
   },
   "dashboard.deleted": {
-    "en": "Workspace deleted",
-    "zh": "已删除工作区"
+    "en": "Project deleted",
+    "zh": "已删除项目"
   },
   "dashboard.docCount": {
     "en": "{count} sources",
@@ -2200,20 +2288,20 @@
     "zh": "已更新收藏"
   },
   "dashboard.filterLabel": {
-    "en": "Workspace filters",
-    "zh": "工作区筛选"
+    "en": "Project filters",
+    "zh": "项目筛选"
   },
   "dashboard.irreversible": {
     "en": "This cannot be undone.",
     "zh": "删除后不可恢复。"
   },
   "dashboard.loadFailed": {
-    "en": "Failed to load workspaces: {error}",
-    "zh": "加载工作区失败：{error}"
+    "en": "Failed to load projects: {error}",
+    "zh": "加载项目失败：{error}"
   },
   "dashboard.loadingList": {
-    "en": "Loading workspaces…",
-    "zh": "正在加载工作区列表…"
+    "en": "Loading projects…",
+    "zh": "正在加载项目列表…"
   },
   "dashboard.renamed": {
     "en": "Renamed",
@@ -2240,24 +2328,24 @@
     "zh": "收藏"
   },
   "dashboard.title": {
-    "en": "Workspaces",
-    "zh": "工作区与持久知识库"
+    "en": "Projects",
+    "zh": "项目"
   },
   "dashboard.workspaceDesc": {
     "en": "Description (optional)",
     "zh": "描述 (可选)"
   },
   "dashboard.workspaceDescPlaceholder": {
-    "en": "What this workspace is for",
-    "zh": "说明知识库范畴"
+    "en": "What this project is for",
+    "zh": "说明项目范畴"
   },
   "dashboard.workspaceName": {
-    "en": "Workspace name",
-    "zh": "工作区名称"
+    "en": "Project name",
+    "zh": "项目名称"
   },
   "dashboard.workspaceNamePlaceholder": {
-    "en": "e.g. Research library",
-    "zh": "例如：材料研发知识库"
+    "en": "e.g. Materials research",
+    "zh": "例如：材料研发项目"
   },
   "dashboardAccountLink": {
     "en": "Account",
@@ -2292,32 +2380,32 @@
     "zh": "偏好"
   },
   "dashboardBackToDashboard": {
-    "en": "← Dashboard",
-    "zh": "← 工作台"
+    "en": "← Projects",
+    "zh": "← 项目"
   },
   "dashboardBackToWorkspaces": {
-    "en": "Back to dashboard",
-    "zh": "返回工作台"
+    "en": "Back to projects",
+    "zh": "返回项目"
   },
   "dashboardBillingLink": {
     "en": "Usage",
     "zh": "用量信息"
   },
   "dashboardBrandSubtitle": {
-    "en": "Workspace dashboard",
-    "zh": "工作区控制台"
+    "en": "Projects",
+    "zh": "项目总览"
   },
   "dashboardByWorkspace": {
-    "en": "By workspace",
-    "zh": "按工作区"
+    "en": "By project",
+    "zh": "按项目"
   },
   "dashboardChartTotal": {
     "en": "Range total {n}",
     "zh": "区间合计 {n}"
   },
   "dashboardCreateFirst": {
-    "en": "Create the first workspace",
-    "zh": "创建第一个工作区"
+    "en": "Create the first project",
+    "zh": "创建第一个项目"
   },
   "dashboardCreatedAtColumn": {
     "en": "Created",
@@ -2328,60 +2416,60 @@
     "zh": "确定删除「{title}」吗？此操作无法撤销。"
   },
   "dashboardDeleteDialogTitle": {
-    "en": "Delete workspace",
-    "zh": "删除工作区"
+    "en": "Delete project",
+    "zh": "删除项目"
   },
   "dashboardDrillDown": {
     "en": "Share center",
     "zh": "分享中心"
   },
   "dashboardEmptyAllTitle": {
-    "en": "No workspaces yet",
-    "zh": "还没有工作区"
+    "en": "No projects yet",
+    "zh": "还没有项目"
   },
   "dashboardEmptyBody": {
-    "en": "Create a workspace first, then jump into the workspace shell.",
-    "zh": "先创建一个工作区，再进入使用。"
+    "en": "Create a project first, then jump into the project shell.",
+    "zh": "先创建一个项目，再进入使用。"
   },
   "dashboardEmptyDescription": {
     "en": "No description",
     "zh": "暂无描述"
   },
   "dashboardEmptyFavoritesTitle": {
-    "en": "No favorited workspaces yet",
-    "zh": "还没有收藏的工作区"
+    "en": "No favorited projects yet",
+    "zh": "还没有收藏的项目"
   },
   "dashboardFilterAll": {
     "en": "All",
     "zh": "全部"
   },
   "dashboardFilterWorkspace": {
-    "en": "Workspace",
-    "zh": "工作区"
+    "en": "Project",
+    "zh": "项目"
   },
   "dashboardHeadingAll": {
-    "en": "All workspaces",
-    "zh": "全部工作区"
+    "en": "All projects",
+    "zh": "全部项目"
   },
   "dashboardHeadingCount": {
-    "en": "{count} workspaces",
-    "zh": "{count} 个工作区"
+    "en": "{count} projects",
+    "zh": "{count} 个项目"
   },
   "dashboardHeadingFavorites": {
     "en": "Favorites",
     "zh": "我的收藏"
   },
   "dashboardHeadingMine": {
-    "en": "My workspaces",
-    "zh": "我的工作区"
+    "en": "My projects",
+    "zh": "我的项目"
   },
   "dashboardListLabel": {
-    "en": "Workspace list",
-    "zh": "工作区列表"
+    "en": "Project list",
+    "zh": "项目列表"
   },
   "dashboardLoadError": {
-    "en": "Failed to load workspaces.",
-    "zh": "加载工作区失败。"
+    "en": "Failed to load projects.",
+    "zh": "加载项目失败。"
   },
   "dashboardLoading": {
     "en": "Loading…",
@@ -2396,8 +2484,8 @@
     "zh": "退出登录"
   },
   "dashboardNewWorkspace": {
-    "en": "New workspace",
-    "zh": "新建工作区"
+    "en": "New project",
+    "zh": "新建项目"
   },
   "dashboardProfileLink": {
     "en": "Profile",
@@ -2412,8 +2500,8 @@
     "zh": "近 7 天"
   },
   "dashboardRenameDialogTitle": {
-    "en": "Rename workspace",
-    "zh": "重命名工作区"
+    "en": "Rename project",
+    "zh": "重命名项目"
   },
   "dashboardRenameSubmit": {
     "en": "Save",
@@ -2436,8 +2524,8 @@
     "zh": "全局搜索"
   },
   "dashboardSearchEmptyIdle": {
-    "en": "Type to search sessions, workspaces, and sources.",
-    "zh": "输入关键词，全局搜索会话、工作区和资料。"
+    "en": "Type to search sessions, projects, and sources.",
+    "zh": "输入关键词，全局搜索会话、项目和资料。"
   },
   "dashboardSearchEmptyNoMatch": {
     "en": "No matching results",
@@ -2448,12 +2536,12 @@
     "zh": "全局搜索"
   },
   "dashboardSearchPlaceholder": {
-    "en": "Search sessions, workspaces, sources…",
-    "zh": "搜索会话、工作区、资料…"
+    "en": "Search sessions, projects, sources…",
+    "zh": "搜索会话、项目、资料…"
   },
   "dashboardShareAnalyticsSubtitle": {
-    "en": "Aggregate views across shared workspaces. Drill into Share center for one workspace.",
-    "zh": "全部已分享工作区的访问汇总。下钻进入该工作区的「分享中心」看单库趋势与访客活动。"
+    "en": "Aggregate views across shared projects. Drill into Share center for one project.",
+    "zh": "全部已分享项目的访问汇总。下钻进入该项目的「分享中心」看单库趋势与访客活动。"
   },
   "dashboardShareAnalyticsTitle": {
     "en": "Share traffic",
@@ -2468,8 +2556,8 @@
     "zh": "分享访问"
   },
   "dashboardSharedWorkspaces": {
-    "en": "Shared workspaces",
-    "zh": "已分享工作区"
+    "en": "Shared projects",
+    "zh": "已分享项目"
   },
   "dashboardSortRecent": {
     "en": "Created",
@@ -2512,12 +2600,12 @@
     "zh": "我的收藏"
   },
   "dashboardTabMine": {
-    "en": "My workspaces",
-    "zh": "我的工作区"
+    "en": "My projects",
+    "zh": "我的项目"
   },
   "dashboardTabsLabel": {
-    "en": "Workspace tabs",
-    "zh": "工作区标签"
+    "en": "Project tabs",
+    "zh": "项目标签"
   },
   "dashboardTimeDimension": {
     "en": "Time range",
@@ -2544,32 +2632,32 @@
     "zh": "独立访客"
   },
   "dashboardUntitledWorkspace": {
-    "en": "Untitled workspace",
-    "zh": "未命名工作区"
+    "en": "Untitled project",
+    "zh": "未命名项目"
   },
   "dashboardViewCard": {
     "en": "Cards",
     "zh": "卡片"
   },
   "dashboardViewGridLabel": {
-    "en": "Workspace cards",
-    "zh": "工作区卡片"
+    "en": "Project cards",
+    "zh": "项目卡片"
   },
   "dashboardViewList": {
     "en": "List",
     "zh": "列表"
   },
   "dashboardViewModeLabel": {
-    "en": "Workspace view mode",
-    "zh": "工作区视图模式"
+    "en": "Project view mode",
+    "zh": "项目视图模式"
   },
   "dashboardViewTrend": {
     "en": "View trend",
     "zh": "访问趋势"
   },
   "dashboardViewTrendSubtitle": {
-    "en": "Daily views (bars). Change range or workspace to refresh totals.",
-    "zh": "按日访问量（柱状）。切换时间维度或工作区可刷新下方汇总。"
+    "en": "Daily views (bars). Change range or project to refresh totals.",
+    "zh": "按日访问量（柱状）。切换时间维度或项目可刷新下方汇总。"
   },
   "dashboardViews30d": {
     "en": "Last 30d views",
@@ -2588,8 +2676,8 @@
     "zh": "名称"
   },
   "desktop.activateInClient": {
-    "en": "Activate in Context-OS",
-    "zh": "在 Context-OS 中激活"
+    "en": "Activate in Context OS",
+    "zh": "在 Context OS 中激活"
   },
   "desktop.activateRedirect": {
     "en": "The client is free — no activation. Redirecting to the download page…",
@@ -2657,7 +2745,7 @@
   },
   "desktop.cloudLoginPrivacyHint": {
     "en": "🔒 Privacy First: Your local docs, vector indexes, and chat history never leave your machine.",
-    "zh": "🔒 数据隐私承诺：您的知识库文档、向量索引与聊天记录仅保存在本机。"
+    "zh": "🔒 数据隐私承诺：您的项目文档、向量索引与聊天记录仅保存在本机。"
   },
   "desktop.cloudLoginRegister": {
     "en": "Sign up →",
@@ -2665,7 +2753,7 @@
   },
   "desktop.cloudLoginSubmit": {
     "en": "Sign in & continue",
-    "zh": "登录并进入工作区"
+    "zh": "登录并进入项目"
   },
   "desktop.cloudLoginSubmitting": {
     "en": "Signing in & initializing…",
@@ -2676,8 +2764,8 @@
     "zh": "登录账号以启用官方模型开箱即用。文档与索引全程保留在您的本地设备。"
   },
   "desktop.cloudLoginTitle": {
-    "en": "Welcome to Context-OS",
-    "zh": "欢迎使用 Context-OS"
+    "en": "Welcome to Context OS",
+    "zh": "欢迎使用 Context OS"
   },
   "desktop.ctaTitle": {
     "en": "Download & related",
@@ -2760,8 +2848,8 @@
     "zh": "退出云登录"
   },
   "desktop.drawer.logoutConfirm": {
-    "en": "Sign out? Official relay models will be paused; your local workspaces and history remain intact.",
-    "zh": "确认退出登录？退出后将暂停官方模型中继服务，您的本地知识库与历史记录将完整保留。"
+    "en": "Sign out? Official relay models will be paused; your local projects and history remain intact.",
+    "zh": "确认退出登录？退出后将暂停官方模型中继服务，您的本地项目与历史记录将完整保留。"
   },
   "desktop.drawer.logoutConfirmAction": {
     "en": "Confirm sign-out",
@@ -2848,8 +2936,8 @@
     "zh": "完全免费使用客户端；需要上云分享时再升级云端名额"
   },
   "desktop.feature6": {
-    "en": "Optional cloud workspace sync. Public sharing requires publish-to-cloud (vector import, no re-ingest) and still follows cloud plan limits",
-    "zh": "可选与云端工作区互通。对外分享需先发布到云端（向量导入、不重灌库），仍走云端档位规则"
+    "en": "Optional cloud project sync. Public sharing requires publish-to-cloud (vector import, no re-ingest) and still follows cloud plan limits",
+    "zh": "可选与云端项目互通。对外分享需先发布到云端（向量导入、不重灌库），仍走云端档位规则"
   },
   "desktop.installStep1": {
     "en": "Download the Windows client installer",
@@ -2872,8 +2960,8 @@
     "zh": "Agent 接入说明"
   },
   "desktop.licensesSubtitle": {
-    "en": "Manage Context-OS licenses and activated devices",
-    "zh": "管理 Context-OS 授权与已激活设备"
+    "en": "Manage Context OS licenses and activated devices",
+    "zh": "管理 Context OS 授权与已激活设备"
   },
   "desktop.needClientHint": {
     "en": "Don't have the client yet? Download it before activating.",
@@ -2888,8 +2976,8 @@
     "zh": "当前为便携版 EXE：下载后直接运行即可（建议固定安装目录）。"
   },
   "desktop.productTitle": {
-    "en": "AI knowledge base desktop client · free",
-    "zh": "AI 知识库桌面客户端 · 完全免费"
+    "en": "Context OS desktop client · free",
+    "zh": "Context OS 桌面客户端 · 完全免费"
   },
   "desktop.sha256Label": {
     "en": "SHA256",
@@ -2916,8 +3004,8 @@
     "zh": "版本"
   },
   "desktop.welcomeTitle": {
-    "en": "Welcome to Context-OS",
-    "zh": "欢迎使用 Context-OS"
+    "en": "Welcome to Context OS",
+    "zh": "欢迎使用 Context OS"
   },
   "desktopBuy.back": {
     "en": "← Back to the client page",
@@ -2928,8 +3016,8 @@
     "zh": "下载桌面安装包"
   },
   "desktopBuy.freeBody": {
-    "en": "The desktop client is free to download and use. Cloud models still use wallet top-up or a membership plan.",
-    "zh": "根据最新 ADR-0010 规范，Context-OS 桌面客户端已面向所有用户免费开放下载与连接，无需额外激活授权卡。云端高级模型服务可通过按量充值或订阅 Pro 会员解锁。"
+    "en": "The desktop client is free to download and use. Cloud models still use wallet top-up or a plan plan.",
+    "zh": "根据最新 ADR-0010 规范，Context OS 桌面客户端已面向所有用户免费开放下载与连接，无需额外激活授权卡。云端高级模型服务可通过按量充值或订阅 Pro 套餐解锁。"
   },
   "desktopBuy.freeTitle": {
     "en": "The client is free",
@@ -2940,12 +3028,12 @@
     "zh": "独立桌面版本，原生流畅体验，支持本地或私有算力"
   },
   "desktopBuy.title": {
-    "en": "Context-OS desktop client",
-    "zh": "Context-OS 桌面客户端购买与授权"
+    "en": "Context OS desktop client",
+    "zh": "Context OS 桌面客户端购买与授权"
   },
   "desktopBuy.upgradeCta": {
     "en": "Upgrade or top up →",
-    "zh": "升级云端会员 / 充值 →"
+    "zh": "升级云端套餐 / 充值 →"
   },
   "gateCheckingSession": {
     "en": "Checking your session...",
@@ -2964,12 +3052,12 @@
     "zh": "账户设置"
   },
   "helpApiAccessAutomationBody": {
-    "en": "Scripts and coding agents should use a workspace API key with MCP. On the desktop client, context-os-mcp (stdio) forwards to 127.0.0.1:18080; HTTP POST /api/v1/mcp also works. Copy snippets from workspace API Access → For agents.",
-    "zh": "脚本与 coding agent 请用工作区 API 密钥调用 MCP。本机客户端可用 context-os-mcp（stdio）转发到 127.0.0.1:18080；也可用 HTTP POST /api/v1/mcp。配置片段在工作区 API Access「给 Agent 用」。"
+    "en": "Scripts and coding agents should use a project API key with MCP. Call HTTP POST /api/v1/mcp with the key. Configuration snippet lives in the project API Access page.",
+    "zh": "脚本与 coding agent 请用项目 API 密钥调用 MCP（HTTP POST /api/v1/mcp）。配置片段在项目 API Access 页。"
   },
   "helpApiAccessAutomationStep1": {
-    "en": "Create a workspace in the UI, open API Access on that workspace, and mint a key with index/query.",
-    "zh": "在产品 UI 创建 Workspace，打开该工作区的 API Access，创建带 index/query 的密钥。"
+    "en": "Create a project in the app, open API Access on that project, and mint a key with index/query.",
+    "zh": "在产品 UI 创建项目，打开该项目的 API Access，创建带 index/query 的密钥。"
   },
   "helpApiAccessAutomationStep2": {
     "en": "Desktop: build or stage context-os (includes context-os-mcp), set CONTEXT_OS_API_KEY, then run context-os status.",
@@ -2996,16 +3084,16 @@
     "zh": "你会在这里找到"
   },
   "helpApiAccessSubtitle": {
-    "en": "API access for personal users. Each workspace has its own keys; automated agents should use the agent docs.",
-    "zh": "面向个人用户的 API 接入说明。每个工作区单独管理密钥；自动化代理请使用 agent 文档。"
+    "en": "API access for personal users. Each project has its own keys; automated agents should use the agent docs.",
+    "zh": "面向个人用户的 API 接入说明。每个项目单独管理密钥；自动化代理请使用 agent 文档。"
   },
   "helpApiAccessTitle": {
     "en": "API Access",
     "zh": "API 访问"
   },
   "helpBackDashboard": {
-    "en": "Back to dashboard",
-    "zh": "返回 Dashboard"
+    "en": "Back to projects",
+    "zh": "返回项目"
   },
   "helpBackHelp": {
     "en": "Back to help",
@@ -3024,16 +3112,16 @@
     "zh": "如果遇到 401 或 403，先确认当前 token 是否仍然有效。"
   },
   "helpItemApi1": {
-    "en": "Each workspace can create and revoke its own API keys.",
-    "zh": "每个工作区可以单独创建和撤销 API 密钥。"
+    "en": "Each project can create and revoke its own API keys.",
+    "zh": "每个项目可以单独创建和撤销 API 密钥。"
   },
   "helpItemApi2": {
     "en": "API Access shows scopes, rate limits, and one-time plaintext key reveal.",
     "zh": "当前 API Access 页面提供权限、速率限制和一次性明文 key 展示。"
   },
   "helpItemApi3": {
-    "en": "Workspace API keys only cover uploads, URL imports, and knowledge-base queries for that workspace. Create the workspace in the app first, then mint a key here.",
-    "zh": "工作区 API 密钥只用于该工作区的资料上传、URL 导入和知识库查询；先在应用里创建工作区，再在此页创建密钥。"
+    "en": "Project API keys only cover uploads, URL imports, and project retrieval for that project. Create the project in the app first, then mint a key here.",
+    "zh": "项目 API 密钥只用于该项目的资料上传、URL 导入和项目检索；先在应用里创建项目，再在此页创建密钥。"
   },
   "helpItemApiAgentDocs": {
     "en": "Open the agent API docs",
@@ -3048,8 +3136,8 @@
     "zh": "Share Center 支持访问级别、分享链接、成员邀请和访问日志。"
   },
   "helpItemCollab2": {
-    "en": "Public share links open a read-only shared workspace page.",
-    "zh": "公开分享链接会落到只读的 shared workspace 页面。"
+    "en": "Public share links open a read-only shared project page.",
+    "zh": "公开分享链接会落到只读的共享项目页面。"
   },
   "helpItemCollab3": {
     "en": "Invite flows let signed-out users sign in or register before accepting access.",
@@ -3076,36 +3164,36 @@
     "zh": "支持上传文件和添加 URL 资料源。"
   },
   "helpItemDocs2": {
-    "en": "Sessions can limit retrieval to selected documents, which shapes what the knowledge base can cite.",
-    "zh": "会话可以按资料勾选限定检索范围，直接影响知识库回答所用的文档。"
+    "en": "Sessions can limit retrieval to selected documents, which shapes what the project can cite.",
+    "zh": "会话可以按资料勾选限定检索范围，直接影响项目回答所用的资料。"
   },
   "helpItemDocs3": {
     "en": "If source state looks wrong, reindex it and watch status changes in the right rail.",
     "zh": "资料状态异常时可以执行重建索引，并在右侧面板观察状态变化。"
   },
   "helpItemTroubleshooting1": {
-    "en": "If share pages are empty, confirm sharing is enabled. Desktop local libraries must publish to the cloud first.",
-    "zh": "分享页没有数据时，先确认该工作区是否已经启用分享链接。桌面本机库需先「发布到云端」再开分享。"
+    "en": "If share pages are empty, confirm sharing is enabled for that project.",
+    "zh": "分享页没有数据时，先确认该项目是否已经启用分享链接。"
   },
   "helpItemTroubleshooting2": {
-    "en": "If API calls fail, check the key is still active, unexpired, and targeting the correct workspace path.",
-    "zh": "API 调用失败时，先确认密钥仍处于生效状态、没有过期，且命中了正确的 workspace 路径。"
+    "en": "If API calls fail, check the key is still active, unexpired, and targeting the correct project path.",
+    "zh": "API 调用失败时，先确认密钥仍处于生效状态、没有过期，且命中了正确的项目路径。"
   },
   "helpItemTroubleshooting3": {
     "en": "If UI copy or state looks inconsistent, verify you are not still on a compatibility redirect path.",
     "zh": "界面文案或状态不一致时，优先检查当前路由是否仍停留在兼容跳转链路上。"
   },
   "helpItemWorkspace1": {
-    "en": "Each workspace contains history on the left, chat in the middle, and sources plus notes on the right.",
-    "zh": "每个工作区包含左侧历史、中间对话区，以及右侧资料和笔记面板。"
+    "en": "Each project contains history on the left, chat in the middle, and sources plus notes on the right.",
+    "zh": "每个项目包含左侧历史、中间对话区，以及右侧资料和笔记面板。"
   },
   "helpItemWorkspace2": {
     "en": "The history list supports filtering, and opening a thread restores its messages.",
     "zh": "历史列表支持关键词过滤；点击已有线程会恢复对应会话消息。"
   },
   "helpItemWorkspace3": {
-    "en": "The top bar now provides Share, API Access, and New Workspace shortcuts; account settings live in the account menu on the right.",
-    "zh": "顶栏现在提供分享、API Access 和新建工作区快捷入口，账户相关设置收进右侧账户菜单。"
+    "en": "The top bar provides Share, API Access, and New Project shortcuts; account settings live in the user menu at the bottom of the rail.",
+    "zh": "顶栏提供分享、API Access 和新建项目快捷入口，账户相关设置在左栏底部用户菜单。"
   },
   "helpItemWrite1": {
     "en": "Enter a topic to auto-research, outline, and draft a long-form article in sections.",
@@ -3152,16 +3240,16 @@
     "zh": "6. 常见排查"
   },
   "helpSectionWorkspaceTitle": {
-    "en": "2. Workspaces & sessions",
-    "zh": "2. 工作区与会话"
+    "en": "2. Projects & sessions",
+    "zh": "2. 项目与会话"
   },
   "helpSectionWriteTitle": {
     "en": "Write mode",
     "zh": "Write 模式"
   },
   "helpSubtitle": {
-    "en": "A wiki-style guide to Context-OS core workflows, API boundaries, and the first troubleshooting path to check.",
-    "zh": "按 Wiki 方式整理 Context-OS 的核心工作流、API 能力边界，以及出现问题时的优先排查路径。"
+    "en": "A wiki-style guide to Context OS core workflows, API boundaries, and the first troubleshooting path to check.",
+    "zh": "按 Wiki 方式整理 Context OS 的核心工作流、API 能力边界，以及出现问题时的优先排查路径。"
   },
   "helpTitle": {
     "en": "Help center",
@@ -3208,20 +3296,20 @@
     "zh": "用时"
   },
   "home.seoBulletAgents": {
-    "en": "External agents (MCP / API): mint per-workspace keys and connect the knowledge base to agents like Cursor or Claude over MCP or HTTP API.",
-    "zh": "外接 Agent（MCP / API）：每个工作区可单独创建密钥，通过 MCP 或 HTTP API 把知识库接到 Cursor、Claude 等 Agent。"
+    "en": "External agents (MCP / API): mint per-project keys and connect the knowledge base to agents like Cursor or Claude over MCP or HTTP API.",
+    "zh": "外接 Agent（MCP / API）：每个项目可单独创建密钥，通过 MCP 或 HTTP API 把知识库接到 Cursor、Claude 等 Agent。"
   },
   "home.seoBulletDiff": {
-    "en": "Unique advantage in open connectivity: differing from standalone notes, Context OS turns ingested docs into structured retrieval surfaces accessible to external agents via MCP/API, with shareable guest workspaces (see comparison guide).",
+    "en": "Unique advantage in open connectivity: differing from standalone notes, Context OS turns ingested docs into structured retrieval surfaces accessible to external agents via MCP/API, with shareable guest projects (see comparison guide).",
     "zh": "独特优势在于开放连接：与单机笔记或封闭知识库形成显著差异，Context OS 文档入库后即成结构化检索面，可直接通过 MCP / API 开放给外部 Agent 调用，并支持向访客分享免登录公开库（详见选型对比）。"
   },
   "home.seoBulletDocs": {
-    "en": "Docs in, answers out: upload files or paste URLs as sources; scope retrieval per workspace, with answers traceable to specific documents.",
+    "en": "Docs in, answers out: upload files or paste URLs as sources; scope retrieval per project, with answers traceable to specific documents.",
     "zh": "文档入库与问答：上传文件或粘贴 URL 即成资料源；提问可按库限定检索范围，回答可溯源到具体文档。"
   },
   "home.seoBulletShare": {
-    "en": "Membership & share slots: start free; upgrade for more shareable slots so guests can browse public workspaces without signing in.",
-    "zh": "会员与分享名额：免费档即可建仓；升级会员获得更多可分享名额，访客免登录浏览公开库。"
+    "en": "Plan & share slots: start free; upgrade for more shareable slots so guests can browse public projects without signing in.",
+    "zh": "套餐与分享名额：免费档即可建仓；升级套餐获得更多可分享名额，访客免登录浏览公开库。"
   },
   "home.seoCtaAgents": {
     "en": "Agent access guide",
@@ -3241,7 +3329,7 @@
   },
   "home.seoCtaIntegrations": {
     "en": "Integrations",
-    "zh": "集成承接"
+    "zh": "集成"
   },
   "home.seoCtaPricing": {
     "en": "View pricing",
@@ -3260,16 +3348,16 @@
     "zh": "文档入库与问答"
   },
   "home.seoSectionShare": {
-    "en": "Membership & share slots",
-    "zh": "会员与可分享名额"
+    "en": "Plan & share slots",
+    "zh": "套餐与可分享名额"
   },
   "home.seoSubtitle": {
-    "en": "Turn scattered documents into a searchable, shareable, AI-citable personal AI knowledge base — ask questions yourself, or open a workspace to guests and external agents.",
+    "en": "Turn scattered documents into a searchable, shareable, AI-citable personal AI knowledge base — ask questions yourself, or open a project to guests and external agents.",
     "zh": "把分散的文档变成可检索、可分享、可被 AI 引用的个人 AI 知识库：自己问答，也可以把库开放给访客或外接 Agent。"
   },
   "home.seoTitle": {
-    "en": "Context OS by ContextLM — a locally deployable personal AI knowledge base",
-    "zh": "Context OS（ContextLM 旗下）— 可本地部署的个人 AI 知识库"
+    "en": "Context OS by ContextLM — a searchable, shareable personal AI knowledge base",
+    "zh": "Context OS（ContextLM 旗下）— 可检索、可分享的个人 AI 知识库"
   },
   "home.seoUpdated": {
     "en": "Page copy last updated: {date}",
@@ -3396,8 +3484,8 @@
     "zh": "通知"
   },
   "paywall.body": {
-    "en": "You may have hit the free allowance, or this library feature needs a paid plan.",
-    "zh": "您可能已超出免费体验额度，或正在访问受限的持久知识库高级能力。升级后可立享高速专属通道。"
+    "en": "You may have hit the free allowance, or this project feature needs a paid plan.",
+    "zh": "您可能已超出免费体验额度，或正在访问受限的项目高级能力。升级后可立享高速专属通道。"
   },
   "paywall.pricingCta": {
     "en": "View pricing and upgrade →",
@@ -3409,7 +3497,7 @@
   },
   "paywall.title": {
     "en": "Upgrade to continue",
-    "zh": "需升级会员以继续使用"
+    "zh": "需升级套餐以继续使用"
   },
   "paywall.topupCta": {
     "en": "Top up the wallet",
@@ -3420,8 +3508,8 @@
     "zh": "稍后再说"
   },
   "paywallErrorBackDashboard": {
-    "en": "Back to dashboard",
-    "zh": "返回工作台"
+    "en": "Back to projects",
+    "zh": "返回项目"
   },
   "paywallErrorLoad": {
     "en": "Unable to load upgrade details. Please try again later.",
@@ -3440,8 +3528,8 @@
     "zh": "平台保护限速已触发"
   },
   "paywallViewPlans": {
-    "en": "View membership plans",
-    "zh": "查看会员档位"
+    "en": "View plan plans",
+    "zh": "查看套餐档位"
   },
   "planEntry.upgrade": {
     "en": "Upgrade",
@@ -3488,8 +3576,8 @@
     "zh": "¥999/年"
   },
   "pricing.fallbackProDesc": {
-    "en": "Deep libraries, persistent sources, and faster agents",
-    "zh": "深度知识库构建、无限持久资料与高速 Agent"
+    "en": "Deep project building, unlimited persistent sources, and faster agents",
+    "zh": "深度项目构建、不限量持久资料与高速 Agent"
   },
   "pricing.fallbackProName": {
     "en": "Pro",
@@ -3548,16 +3636,16 @@
     "zh": "主商品是什么？"
   },
   "pricingFaqTokenAnswer": {
-    "en": "Primary product is shareable workspace slots (Free 3 / Plus 10 / Pro 100). The client and private workspaces are free.",
-    "zh": "主商品是可分享工作区名额（Free 3 / Plus 10 / Pro 100）。客户端与仅自己使用的工作区免费。"
+    "en": "Primary product is shareable project slots (Free 3 / Plus 10 / Pro 100). The client and private projects are free.",
+    "zh": "主商品是可分享项目名额（Free 3 / Plus 10 / Pro 100）。客户端与仅自己使用的项目免费。"
   },
   "pricingFaqTopup": {
-    "en": "Top-up vs membership?",
-    "zh": "充值和会员有什么区别？"
+    "en": "Top-up vs plan?",
+    "zh": "充值和套餐有什么区别？"
   },
   "pricingFaqTopupAnswer": {
-    "en": "Membership controls share slots; top-up is the model wallet. Buy either independently. Upgrade tiers above; top up with packs below on this page.",
-    "zh": "会员控制可分享工作区名额；充值是模型调用余额。两者可单独购买。本页上方升级档位，下方可直接选套餐包充值。"
+    "en": "Plan controls share slots; top-up is the model wallet. Buy either independently. Upgrade tiers above; top up with packs below on this page.",
+    "zh": "套餐控制可分享项目名额；充值是模型调用余额。两者可单独购买。本页上方升级档位，下方可直接选套餐包充值。"
   },
   "pricingFaqUpgrade": {
     "en": "Does upgrade take effect immediately?",
@@ -3568,16 +3656,28 @@
     "zh": "支付成功后立即生效。降级在当前计费周期结束时生效。"
   },
   "pricingMembershipLead": {
-    "en": "Pick a tier and check out here. You are buying concurrent shareable workspace slots.",
-    "zh": "选择档位后在本页完成支付。主商品是可同时开启分享的工作区数量。"
+    "en": "Pick a tier and check out here. You are buying concurrent shareable project slots.",
+    "zh": "选择档位后在本页完成支付。主商品是可同时开启分享的项目数量。"
   },
   "pricingMembershipTitle": {
-    "en": "Membership · shareable workspaces",
-    "zh": "会员档位 · 可分享工作区"
+    "en": "Plan · shareable projects",
+    "zh": "套餐档位 · 可分享项目"
   },
   "pricingMonthly": {
     "en": "Monthly",
     "zh": "月付"
+  },
+  "pricing.limitApprox5h": {
+    "en": "≈ {tokens} tokens / 5h",
+    "zh": "5 小时约 {tokens} tokens"
+  },
+  "pricing.limitApprox7d": {
+    "en": "≈ {tokens} tokens / 7d",
+    "zh": "7 天约 {tokens} tokens"
+  },
+  "pricing.marginLabel": {
+    "en": "Margin multiplier M×{m}",
+    "zh": "折算乘数 M×{m}"
   },
   "pricingMonthlyInterval": {
     "en": "Billed monthly",
@@ -3604,24 +3704,24 @@
     "zh": "推荐"
   },
   "pricingPlanFreeDescription": {
-    "en": "Client and private workspaces free; 3 shareable workspaces.",
-    "zh": "客户端与私有工作区免费；可分享工作区 3 个。"
+    "en": "Client and private projects free; 3 shareable projects.",
+    "zh": "客户端与私有项目免费；可分享项目 3 个。"
   },
   "pricingPlanPlusDescription": {
-    "en": "10 shareable workspaces for team sharing.",
-    "zh": "可分享工作区 10 个，适合团队对外协作。"
+    "en": "10 shareable projects for team sharing.",
+    "zh": "可分享项目 10 个，适合团队对外协作。"
   },
   "pricingPlanProDescription": {
-    "en": "100 shareable workspaces for scale.",
-    "zh": "可分享工作区 100 个，适合规模化知识服务。"
+    "en": "100 shareable projects for scale.",
+    "zh": "可分享项目 100 个，适合规模化知识服务。"
   },
   "pricingShareSlots": {
-    "en": "{n} shareable workspaces",
-    "zh": "可分享工作区 {n} 个"
+    "en": "{n} shareable projects",
+    "zh": "可分享项目 {n} 个"
   },
   "pricingSubtitle": {
-    "en": "Client free · private use free. Membership unlocks share slots; platform models use wallet top-up.",
-    "zh": "客户端免费 · 私有使用免费。会员解锁可分享名额；平台模型调用另用余额充值。"
+    "en": "Client free · private use free. Plan unlocks share slots; platform models use wallet top-up.",
+    "zh": "客户端免费 · 私有使用免费。套餐解锁可分享名额；平台模型调用另用余额充值。"
   },
   "pricingTierPlusBadge": {
     "en": "Recommended",
@@ -3632,8 +3732,8 @@
     "zh": "选择适合你的方案"
   },
   "pricingTopupBody": {
-    "en": "Wallet is independent of plan. Platform models, retrieval, and shared guest Q&A (billed to the workspace owner) debit the wallet; document indexing, the retrieval worker (Qwen3.7 Flash), and embeddings are also metered there.",
-    "zh": "余额与会员独立。平台模型、向量检索，以及分享页访客问答（所有者付费）均从余额扣费；文档索引、检索子代理（Qwen3.7 Flash）与向量模型也在余额计量。"
+    "en": "Wallet is independent of plan. Platform models, retrieval, and shared guest Q&A (billed to the project owner) debit the wallet; document indexing, the retrieval worker (Qwen3.7 Flash), and embeddings are also metered there.",
+    "zh": "余额与套餐独立。平台模型、向量检索，以及分享页访客问答（所有者付费）均从余额扣费；文档索引、检索子代理（Qwen3.7 Flash）与向量模型也在余额计量。"
   },
   "pricingTopupCreemHint": {
     "en": "Credit is CNY-denominated; Creem charges in USD — exact amount shown at checkout.",
@@ -3719,6 +3819,10 @@
     "en": "Open source",
     "zh": "开源声明"
   },
+  "productChrome.mcp": {
+    "en": "MCP",
+    "zh": "MCP 接入"
+  },
   "productChrome.pricing": {
     "en": "Pricing",
     "zh": "定价"
@@ -3744,20 +3848,20 @@
     "zh": "查看定价与充值说明"
   },
   "productGuide.billing.memberBody": {
-    "en": "Primary product is shareable workspace slots. Client and private workspaces stay free. Upgrading means more concurrent public shares.",
-    "zh": "主商品是可分享工作区名额。客户端与仅自己使用的工作区不收费。升级会员 = 能同时对外分享更多库。"
+    "en": "Primary product is shareable project slots. Client and private projects stay free. Upgrading means more concurrent public shares.",
+    "zh": "主商品是可分享项目名额。客户端与仅自己使用的项目不收费。升级套餐 = 能同时对外分享更多库。"
   },
   "productGuide.billing.memberTitle": {
-    "en": "Membership (Free / Plus / Pro)",
-    "zh": "会员（Free / Plus / Pro）"
+    "en": "Plan (Free / Plus / Pro)",
+    "zh": "套餐（Free / Plus / Pro）"
   },
   "productGuide.billing.title": {
-    "en": "What membership vs top-up does",
-    "zh": "会员是干什么的 · 充值是干什么的"
+    "en": "What a plan vs top-up does",
+    "zh": "套餐是干什么的 · 充值是干什么的"
   },
   "productGuide.billing.topupBody": {
     "en": "Wallet pays platform model calls and metered retrieval. Independent of plan — top up with packs on the pricing page, or upgrade only.",
-    "zh": "余额用于平台模型调用与向量检索等计量能力。与会员档位独立：在定价页选套餐包即可充值，也可以只升级不充值。"
+    "zh": "余额用于平台模型调用与向量检索等计量能力。与套餐档位独立：在定价页选套餐包即可充值，也可以只升级不充值。"
   },
   "productGuide.billing.topupTitle": {
     "en": "Top-up (model wallet)",
@@ -3796,8 +3900,8 @@
     "zh": "定价页充值"
   },
   "productGuide.llm.platformBody": {
-    "en": "Platform models debit your wallet. Guest Q&A on shared pages is billed to the workspace owner. Top up on the pricing page.",
-    "zh": "使用平台模型时从余额扣费。访客在分享页提问时默认由工作区所有者承担。可在定价页直接充值。"
+    "en": "Platform models debit your wallet. Guest Q&A on shared pages is billed to the project owner. Top up on the pricing page.",
+    "zh": "使用平台模型时从余额扣费。访客在分享页提问时默认由项目所有者承担。可在定价页直接充值。"
   },
   "productGuide.llm.platformTitle": {
     "en": "Platform models · wallet",
@@ -3809,7 +3913,7 @@
   },
   "productGuide.nav.billing": {
     "en": "Plan & top-up",
-    "zh": "会员与充值"
+    "zh": "套餐与充值"
   },
   "productGuide.nav.client": {
     "en": "Client",
@@ -3836,8 +3940,8 @@
     "zh": "分享"
   },
   "productGuide.nav.workspace": {
-    "en": "Workspaces",
-    "zh": "工作区"
+    "en": "Projects",
+    "zh": "项目"
   },
   "productGuide.open": {
     "en": "Guide",
@@ -3852,15 +3956,15 @@
     "zh": "产品说明与模块关系（非主导航）"
   },
   "productGuide.overview.body": {
-    "en": "Workspaces are the hub: upload → index → Q&A; enable share when you publish. The desktop client exposes the same stack to agents via MCP / CLI.",
-    "zh": "Context-OS 以工作区为中心：上传文档 → 索引 → 问答；需要对外时再开启分享。本地客户端可把同一能力接到桌面 Agent（MCP / CLI）。"
+    "en": "Context OS centers on projects: upload → index → Q&A; enable sharing when you publish externally.",
+    "zh": "Context OS 以项目为中心：上传文档 → 索引 → 问答；需要对外时再开启分享。"
   },
   "productGuide.overview.step1": {
-    "en": "Create or open a workspace on the dashboard",
-    "zh": "在工作台新建或打开一个工作区"
+    "en": "Create or open a project in the left rail",
+    "zh": "在左侧新建或打开一个项目"
   },
   "productGuide.overview.step3": {
-    "en": "Chat in the workspace; turn on share for public Q&A",
+    "en": "Chat in the project; turn on share for public Q&A",
     "zh": "在对话里提问；需要对外时打开分享与访客问答"
   },
   "productGuide.settings.link": {
@@ -3872,8 +3976,8 @@
     "zh": "设置与数据"
   },
   "productGuide.share.body": {
-    "en": "Enable share so guests can browse or ask. Plans limit how many workspaces can be shared at once (Free 3 / Plus 10 / Pro 100), not total workspaces. Manage data, visitors, and trends in Share center and Analytics.",
-    "zh": "在工作区开启分享后，访客可浏览或提问。档位限制的是「可同时开启分享的工作区数量」（Free 3 / Plus 10 / Pro 100），不是工作区总数。数据管理、访客与趋势见工作区内分享中心与数据分析。"
+    "en": "Enable share so guests can browse or ask. Plans limit how many projects can be shared at once (Free 3 / Plus 10 / Pro 100), not total projects. Manage data, visitors, and trends in Share center and Analytics.",
+    "zh": "在项目开启分享后，访客可浏览或提问。档位限制的是「可同时开启分享的项目数量」（Free 3 / Plus 10 / Pro 100），不是项目总数。数据管理、访客与趋势见项目内分享中心与数据分析。"
   },
   "productGuide.share.linkAnalytics": {
     "en": "Share analytics",
@@ -3884,44 +3988,44 @@
     "zh": "分享 · 设置 · 场景"
   },
   "productGuide.share.useCases": {
-    "en": "Common uses: public KB, team handbooks, product FAQ, public research notes.",
-    "zh": "常见场景：对外知识库、团队说明页、产品 FAQ、研究笔记公开副本。"
+    "en": "Common uses: public knowledge pages, team handbooks, product FAQ, public research notes.",
+    "zh": "常见场景：对外知识页、团队说明页、产品 FAQ、研究笔记公开副本。"
   },
   "productGuide.subtitle": {
-    "en": "Modules linked like a knowledge graph: LLM, workspaces, share, client, billing. Use the left topics or linked entries.",
-    "zh": "像知识图谱一样串联各模块：LLM、工作区、分享、客户端与计费。点左侧主题或下方链接即可跳转。"
+    "en": "Modules linked like a knowledge graph: LLM, projects, share, billing. Use the left topics or linked entries.",
+    "zh": "像知识图谱一样串联各模块：LLM、项目、分享与计费。点左侧主题或下方链接即可跳转。"
   },
   "productGuide.title": {
     "en": "Guide · product map",
     "zh": "上手 · 产品说明"
   },
   "productGuide.workspace.body": {
-    "en": "Each workspace is an isolated knowledge base: sources, notes, chat, and share state do not cross. The source count on a card is how many docs are attached.",
-    "zh": "每个工作区是一套独立知识库：来源、笔记、对话与分享状态互不串线。卡片上的「来源数」表示已接入文档量。"
+    "en": "Each project is an isolated space: sources, notes, chat, and share state do not cross. The source count on a card shows ingested documents.",
+    "zh": "每个项目是一套独立空间：资料、笔记、对话与分享状态互不串线。卡片上的「资料数」表示已接入文档量。"
   },
   "productGuide.workspace.link": {
-    "en": "Back to dashboard",
-    "zh": "回到工作台"
+    "en": "Back to projects",
+    "zh": "回到项目"
   },
   "productGuide.workspace.title": {
-    "en": "Workspaces & documents",
-    "zh": "工作区与文档"
+    "en": "Projects & documents",
+    "zh": "项目与文档"
   },
   "productName.client": {
-    "en": "Context-OS",
-    "zh": "Context-OS"
+    "en": "Context OS",
+    "zh": "Context OS"
   },
   "productName.short": {
-    "en": "Context-OS",
-    "zh": "Context-OS"
+    "en": "Context OS",
+    "zh": "Context OS"
   },
   "progress.compose_answer": {
     "en": "Writing the answer",
     "zh": "正在整理回答"
   },
   "progress.delegate_rag": {
-    "en": "Retrieving workspace documents",
-    "zh": "正在检索工作区文档"
+    "en": "Retrieving project documents",
+    "zh": "正在检索项目文档"
   },
   "progress.delegate_search": {
     "en": "Retrieving web sources",
@@ -4092,8 +4196,8 @@
     "zh": "好友仍享注册礼 ¥20，与邀请奖励叠加（被邀请人合计最高 ¥25 赠送面值）。"
   },
   "referral.bulletWalletOnly": {
-    "en": "Rewards top up wallet balance only — not share slots. Separate from workspace member invites.",
-    "zh": "奖励只加钱包余额，不增加可分享工作区名额；与工作区协作邀请无关。"
+    "en": "Rewards top up wallet balance only — not share slots. Separate from project member invites.",
+    "zh": "奖励只加钱包余额，不增加可分享项目名额；与项目协作邀请无关。"
   },
   "referral.copyLink": {
     "en": "Copy link",
@@ -4112,8 +4216,8 @@
     "zh": "自邀与异常设备将被拒绝且不计奖。参数见产品商业模式（ADR-0010）。"
   },
   "referral.hero": {
-    "en": "Share Context-OS with colleagues and friends — you both earn gift credit when they join.",
-    "zh": "把知识库带给同事与朋友：他们注册你得奖励，你也帮他们开局。"
+    "en": "Bring Context OS to colleagues and friends — you both earn gift credit when they join.",
+    "zh": "把 Context OS 带给同事与朋友：他们注册你得奖励，你也帮他们开局。"
   },
   "referral.loadError": {
     "en": "Could not load your referral code. Try again later.",
@@ -4160,8 +4264,8 @@
     "zh": "选择界面显示语言。"
   },
   "settings.appearance.sectionSubtitle": {
-    "en": "Control how the workspace and admin surfaces look.",
-    "zh": "控制工作台和后台页面的明暗观感。"
+    "en": "Control how app and admin surfaces look.",
+    "zh": "控制应用和后台页面的明暗观感。"
   },
   "settings.appearance.sectionTitle": {
     "en": "Appearance",
@@ -4181,7 +4285,7 @@
   },
   "settings.appearance.themeDescription.dark": {
     "en": "Reduce glare and emphasize layered work surfaces.",
-    "zh": "降低夜间眩光，强调工作区层次。"
+    "zh": "降低夜间眩光，强调项目层次。"
   },
   "settings.appearance.themeDescription.light": {
     "en": "Keep surfaces bright and high-contrast.",
@@ -4216,8 +4320,8 @@
     "zh": "文档"
   },
   "settings.billing.failedData": {
-    "en": "Some membership data failed to load: {items}",
-    "zh": "部分会员信息加载失败：{items}"
+    "en": "Some plan data failed to load: {items}",
+    "zh": "部分套餐信息加载失败：{items}"
   },
   "settings.billing.failedItem.plans": {
     "en": "plans",
@@ -4236,8 +4340,8 @@
     "zh": "余额"
   },
   "settings.billing.loading": {
-    "en": "Loading membership information...",
-    "zh": "正在加载会员信息…"
+    "en": "Loading plan information...",
+    "zh": "正在加载套餐信息…"
   },
   "settings.billing.loadingPlans": {
     "en": "Loading plans...",
@@ -4418,6 +4522,38 @@
   "settings.metric.storage_bytes": {
     "en": "Storage",
     "zh": "存储空间"
+  },
+  "settings.close": {
+    "en": "Close settings",
+    "zh": "关闭设置"
+  },
+  "settings.data.localCacheAction": {
+    "en": "Clear",
+    "zh": "清除"
+  },
+  "settings.data.localCacheDesc": {
+    "en": "Remove cached drafts and panel state stored in this browser. Account data and preferences are kept.",
+    "zh": "清除此浏览器中保存的草稿与面板状态。账户数据与偏好设置不受影响。"
+  },
+  "settings.data.localCacheDone": {
+    "en": "Local cache cleared.",
+    "zh": "本地缓存已清除。"
+  },
+  "settings.data.localCacheTitle": {
+    "en": "Local cache and drafts",
+    "zh": "本地缓存与草稿"
+  },
+  "settings.data.sharesAction": {
+    "en": "Manage in project",
+    "zh": "前往项目管理"
+  },
+  "settings.data.sharesDesc": {
+    "en": "Shared links belong to their projects; manage them in each project's share center.",
+    "zh": "分享链接归属于各项目，请在项目的分享中心管理。"
+  },
+  "settings.data.sharesTitle": {
+    "en": "Shared links",
+    "zh": "已分享的链接"
   },
   "settings.navAria": {
     "en": "Settings",
@@ -4691,13 +4827,17 @@
     "en": "Password reset and session security.",
     "zh": "密码重置与会话安全。"
   },
+  "settings.tabs.data": {
+    "en": "Data",
+    "zh": "数据管理"
+  },
   "settings.tabs.appearance": {
     "en": "Preferences",
     "zh": "偏好"
   },
   "settings.tabs.billing": {
-    "en": "Usage",
-    "zh": "用量信息"
+    "en": "Billing",
+    "zh": "计费与套餐"
   },
   "settings.tabs.notifications": {
     "en": "Notifications",
@@ -4787,9 +4927,13 @@
     "en": "7-day window",
     "zh": "7 天窗口"
   },
+  "settings.usageDesc": {
+    "en": "Token windows, trends, and forecast for the current plan.",
+    "zh": "当前套餐的令牌窗口、趋势与用量预估。"
+  },
   "settings.usageLink": {
-    "en": "Usage →",
-    "zh": "用量统计 →"
+    "en": "Usage",
+    "zh": "用量统计"
   },
   "settingsBillingManage": {
     "en": "Manage",
@@ -4856,8 +5000,8 @@
     "zh": "允许下载"
   },
   "shareAnalyze.backWorkspace": {
-    "en": "Back to workspace",
-    "zh": "返回工作区"
+    "en": "Back to project",
+    "zh": "返回项目"
   },
   "shareAnalyze.emptySubtitle": {
     "en": "Enable sharing first, then return here for traffic trends and access logs.",
@@ -4936,8 +5080,8 @@
     "zh": "分享状态"
   },
   "shareAnalyze.subtitle": {
-    "en": "Share status, traffic, activity, and recent access for this workspace.",
-    "zh": "当前工作区的分享状态、访问量、活跃与最近访问记录。"
+    "en": "Share status, traffic, activity, and recent access for this project.",
+    "zh": "当前项目的分享状态、访问量、活跃与最近访问记录。"
   },
   "shareAnalyze.title": {
     "en": "Analytics",
@@ -5092,12 +5236,12 @@
     "zh": "匿名访客（次/日，0=不限）"
   },
   "shareCenter.apiMethodHint": {
-    "en": "API is another way to share: a key is an entry point that opens this workspace's source querying to scripts and agents.",
-    "zh": "API 是另一种分享方法：密钥即入口，把这个工作区的资料查询能力开放给脚本与 agent。"
+    "en": "API is another way to share: a key is an entry point that opens this project's source querying to scripts and agents.",
+    "zh": "API 是另一种分享方法：密钥即入口，把这个项目的资料查询能力开放给脚本与 agent。"
   },
   "shareCenter.backToWorkspace": {
-    "en": "Back to workspace",
-    "zh": "返回工作区"
+    "en": "Back to project",
+    "zh": "返回项目"
   },
   "shareCenter.confirmRemoveAction": {
     "en": "Confirm remove",
@@ -5324,8 +5468,8 @@
     "zh": "邀请角色"
   },
   "shareCenter.inviteSectionSubtitle": {
-    "en": "Invite collaborators to this workspace and manage their access.",
-    "zh": "邀请成员参与当前工作区，并管理他们的访问权限。"
+    "en": "Invite collaborators to this project and manage their access.",
+    "zh": "邀请成员参与当前项目，并管理他们的访问权限。"
   },
   "shareCenter.inviteSectionTitle": {
     "en": "Members & permissions",
@@ -5356,8 +5500,8 @@
     "zh": "登录访客（空=不限）"
   },
   "shareCenter.memberLimitWorkspaceNote": {
-    "en": "Signed-in visitor cap is workspace-wide (not per-person).",
-    "zh": "登录访客上限按工作区统一配置（不是按人单独计算）。"
+    "en": "Signed-in visitor cap is project-wide (not per-person).",
+    "zh": "登录访客上限按项目统一配置（不是按人单独计算）。"
   },
   "shareCenter.memberRole.editor": {
     "en": "Editor",
@@ -5452,8 +5596,8 @@
     "zh": "确认开启分享"
   },
   "shareCenter.ownerCostConfirmBody": {
-    "en": "Model usage and API costs from visitors on this share are billed to you (the workspace owner)—your credits and keys—not the visitor. Review usage and budget after enabling.",
-    "zh": "访客使用分享产生的模型与 API 费用，会从你（工作区所有者）的余额与密钥中扣除，而不是由访客承担。开启后请留意用量与预算。"
+    "en": "Model usage and API costs from visitors on this share are billed to you (the project owner)—your credits and keys—not the visitor. Review usage and budget after enabling.",
+    "zh": "访客使用分享产生的模型与 API 费用，会从你（项目所有者）的余额与密钥中扣除，而不是由访客承担。开启后请留意用量与预算。"
   },
   "shareCenter.ownerCostConfirmCancel": {
     "en": "Cancel",
@@ -5464,8 +5608,8 @@
     "zh": "开启分享前请确认费用归属"
   },
   "shareCenter.ownerProfileHint": {
-    "en": "When on, visitors can tap your avatar on share pages to see your account info and browse all your publicly shared workspaces; when off, these entry points are hidden.",
-    "zh": "开启后，访客可以在分享页点击你的头像查看账号信息，并浏览你所有公开分享的工作区；关闭后这些入口会隐藏。"
+    "en": "When on, visitors can tap your avatar on share pages to see your account info and browse all your publicly shared projects; when off, these entry points are hidden.",
+    "zh": "开启后，访客可以在分享页点击你的头像查看账号信息，并浏览你所有公开分享的项目；关闭后这些入口会隐藏。"
   },
   "shareCenter.ownerProfileTitle": {
     "en": "Sharer profile",
@@ -5476,8 +5620,8 @@
     "zh": "查看我的公开主页"
   },
   "shareCenter.pageSubtitle": {
-    "en": "Publish this workspace as a knowledge package and track how it spreads.",
-    "zh": "发布当前工作区的知识组合，并追踪它的传播情况。"
+    "en": "Publish this project as a knowledge package and track how it spreads.",
+    "zh": "发布当前项目的知识组合，并追踪它的传播情况。"
   },
   "shareCenter.pageTitle": {
     "en": "Share & track",
@@ -5492,12 +5636,12 @@
     "zh": "保存上限"
   },
   "shareCenter.quotaExceeded": {
-    "en": "You have reached the shareable workspace limit. Disable sharing on another workspace or upgrade your plan.",
-    "zh": "可分享工作区名额已用尽。请关闭其他工作区的分享，或升级套餐后再试。"
+    "en": "You have reached the shareable project limit. Disable sharing on another project or upgrade your plan.",
+    "zh": "可分享项目名额已用尽。请关闭其他项目的分享，或升级套餐后再试。"
   },
   "shareCenter.quotaLabel": {
-    "en": "Shareable workspaces",
-    "zh": "可分享工作区名额"
+    "en": "Shareable projects",
+    "zh": "可分享项目名额"
   },
   "shareCenter.quotaValue": {
     "en": "{used} used / {max} max ({plan})",
@@ -5520,8 +5664,8 @@
     "zh": "移除成员失败。"
   },
   "shareCenter.removePendingHint": {
-    "en": "Remove {name} from this workspace?",
-    "zh": "确认从当前工作区移除 {name} 吗？"
+    "en": "Remove {name} from this project?",
+    "zh": "确认从当前项目移除 {name} 吗？"
   },
   "shareCenter.saveAction": {
     "en": "Save changes",
@@ -5693,11 +5837,11 @@
   },
   "shareConversion.upgradeCta": {
     "en": "Upgrade · more share slots",
-    "zh": "升级会员 · 更多分享名额"
+    "zh": "升级套餐 · 更多分享名额"
   },
   "shareInvalidWorkspaceId": {
-    "en": "Invalid workspace identifier.",
-    "zh": "当前工作区标识无效。"
+    "en": "Invalid project identifier.",
+    "zh": "当前项目标识无效。"
   },
   "shareInviteEmail": {
     "en": "Invite email",
@@ -5736,8 +5880,8 @@
     "zh": "查看分享数据 →"
   },
   "shareQuickModal.title": {
-    "en": "Share workspace",
-    "zh": "分享工作区"
+    "en": "Share project",
+    "zh": "分享项目"
   },
   "sharedPublic.acceptInviteAction": {
     "en": "Accept invite",
@@ -5760,12 +5904,12 @@
     "zh": "返回首页"
   },
   "sharedPublic.browseOnlyBody": {
-    "en": "Workspace-like layout: sessions, chat, and sources. Capabilities locked to RAG (no plain chat mode, no web search). Sources and notes cannot be added.",
-    "zh": "布局与工作区一致：左侧会话、中间对话、右侧资料。能力固定为 RAG（无 chat 模式、无联网检索）；不可添加内容源与笔记。"
+    "en": "Project-like layout: sessions, chat, and sources. Capabilities locked to retrieval (no plain chat mode, no web search). Sources and notes cannot be added.",
+    "zh": "布局与项目一致：左侧会话、中间对话、右侧资料。能力固定为资料检索（无普通对话、无联网检索）；不可添加资料与笔记。"
   },
   "sharedPublic.browseOnlyTitle": {
-    "en": "Shared knowledge base",
-    "zh": "共享知识库"
+    "en": "Shared project",
+    "zh": "共享项目"
   },
   "sharedPublic.chartViews": {
     "en": "Views {n}",
@@ -5856,8 +6000,8 @@
     "zh": "邀请异常"
   },
   "sharedPublic.inviteGenericBody": {
-    "en": "You are invited to a workspace. Sign in to accept or decline.",
-    "zh": "你被邀请加入一个工作区。登录后可接受或拒绝。"
+    "en": "You are invited to a project. Sign in to accept or decline.",
+    "zh": "你被邀请加入一个项目。登录后可接受或拒绝。"
   },
   "sharedPublic.inviteInvalidLink": {
     "en": "This invite link is invalid.",
@@ -5876,48 +6020,48 @@
     "zh": "处理中…"
   },
   "sharedPublic.inviteSubtitle": {
-    "en": "Sign in to accept or decline this workspace invite.",
-    "zh": "登录后可接受或拒绝这条工作区邀请。"
+    "en": "Sign in to accept or decline this project invite.",
+    "zh": "登录后可接受或拒绝这条项目邀请。"
   },
   "sharedPublic.inviteTitle": {
-    "en": "Workspace invite",
-    "zh": "工作区邀请"
+    "en": "Project invite",
+    "zh": "项目邀请"
   },
   "sharedPublic.inviteWorkspaceFallback": {
-    "en": "this workspace",
-    "zh": "这个工作区"
+    "en": "this project",
+    "zh": "这个项目"
   },
   "sharedPublic.loading": {
     "en": "Loading shared content...",
     "zh": "正在加载共享内容…"
   },
   "sharedPublic.modeRagChip": {
-    "en": "Knowledge chat",
-    "zh": "知识库对话"
+    "en": "Source Q&A",
+    "zh": "资料问答"
   },
   "sharedPublic.moreSharesEmpty": {
-    "en": "This sharer has no other public shared workspaces yet.",
-    "zh": "这位分享者暂时没有其他公开共享的工作区。"
+    "en": "This sharer has no other public shared projects yet.",
+    "zh": "这位分享者暂时没有其他公开共享的项目。"
   },
   "sharedPublic.moreSharesLoading": {
-    "en": "Loading the sharer's other workspaces...",
+    "en": "Loading the sharer's other projects...",
     "zh": "正在加载分享者的其他共享…"
   },
   "sharedPublic.openOwnerProfile": {
-    "en": "View sharer profile and all shared workspaces",
+    "en": "View sharer profile and all shared projects",
     "zh": "查看分享者主页与全部共享库"
   },
   "sharedPublic.openWorkspaceAction": {
-    "en": "Open workspace",
-    "zh": "打开工作区"
+    "en": "Open project",
+    "zh": "打开项目"
   },
   "sharedPublic.ownerBannerLabel": {
     "en": "Sharer cover image",
     "zh": "分享者封面"
   },
   "sharedPublic.ownerCardLabel": {
-    "en": "Workspace owner",
-    "zh": "工作区所有者"
+    "en": "Project owner",
+    "zh": "项目所有者"
   },
   "sharedPublic.ownerContactAction": {
     "en": "Contact",
@@ -5932,12 +6076,12 @@
     "zh": "所有者"
   },
   "sharedPublic.pageSubtitle": {
-    "en": "Shared knowledge base: chat in RAG mode with sessions. No adding sources, notes, or web search.",
-    "zh": "共享知识库：可对话（默认 RAG）、可管理会话。不可添加资料、笔记或联网检索。"
+    "en": "Shared project: chat in retrieval mode with sessions. No adding sources, notes, or web search.",
+    "zh": "共享项目：可对话（默认资料检索）、可管理会话。不可添加资料、笔记或联网检索。"
   },
   "sharedPublic.pageTitle": {
-    "en": "Shared workspace",
-    "zh": "共享工作区"
+    "en": "Shared project",
+    "zh": "共享项目"
   },
   "sharedPublic.permissionLabel": {
     "en": "Permission",
@@ -5968,12 +6112,12 @@
     "zh": "分享者主页"
   },
   "sharedPublic.profileSharesEmpty": {
-    "en": "No open shared workspaces yet.",
-    "zh": "暂时没有可打开的共享工作区。"
+    "en": "No open shared projects yet.",
+    "zh": "暂时没有可打开的共享项目。"
   },
   "sharedPublic.profileSharesTitle": {
-    "en": "Public shared workspaces",
-    "zh": "公开共享的工作区"
+    "en": "Public shared projects",
+    "zh": "公开共享的项目"
   },
   "sharedPublic.profileSourcesMeta": {
     "en": "{count} sources",
@@ -5988,8 +6132,8 @@
     "zh": "输入你的问题"
   },
   "sharedPublic.ragLockedHint": {
-    "en": "Share page is locked to knowledge-base RAG — no plain chat or web search.",
-    "zh": "分享页固定为知识库 RAG，不可切换到 chat 或联网检索。"
+    "en": "Share page is locked to source retrieval — no plain chat or web search.",
+    "zh": "分享页固定为资料检索模式，不可切换到普通对话或联网检索。"
   },
   "sharedPublic.readAccessLabel": {
     "en": "Read access",
@@ -6064,8 +6208,8 @@
     "zh": "共享资料"
   },
   "sharedPublic.sourcesTabEmpty": {
-    "en": "This shared workspace has no sources yet.",
-    "zh": "这个共享工作区暂时没有资料。"
+    "en": "This shared project has no sources yet.",
+    "zh": "这个共享项目暂时没有资料。"
   },
   "sharedPublic.submitAction": {
     "en": "Ask question",
@@ -6076,8 +6220,8 @@
     "zh": "回答中…"
   },
   "sharedPublic.tabBarLabel": {
-    "en": "Shared workspace content",
-    "zh": "共享工作区内容"
+    "en": "Shared project content",
+    "zh": "共享项目内容"
   },
   "sharedPublic.tabChat": {
     "en": "Chat",
@@ -6124,12 +6268,12 @@
     "zh": "继续 Free"
   },
   "upgradeModal.memberBody": {
-    "en": "Membership unlocks shareable workspace slots (Free 3 / Plus 10 / Pro 100). Client and private workspaces stay free.",
-    "zh": "会员解锁可分享工作区名额（Free 3 / Plus 10 / Pro 100）。客户端与仅自己使用的工作区始终免费。"
+    "en": "Plan unlocks shareable project slots (Free 3 / Plus 10 / Pro 100). Client and private projects stay free.",
+    "zh": "套餐解锁可分享项目名额（Free 3 / Plus 10 / Pro 100）。客户端与仅自己使用的项目始终免费。"
   },
   "upgradeModal.memberTitle": {
-    "en": "What is membership for?",
-    "zh": "会员档位是干什么的？"
+    "en": "What is plan for?",
+    "zh": "套餐档位是干什么的？"
   },
   "upgradeModal.openFullPage": {
     "en": "Open full pricing page →",
@@ -6144,12 +6288,12 @@
     "zh": "本页是产品说明。正式支付与充值请进入定价页或账单页完成。"
   },
   "upgradeModal.title": {
-    "en": "Membership & top-up",
-    "zh": "会员与充值"
+    "en": "Plan & top-up",
+    "zh": "套餐与充值"
   },
   "upgradeModal.topupBody": {
     "en": "Wallet pays platform model calls and retrieval. Independent of plan — top up only, upgrade only, or both.",
-    "zh": "余额支付平台模型调用与向量检索。与会员独立：可以只充值不升级，也可以两者都要。"
+    "zh": "余额支付平台模型调用与向量检索。与套餐独立：可以只充值不升级，也可以两者都要。"
   },
   "upgradeModal.topupCta": {
     "en": "Top up on pricing",
@@ -6173,15 +6317,15 @@
   },
   "upgradeSuccess.subtitle": {
     "en": "Thanks — your plan or wallet credit is now active.",
-    "zh": "感谢您对 Context-OS 的支持，您的会员权益或充值金额已到账。"
+    "zh": "感谢您对 Context OS 的支持，您的套餐权益或充值金额已到账。"
   },
   "upgradeSuccess.title": {
     "en": "Payment successful",
     "zh": "支付成功！"
   },
   "upgradeSuccessBack": {
-    "en": "Back to workspace",
-    "zh": "返回工作区"
+    "en": "Back to project",
+    "zh": "返回项目"
   },
   "upgradeSuccessSubtitle": {
     "en": "Your new plan is active. Enjoy!",
@@ -6244,8 +6388,8 @@
     "zh": "当前方案:"
   },
   "usageErrorBackDashboard": {
-    "en": "Back to dashboard",
-    "zh": "返回工作台"
+    "en": "Back to projects",
+    "zh": "返回项目"
   },
   "usageErrorLoad": {
     "en": "Failed to load usage data. Please try again later.",
@@ -6260,8 +6404,8 @@
     "zh": "预计 30 天用量 {projected}（参考）"
   },
   "usageFreeUpgradeHint": {
-    "en": "→ Upgrade Plus/Pro for more shareable workspaces",
-    "zh": "→ 升级 Plus/Pro 增加可分享工作区名额"
+    "en": "→ Upgrade Plus/Pro for more shareable projects",
+    "zh": "→ 升级 Plus/Pro 增加可分享项目名额"
   },
   "usageLoading": {
     "en": "Loading...",
@@ -6299,10 +6443,6 @@
     "en": "Add link",
     "zh": "添加链接"
   },
-  "workbench.addText": {
-    "en": "Add text",
-    "zh": "添加文本"
-  },
   "workbench.backAll": {
     "en": "← All chats",
     "zh": "← 全部会话"
@@ -6319,6 +6459,10 @@
     "en": "Link submitted",
     "zh": "已提交链接"
   },
+  "workbench.selectDoc": {
+    "en": "Select {name}",
+    "zh": "选择 {name}"
+  },
   "workbench.newNote": {
     "en": "+ New note",
     "zh": "+ 新笔记"
@@ -6329,7 +6473,7 @@
   },
   "workbench.notesTab": {
     "en": "Notes",
-    "zh": "工作区笔记"
+    "zh": "笔记"
   },
   "workbench.saveNote": {
     "en": "Save note",
@@ -6344,32 +6488,20 @@
     "zh": "搜索会话"
   },
   "workbench.sessionsEmpty": {
-    "en": "No workspace sessions yet.",
-    "zh": "还没有工作区会话。"
+    "en": "No project sessions yet.",
+    "zh": "还没有项目会话。"
   },
   "workbench.shareCenter": {
     "en": "Share center →",
     "zh": "分享中心 →"
   },
   "workbench.sourcesEmpty": {
-    "en": "No sources yet. Upload a file, paste a link, or paste text.",
-    "zh": "还没有资料。可上传文件、粘贴链接或文本。"
+    "en": "No sources yet. Upload a file or add a link.",
+    "zh": "还没有资料。可上传文件或添加链接。"
   },
   "workbench.sourcesTab": {
     "en": "Sources",
-    "zh": "持久资料库"
-  },
-  "workbench.startUpload": {
-    "en": "Start upload",
-    "zh": "开始上传"
-  },
-  "workbench.textSubmitted": {
-    "en": "Text submitted",
-    "zh": "已提交文本"
-  },
-  "workbench.upload": {
-    "en": "Upload",
-    "zh": "上传"
+    "zh": "资料"
   },
   "workbench.uploadFailed": {
     "en": "Upload failed: {error}",
@@ -6378,10 +6510,6 @@
   "workbench.uploadFile": {
     "en": "Upload file",
     "zh": "上传文件"
-  },
-  "workbench.uploadPaste": {
-    "en": "Paste",
-    "zh": "粘贴"
   },
   "workbench.uploadTitle": {
     "en": "Upload sources",
@@ -6396,8 +6524,8 @@
     "zh": "资料已上传"
   },
   "workbench.workspaceFallback": {
-    "en": "Workspace: {id}",
-    "zh": "工作区：{id}"
+    "en": "Project: {id}",
+    "zh": "项目：{id}"
   },
   "workspaceApi": {
     "en": "API",
@@ -6436,8 +6564,8 @@
     "zh": "回到底部"
   },
   "workspaceChatCapRag": {
-    "en": "Knowledge base",
-    "zh": "知识库"
+    "en": "Retrieval",
+    "zh": "资料检索"
   },
   "workspaceChatCapSearch": {
     "en": "Web search",
@@ -6456,8 +6584,8 @@
     "zh": "复制"
   },
   "workspaceChatComposerLabel": {
-    "en": "Workspace chat composer",
-    "zh": "工作区对话输入框"
+    "en": "Project chat composer",
+    "zh": "项目对话输入框"
   },
   "workspaceChatComposerPlaceholder": {
     "en": "Ask anything…",
@@ -6476,36 +6604,36 @@
     "zh": "有什么想问的？"
   },
   "workspaceChatLoadError": {
-    "en": "Failed to load workspace transcript.",
-    "zh": "加载工作区对话记录失败。"
+    "en": "Failed to load project transcript.",
+    "zh": "加载项目对话记录失败。"
   },
   "workspaceChatModeChat": {
     "en": "Chat",
     "zh": "聊天"
   },
   "workspaceChatModeLineBoth": {
-    "en": "Knowledge base + Web search: answers search selected documents and the web.",
-    "zh": "知识库 + 网络搜索：回答检索已选文档与网页。"
+    "en": "Retrieval + Web search: answers search selected documents and the web.",
+    "zh": "资料检索 + 网络搜索：回答检索已选文档与网页。"
   },
   "workspaceChatModeLineChat": {
     "en": "Chat: answers do not search documents or the web.",
     "zh": "聊天：回答不检索文档与网络。"
   },
   "workspaceChatModeLineNoSelection": {
-    "en": "No documents selected — select documents on the right to enable knowledge retrieval.",
-    "zh": "未选择文档：可选择右侧文档后开启知识库检索。"
+    "en": "No documents selected — select documents on the right to enable retrieval.",
+    "zh": "未选择文档：可选择右侧文档后开启资料检索。"
   },
   "workspaceChatModeLineRag": {
-    "en": "Knowledge base: answers search the selected documents.",
-    "zh": "知识库：回答检索已选文档。"
+    "en": "Retrieval: answers search the selected documents.",
+    "zh": "资料检索：回答检索已选文档。"
   },
   "workspaceChatModeLineSearch": {
     "en": "Web search: answers search the web.",
     "zh": "网络搜索：回答会检索网页。"
   },
   "workspaceChatRegionLabel": {
-    "en": "Workspace chat",
-    "zh": "工作区对话"
+    "en": "Project chat",
+    "zh": "项目对话"
   },
   "workspaceChatStop": {
     "en": "Stop",
@@ -6548,12 +6676,12 @@
     "zh": "图片暂不可用"
   },
   "workspaceCreateAction": {
-    "en": "Create workspace",
-    "zh": "创建工作区"
+    "en": "Create project",
+    "zh": "创建项目"
   },
   "workspaceCreateDialogLabel": {
-    "en": "Create workspace",
-    "zh": "新建工作区"
+    "en": "Create project",
+    "zh": "新建项目"
   },
   "workspaceDegradeReasons": {
     "en": "About this answer: {reasons}",
@@ -6596,8 +6724,8 @@
     "zh": "今天"
   },
   "workspaceHistoryLabel": {
-    "en": "Workspace history",
-    "zh": "工作区历史"
+    "en": "Project history",
+    "zh": "项目历史"
   },
   "workspaceHistorySearch": {
     "en": "Search sessions",
@@ -6704,8 +6832,8 @@
     "zh": "已置顶"
   },
   "workspaceProgressCompletedRag": {
-    "en": "Knowledge retrieval",
-    "zh": "知识库检索"
+    "en": "Retrieval",
+    "zh": "资料检索"
   },
   "workspaceProgressCompletedSearch": {
     "en": "Web search",
@@ -6736,8 +6864,8 @@
     "zh": "来源"
   },
   "workspaceProgressHeadingRag": {
-    "en": "Knowledge retrieval",
-    "zh": "知识库检索中"
+    "en": "Retrieving",
+    "zh": "资料检索中"
   },
   "workspaceProgressHeadingSearch": {
     "en": "Web search",
@@ -6792,8 +6920,8 @@
     "zh": "添加链接"
   },
   "workspaceRightRail.addSourceSubtitle": {
-    "en": "Add a file, web link, or pasted content to this workspace.",
-    "zh": "选择文件、网页链接或粘贴内容来扩展当前工作区。"
+    "en": "Add a file, web link, or pasted content to this project.",
+    "zh": "选择文件、网页链接或粘贴内容来扩展当前项目。"
   },
   "workspaceRightRail.addSourceTitle": {
     "en": "Add new source",
@@ -6856,8 +6984,8 @@
     "zh": "空闲"
   },
   "workspaceRightRail.label": {
-    "en": "Workspace right rail",
-    "zh": "工作区右侧栏"
+    "en": "Project right rail",
+    "zh": "项目右侧栏"
   },
   "workspaceRightRail.loading": {
     "en": "Loading...",
@@ -6908,8 +7036,8 @@
     "zh": "正在同步笔记…"
   },
   "workspaceRightRail.notesSectionSubtitle": {
-    "en": "Capture conclusions, drafts, and next actions for the workspace.",
-    "zh": "记录工作区结论、草稿和后续行动。"
+    "en": "Capture conclusions, drafts, and next actions for the project.",
+    "zh": "记录项目结论、草稿和后续行动。"
   },
   "workspaceRightRail.notesSectionTitle": {
     "en": "Notes",
@@ -7156,8 +7284,8 @@
     "zh": "发送"
   },
   "workspaceSessionTitleField": {
-    "en": "Workspace title",
-    "zh": "工作区标题"
+    "en": "Project title",
+    "zh": "项目标题"
   },
   "workspaceSourcesCountMany": {
     "en": "{count} sources",
@@ -7168,8 +7296,8 @@
     "zh": "1 个来源"
   },
   "workspaceStreamError": {
-    "en": "Failed to stream workspace chat.",
-    "zh": "发送工作区对话失败。"
+    "en": "Failed to stream project chat.",
+    "zh": "发送项目对话失败。"
   },
   "workspaceThreadTitleField": {
     "en": "Session title",
@@ -7248,16 +7376,16 @@
     "zh": "风速"
   },
   "workspaceTranscriptLabel": {
-    "en": "Workspace transcript",
-    "zh": "工作区记录"
+    "en": "Project transcript",
+    "zh": "项目记录"
   },
   "workspaceUnavailable": {
-    "en": "Workspace unavailable",
-    "zh": "当前工作区不可用"
+    "en": "Project unavailable",
+    "zh": "当前项目不可用"
   },
   "workspaceUnavailableBody": {
-    "en": "This workspace id is not present in the current backend database. Sending messages here will only fail. Check that you are connected to the expected API/database, or create a new workspace.",
-    "zh": "这个页面的 workspace id 当前不在后端数据库里，继续发送消息只会返回错误。请确认你连接的是正确的 API/数据库，或者重新创建一个工作区。"
+    "en": "This project id is not present in the current backend database. Sending messages here will only fail. Check you are connected to the right API/database, or create a new project.",
+    "zh": "这个页面的项目 id 当前不在后端数据库里，继续发送消息只会返回错误。请确认你连接的是正确的 API/数据库，或者重新创建一个项目。"
   },
   "workspaceUnpinSessionAction": {
     "en": "Unpin",
@@ -7274,5 +7402,93 @@
   "workspaceUntitledSession": {
     "en": "New chat",
     "zh": "新对话"
+  },
+  "workbench.addSource": {
+    "en": "Add source",
+    "zh": "添加来源"
+  },
+  "workbench.dropHint": {
+    "en": "Drag a file here to upload",
+    "zh": "拖放文件即可上传"
+  },
+  "workbench.dropTypes": {
+    "en": "PDF, documents, images, and more",
+    "zh": "支持 PDF、文档、图片等格式"
+  },
+  "workbench.urlPlaceholder": {
+    "en": "https://…",
+    "zh": "粘贴链接，https://…"
+  },
+  "workbench.noteDialogTitle": {
+    "en": "Project note",
+    "zh": "项目笔记"
+  },
+  "note.toolbar": {
+    "en": "Editor toolbar",
+    "zh": "编辑器功能区"
+  },
+  "note.undo": {
+    "en": "Undo",
+    "zh": "撤销"
+  },
+  "note.redo": {
+    "en": "Redo",
+    "zh": "重做"
+  },
+  "note.blockStyle": {
+    "en": "Text style",
+    "zh": "正文样式"
+  },
+  "note.styleBody": {
+    "en": "Normal",
+    "zh": "正文"
+  },
+  "note.styleH1": {
+    "en": "Heading 1",
+    "zh": "标题 1"
+  },
+  "note.styleH2": {
+    "en": "Heading 2",
+    "zh": "标题 2"
+  },
+  "note.bold": {
+    "en": "Bold",
+    "zh": "粗体"
+  },
+  "note.italic": {
+    "en": "Italic",
+    "zh": "斜体"
+  },
+  "note.link": {
+    "en": "Link",
+    "zh": "链接"
+  },
+  "note.orderedList": {
+    "en": "Ordered list",
+    "zh": "有序列表"
+  },
+  "note.unorderedList": {
+    "en": "Bulleted list",
+    "zh": "无序列表"
+  },
+  "note.clearFormat": {
+    "en": "Clear formatting",
+    "zh": "清除格式"
+  },
+  "note.linkPlaceholder": {
+    "en": "Paste or enter a link URL",
+    "zh": "粘贴或输入链接地址"
+  },
+  "note.apply": {
+    "en": "Apply",
+    "zh": "应用"
+  },
+  "note.remove": {
+    "en": "Remove",
+    "zh": "移除"
+  },
+  "note.contentPlaceholder": {
+    "en": "Start writing notes…",
+    "zh": "开始记录笔记…"
   }
 }

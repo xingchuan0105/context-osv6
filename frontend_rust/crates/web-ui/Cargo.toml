@@ -21,6 +21,9 @@ leptos_config = "0.8"
 console_error_panic_hook = "0.1"
 wasm-bindgen = { workspace = true }
 
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+http = "1"
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
@@ -43,6 +46,8 @@ web-sys = { workspace = true, features = [
     "Url",
     "Event",
     "EventTarget",
+    "DragEvent",
+    "DataTransfer",
     "Navigator",
     "Clipboard",
     "CssStyleDeclaration",
@@ -66,3 +71,4 @@ ssr = ["leptos/ssr", "leptos_router/ssr", "leptos_meta/ssr"]
 tokio = { workspace = true }
 futures-util = { workspace = true }
 regex-lite = "0.1"
+serde_json = { workspace = true }

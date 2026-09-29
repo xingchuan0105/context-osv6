@@ -1,6 +1,5 @@
-
 use crate::components::shell::ApplicationLayout;
-use crate::components::ui::{CosButton, CosButtonKind};
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::components::ui::Toaster;
 use crate::i18n::{UiLocale, UiTheme, t_now, use_i18n};
 use leptos::prelude::*;
@@ -8,71 +7,147 @@ use leptos_router::hooks::{query_signal, use_navigate};
 use leptos_router::NavigateOptions;
 use web_sdk::clear_browser_auth;
 
+/// D-SETTINGS (design 2026-09-28): Grok-style settings modal.
+/// `/settings` stays the canonical URL; the surface renders as a modal card —
+/// left group nav, right row-style controls, Esc/backdrop returns to /chat.
+const SETTINGS_TABS: &[(&str, &str)] = &[
+    ("profile", "settings.tabs.profile"),
+    ("preferences", "settings.tabs.preferences"),
+    ("billing", "settings.tabs.billing"),
+    ("data", "settings.tabs.data"),
+    ("security", "settings.tabs.security"),
+];
+
 #[component]
 pub fn SettingsPage() -> impl IntoView {
     let token = expect_context::<RwSignal<String>>();
     let i18n = use_i18n();
     let navigate = use_navigate();
+    // Esc 关闭走 window 级监听：焦点在弹层外（如地址栏返回后的 body）同样生效。
+    #[cfg(target_arch = "wasm32")]
+    {
+        let navigate_esc = navigate.clone();
+        let listener = window_event_listener(leptos::ev::keydown, move |ev| {
+            if ev.key() == "Escape" {
+                ev.prevent_default();
+                navigate_esc("/chat", NavigateOptions::default());
+            }
+        });
+        on_cleanup(move || listener.remove());
+    }
     let (tab_query, _) = query_signal::<String>("tab");
 
     let current_tab = Signal::derive(move || {
-        tab_query.get().filter(|tab| matches!(tab.as_str(), "profile" | "preferences" | "billing" | "security")).unwrap_or_else(|| "profile".to_string())
+        tab_query
+            .get()
+            .filter(|tab| {
+                SETTINGS_TABS.iter().any(|(id, _)| *id == tab.as_str())
+            })
+            .unwrap_or_else(|| "profile".to_string())
     });
 
-    let on_logout = {
-        let navigate = navigate.clone();
-        move |_| {
-            clear_browser_auth();
-            token.set(String::new());
-            navigate("/login", NavigateOptions::default());
-        }
-    };
+    let navigate_close = navigate.clone();
+    let close_to_chat = Callback::new(move |_| {
+        navigate_close("/chat", NavigateOptions::default());
+    });
 
     view! {
         <ApplicationLayout title=Signal::derive(move || i18n.t("settings.pageHeading"))>
-        <div class="settings-shell category-layout settings-categories" data-testid="settings-page" data-category-open=move || tab_query.get().is_some().to_string()>
-            <header class="settings-header">
-                <div class="settings-header-left">
-                    <h1 class="settings-title">{move || i18n.t("settings.pageHeading")}</h1>
-                </div>
-                <CosButton kind=CosButtonKind::Danger test_id="settings-logout" hidden=move || token.get().is_empty() on_click=Callback::new(on_logout)>
-                    {move || i18n.t("dashboardLogout")}
-                </CosButton>
-            </header>
-
-            <super::settings_navigation::SettingsNavigation selected=current_tab/>
-
-
-            <main class="settings-content"><a class="category-back" href="/settings">{move || i18n.t("settings.backCategories")}</a>
-                <Show when=move || token.get().is_empty()>
-                    <a href="/login?next=/settings" data-testid="settings-login-required">{move || i18n.t("settings.loginRequired")}</a>
-                </Show>
-                {move || {
-                    match current_tab.get().as_str() {
-                        "profile" => view! { <ProfilePanel/> }.into_any(),
-                        "preferences" => view! { <PreferencesPanel/> }.into_any(),
-                        "billing" => view! {
-                            <section class="settings-panel" data-testid="billing-panel">
-                                <h2>{move || i18n.t("settings.tabs.billing")}</h2>
-                                <p>{move || i18n.t("settings.billingHint")}</p>
-                                <a href="/pricing" data-testid="billing-goto-pricing">{move || i18n.t("settings.billingGoto")}</a>
-                            </section>
+        <div class="settings-modal-layer" data-testid="settings-page">
+            <button
+                type="button"
+                class="settings-modal-backdrop"
+                aria-label=move || i18n.t("settings.close")
+                data-testid="settings-backdrop"
+                on:click=move |_| close_to_chat.run(())
+            ></button>
+            <div class="settings-modal" role="dialog" aria-modal="true" aria-label=move || i18n.t("settings.pageHeading")>
+                <aside class="settings-modal-nav">
+                    <h1 class="settings-modal-title">{move || i18n.t("settings.pageHeading")}</h1>
+                    <nav aria-label=move || i18n.t("settings.navAria")>
+                        {SETTINGS_TABS.iter().map(|(id, label)| {
+                            let id = *id;
+                            view! {
+                                <a
+                                    class=move || if current_tab.get() == id { "settings-modal-nav-item is-active" } else { "settings-modal-nav-item" }
+                                    aria-current=move || (current_tab.get() == id).then_some("page")
+                                    data-testid=format!("tab-{id}")
+                                    href=format!("/settings?tab={id}")
+                                >
+                                    {move || i18n.t(*label)}
+                                </a>
+                            }
+                        }).collect_view()}
+                        <a
+                            class="settings-modal-nav-item"
+                            data-testid="tab-usage"
+                            href="/settings/usage"
+                        >
+                            {move || i18n.t("settings.usageLink")}
+                        </a>
+                    </nav>
+                    <div class="settings-modal-nav-footer">
+                        <a class="settings-modal-nav-item" href="/help" data-testid="settings-help-link">{move || i18n.t("productChrome.help")}</a>
+                        <a class="settings-modal-nav-item" href="/legal" data-testid="settings-legal-link">{move || i18n.t("productChrome.legalCenter")}</a>
+                        <CosButton kind=CosButtonKind::Danger size=CosButtonSize::Sm test_id="settings-logout" hidden=move || token.get().is_empty() on_click=Callback::new(move |_| {
+                            clear_browser_auth();
+                            token.set(String::new());
+                            navigate("/login", NavigateOptions::default());
+                        })>
+                            {move || i18n.t("dashboardLogout")}
+                        </CosButton>
+                    </div>
+                </aside>
+                <main class="settings-modal-content">
+                    <button
+                        type="button"
+                        class="settings-modal-close"
+                        aria-label=move || i18n.t("settings.close")
+                        data-testid="settings-close"
+                        on:click=move |_| close_to_chat.run(())
+                    >
+                        "×"
+                    </button>
+                    <Show when=move || token.get().is_empty()>
+                        <a href="/login?next=/settings" data-testid="settings-login-required">{move || i18n.t("settings.loginRequired")}</a>
+                    </Show>
+                    {move || {
+                        match current_tab.get().as_str() {
+                            "profile" => view! { <ProfilePanel/> }.into_any(),
+                            "preferences" => view! { <PreferencesPanel/> }.into_any(),
+                            "billing" => view! { <BillingPanel/> }.into_any(),
+                            "data" => view! { <DataPanel/> }.into_any(),
+                            "security" => view! { <SecurityPanel/> }.into_any(),
+                            _ => view! { <ProfilePanel/> }.into_any(),
                         }
-                        .into_any(),
-                        "security" => view! {
-                            <section class="settings-panel" data-testid="security-panel">
-                                <h2>{move || i18n.t("settings.tabs.security")}</h2>
-                                <p>{move || i18n.t("settings.securityHint")}</p>
-                                <a href="/reset-password">{move || i18n.t("settings.changePassword")}</a>
-                            </section>
-                        }
-                        .into_any(),
-                        _ => view! { <ProfilePanel/> }.into_any(),
-                    }
-                }}
-            </main>
+                    }}
+                </main>
+            </div>
         </div>
         </ApplicationLayout>
+    }
+}
+
+/// Grok 行式控件：左标题+说明，右控件。
+#[component]
+fn SettingsRow(
+    title_key: &'static str,
+    #[prop(default = "")] desc_key: &'static str,
+    children: Children,
+) -> impl IntoView {
+    let i18n = use_i18n();
+    view! {
+        <div class="settings-row">
+            <div class="settings-row-text">
+                <span class="settings-row-title">{move || i18n.t(title_key)}</span>
+                {if desc_key.is_empty() {
+                    None
+                } else {
+                    Some(view! { <span class="settings-row-desc">{move || i18n.t(desc_key)}</span> })
+                }}
+            </div>
+            <div class="settings-row-control">{children()}</div>
+        </div>
     }
 }
 
@@ -93,7 +168,7 @@ fn ProfilePanel() -> impl IntoView {
     });
     view! {
         <section class="settings-panel" data-testid="profile-panel">
-            <h2>{move || i18n.t("settings.profile.sectionTitle")}</h2>
+            <h2 class="settings-panel-title">{move || i18n.t("settings.profile.sectionTitle")}</h2>
             <Show when=move || initialized.get()>
             <form
                 class="settings-form"
@@ -125,18 +200,23 @@ fn ProfilePanel() -> impl IntoView {
                     });
                 }
             >
-                <label>
-                    {move || i18n.t("settings.profile.nameLabel")}
-                    <input
-                        type="text"
-                        maxlength="120"
-                        disabled=move || busy.get()
-                        data-testid="profile-name"
-                        prop:value=move || name.get()
-                        on:input=move |ev| name.set(event_target_value(&ev))
-                    />
-                </label>
-                <CosButton button_type="submit" kind=CosButtonKind::Primary loading=move || busy.get() test_id="profile-save">{move || i18n.t("settings.profile.saveAction")}</CosButton>
+                <div class="settings-row">
+                    <div class="settings-row-text">
+                        <label for="settings-profile-name" class="settings-row-title">{move || i18n.t("settings.profile.nameLabel")}</label>
+                    </div>
+                    <div class="settings-row-control">
+                        <input
+                            id="settings-profile-name"
+                            type="text"
+                            maxlength="120"
+                            disabled=move || busy.get()
+                            data-testid="profile-name"
+                            prop:value=move || name.get()
+                            on:input=move |ev| name.set(event_target_value(&ev))
+                        />
+                        <CosButton button_type="submit" kind=CosButtonKind::Primary size=CosButtonSize::Sm loading=move || busy.get() test_id="profile-save">{move || i18n.t("settings.profile.saveAction")}</CosButton>
+                    </div>
+                </div>
                 {move || error.get().map(|message| view! { <p role="alert" class="settings-error">{message}</p> })}
             </form>
             </Show>
@@ -149,10 +229,8 @@ fn PreferencesPanel() -> impl IntoView {
     let i18n = use_i18n();
     view! {
         <section class="settings-panel" data-testid="preferences-panel">
-            <h2>{move || i18n.t("settings.tabs.preferences")}</h2>
-            <p>{move || i18n.t("settings.prefsSubtitle")}</p>
-            <label>
-                {move || i18n.t("settings.appearance.themeLabel")}
+            <h2 class="settings-panel-title">{move || i18n.t("settings.tabs.preferences")}</h2>
+            <SettingsRow title_key="settings.appearance.themeLabel">
                 <select
                     data-testid="pref-theme"
                     prop:value=move || i18n.theme.get().as_str().to_string()
@@ -162,9 +240,8 @@ fn PreferencesPanel() -> impl IntoView {
                     <option value="light">{move || i18n.t("settings.appearance.theme.light")}</option>
                     <option value="dark">{move || i18n.t("settings.appearance.theme.dark")}</option>
                 </select>
-            </label>
-            <label>
-                {move || i18n.t("settings.appearance.localeLabel")}
+            </SettingsRow>
+            <SettingsRow title_key="settings.appearance.localeLabel">
                 <select
                     data-testid="pref-locale"
                     prop:value=move || i18n.locale.get().as_str().to_string()
@@ -173,7 +250,86 @@ fn PreferencesPanel() -> impl IntoView {
                     <option value="zh-CN">{move || i18n.t("workspaceLanguageChinese")}</option>
                     <option value="en">{move || i18n.t("workspaceLanguageEnglish")}</option>
                 </select>
-            </label>
+            </SettingsRow>
         </section>
     }
 }
+
+#[component]
+fn BillingPanel() -> impl IntoView {
+    let i18n = use_i18n();
+    view! {
+        <section class="settings-panel" data-testid="billing-panel">
+            <h2 class="settings-panel-title">{move || i18n.t("settings.tabs.billing")}</h2>
+            <SettingsRow title_key="settings.billingHint" desc_key="settings.billingGoto">
+                <CosButton size=CosButtonSize::Sm href="/pricing" test_id="billing-goto-pricing">{move || i18n.t("settings.billingGoto")}</CosButton>
+            </SettingsRow>
+            <SettingsRow title_key="settings.usageLink" desc_key="settings.usageDesc">
+                <CosButton size=CosButtonSize::Sm href="/settings/usage" test_id="billing-goto-usage">{move || i18n.t("settings.usageLink")}</CosButton>
+            </SettingsRow>
+        </section>
+    }
+}
+
+/// 数据管理分区：只呈现真实能力——本地草稿/缓存清理、分享中心入口。
+/// 后端尚无自助导出/销户接口，不渲染虚假按钮。
+#[component]
+fn DataPanel() -> impl IntoView {
+    let i18n = use_i18n();
+    let cleared = RwSignal::new(false);
+    view! {
+        <section class="settings-panel" data-testid="data-panel">
+            <h2 class="settings-panel-title">{move || i18n.t("settings.tabs.data")}</h2>
+            <SettingsRow title_key="settings.data.localCacheTitle" desc_key="settings.data.localCacheDesc">
+                <CosButton size=CosButtonSize::Sm test_id="data-clear-local" on_click=Callback::new(move |_| {
+                    clear_local_caches();
+                    cleared.set(true);
+                })>
+                    {move || i18n.t("settings.data.localCacheAction")}
+                </CosButton>
+            </SettingsRow>
+            <Show when=move || cleared.get()>
+                <p class="settings-data-note" role="status" data-testid="data-cleared">{move || i18n.t("settings.data.localCacheDone")}</p>
+            </Show>
+            <SettingsRow title_key="settings.data.sharesTitle" desc_key="settings.data.sharesDesc">
+                <CosButton size=CosButtonSize::Sm href="/chat" test_id="data-goto-shares">{move || i18n.t("settings.data.sharesAction")}</CosButton>
+            </SettingsRow>
+        </section>
+    }
+}
+
+#[component]
+fn SecurityPanel() -> impl IntoView {
+    let i18n = use_i18n();
+    view! {
+        <section class="settings-panel" data-testid="security-panel">
+            <h2 class="settings-panel-title">{move || i18n.t("settings.tabs.security")}</h2>
+            <SettingsRow title_key="settings.changePassword" desc_key="settings.securityHint">
+                <CosButton size=CosButtonSize::Sm href="/reset-password" test_id="security-change-password">{move || i18n.t("settings.changePassword")}</CosButton>
+            </SettingsRow>
+        </section>
+    }
+}
+
+/// 清除本端草稿与缓存键（对话/笔记草稿、面板状态）；账户态与偏好不动。
+#[cfg(target_arch = "wasm32")]
+fn clear_local_caches() {
+    let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) else {
+        return;
+    };
+    let Ok(len) = storage.length() else { return };
+    let mut remove: Vec<String> = Vec::new();
+    for i in 0..len {
+        if let Ok(Some(key)) = storage.key(i) {
+            if key.contains("draft") || key.contains("cache") || key.contains("panel") {
+                remove.push(key);
+            }
+        }
+    }
+    for key in remove {
+        let _ = storage.remove_item(&key);
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn clear_local_caches() {}

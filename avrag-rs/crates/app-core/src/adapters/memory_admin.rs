@@ -335,6 +335,44 @@ impl AdminStorePort for MemoryAdminStore {
         Ok(1)
     }
 
+    async fn submit_feedback(
+        &self,
+        auth: &AuthContext,
+        user_id: Uuid,
+        kind: &str,
+        message: &str,
+        page_url: &str,
+        locale: &str,
+        app_version: &str,
+    ) -> Result<common::FeedbackRow, AppError> {
+        let mut state = self.state.write().await;
+        let row = common::FeedbackRow {
+            id: format!("fb-{}", Uuid::new_v4()),
+            owner_user_id: auth.user_id().to_string(),
+            user_id: user_id.to_string(),
+            kind: kind.to_string(),
+            message: message.to_string(),
+            page_url: page_url.to_string(),
+            locale: locale.to_string(),
+            app_version: app_version.to_string(),
+            created_at: now_rfc3339(),
+        };
+        state.feedback.push(row.clone());
+        Ok(row)
+    }
+
+    async fn list_feedback(
+        &self,
+        _auth: &AuthContext,
+        limit: usize,
+        offset: usize,
+    ) -> Result<Vec<common::FeedbackRow>, AppError> {
+        let state = self.state.read().await;
+        let mut items = state.feedback.clone();
+        items.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        Ok(items.into_iter().skip(offset).take(limit).collect())
+    }
+
     async fn list_accounts(
         &self,
         _auth: &AuthContext,

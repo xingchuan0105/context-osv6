@@ -86,7 +86,7 @@ const DESKTOP_ZH: DesktopCopy = DesktopCopy {
         "桌面 Agent 友好：提供标准 MCP / CLI 接口，无缝接入 Claude Code、Codex 等本地编程助手",
         "完全免费使用客户端；需要上云分享时再升级云端名额",
         "自带 LLM Key（BYOK），本地栈一键启动",
-        "可选与云端工作区互通。对外分享需先发布到云端（向量导入、不重灌库），仍走云端档位规则",
+        "可选与云端项目互通。对外分享需先发布到云端（向量导入、不重灌库），仍走云端档位规则",
     ],
     cta_title: "下载与相关入口",
     install_title: "安装步骤",

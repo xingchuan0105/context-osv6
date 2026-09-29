@@ -3,7 +3,7 @@ pub use contracts::auth_runtime::{ActorId, AuthContext, AuthError, UserId};
 pub use chrono::{DateTime, Utc};
 pub use common::{
     merge_search_tokens, rrf_merge, segment_for_fts, ApiKeyRow, Document, DocumentContentResponse,
-    NotificationRow, ParsedPreviewItem, ParsedPreviewResponse, SourceRow,
+    FeedbackRow, NotificationRow, ParsedPreviewItem, ParsedPreviewResponse, SourceRow,
 };
 pub use contracts::chat::{ChatMessage, Citation};
 pub use contracts::documents::{DocumentStatus};

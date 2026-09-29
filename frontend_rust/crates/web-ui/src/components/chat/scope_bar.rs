@@ -1,3 +1,4 @@
+use crate::components::icons::{Icon, IconView};
 use crate::i18n::use_i18n;
 use leptos::prelude::*;
 use web_sdk::{Capability, mode_line, toggle_capability};
@@ -46,6 +47,7 @@ pub fn ScopeBar(
                     disabled=move || disabled.get() || !rag_available.get()
                     on:click=move |_| toggle(Capability::Rag)
                 >
+                    <IconView kind=Icon::Workspace size=14/>
                     {move || i18n.t("workspaceChatCapRag")}
                     <Show when=move || {
                         capabilities.get().contains(&Capability::Rag) && ready_count.get() > 0
@@ -70,6 +72,7 @@ pub fn ScopeBar(
                     disabled=move || disabled.get()
                     on:click=move |_| toggle(Capability::Search)
                 >
+                    <IconView kind=Icon::Globe size=14/>
                     {move || i18n.t("workspaceChatCapSearch")}
                 </button>
             </div>

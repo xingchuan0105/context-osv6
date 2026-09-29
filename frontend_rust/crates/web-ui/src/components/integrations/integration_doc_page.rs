@@ -3,7 +3,7 @@ use crate::components::ui::{CosButton};
 use crate::components::help::public_content::{integration_doc, INTEGRATIONS_SHARED};
 use leptos::prelude::*;
 
-/// `/integrations/{slug}` 承接文档页：只做需求承接 + 锚链，
+/// `/integrations/{slug}` 集成文档页：只做接入引导 + 锚链，
 /// 接入事实源是 /help/api-access/agents（api-access-for-agents.md）。
 #[component]
 pub fn IntegrationDocPage(slug: &'static str) -> impl IntoView {
@@ -21,7 +21,7 @@ pub fn IntegrationDocPage(slug: &'static str) -> impl IntoView {
 
 fn doc_seo_title(slug: &str) -> &'static str {
     match slug {
-        "mcp" => "Context OS MCP 接入：把工作区知识库暴露给任意 MCP 客户端",
+        "mcp" => "Context OS MCP 接入：把项目知识库暴露给任意 MCP 客户端",
         "cursor" => "把 Context OS 知识库接进 Cursor（MCP）",
         "claude-desktop" => "把 Context OS 知识库接进 Claude Desktop（MCP）",
         _ => "Context OS 集成",
@@ -39,10 +39,10 @@ fn doc_canonical(slug: &str) -> &'static str {
 
 fn doc_seo_description(slug: &str) -> &'static str {
     match slug {
-        "mcp" => "Context OS MCP 接入：统一 MCP HTTP 端点、工作区工具目录、鉴权边界与调用示例，任意 MCP 客户端从这里开始。",
-        "cursor" => "把 Context OS 工作区知识库接进 Cursor：本地 stdio（context-os-mcp）与云端 MCP HTTP 两条路径的可复现步骤。",
-        "claude-desktop" => "把 Context OS 工作区知识库接进 Claude Desktop：stdio 配置或远程 MCP 连接器均可，回答可溯源到库内文档。",
-        _ => "Context OS 集成承接页。",
+        "mcp" => "Context OS MCP 接入：统一 MCP HTTP 端点、项目工具目录、鉴权边界与调用示例，任意 MCP 客户端从这里开始。",
+        "cursor" => "把 Context OS 项目知识库接进 Cursor：本地 stdio（context-os-mcp）与云端 MCP HTTP 两条路径的可复现步骤。",
+        "claude-desktop" => "把 Context OS 项目知识库接进 Claude Desktop：stdio 配置或远程 MCP 连接器均可，回答可溯源到库内文档。",
+        _ => "Context OS 集成页。",
     }
 }
 
@@ -66,7 +66,6 @@ fn render_doc(doc: &'static crate::components::help::public_content::Integration
                 <header class="pub-header">
                     <p class="pub-subtitle">{doc.subtitle}</p>
                     <h1 class="pub-title">{doc.h1}</h1>
-                    <p class="pub-muted">{shared.author_line}</p>
                     <div class="cos-btn-row">
                         <CosButton href="/help/api-access/agents">{shared.button_agents}</CosButton>
                         <CosButton href="/desktop">{shared.button_desktop}</CosButton>

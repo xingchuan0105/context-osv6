@@ -1,7 +1,7 @@
 use crate::auth::AuthBootstrap;
 use crate::components::admin::{
     AdminAccountDetailPage, AdminAccountsPage, AdminAuditLogsPage, AdminBillingPage,
-    AdminBroadcastPage, AdminDegradationPage, AdminFeatureFlagsPage, AdminHealthPage,
+    AdminBroadcastPage, AdminDegradationPage, AdminFeatureFlagsPage, AdminFeedbackPage, AdminHealthPage,
     AdminOverviewPage, AdminRagHealthPage, AdminUsagePage, AdminUsersPage, AdminWorkersPage,
 };
 use crate::components::auth::{
@@ -15,7 +15,7 @@ use crate::components::chat::ChatCanvasModel;
 use crate::components::chat::chat_page::ChatPage;
 use crate::components::help::{
     EnHelpApiAccessPage, EnHelpAgentApiPage, EnHelpComparePage, EnHelpFaqPage, HelpApiAccessPage,
-    HelpAgentApiPage, HelpComparePage, HelpFaqPage, HelpPage, HelpWritePage,
+    HelpAgentApiPage, HelpComparePage, HelpFaqPage, HelpPage, HelpWritePage, ReleaseNotesPage,
 };
 use crate::components::integrations::{
     IntegrationClaudeDesktopPage, IntegrationCursorPage, IntegrationIndexPage, IntegrationMcpPage,
@@ -53,7 +53,7 @@ pub fn App() -> impl IntoView {
     provide_toaster();
 
     view! {
-        <leptos_meta::Title text="Context-OS"/>
+        <leptos_meta::Title text="Context OS"/>
         <AuthBootstrap/>
         <ToastHost/>
         <Router>
@@ -72,7 +72,7 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/chat/:session_id?") view=move || { (|| view! { <ChatPage/> })().into_any() }/>
                 <Route path=path!("/chat/p/:workspace_id/:session_id?") view=move || { (|| view! { <ChatPage/> })().into_any() }/>
                 // 旧 dashboard 壳已并入 chat 侧栏；对象页（分享）保持 canonical。
-                // 全局/工作区分析页随 dashboard 退役（无入口），旧链重定向回 chat。
+                // 全局/项目分析页随 dashboard 退役（无入口），旧链重定向回 chat。
                 <Route path=path!("/dashboard") view=move || view!{<DashboardRedirect/>}.into_any()/>
                 <Route path=path!("/dashboard/analytics") view=move || view!{<DashboardRedirect/>}.into_any()/>
                 <Route path=path!("/dashboard/:workspace_id/analyze") view=move || view!{<DashboardRedirect/>}.into_any()/>
@@ -101,10 +101,12 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/admin/system/workers") view=move || view!{<AdminWorkersPage/>}.into_any()/>
                 <Route path=path!("/admin/system/degradation") view=move || view!{<AdminDegradationPage/>}.into_any()/>
                 <Route path=path!("/admin/broadcast") view=move || view!{<AdminBroadcastPage/>}.into_any()/>
+                <Route path=path!("/admin/feedback") view=move || view!{<AdminFeedbackPage/>}.into_any()/>
                 <Route path=path!("/admin/audit-logs") view=move || view!{<AdminAuditLogsPage/>}.into_any()/>
                 <Route path=path!("/admin/feature-flags") view=move || view!{<AdminFeatureFlagsPage/>}.into_any()/>
                 <Route path=path!("/help") view=move || view!{<HelpPage/>}.into_any()/>
                 <Route path=path!("/help/write") view=move || view!{<HelpWritePage/>}.into_any()/>
+                <Route path=path!("/help/release-notes") view=move || view!{<ReleaseNotesPage/>}.into_any()/>
                 <Route path=path!("/help/faq") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><HelpFaqPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
                 <Route path=path!("/help/compare") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><HelpComparePage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
                 <Route path=path!("/help/api-access") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><HelpApiAccessPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>

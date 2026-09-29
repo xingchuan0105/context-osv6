@@ -123,18 +123,20 @@ test('real in-flight generation can be stopped before the answer arrives', async
 test('real workspace note persists and uploaded source becomes searchable', async ({page, request}) => {
   const url = await newWorkspace(page, request);
   console.log('Acceptance workspace:', url);
-  await page.getByTestId('workspace-open-notes').click();
+  await page.getByTestId('tab-notes').click();
   await page.getByTestId('btn-new-note').click();
   await page.getByTestId('note-title-input').fill('Acceptance note');
   await page.locator('.note-editor-host [contenteditable="true"]').fill('The note belongs to this workspace.');
   await page.getByTestId('submit-note-btn').click();
   await expect(page.getByTestId('workspace-note-item')).toContainText('Acceptance note');
   await page.reload({waitUntil:'networkidle'});
-  await page.getByTestId('workspace-open-notes').click();
+  await page.getByTestId('tab-notes').click();
   await expect(page.getByTestId('workspace-note-item')).toContainText('Acceptance note');
-  await page.getByTestId('workspace-panel-close').click();
+  await page.getByTestId('tab-sources').click();
+  await page.getByTestId('workspace-add-source').click();
+  await expect(page.getByTestId('upload-dialog')).toBeVisible();
   const chooser = page.waitForEvent('filechooser');
-  await page.getByTestId('workspace-quick-add').click();
+  await page.getByTestId('upload-chip-file').click();
   await (await chooser).setFiles({name:'cedar-reference.txt', mimeType:'text/plain', buffer:Buffer.from('Cedar equipment acceptance record. The inspection location is Amber Dock. The accepted unit count is 137. This is a synthetic test document.')});
   const doc = page.getByTestId('workspace-doc-item').filter({hasText:'cedar-reference.txt'});
   await expect(doc).toHaveAttribute('data-status','completed',{timeout:120000});
@@ -158,8 +160,8 @@ test('real share opens anonymously and revocation invalidates the link', async (
   const workspaceId = new URL(workspace).pathname.split('/').at(-1);
   try {
   await page.goto(`/dashboard/${workspaceId}/share`, {waitUntil:'networkidle'});
-  await page.getByTestId('create-share-btn').click();
-  await expect(page.getByTestId('share-url')).toBeVisible();
+  await page.getByTestId('share-switch').click();
+  await expect(page.getByTestId('share-url')).toContainText('/shared/kb/');
   const share = await page.getByTestId('share-url').innerText();
   const visitor = await browser.newContext();
   await visitor.addInitScript(base => { (window as any).__POC_CHAT_API_BASE__ = base; }, LIVE_API_BASE);
@@ -170,8 +172,8 @@ test('real share opens anonymously and revocation invalidates the link', async (
     await expect(anonymous.getByTestId('session-list')).toHaveCount(0);
     await anonymous.screenshot({path:`${evidence}/public-share.png`});
   } finally {
-    await page.getByTestId('revoke-share-btn').click();
-    await expect(page.getByTestId('create-share-btn')).toBeVisible();
+    await page.getByTestId('share-switch').click();
+    await expect(page.getByTestId('share-switch')).toHaveAttribute('aria-checked', 'false');
     await anonymous.reload({waitUntil:'networkidle'});
     await expect(anonymous.getByTestId('share-expired')).toBeVisible();
     await visitor.close();

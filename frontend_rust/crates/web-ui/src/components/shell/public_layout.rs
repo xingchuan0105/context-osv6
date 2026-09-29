@@ -8,7 +8,7 @@ pub fn PublicLayout(#[prop(default = "")] locale: &'static str, children: Childr
     view! {
         <div class="public-layout">
             <header class="public-layout-header">
-                <a href="/chat" class="app-navigation-brand"><ContextOsMark size=20/><span>"Context-OS"</span></a>
+                <a href="/chat" class="app-navigation-brand"><ContextOsMark size=20/><span>"Context OS"</span></a>
                 <a href="/chat">{move || if locale == "en" { crate::i18n::lookup(crate::i18n::UiLocale::En, "navigation.chat") } else { i18n.t("navigation.chat") }}</a>
             </header>
             <div class="public-layout-content">{children()}</div>

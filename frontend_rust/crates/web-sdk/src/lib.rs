@@ -6,6 +6,7 @@ pub mod browser_rest;
 pub mod browser_transport;
 pub mod client;
 pub mod conversation_api;
+pub mod feedback_api;
 pub mod fixture_transport;
 pub mod citations;
 pub mod markdown;

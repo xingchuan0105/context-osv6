@@ -1,20 +1,20 @@
 use super::json_ld::FaqPageJsonLd;
 use crate::components::ui::{CosButton};
 use super::public_common::{PublicPageHeader, PublicSeoHead};
-use super::public_content::{author_line, faq_copy, faq_updated_line};
+use super::public_content::{faq_copy, faq_updated_line};
 use leptos::prelude::*;
 
 fn faq_seo(locale: &str) -> (&'static str, &'static str, &'static str) {
     if locale == "en" {
         (
             "Context OS FAQ: MCP access, share slots & pricing",
-            "Context OS product FAQ: MCP / agent access, workspace key boundaries, share slots, membership and wallet pricing.",
+            "Context OS product FAQ: MCP / agent access, project key boundaries, share slots, plans and wallet pricing.",
             "/en/help/faq",
         )
     } else {
         (
             "Context OS 常见问题：MCP 接入、分享名额与定价",
-            "Context OS 产品 FAQ：MCP / Agent 接入、工作区密钥边界、可分享名额、会员与余额定价。",
+            "Context OS 产品 FAQ：MCP / Agent 接入、项目密钥边界、可分享名额、套餐与余额定价。",
             "/help/faq",
         )
     }
@@ -47,7 +47,6 @@ pub fn HelpFaqPageView(locale: &'static str) -> impl IntoView {
                     subtitle=c.subtitle
                     title=c.h1
                     updated=faq_updated_line(locale)
-                    author=author_line(locale)
                     buttons=view! {
                             <CosButton href="/help/compare">{c.button_compare}</CosButton>
                             <CosButton href="/help/api-access">{c.button_api_access}</CosButton>

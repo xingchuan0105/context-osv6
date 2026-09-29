@@ -26,6 +26,7 @@ Within repo guidance: explicit user instructions > design principles > repo/doma
 - **Time-cost consent:** announce expected duration before builds/tests/scripts. Short local checks within the requested scope may proceed. Obtain approval for long or costly runs (full builds, full E2E, real-LLM evaluations) or actions affecting running services, unless already authorized.
 - Verify at the layer affected by the change. Documentation-only edits need content, link, and diff checks; they do not require compilation or a code graph update.
 - Work on local trunk `master` and commit the task's changes locally. No push, PR, or CI monitoring unless requested. Details: [solo discipline](docs/engineering/SOLO_DISCIPLINE.md).
+- **Release notes discipline:** every user-facing product change appends an entry to `RELEASE_NOTES` in `frontend_rust/crates/web-ui/src/components/help/release_notes_page.rs` (zh+en), newest first. The page ships at `/help/release-notes`.
 
 ## Shared product boundaries
 

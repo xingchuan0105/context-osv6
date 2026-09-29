@@ -239,3 +239,211 @@
     font-family: var(--font-mono);
     color: var(--cos-text);
 }
+
+/* 分享中心是对象级管理页：独立居中布局，无会话历史 rail（对齐生产前端）。 */
+.share-manage-shell {
+    min-height: 100dvh;
+    background: var(--cos-bg);
+    padding: 24px 0 48px;
+}
+.share-manage-shell .settings-shell { margin: 0 auto; }
+
+/* D-SETTINGS: Grok 式设置弹层 —— /settings 为 canonical 路由，打开即模态卡：
+   左分组导航 + 右行式控件，Esc/遮罩回 /chat。 */
+.settings-modal-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+.settings-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    padding: 0;
+    cursor: default;
+    background: color-mix(in srgb, var(--cos-bg) 55%, transparent);
+    backdrop-filter: blur(2px);
+}
+
+.settings-modal {
+    position: relative;
+    display: flex;
+    width: min(880px, 100%);
+    height: min(640px, calc(100dvh - 96px));
+    background: var(--cos-bg);
+    border: 1px solid var(--cos-border);
+    border-radius: var(--cos-radius-lg, 12px);
+    overflow: hidden;
+}
+
+.settings-modal-nav {
+    width: 216px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 20px 12px;
+    background: var(--cos-bg-secondary);
+    border-right: 1px solid var(--cos-border);
+}
+
+.settings-modal-title {
+    font-size: 1rem;
+    font-weight: var(--font-weight-regular, 400);
+    color: var(--cos-text);
+    margin: 0 8px 12px;
+}
+
+.settings-modal-nav nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.settings-modal-nav-item {
+    display: block;
+    padding: 8px 12px;
+    border-radius: var(--cos-radius-sm, 8px);
+    color: var(--cos-text-secondary);
+    text-decoration: none;
+    font-size: 0.875rem;
+}
+
+.settings-modal-nav-item:hover {
+    background: var(--cos-bg);
+    color: var(--cos-text);
+}
+
+.settings-modal-nav-item.is-active {
+    background: var(--cos-bg);
+    color: var(--cos-text);
+}
+
+.settings-modal-nav-footer {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--cos-border);
+}
+
+.settings-modal-content {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    padding: 28px 32px 40px;
+}
+
+.settings-modal-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: var(--cos-radius-sm, 8px);
+    background: transparent;
+    color: var(--cos-text-secondary);
+    font-size: 1.125rem;
+    cursor: pointer;
+}
+
+.settings-modal-close:hover {
+    background: var(--cos-bg-secondary);
+    color: var(--cos-text);
+}
+
+.settings-panel-title {
+    font-size: 1rem;
+    font-weight: var(--font-weight-regular, 400);
+    margin: 0 0 16px;
+    color: var(--cos-text);
+}
+
+.settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--cos-border);
+}
+
+.settings-row:last-child {
+    border-bottom: 0;
+}
+
+.settings-row-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.settings-row-title {
+    font-size: 0.875rem;
+    color: var(--cos-text);
+}
+
+.settings-row-desc {
+    font-size: 0.8125rem;
+    color: var(--cos-text-secondary);
+}
+
+.settings-row-control {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.settings-data-note {
+    font-size: 0.8125rem;
+    color: var(--cos-text-secondary);
+    margin: 4px 0 0;
+}
+
+@media (max-width: 720px) {
+    .settings-modal {
+        flex-direction: column;
+        height: calc(100dvh - 48px);
+    }
+
+    .settings-modal-nav {
+        width: 100%;
+        flex-direction: row;
+        align-items: center;
+        border-right: 0;
+        border-bottom: 1px solid var(--cos-border);
+        padding: 12px;
+        overflow-x: auto;
+    }
+
+    .settings-modal-nav nav {
+        flex-direction: row;
+        overflow-x: auto;
+    }
+
+    .settings-modal-title {
+        display: none;
+    }
+
+    .settings-modal-nav-footer {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+        margin-left: auto;
+    }
+}
+
+/* 模态内面板扁平化：Grok 行式控件直接落底色，仅 hairline 分隔。 */
+.settings-modal .settings-panel {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+}

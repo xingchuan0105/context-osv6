@@ -53,17 +53,18 @@ test.describe('E5.4 业务页真数据与交互件', () => {
     expect(errors).toEqual([]);
   });
 
-  test('项目上传弹窗三 tab', async ({ page }) => {
+  test('添加来源弹窗：dropzone 与 URL 入口', async ({ page }) => {
     const errors = collectPageErrors(page);
     await gotoApp(page, '/chat/p/ws-materials');
     await expect(page.getByTestId('chat-canvas')).toBeVisible();
-    await page.getByTestId('workspace-open-sources').click();
-    await page.getByTestId('open-upload').click();
+    await page.getByTestId('workspace-add-source').click();
     await expect(page.getByTestId('upload-dialog')).toBeVisible();
-    await page.getByTestId('upload-tab-url').click();
+    await expect(page.getByTestId('source-dropzone')).toBeVisible();
+    await page.getByTestId('upload-chip-url').click();
     await expect(page.getByTestId('workspace-url-input')).toBeVisible();
-    await page.getByTestId('upload-tab-paste').click();
-    await expect(page.getByTestId('workspace-paste-body')).toBeVisible();
+    // 粘贴入口已下线（后端无对应来源类型）
+    await expect(page.getByTestId('upload-tab-paste')).toHaveCount(0);
+    await expect(page.getByTestId('workspace-paste-body')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

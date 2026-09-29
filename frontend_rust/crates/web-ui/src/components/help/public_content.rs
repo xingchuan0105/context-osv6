@@ -20,9 +20,6 @@ pub fn compare_updated_line(locale: &str) -> &'static str {
     if locale == "en" { COMPARE_UPDATED_LINE_EN } else { COMPARE_UPDATED_LINE }
 }
 
-/// 品牌署名行（i18n `home.seoPublisher`）。hub 作者外链依赖营销站 origin，E4.1 先渲染纯文本。
-pub const AUTHOR_LINE: &str = "产品：Context OS · 品牌：ContextLM · 作者：邢川";
-
 // ---------- /help/faq ----------
 
 pub struct FaqItem {
@@ -70,11 +67,11 @@ pub const FAQ: FaqCopy = FaqCopy {
     evidence_api_access: "API 访问（人类）",
     evidence_agents: "Agent API 文档",
     evidence_compare: "Context OS 选型对比",
-    evidence_integrations: "集成承接（Cursor / Claude / MCP）",
+    evidence_integrations: "集成（Cursor / Claude / MCP）",
     items: &[
         FaqItem {
             question: "Context OS 是什么？",
-            answer: "Context OS 是可本地部署的个人 AI 知识库：把文档入库后可按库检索问答，也可把库开放给访客或外接 Agent（MCP / API）。产品名 Context OS，品牌为 ContextLM。",
+            answer: "Context OS 是个人 AI 知识库：把文档入库后可按库检索问答，也可把项目开放给访客或外接 Agent（MCP / API）。产品名 Context OS，品牌为 ContextLM。",
         },
         FaqItem {
             question: "AI 知识库是什么？",
@@ -82,26 +79,26 @@ pub const FAQ: FaqCopy = FaqCopy {
         },
         FaqItem {
             question: "RAG 知识库是什么、怎么搭建？",
-            answer: "RAG（Retrieval-Augmented Generation，检索增强生成）是 AI 知识库的底层方法：检索层负责从文档中找出与问题相关的片段，生成层让模型基于这些片段回答，从而减少凭空编造。用 Context OS 搭建不需要自己写检索代码：上传文件或粘贴 URL 即完成入库，解析、索引与检索编排由系统自动完成；桌面客户端可本机私有使用。把库接入 Cursor、Claude 等外接 Agent 的做法见 Agent API 文档。",
+            answer: "RAG（Retrieval-Augmented Generation，检索增强生成）是 AI 知识库的底层方法：检索层负责从文档中找出与问题相关的片段，生成层让模型基于这些片段回答，从而减少凭空编造。用 Context OS 搭建不需要自己写检索代码：上传文件或粘贴 URL 即完成入库，解析、索引与检索编排由系统自动完成。把库接入 Cursor、Claude 等外接 Agent 的做法见 Agent API 文档。",
         },
         FaqItem {
             question: "MCP 工具是什么？",
-            answer: "MCP（Model Context Protocol）是连接 AI 应用与外部数据源、工具的开放协议：MCP 服务器把知识库等资源以统一接口暴露给 Claude、Cursor 等 Agent 调用。Context OS 为每个工作区提供 MCP HTTP 接入——创建工作区密钥、复制 Agent Pack 即可让外接 Agent 检索该库，具体见下一条。",
+            answer: "MCP（Model Context Protocol）是连接 AI 应用与外部数据源、工具的开放协议：MCP 服务器把知识库等资源以统一接口暴露给 Claude、Cursor 等 Agent 调用。Context OS 为每个项目提供 MCP HTTP 接入——创建项目密钥、复制 Agent Pack 即可让外接 Agent 检索该库，具体见下一条。",
         },
         FaqItem {
             question: "如何用 MCP / 外接 Agent 接入？",
-            answer: "在分享中心为工作区创建 API 密钥后，复制「完整接入包（Agent Pack）」粘贴到 Cursor / Claude 等客户端即可。包内含 workspace_id、api_base、mcp_http 与密钥用法。步骤与工具边界见 Agent API 文档；人类可读摘要见 API 访问。",
+            answer: "在分享中心为项目创建 API 密钥后，复制「完整接入包（Agent Pack）」粘贴到 Cursor / Claude 等客户端即可。包内含 workspace_id、api_base、mcp_http 与密钥用法。步骤与工具边界见 Agent API 文档；人类可读摘要见 API 访问。",
         },
         FaqItem {
-            question: "工作区密钥能做什么、不能做什么？",
-            answer: "工作区 API 密钥按库作用域，面向资料管理与知识库查询（索引 / 查询类权限由创建时勾选）。聊天与网络搜索等能力不走该密钥默认路径。建库、分享治理等用户态操作需要用户登录或单独签发的 agent token，不能用工作区密钥代替。详见 Agent 文档中的 Authentication / Scope 章节。",
+            question: "项目密钥能做什么、不能做什么？",
+            answer: "项目 API 密钥按库作用域，面向资料管理与项目检索（索引 / 查询类权限由创建时勾选）。聊天与网络搜索等能力不走该密钥默认路径。建库、分享治理等用户态操作需要用户登录或单独签发的 agent token，不能用项目密钥代替。详见 Agent 文档中的 Authentication / Scope 章节。",
         },
         FaqItem {
-            question: "会员档位与可分享名额是什么关系？",
-            answer: "会员主商品是「可同时开启分享的工作区数量」：Free 3 / Plus 10 / Pro 100。客户端与仅自己使用的私有工作区始终免费。升级只增加分享名额，不自动等于模型调用额度。",
+            question: "套餐档位与可分享名额是什么关系？",
+            answer: "套餐主商品是「可同时开启分享的项目数量」：Free 3 / Plus 10 / Pro 100。客户端与仅自己使用的私有项目始终免费。升级只增加分享名额，不自动等于模型调用额度。",
         },
         FaqItem {
-            question: "余额充值与会员有何区别？",
+            question: "余额充值与套餐有何区别？",
             answer: "两者独立。余额用于平台模型调用、向量检索，以及分享页上由所有者承担的访客问答（Owner-pays）。可以只充值不升级，也可以两者都要。文档索引、检索子代理（Qwen3.7 Flash）与向量模型均从余额计量。自定义模型能力由你自己的 Agent（MCP）接入，不经平台密钥托管。",
         },
         FaqItem {
@@ -110,15 +107,15 @@ pub const FAQ: FaqCopy = FaqCopy {
         },
         FaqItem {
             question: "分享页访客问答谁付费？",
-            answer: "分享开启后，访客在公开页上的问答成本由工作区所有者承担（Owner-pays），从所有者余额中结算，而不是向访客单独收费。具体以定价页与账单说明为准。",
+            answer: "分享开启后，访客在公开页上的问答成本由项目所有者承担（Owner-pays），从所有者余额中结算，而不是向访客单独收费。具体以定价页与账单说明为准。",
         },
         FaqItem {
             question: "桌面客户端收费吗？",
-            answer: "桌面客户端按产品叙事为免费使用；本机私有与本机 Agent 场景见客户端页。本机库对外分享需先发布到云端（向量导入、不重灌库），可分享名额仍受会员档位约束。",
+            answer: "桌面客户端按产品叙事为免费使用；本机私有与本机 Agent 场景见客户端页。本机库对外分享需先发布到云端（向量导入、不重灌库），可分享名额仍受套餐档位约束。",
         },
         FaqItem {
             question: "和笔记 AI / 通用 RAG 怎么选？",
-            answer: "若你需要「按工作区隔离的知识库 + 可分享 + 外接 Agent（MCP）」，优先看 Context OS。若你主要在单一笔记产品内写文档并使用其内置 AI，可能笔记套件更合适。中立对照表见选型对比。",
+            answer: "若你需要「按项目隔离的知识库 + 可分享 + 外接 Agent（MCP）」，优先看 Context OS。若你主要在单一笔记产品内写文档并使用其内置 AI，可能笔记套件更合适。中立对照表见选型对比。",
         },
     ],
 };
@@ -188,7 +185,7 @@ pub const COMPARE: CompareCopy = CompareCopy {
     positioning: &[
         ComparePositioning {
             label: "Context OS",
-            text: "把个人/小团队知识收成「可检索、可分享、可被外接 Agent 调用」的工作区。",
+            text: "把个人/小团队知识收成「可检索、可分享、可被外接 Agent 调用」的项目。",
         },
         ComparePositioning {
             label: "笔记内置 AI / 第二大脑类应用",
@@ -204,7 +201,7 @@ pub const COMPARE: CompareCopy = CompareCopy {
     rows: &[
         CompareRow {
             dim: "核心对象",
-            cos: "工作区（Workspace）为产品真相；来源 / 笔记 / 对话挂在库上",
+            cos: "项目（Project）为产品真相；来源 / 笔记 / 对话挂在库上",
             notes: "页面或笔记本为中心；AI 多为文档内嵌能力",
             rag: "管道 / 索引 / 应用代码为中心",
         },
@@ -216,19 +213,19 @@ pub const COMPARE: CompareCopy = CompareCopy {
         },
         CompareRow {
             dim: "对外分享",
-            cos: "库级分享；访客问答由所有者付费（Owner-pays）；会员控制可分享名额",
+            cos: "库级分享；访客问答由所有者付费（Owner-pays）；套餐控制可分享名额",
             notes: "常见为页面/空间协作；知识库「访客问答 + 所有者计费」模型不一定等同",
             rag: "需自建鉴权、配额与计费",
         },
         CompareRow {
             dim: "外接 Agent",
-            cos: "一等能力：工作区密钥 + MCP HTTP + Agent Pack 一次复制接入",
-            notes: "部分产品提供 API/插件；MCP 工作区密钥路径并非默认主叙事",
+            cos: "一等能力：项目密钥 + MCP HTTP + Agent Pack 一次复制接入",
+            notes: "部分产品提供 API/插件；MCP 项目密钥路径并非默认主叙事",
             rag: "完全可定制；集成成本由团队承担",
         },
         CompareRow {
             dim: "模型与费用",
-            cos: "会员（分享名额）与余额（平台模型/检索）分离；自定义模型经自有 Agent（MCP）接入",
+            cos: "套餐（分享名额）与余额（平台模型/检索）分离；自定义模型经自有 Agent（MCP）接入",
             notes: "多为套餐或席位；模型计费因厂商而异",
             rag: "基础设施 + 模型账单自理",
         },
@@ -241,10 +238,10 @@ pub const COMPARE: CompareCopy = CompareCopy {
     ],
     fits_title: "更适合选 Context OS 的情况",
     fits: &[
-        "知识要以「工作区」为单位隔离，并可能对访客开放问答。",
+        "知识要以「项目」为单位隔离，并可能对访客开放问答。",
         "希望 Cursor / Claude 等外接 Agent 通过 MCP 读同一库，而不是只在笔记 UI 内聊。",
-        "接受「会员管分享名额、余额管模型」的拆分，而不是只要一个写笔记席位。",
-        "需要公开可复制的 Agent Pack 与工作区密钥边界（见 Agent 文档）。",
+        "接受「套餐管分享名额、余额管模型」的拆分，而不是只要一个写笔记席位。",
+        "需要公开可复制的 Agent Pack 与项目密钥边界（见 Agent 文档）。",
     ],
     other_title: "可能更适合其它方案的情况",
     other: &[
@@ -259,8 +256,8 @@ pub const COMPARE: CompareCopy = CompareCopy {
     next_agents: "外接 Agent：",
     next_api_access: "人类接入说明",
     next_pricing: "名额与余额：",
-    next_integrations: "把知识库接进 Cursor / Claude 等工具：",
-    next_integrations_label: "集成承接",
+    next_integrations: "把项目接进 Cursor / Claude 等工具：",
+    next_integrations_label: "集成",
     next_enter: "进入产品：",
     next_enter_label: "应用入口",
     next_register: "注册",
@@ -287,24 +284,24 @@ pub struct ApiAccessCopy {
 
 pub const API_ACCESS: ApiAccessCopy = ApiAccessCopy {
     title: "API 访问",
-    subtitle: "面向个人用户的 API 接入说明。每个工作区单独管理密钥；自动化代理请使用 agent 文档。",
+    subtitle: "面向个人用户的 API 接入说明。每个项目单独管理密钥；自动化代理请使用 agent 文档。",
     updated: "页面说明更新日期：2026-08-12",
     evidence_line: "说明基于本站公开能力与定价文档（来源：帮助 / 定价页）。",
     back_help: "返回帮助中心",
     agent_docs: "打开 Agent API 文档",
     cta_faq: "FAQ",
     cta_compare: "选型对比",
-    cta_integrations: "集成承接",
+    cta_integrations: "集成",
     overview_title: "你会在这里找到",
     overview_items: &[
-        "每个工作区可以单独创建和撤销 API 密钥。",
+        "每个项目可以单独创建和撤销 API 密钥。",
         "当前 API Access 页面提供权限、速率限制和一次性明文 key 展示。",
-        "工作区 API 密钥只用于该工作区的资料上传、URL 导入和知识库查询；先在应用里创建工作区，再在此页创建密钥。",
+        "项目 API 密钥只用于该项目的资料上传、URL 导入和项目检索；先在应用里创建项目，再在此页创建密钥。",
     ],
     automation_title: "需要自动化时",
-    automation_body: "脚本与 coding agent 请用工作区 API 密钥调用 MCP。本机客户端可用 context-os-mcp（stdio）转发到 127.0.0.1:18080；也可用 HTTP POST /api/v1/mcp。配置片段在工作区 API Access「给 Agent 用」。",
+    automation_body: "脚本与 coding agent 请用项目 API 密钥调用 MCP。本机客户端可用 context-os-mcp（stdio）转发到 127.0.0.1:18080；也可用 HTTP POST /api/v1/mcp。配置片段在项目 API Access「给 Agent 用」。",
     automation_steps: &[
-        "在产品 UI 创建 Workspace，打开该工作区的 API Access，创建带 index/query 的密钥。",
+        "在产品 UI 创建 Project，打开该项目的 API Access，创建带 index/query 的密钥。",
         "本机客户端：构建或 stage context-os（含 context-os-mcp），设置 CONTEXT_OS_API_KEY 后运行 context-os status。",
         "Agent 用 stdio MCP（command = context-os-mcp）；脚本可用 context-os ingest/ask；工具参数带上 workspace_id。",
         "分享、成员与密钥管理仍只在用户会话 UI 中完成。",
@@ -342,7 +339,6 @@ pub struct IntegrationsShared {
     pub index_intro: &'static [&'static str],
     pub index_evidence_line: &'static str,
     pub updated_label: &'static str,
-    pub author_line: &'static str,
     pub button_agents: &'static str,
     pub button_desktop: &'static str,
     pub button_pricing: &'static str,
@@ -352,16 +348,15 @@ pub struct IntegrationsShared {
 }
 
 pub const INTEGRATIONS_SHARED: IntegrationsShared = IntegrationsShared {
-    index_subtitle: "集成承接",
-    index_h1: "把 Context OS 知识库接进你的 AI 工具",
+    index_subtitle: "集成",
+    index_h1: "把 Context OS 项目接进你的 AI 工具",
     index_intro: &[
-        "Context OS 为每个工作区提供独立的 MCP HTTP 端点与工作区密钥：一个密钥只作用于一个工作区，权限只有 index（入库）与 query（检索问答）两种。下面按客户端给出可复现的接入步骤。",
-        "接入协议（端点、工具目录、错误码）的单一事实源是 Agent API 文档；本文只做需求承接与步骤引导，若页面与文档不一致，以文档为准。",
+        "Context OS 为每个项目提供独立的 MCP HTTP 端点与项目密钥：一个密钥只作用于一个项目，权限只有 index（入库）与 query（检索问答）两种。下面按客户端给出可复现的接入步骤。",
+        "接入协议（端点、工具目录、错误码）的单一事实源是 Agent API 文档；本文只做接入引导，若页面与文档不一致，以文档为准。",
         "不确定从哪页开始：用 Cursor 写代码选 Cursor 页；用 Claude 桌面端选 Claude Desktop 页；其他 MCP 客户端或想直接看协议细节，从 MCP 总入口进入。",
     ],
-    index_evidence_line: "本页为集成承接导航；声明的来源与方法：步骤、端点与错误码均锚定 Agent API 文档（/help/api-access/agents）并对照公开定价页逐条核对。",
+    index_evidence_line: "本页为集成导航；声明的来源与方法：步骤、端点与错误码均锚定 Agent API 文档（/help/api-access/agents）并对照公开定价页逐条核对。",
     updated_label: "页面说明更新日期：",
-    author_line: AUTHOR_LINE,
     button_agents: "Agent API 文档",
     button_desktop: "免费客户端",
     button_pricing: "定价",
@@ -381,35 +376,35 @@ pub const INTEGRATION_DOCS: &[IntegrationDoc] = &[
     IntegrationDoc {
         slug: "mcp",
         card_title: "MCP 接入总入口",
-        card_desc: "统一 MCP 端点、工作区工具目录、鉴权与边界——任何 MCP 客户端都从这里开始。",
-        h1: "Context OS MCP 接入：把工作区知识库暴露给任意 MCP 客户端",
-        subtitle: "集成承接 · MCP 总入口",
+        card_desc: "统一 MCP 端点、项目工具目录、鉴权与边界——任何 MCP 客户端都从这里开始。",
+        h1: "Context OS MCP 接入：把项目暴露给任意 MCP 客户端",
+        subtitle: "集成 · MCP 总入口",
         intro: &[
-            "Context OS 为每个工作区提供统一的 MCP HTTP 端点：POST {api_base}/api/v1/mcp，走 JSON-RPC 2.0（initialize / tools/list / tools/call）。工作区密钥按 workspace 隔离，权限只有 index（入库）与 query（检索问答）。",
+            "Context OS 为每个项目提供统一的 MCP HTTP 端点：POST {api_base}/api/v1/mcp，走 JSON-RPC 2.0（initialize / tools/list / tools/call）。项目密钥按 project 隔离，权限只有 index（入库）与 query（检索问答）。",
             "云端部署的 api_base 是 https://app.contextlm.top；本地桌面客户端运行期间，同一套 MCP / REST 接口面监听在 http://127.0.0.1:18080，工具与权限一致。",
         ],
         sections: &[
             IntegrationSection {
                 h2: "连接参数（来自 Agent Pack）",
                 paragraphs: &[
-                    "在产品 UI 的工作区 Share → API Access 面板创建密钥后，点「Copy full agent pack」即得以下字段；把它们填进任意 MCP 客户端即可连通。",
+                    "在产品 UI 的项目 Share → API Access 面板创建密钥后，点「Copy full agent pack」即得以下字段；把它们填进任意 MCP 客户端即可连通。",
                 ],
                 bullets: &[],
                 code: None,
                 table: Some(IntegrationTable {
                     headers: &["字段", "含义"],
                     rows: &[
-                        &["workspace_id", "目标工作区 UUID；每次 tools/call 都必须携带"],
+                        &["workspace_id", "目标项目 UUID；每次 tools/call 都必须携带"],
                         &["api_base", "API 的 HTTPS 源（云端或本地 http://127.0.0.1:18080）"],
                         &["mcp_http", "{api_base}/api/v1/mcp"],
-                        &["api_key", "工作区密钥；以 Authorization: Bearer <api_key> 头发送"],
+                        &["api_key", "项目密钥；以 Authorization: Bearer <api_key> 头发送"],
                         &["docs_agent", "/help/api-access/agents（协议事实源）"],
                     ],
                 }),
             },
             IntegrationSection {
-                h2: "工作区工具目录",
-                paragraphs: &["以下工具对工作区密钥可用（权限列即所需 key 权限）："],
+                h2: "项目工具目录",
+                paragraphs: &["以下工具对项目密钥可用（权限列即所需 key 权限）："],
                 bullets: &[],
                 code: None,
                 table: Some(IntegrationTable {
@@ -437,7 +432,7 @@ pub const INTEGRATION_DOCS: &[IntegrationDoc] = &[
             IntegrationSection {
                 h2: "本地桌面：stdio 包装器",
                 paragraphs: &[
-                    "桌面客户端运行时提供 context-os-mcp（stdio → HTTP 网关转发，工具与权限与 HTTP 面一致），适合 Cursor、Claude Desktop 等 stdio MCP 客户端。相关环境变量：CONTEXT_OS_API_KEY（工作区密钥）、CONTEXT_OS_API_BASE（默认 http://127.0.0.1:18080）、CONTEXT_OS_WORKSPACE_ID。探测命令：context-os-mcp --check 或 context-os status。",
+                    "桌面客户端运行时提供 context-os-mcp（stdio → HTTP 网关转发，工具与权限与 HTTP 面一致），适合 Cursor、Claude Desktop 等 stdio MCP 客户端。相关环境变量：CONTEXT_OS_API_KEY（项目密钥）、CONTEXT_OS_API_BASE（默认 http://127.0.0.1:18080）、CONTEXT_OS_WORKSPACE_ID。探测命令：context-os-mcp --check 或 context-os status。",
                 ],
                 bullets: &[],
                 code: None,
@@ -447,10 +442,10 @@ pub const INTEGRATION_DOCS: &[IntegrationDoc] = &[
                 h2: "边界与限制",
                 paragraphs: &[],
                 bullets: &[
-                    "密钥限定单工作区：跨工作区使用会返回 workspace_scope_mismatch。",
-                    "分享管理类工具（share_create_link、share_update_settings 等）需要用户会话；工作区密钥调用会收到 api_key_forbidden。",
-                    "建工作区在产品 UI 完成；agent 凭据不做账号级操作（账号类工具对 key 返回 workspace_key_cannot_call_org_tools）。",
-                    "旧路径 POST /mcp/workspaces/{workspace_id} 已弃用，应迁移到 /api/v1/mcp。",
+                    "密钥限定单项目：跨项目使用会返回 workspace_scope_mismatch。",
+                    "分享管理类工具（share_create_link、share_update_settings 等）需要用户会话；项目密钥调用会收到 api_key_forbidden。",
+                    "建项目在产品 UI 完成；agent 凭据不做账号级操作（账号类工具对 key 返回 workspace_key_cannot_call_org_tools）。",
+                    "旧路径 POST /mcp/projects/{workspace_id} 已弃用，应迁移到 /api/v1/mcp。",
                 ],
                 code: None,
                 table: None,
@@ -460,18 +455,18 @@ pub const INTEGRATION_DOCS: &[IntegrationDoc] = &[
     IntegrationDoc {
         slug: "cursor",
         card_title: "Cursor",
-        card_desc: "让 Cursor 里的 Agent 检索你的工作区知识库：本地 stdio 或云端 MCP HTTP 两条路径。",
-        h1: "把 Context OS 知识库接进 Cursor（MCP）",
-        subtitle: "集成承接 · Cursor",
+        card_desc: "让 Cursor 里的 Agent 检索你的项目：本地 stdio 或云端 MCP HTTP 两条路径。",
+        h1: "把 Context OS 项目接进 Cursor（MCP）",
+        subtitle: "集成 · Cursor",
         intro: &[
-            "目标：让 Cursor 里的 Agent 能对指定 Context OS 工作区做检索问答（workspace.rag_query / workspace.search_query），答案溯源到库内文档。",
+            "目标：让 Cursor 里的 Agent 能对指定 Context OS 项目做检索问答（workspace.rag_query / workspace.search_query），答案溯源到库内文档。",
             "两条连接路径：本地 stdio（桌面客户端运行时，配置即贴即用）与云端 MCP HTTP（无需常驻客户端）。两条路径的工具与权限一致。",
         ],
         sections: &[
             IntegrationSection {
-                h2: "第一步：准备一个工作区密钥",
+                h2: "第一步：准备一个项目密钥",
                 paragraphs: &[
-                    "免费注册并登录 app.contextlm.top，创建一个工作区并上传文件或粘贴 URL 完成入库。在工作区打开 Share → API Access，创建 API 密钥（默认含 index 与 query 权限），点「Copy full agent pack」。Pack 里有 workspace_id、api_base、mcp_http 和 api_key 四个关键值。",
+                    "免费注册并登录 app.contextlm.top，创建一个项目并上传文件或粘贴 URL 完成入库。在项目打开 Share → API Access，创建 API 密钥（默认含 index 与 query 权限），点「Copy full agent pack」。Pack 里有 workspace_id、api_base、mcp_http 和 api_key 四个关键值。",
                 ],
                 bullets: &[],
                 code: None,
@@ -520,8 +515,8 @@ pub const INTEGRATION_DOCS: &[IntegrationDoc] = &[
                 h2: "边界与限制",
                 paragraphs: &[],
                 bullets: &[
-                    "密钥只有单工作区的 index / query 权限；分享与密钥管理等用户会话工具对 key 不可用。",
-                    "免费档即可完成本页全流程；会员档位影响的是可分享名额，不影响 API 接入。",
+                    "密钥只有单项目的 index / query 权限；分享与密钥管理等用户会话工具对 key 不可用。",
+                    "免费档即可完成本页全流程；套餐档位影响的是可分享名额，不影响 API 接入。",
                 ],
                 code: None,
                 table: None,
@@ -531,18 +526,18 @@ pub const INTEGRATION_DOCS: &[IntegrationDoc] = &[
     IntegrationDoc {
         slug: "claude-desktop",
         card_title: "Claude Desktop",
-        card_desc: "让 Claude 桌面端经 MCP 查询你的工作区：stdio 配置或远程连接器均可。",
-        h1: "把 Context OS 知识库接进 Claude Desktop（MCP）",
-        subtitle: "集成承接 · Claude Desktop",
+        card_desc: "让 Claude 桌面端经 MCP 查询你的项目：stdio 配置或远程连接器均可。",
+        h1: "把 Context OS 项目接进 Claude Desktop（MCP）",
+        subtitle: "集成 · Claude Desktop",
         intro: &[
-            "目标：让 Claude 桌面端通过 MCP 查询指定 Context OS 工作区，回答基于库内文档并可溯源。",
-            "两条连接路径：本地 stdio（claude_desktop_config.json 的 mcpServers）与远程 MCP 连接器（填 URL 与 Bearer 请求头）。两条路径最终都指向同一套工作区工具。",
+            "目标：让 Claude 桌面端通过 MCP 查询指定 Context OS 项目，回答基于库内文档并可溯源。",
+            "两条连接路径：本地 stdio（claude_desktop_config.json 的 mcpServers）与远程 MCP 连接器（填 URL 与 Bearer 请求头）。两条路径最终都指向同一套项目工具。",
         ],
         sections: &[
             IntegrationSection {
-                h2: "第一步：准备一个工作区密钥",
+                h2: "第一步：准备一个项目密钥",
                 paragraphs: &[
-                    "免费注册并登录 app.contextlm.top，创建工作区并入库资料。在工作区 Share → API Access 创建密钥（默认含 index 与 query），点「Copy full agent pack」拿到 workspace_id、api_base、mcp_http 与 api_key。",
+                    "免费注册并登录 app.contextlm.top，创建项目并入库资料。在项目 Share → API Access 创建密钥（默认含 index 与 query），点「Copy full agent pack」拿到 workspace_id、api_base、mcp_http 与 api_key。",
                 ],
                 bullets: &[],
                 code: None,
@@ -581,7 +576,7 @@ pub const INTEGRATION_DOCS: &[IntegrationDoc] = &[
             IntegrationSection {
                 h2: "验证",
                 paragraphs: &[
-                    "先问「这个工作区里有哪些资料？」（应触发 workspace.list_sources）；再问一个只有库内文档才能回答的问题，核对回答是否引用你的文档。错误码含义见 Agent API 文档常见错误表。",
+                    "先问「这个项目里有哪些资料？」（应触发 workspace.list_sources）；再问一个只有库内文档才能回答的问题，核对回答是否引用你的文档。错误码含义见 Agent API 文档常见错误表。",
                 ],
                 bullets: &[],
                 code: None,
@@ -592,7 +587,7 @@ pub const INTEGRATION_DOCS: &[IntegrationDoc] = &[
                 paragraphs: &[],
                 bullets: &[
                     "方式 A 依赖桌面客户端处于运行状态（stdio 包装器转发到本机 18080 接口面）；不常驻客户端时用方式 B。",
-                    "密钥只有单工作区 index / query 权限；分享管理类调用需要用户会话，key 会收到 api_key_forbidden。",
+                    "密钥只有单项目 index / query 权限；分享管理类调用需要用户会话，key 会收到 api_key_forbidden。",
                 ],
                 code: None,
                 table: None,
@@ -629,7 +624,7 @@ pub const FAQ_EN: FaqCopy = FaqCopy {
     items: &[
         FaqItem {
             question: "What is Context OS?",
-            answer: "Context OS is a locally deployable personal AI knowledge base: ingest documents, then query and chat against each library, or open a library to guests and external agents (MCP / API). The product is Context OS; the brand is ContextLM.",
+            answer: "Context OS is a personal AI knowledge base: ingest documents, then query and chat against each project, or open a project to guests and external agents (MCP / API). The product is Context OS; the brand is ContextLM.",
         },
         FaqItem {
             question: "What is an AI knowledge base?",
@@ -641,22 +636,22 @@ pub const FAQ_EN: FaqCopy = FaqCopy {
         },
         FaqItem {
             question: "What is MCP?",
-            answer: "MCP (Model Context Protocol) is an open protocol connecting AI applications to external data sources and tools: an MCP server exposes resources such as a knowledge base through a uniform interface for agents like Claude and Cursor. Context OS provides MCP HTTP access per workspace — create a workspace key and copy the Agent Pack to let an external agent query that library (see the next item).",
+            answer: "MCP (Model Context Protocol) is an open protocol connecting AI applications to external data sources and tools: an MCP server exposes resources such as a knowledge base through a uniform interface for agents like Claude and Cursor. Context OS provides MCP HTTP access per project — create a project key and copy the Agent Pack to let an external agent query that library (see the next item).",
         },
         FaqItem {
             question: "How do I connect via MCP / an external agent?",
-            answer: "Create an API key for the workspace in the share center, then copy the full Agent Pack into Cursor, Claude, or another client. The pack contains workspace_id, api_base, mcp_http, and key usage. See the Agent API docs for steps and tool boundaries, or API access for a human-readable summary.",
+            answer: "Create an API key for the project in the share center, then copy the full Agent Pack into Cursor, Claude, or another client. The pack contains workspace_id, api_base, mcp_http, and key usage. See the Agent API docs for steps and tool boundaries, or API access for a human-readable summary.",
         },
         FaqItem {
-            question: "What can a workspace key do — and not do?",
-            answer: "A workspace API key is scoped per library, for material management and knowledge-base queries (indexing / query permissions are selected at creation). Chat and web search do not go through the key by default. User-level actions such as creating libraries and managing sharing require a signed-in user or a separately issued agent token — a workspace key cannot substitute. See Authentication / Scope in the Agent docs.",
+            question: "What can a project key do — and not do?",
+            answer: "A project API key is scoped per library, for material management and project retrieval (indexing / query permissions are selected at creation). Chat and web search do not go through the key by default. User-level actions such as creating libraries and managing sharing require a signed-in user or a separately issued agent token — a project key cannot substitute. See Authentication / Scope in the Agent docs.",
         },
         FaqItem {
-            question: "How do membership tiers relate to share slots?",
-            answer: "The membership product is the number of workspaces you can share at once: Free 3 / Plus 10 / Pro 100. The client and private, self-only workspaces are always free. Upgrading adds share slots; it does not automatically add model usage quota.",
+            question: "How do plan tiers relate to share slots?",
+            answer: "The plan product is the number of projects you can share at once: Free 3 / Plus 10 / Pro 100. The client and private, self-only projects are always free. Upgrading adds share slots; it does not automatically add model usage quota.",
         },
         FaqItem {
-            question: "What's the difference between wallet top-up and membership?",
+            question: "What's the difference between wallet top-up and plan?",
             answer: "They are independent. The wallet pays for platform model calls, vector retrieval, and guest Q&A on shared pages billed to the owner (owner-pays). You can top up without upgrading, or do both. Document indexing, the retrieval sub-agent (Qwen3.7 Flash), and embeddings are metered from the wallet. Custom model capability plugs in through your own agent over MCP — the platform does not host user provider keys.",
         },
         FaqItem {
@@ -665,15 +660,15 @@ pub const FAQ_EN: FaqCopy = FaqCopy {
         },
         FaqItem {
             question: "Who pays for guest Q&A on a shared page?",
-            answer: "Once sharing is on, guest Q&A on the public page is billed to the workspace owner (owner-pays), settled from the owner's wallet — guests are not charged separately. See the pricing page and billing notes for specifics.",
+            answer: "Once sharing is on, guest Q&A on the public page is billed to the project owner (owner-pays), settled from the owner's wallet — guests are not charged separately. See the pricing page and billing notes for specifics.",
         },
         FaqItem {
             question: "Is the desktop client free?",
-            answer: "The desktop client is free per the product narrative; see the client page for local-private and local-agent scenarios. Sharing a local library externally requires publishing it to the cloud first (vector import, no re-ingest), and share slots still follow your membership tier.",
+            answer: "The desktop client is free per the product narrative; see the client page for local-private and local-agent scenarios. Sharing a local library externally requires publishing it to the cloud first (vector import, no re-ingest), and share slots still follow your plan tier.",
         },
         FaqItem {
             question: "How do I choose between note AI / general RAG and Context OS?",
-            answer: "If you need workspace-isolated knowledge bases plus sharing plus external agent access (MCP), look at Context OS first. If you mostly write inside a single notes product and use its built-in AI, a notes suite may fit better. See the comparison page for a neutral table.",
+            answer: "If you need project-isolated knowledge bases plus sharing plus external agent access (MCP), look at Context OS first. If you mostly write inside a single notes product and use its built-in AI, a notes suite may fit better. See the comparison page for a neutral table.",
         },
     ],
 };
@@ -694,7 +689,7 @@ pub const COMPARE_EN: CompareCopy = CompareCopy {
     positioning: &[
         ComparePositioning {
             label: "Context OS",
-            text: "Turns personal / small-team knowledge into workspaces that are searchable, shareable, and callable by external agents.",
+            text: "Turns personal / small-team knowledge into projects that are searchable, shareable, and callable by external agents.",
         },
         ComparePositioning {
             label: "Notes AI / second-brain apps",
@@ -710,7 +705,7 @@ pub const COMPARE_EN: CompareCopy = CompareCopy {
     rows: &[
         CompareRow {
             dim: "Core object",
-            cos: "Workspace is the product's source of truth; sources / notes / chats hang off the library",
+            cos: "Project is the product's source of truth; sources / notes / chats hang off the library",
             notes: "Page or notebook centered; AI is mostly an in-document capability",
             rag: "Pipelines / indexes / app code centered",
         },
@@ -722,19 +717,19 @@ pub const COMPARE_EN: CompareCopy = CompareCopy {
         },
         CompareRow {
             dim: "External sharing",
-            cos: "Library-level sharing; guest Q&A billed to the owner (owner-pays); membership controls share slots",
+            cos: "Library-level sharing; guest Q&A billed to the owner (owner-pays); plan controls share slots",
             notes: "Usually page/space collaboration; the guest-Q&A + owner-billing model may not be equivalent",
             rag: "Build your own auth, quotas, and billing",
         },
         CompareRow {
             dim: "External agents",
-            cos: "First-class: workspace key + MCP HTTP + Agent Pack, copy once to connect",
-            notes: "Some products offer APIs/plugins; a workspace-key MCP path is not their default story",
+            cos: "First-class: project key + MCP HTTP + Agent Pack, copy once to connect",
+            notes: "Some products offer APIs/plugins; a project-key MCP path is not their default story",
             rag: "Fully customizable; integration cost is on your team",
         },
         CompareRow {
             dim: "Models & cost",
-            cos: "Membership (share slots) is separate from wallet (platform models/retrieval); custom models plug in via your own agent (MCP)",
+            cos: "Plan (share slots) is separate from wallet (platform models/retrieval); custom models plug in via your own agent (MCP)",
             notes: "Mostly plans or seats; model billing varies by vendor",
             rag: "Infrastructure + model bills are yours",
         },
@@ -747,10 +742,10 @@ pub const COMPARE_EN: CompareCopy = CompareCopy {
     ],
     fits_title: "When Context OS fits better",
     fits: &[
-        "Knowledge must be isolated per workspace and may be opened to guest Q&A.",
+        "Knowledge must be isolated per project and may be opened to guest Q&A.",
         "You want external agents like Cursor / Claude to read the same library over MCP, not just chat inside a notes UI.",
-        "You accept the split of membership for share slots and wallet for models, rather than a single notes seat.",
-        "You need a publicly copyable Agent Pack and workspace-key boundaries (see Agent docs).",
+        "You accept the split of plan for share slots and wallet for models, rather than a single notes seat.",
+        "You need a publicly copyable Agent Pack and project-key boundaries (see Agent docs).",
     ],
     other_title: "When other options may fit better",
     other: &[
@@ -774,7 +769,7 @@ pub const COMPARE_EN: CompareCopy = CompareCopy {
 
 pub const API_ACCESS_EN: ApiAccessCopy = ApiAccessCopy {
     title: "API Access",
-    subtitle: "API access for personal users. Each workspace has its own keys; automated agents should use the agent docs.",
+    subtitle: "API access for personal users. Each project has its own keys; automated agents should use the agent docs.",
     updated: "Page copy last updated: 2026-08-12",
     evidence_line: "Claims summarize public product capabilities (source: help / pricing docs).",
     back_help: "Back to help",
@@ -784,14 +779,14 @@ pub const API_ACCESS_EN: ApiAccessCopy = ApiAccessCopy {
     cta_integrations: "Integrations",
     overview_title: "What this page covers",
     overview_items: &[
-        "Each workspace can create and revoke its own API keys.",
+        "Each project can create and revoke its own API keys.",
         "API Access shows scopes, rate limits, and one-time plaintext key reveal.",
-        "Workspace API keys only cover uploads, URL imports, and knowledge-base queries for that workspace. Create the workspace in the app first, then mint a key here.",
+        "Project API keys only cover uploads, URL imports, and project retrieval for that project. Create the project in the app first, then mint a key here.",
     ],
     automation_title: "For automation",
-    automation_body: "Scripts and coding agents should use a workspace API key with MCP. On the desktop client, context-os-mcp (stdio) forwards to 127.0.0.1:18080; HTTP POST /api/v1/mcp also works. Copy snippets from workspace API Access → For agents.",
+    automation_body: "Scripts and coding agents should use a project API key with MCP. On the desktop client, context-os-mcp (stdio) forwards to 127.0.0.1:18080; HTTP POST /api/v1/mcp also works. Copy snippets from project API Access → For agents.",
     automation_steps: &[
-        "Create a workspace in the UI, open API Access on that workspace, and mint a key with index/query.",
+        "Create a project in the UI, open API Access on that project, and mint a key with index/query.",
         "Desktop: build or stage context-os (includes context-os-mcp), set CONTEXT_OS_API_KEY, then run context-os status.",
         "Agents use stdio MCP (command = context-os-mcp); scripts can use context-os ingest/ask; always pass workspace_id.",
         "Share, members, and key management stay on the signed-in user UI only.",
@@ -810,9 +805,3 @@ pub fn api_access_copy(locale: &str) -> &'static ApiAccessCopy {
     if locale == "en" { &API_ACCESS_EN } else { &API_ACCESS }
 }
 
-/// 署名行（en 版）。
-pub const AUTHOR_LINE_EN: &str = "Product: Context OS · Brand: ContextLM · Author: Xing Chuan";
-
-pub fn author_line(locale: &str) -> &'static str {
-    if locale == "en" { AUTHOR_LINE_EN } else { AUTHOR_LINE }
-}

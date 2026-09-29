@@ -57,7 +57,7 @@ test('document preview opens actual content and Escape restores focus', async ({
   await page.route('**/api/v1/documents/*/content', route => route.fulfill({ json: { content: 'A real document preview', summary: null } }));
   await page.goto('/chat/p/ws-materials');
   const open = page.getByTestId('preview-doc').first();
-  await page.getByTestId('workspace-open-sources').click();
+  await page.getByTestId('tab-sources').click();
   await open.click();
   await expect(page).toHaveURL(/source=/);
   const dialog = page.getByTestId('source-preview');
@@ -74,18 +74,17 @@ test('document preview opens actual content and Escape restores focus', async ({
 });
 
 test('failed source import keeps the dialog and text for retry', async ({ page }) => {
-  await page.route('**/api/v1/workspaces/ws-materials/sources/paste', route => route.fulfill({ status: 503, body: 'import failed' }));
+  await page.route('**/api/v1/workspaces/ws-materials/sources/url', route => route.fulfill({ status: 503, body: 'import failed' }));
   await page.goto('/chat/p/ws-materials');
-  await page.getByTestId('workspace-open-sources').click();
   await page.getByTestId('preview-doc').first().waitFor();
-  await page.getByTestId('open-upload').click();
-  await page.getByTestId('upload-tab-paste').click();
-  await page.getByTestId('workspace-paste-title').fill('Keep this title');
-  await page.getByTestId('workspace-paste-body').fill('Keep this text');
-  await page.getByTestId('workspace-paste-submit').click();
+  await page.getByTestId('workspace-add-source').click();
+  await expect(page.getByTestId('upload-dialog')).toBeVisible();
+  await page.getByTestId('upload-chip-url').click();
+  await page.getByTestId('workspace-url-input').fill('https://example.com/keep-this-source');
+  await page.getByTestId('workspace-url-submit').click();
   await expect(page.getByTestId('upload-dialog')).toBeVisible();
   await expect(page.getByTestId('upload-dialog').getByRole('alert')).toContainText('import failed');
-  await expect(page.getByTestId('workspace-paste-body')).toHaveValue('Keep this text');
+  await expect(page.getByTestId('workspace-url-input')).toHaveValue('https://example.com/keep-this-source');
 });
 
 test('failed file transfer never calls upload completion or reports success', async ({ page }) => {
@@ -93,11 +92,10 @@ test('failed file transfer never calls upload completion or reports success', as
   await page.route('**/upload/*', route => route.fulfill({ status: 503, body: 'transfer failed' }));
   await page.route('**/api/v1/documents/*/complete-upload', route => { completed++; return route.continue(); });
   await page.goto('/chat/p/ws-materials');
-  await page.getByTestId('workspace-open-sources').click();
   await page.getByTestId('preview-doc').first().waitFor();
-  await page.getByTestId('open-upload').click();
+  await page.getByTestId('workspace-add-source').click();
+  // 选择文件即自动开始上传；传输失败不触发 complete-upload，也不报成功
   await page.getByTestId('workspace-file-input').setInputFiles({ name: 'sample.txt', mimeType: 'text/plain', buffer: Buffer.from('Sample text') });
-  await page.getByTestId('workspace-file-submit').click();
   await expect(page.getByTestId('upload-dialog').getByRole('alert')).toContainText('transfer failed');
   expect(completed).toBe(0);
   await expect(page.getByTestId('app-toast')).not.toBeVisible();
@@ -106,7 +104,7 @@ test('failed file transfer never calls upload completion or reports success', as
 test('notification failure has retry, not an empty inbox message', async ({ page }) => {
   await page.route('**/api/v1/notifications', route => route.fulfill({ status: 503, body: 'notifications unavailable' }));
   await page.goto('/chat/p/ws-materials');
-  await expect(page.getByTestId('workspace-quick-add')).toBeEnabled();
+  await expect(page.getByTestId('workspace-open-panel')).toBeEnabled();
   await page.getByTestId('notification-bell').click();
   await expect(page.getByTestId('notification-error')).toBeVisible();
   await expect(page.getByTestId('notification-empty')).toHaveCount(0);
@@ -117,8 +115,9 @@ test('notification failure has retry, not an empty inbox message', async ({ page
 test('share analytics failure displays unknown rather than zero', async ({ page }) => {
   await page.route('**/api/v1/workspaces/ws-materials/share/analytics', route => route.fulfill({ status: 503, body: 'statistics unavailable' }));
   await page.goto('/dashboard/ws-materials/share/analytics');
+  await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share$/);
   await expect(page.getByRole('alert')).toContainText('statistics unavailable');
-  await expect(page.locator('.settings-usage-value').first()).toHaveText(/未知|Unknown/);
+  await expect(page.getByTestId('share-total-views')).toHaveText('--');
 });
 
 test('pin waits for the write and refreshes only after the server confirms it', async ({ page }) => {
@@ -153,13 +152,17 @@ test('pin waits for the write and refreshes only after the server confirms it', 
 });
 
 test('sharing labels follow the account language setting', async ({ page }) => {
-  await page.goto('/dashboard/ws-materials/share');
-  await expect(page.getByTestId('share-active-box')).toBeVisible();
+  await setup(page);
+  // 分享中心无应用壳；先在 /chat 的 account menu 切英文（写入 storage+cookie），再进分享页。
+  await page.goto('/chat');
   await page.getByTestId('dashboard-account-menu-trigger').click();
   await page.getByTestId('account-locale-toggle').click();
   await page.getByTestId('account-locale-en').click();
-  await expect(page.getByRole('heading', { name: 'Workspace sharing', exact: true })).toBeVisible();
-  await expect(page.getByTestId('revoke-share-btn')).toHaveText('Stop sharing');
+  await page.goto('/dashboard/ws-materials/share');
+  await expect(page.getByTestId('share-active-box')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Share & track', exact: true })).toBeVisible();
+  await expect(page.getByTestId('share-switch')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.share-status-badge')).toHaveText('Live');
 });
 
 test('旧全局分析路由并入 chat', async ({ page }) => {

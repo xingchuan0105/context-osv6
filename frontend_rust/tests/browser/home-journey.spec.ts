@@ -24,7 +24,7 @@ test.describe('首页产品根（E4.3）', () => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
     await expect(page.getByTestId('home-page')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('可本地部署的个人 AI 知识库');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('可检索、可分享的个人 AI 知识库');
     await expect(page.getByTestId('home-page')).toContainText('文档入库与问答');
     await expect(page.getByTestId('home-page')).toContainText('核心优势与差异化定位');
     await expect(page.getByRole('link', { name: '进入应用' })).toHaveAttribute('href', '/chat');

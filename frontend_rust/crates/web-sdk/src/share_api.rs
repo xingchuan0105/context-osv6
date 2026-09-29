@@ -1,7 +1,7 @@
 use crate::conversation_api::{encode_path_segment, trim_base_url};
 use crate::transport::TransportError;
 use contracts::share::{
-    AccessLogsResponse, PublicUserShares, ShareAnalyticsResponse, ShareSettings,
+    AccessLogsResponse, MembersResponse, PublicUserShares, ShareAnalyticsResponse, ShareSettings,
     ShareTokenResponse, SharedWorkspacePayload,
 };
 
@@ -37,6 +37,14 @@ pub fn share_access_logs_url(base_url: &str, workspace_id: &str) -> String {
     )
 }
 
+pub fn members_url(base_url: &str, workspace_id: &str) -> String {
+    format!(
+        "{}/api/v1/workspaces/{}/members",
+        trim_base_url(base_url),
+        encode_path_segment(workspace_id)
+    )
+}
+
 pub fn shared_kb_url(base_url: &str, token: &str) -> String {
     format!(
         "{}/api/shared/kb/{}",
@@ -66,6 +74,10 @@ pub fn parse_share_analytics(body: &[u8]) -> Result<ShareAnalyticsResponse, Tran
 }
 
 pub fn parse_access_logs(body: &[u8]) -> Result<AccessLogsResponse, TransportError> {
+    serde_json::from_slice(body).map_err(TransportError::from)
+}
+
+pub fn parse_members(body: &[u8]) -> Result<MembersResponse, TransportError> {
     serde_json::from_slice(body).map_err(TransportError::from)
 }
 

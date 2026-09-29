@@ -77,7 +77,7 @@ fn shared_workspace_requires_a_successful_envelope() {
 async fn native_share_methods_are_unavailable() {
     let client = BrowserRestClient::new("http://x", Some("tok".to_string()));
     assert!(matches!(
-        client.create_share("ws-1").await.unwrap_err(),
+        client.create_share("ws-1", None).await.unwrap_err(),
         TransportError::Unavailable(_)
     ));
     assert!(matches!(

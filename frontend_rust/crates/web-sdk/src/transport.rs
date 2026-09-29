@@ -37,6 +37,29 @@ pub enum TransportError {
 #[cfg(target_arch = "wasm32")]
 pub(crate) const MAX_ERROR_BODY_BYTES: usize = 4096;
 
+/// 后端错误体是 {"error": code, "message": msg}；优先取面向用户的 message。
+/// HTML/标记响应（网关或代理兜底的错误页）不回显原始标记文本。
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn extract_error_message(body: &str) -> String {
+    let truncated: String = body.chars().take(MAX_ERROR_BODY_BYTES).collect();
+    serde_json::from_str::<serde_json::Value>(&truncated)
+        .ok()
+        .and_then(|v| {
+            v.get("message")
+                .or_else(|| v.get("error"))
+                .and_then(|e| e.as_str())
+                .map(str::to_string)
+        })
+        .filter(|m| !m.is_empty())
+        .unwrap_or_else(|| {
+            if truncated.trim_start().starts_with('<') {
+                "non-JSON error response".to_string()
+            } else {
+                truncated
+            }
+        })
+}
+
 impl TransportError {
     pub fn from_http_status(status: u16, body: String) -> Self {
         match status {

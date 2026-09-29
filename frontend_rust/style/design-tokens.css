@@ -281,6 +281,7 @@
   --cos-border-strong: hsl(var(--border-strong));
   --cos-error: hsl(var(--destructive));
   --cos-danger: hsl(var(--destructive));
+  --cos-warning: hsl(var(--warning));
   --cos-success: hsl(var(--success));
 }
 

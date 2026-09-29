@@ -324,6 +324,61 @@ impl AuthRepository {
         Ok(())
     }
 
+    /// D-FB feedback inbox: submitter-owned insert (RLS scopes to the user).
+    pub async fn insert_feedback(
+        &self,
+        context: &AuthContext,
+        kind: &str,
+        message: &str,
+        page_url: &str,
+        locale: &str,
+        app_version: &str,
+    ) -> Result<FeedbackRow, PgStorageError> {
+        let mut tx = self.pool.begin(context).await?;
+        let row = sqlx::query(
+            r#"
+            insert into user_feedback (owner_user_id, kind, message, page_url, locale, app_version)
+            values ($1, $2, $3, $4, $5, $6)
+            returning id, owner_user_id, kind, message, page_url, locale, app_version, created_at
+            "#,
+        )
+        .bind(context.user_id().into_uuid())
+        .bind(kind)
+        .bind(message)
+        .bind(page_url)
+        .bind(locale)
+        .bind(app_version)
+        .fetch_one(tx.inner())
+        .await?;
+        tx.commit().await?;
+        map_feedback(row)
+    }
+
+    /// Admin inbox listing: caller must have passed the admin gate; the query
+    /// runs as super_admin so RLS exposes all users' rows.
+    pub async fn list_feedback_admin(
+        &self,
+        limit: usize,
+        offset: usize,
+    ) -> Result<Vec<FeedbackRow>, PgStorageError> {
+        let mut tx = self.pool.raw().begin().await?;
+        set_current_role(tx.as_mut(), "super_admin").await?;
+        let rows = sqlx::query(
+            r#"
+            select id, owner_user_id, kind, message, page_url, locale, app_version, created_at
+            from user_feedback
+            order by created_at desc
+            limit $1 offset $2
+            "#,
+        )
+        .bind(i64::try_from(limit.max(1)).unwrap_or(i64::MAX))
+        .bind(i64::try_from(offset).unwrap_or_default())
+        .fetch_all(tx.as_mut())
+        .await?;
+        tx.commit().await?;
+        rows.into_iter().map(map_feedback).collect()
+    }
+
     pub async fn delete_user_cascade(
         &self,
         _context: &AuthContext,

@@ -28,20 +28,18 @@ pub fn PublicSeoHead(
     }
 }
 
-/// 公开页共用页眉（副标题 / H1 / 署名 / 更新日 / CTA 行），口径与 Next faq/compare/integrations 一致。
+/// 公开页共用页眉（副标题 / H1 / 更新日 / CTA 行），口径与 Next faq/compare/integrations 一致。
 #[component]
 pub fn PublicPageHeader(
     subtitle: &'static str,
     title: &'static str,
     updated: &'static str,
-    author: &'static str,
     buttons: AnyView,
 ) -> impl IntoView {
     view! {
         <header class="pub-header">
             <p class="pub-subtitle">{subtitle}</p>
             <h1 class="pub-title">{title}</h1>
-            <p class="pub-muted">{author}</p>
             <p class="pub-muted">{updated}</p>
             <div class="cos-btn-row">{buttons}</div>
         </header>

@@ -35,7 +35,7 @@ pub fn PublicFooter() -> impl IntoView {
                 <span aria-hidden="true">"·"</span>
                 <a href=dest::LEGAL_LICENSES>{move || i18n.t("productChrome.licenses")}</a>
             </nav>
-            <div>"© 2026 Context-OS"</div>
+            <div>"© 2026 Context OS"</div>
         </footer>
     }
 }

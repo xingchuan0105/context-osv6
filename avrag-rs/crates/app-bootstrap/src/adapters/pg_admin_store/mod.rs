@@ -13,7 +13,7 @@ use app_core::{
 use async_trait::async_trait;
 use avrag_storage_pg::PgAppRepository;
 use chrono::{DateTime, Utc};
-use common::{ApiKeyRow, AppError, CreateApiKeyResponse, NotificationRow};
+use common::{ApiKeyRow, AppError, CreateApiKeyResponse, FeedbackRow, NotificationRow};
 use contracts::auth_runtime::{AuthContext, UserId};
 use sqlx::{Postgres, QueryBuilder, Row};
 use uuid::Uuid;

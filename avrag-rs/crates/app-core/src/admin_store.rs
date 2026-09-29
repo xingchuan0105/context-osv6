@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use common::{ApiKeyRow, AppError, CreateApiKeyResponse, NotificationRow};
+use common::{ApiKeyRow, AppError, CreateApiKeyResponse, FeedbackRow, NotificationRow};
 use contracts::auth_runtime::AuthContext;
 use uuid::Uuid;
 
@@ -114,6 +114,27 @@ pub trait AdminStorePort: Send + Sync {
         body: &str,
         data: serde_json::Value,
     ) -> Result<usize, AppError>;
+
+    /// User feedback inbox (D-FB): the signed-in user submits; the row is
+    /// owned by that user.
+    async fn submit_feedback(
+        &self,
+        auth: &AuthContext,
+        user_id: Uuid,
+        kind: &str,
+        message: &str,
+        page_url: &str,
+        locale: &str,
+        app_version: &str,
+    ) -> Result<FeedbackRow, AppError>;
+
+    /// Admin-only inbox listing, newest first.
+    async fn list_feedback(
+        &self,
+        auth: &AuthContext,
+        limit: usize,
+        offset: usize,
+    ) -> Result<Vec<FeedbackRow>, AppError>;
 
     async fn list_accounts(
         &self,

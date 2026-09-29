@@ -3,7 +3,7 @@ use app_core::{
     validate_memory_api_key,
 };
 use common::{
-    ApiKeyRow, AppError, CreateApiKeyRequest, CreateApiKeyResponse, NotificationRow,
+    ApiKeyRow, AppError, CreateApiKeyRequest, CreateApiKeyResponse, FeedbackRow, NotificationRow,
     StatusOnlyResponse,
 };
 use contracts::auth_runtime::{AuthContext, SubjectKind};
@@ -223,6 +223,69 @@ impl AdminContext {
         Ok(StatusOnlyResponse {
             status: "ok".to_string(),
         })
+    }
+
+    /// D-FB feedback inbox: any signed-in user may submit; input is validated
+    /// at the transport boundary and re-checked here for invariants.
+    pub async fn submit_feedback(
+        &self,
+        auth: &AuthContext,
+        storage: &StorageContext,
+        kind: &str,
+        message: &str,
+        page_url: &str,
+        locale: &str,
+        app_version: &str,
+    ) -> Result<FeedbackRow, AppError> {
+        let store = require_admin_store(storage)?;
+        let user_id = auth
+            .actor_id()
+            .map(|value| value.into_uuid())
+            .ok_or_else(|| AppError::unauthorized("feedback requires a user"))?;
+        let kind = kind.trim();
+        if !matches!(kind, "general" | "bug") {
+            return Err(AppError::validation(
+                "feedback_kind_invalid",
+                "kind must be 'general' or 'bug'",
+            ));
+        }
+        let message = message.trim();
+        if message.is_empty() {
+            return Err(AppError::validation(
+                "feedback_message_empty",
+                "message must not be empty",
+            ));
+        }
+        if message.chars().count() > 4000 {
+            return Err(AppError::validation(
+                "feedback_message_too_long",
+                "message must be 4000 characters or fewer",
+            ));
+        }
+        store
+            .submit_feedback(
+                auth,
+                user_id,
+                kind,
+                message,
+                page_url.trim(),
+                locale.trim(),
+                app_version.trim(),
+            )
+            .await
+    }
+
+    /// Admin-only inbox listing; the store port enforces the role gate.
+    pub async fn list_feedback(
+        &self,
+        auth: &AuthContext,
+        storage: &StorageContext,
+        limit: usize,
+        offset: usize,
+    ) -> Result<Vec<FeedbackRow>, AppError> {
+        let store = require_admin_store(storage)?;
+        store.ensure_admin_access(auth).await?;
+        store.list_feedback(auth, limit, offset).await
     }
 
     /// Validate a plaintext API key against the in-memory hash index.

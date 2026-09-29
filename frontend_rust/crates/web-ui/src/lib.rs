@@ -10,6 +10,20 @@ pub mod reducer;
 pub mod routes;
 pub mod session;
 
+/// 窄视口判定（<1200px）：抽屉/模态交互的共用断点。
+#[cfg(target_arch = "wasm32")]
+pub fn narrow_viewport() -> bool {
+    web_sys::window()
+        .and_then(|w| w.inner_width().ok())
+        .and_then(|v| v.as_f64())
+        .is_some_and(|w| w < 1200.0)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn narrow_viewport() -> bool {
+    false
+}
+
 pub use app::{App, shell};
 pub use components::chat::{ChatCanvasModel, PreparedUserTurn, StreamScope};
 pub use reducer::{ActivityEntry, ChatTurnState, TurnStatus, reduce_chat_event};

@@ -7,8 +7,6 @@ use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize, CosIconButt
 use crate::components::project::{ProjectPanel, ProjectStore};
 use crate::components::shell::{ContextTopBar, NavigationRail, NavigationState, SearchPalette};
 use crate::components::ui::AppDialog;
-#[cfg(target_arch = "wasm32")]
-use crate::components::ui::Toaster;
 use crate::i18n::use_i18n;
 use crate::reducer::{ActivityEntry, TurnStatus};
 use crate::session::{ConversationMessage, MessageRole, messages_from_wire};
@@ -21,7 +19,7 @@ use leptos_router::params::Params;
 use std::collections::HashSet;
 use web_sdk::{
     BrowserHttpTransport, BrowserRestClient, Capability, ChatClient, CitationView,
-    SESSION_FILE_ACCEPT, SourceCard, activities_for_display, capabilities_to_wire,
+    SourceCard, activities_for_display, capabilities_to_wire,
     progress_folded, progress_summary_label, render_assistant_answer,
 };
 
@@ -97,9 +95,6 @@ pub fn ChatPage(
     let capabilities = RwSignal::new(Vec::<Capability>::new());
     let capabilities_manual = RwSignal::new(false);
     let last_scope = RwSignal::new(None::<Option<String>>);
-    let current_model_role =
-        Signal::derive(move || model.with(|m| m.manager().active.model_role.clone()));
-
     let (session_query, _) = query_signal::<String>("session");
     let route_workspace_id = Signal::derive(move || {
         if let Some(source) = share_source { return Some(source.get().1); }
@@ -121,12 +116,6 @@ pub fn ChatPage(
 
     // 挂载期常量：/chat 与 /chat/p/* 是不同 route 分支，切换即 remount。
     let knowledge_chat = route_workspace_id.get_untracked().is_some() || embedded;
-    #[cfg(target_arch = "wasm32")]
-    let current_wid = Signal::derive(move || route_workspace_id.get().unwrap_or_default());
-    #[cfg(target_arch = "wasm32")]
-    let toaster = expect_context::<Toaster>();
-    let quick_file_input = NodeRef::<leptos::html::Input>::new();
-
     Effect::new(move |_| {
         if model.with(|m| matches!(m.live_turn().status, TurnStatus::Streaming)) {
             progress_expanded.set(false);
@@ -344,21 +333,30 @@ pub fn ChatPage(
     // 右侧面板 URL 同步：?panel=sources|notes 是唯一开关事实源，
     // 深链/项目行点击/顶栏切换都经它，SidePanel 本地关闭则清 query。
     Effect::new(move |_| {
+        // 公开分享页不参与项目面板同步：?panel 不得写入 /shared/*，也不自动展开私有面板。
+        let in_workspace = !embedded && route_workspace_id.get().is_some();
         match panel_param.get().as_deref() {
             Some("notes") => {
                 project_store.active_tab.set("notes");
                 project_store.panel_open.set(true);
             }
+            Some("closed") => project_store.panel_open.set(false),
             Some(_) => {
                 project_store.active_tab.set("sources");
                 project_store.panel_open.set(true);
             }
-            None => project_store.panel_open.set(false),
+            // 项目上下文在宽屏停靠模式下默认展开资料栏；窄屏抽屉与个人聊天不展开。
+            None => project_store.panel_open.set(in_workspace && !crate::narrow_viewport()),
         }
     });
     Effect::new(move |_| {
-        if !project_store.panel_open.get() && panel_param.get_untracked().is_some() {
-            set_panel_param.set(None);
+        // 面板内 tab 切换回写 ?panel= 保持深链一致。
+        if project_store.panel_open.get()
+            && !embedded
+            && route_workspace_id.get().is_some()
+            && panel_param.get_untracked().as_deref() != Some(project_store.active_tab.get())
+        {
+            set_panel_param.set(Some(project_store.active_tab.get().to_string()));
         }
     });
 
@@ -996,52 +994,22 @@ pub fn ChatPage(
                     {move || route_workspace_id.get().map(|wid| {
                         let share_href = format!("/dashboard/{wid}/share");
                         view! {
-                            <input type="file" hidden node_ref=quick_file_input accept=SESSION_FILE_ACCEPT data-testid="workspace-quick-file-input"
-                                on:change=move |_| {
-                                    #[cfg(target_arch = "wasm32")]
-                                    if quick_file_input.get().and_then(|i| i.files()).is_some_and(|f| f.length() > 0) {
-                                        project_store.active_tab.set("sources");
-                                        project_store.panel_open.set(true);
-                                        set_panel_param.set(Some("sources".to_string()));
-                                        crate::components::project::project_panel::start_file_upload(
-                                            token, current_wid, quick_file_input, toaster, project_store,
-                                        );
-                                    }
-                                }/>
-                            <CosIconButton icon=Icon::Plus test_id="workspace-quick-add" title=move || i18n.t("workbench.uploadFile") aria_label=move || i18n.t("workbench.uploadFile") disabled=move || project_store.busy.get() on_click=Callback::new(move |_| {
-                                    if let Some(input) = quick_file_input.get() { input.set_value(""); input.click(); }
-                                })/>
-                                <CosButton
-                            size=CosButtonSize::Sm
+                            <CosButton
+                                size=CosButtonSize::Sm
                                 class="workbench-panel-entry"
-                                test_id="workspace-open-sources"
-                                aria_expanded=Signal::derive(move || project_store.panel_open.get() && project_store.active_tab.get() == "sources")
+                                test_id="workspace-open-panel"
+                                aria_expanded=Signal::derive(move || project_store.panel_open.get())
                                 on_click=Callback::new(move |_| {
-                                    if project_store.panel_open.get() && project_store.active_tab.get() == "sources" {
-                                        set_panel_param.set(None);
+                                    if project_store.panel_open.get() {
+                                        set_panel_param.set(Some("closed".to_string()));
                                     } else {
-                                        set_panel_param.set(Some("sources".to_string()));
+                                        set_panel_param.set(Some(project_store.active_tab.get_untracked().to_string()));
                                     }
                                 })
                             >
                                 {move || i18n.t("navigation.sources")}
                                 <span class="workbench-pending" data-testid="source-pending-indicator"
                                     hidden=move || !project_store.busy.get() && !project_store.documents.get().iter().any(|d| d.status != "completed")>"•"</span>
-                            </CosButton>
-                            <CosButton
-                                size=CosButtonSize::Sm
-                                class="workbench-panel-entry"
-                                test_id="workspace-open-notes"
-                                aria_expanded=Signal::derive(move || project_store.panel_open.get() && project_store.active_tab.get() == "notes")
-                                on_click=Callback::new(move |_| {
-                                    if project_store.panel_open.get() && project_store.active_tab.get() == "notes" {
-                                        set_panel_param.set(None);
-                                    } else {
-                                        set_panel_param.set(Some("notes".to_string()));
-                                    }
-                                })
-                            >
-                                {move || i18n.t("navigation.notes")}
                                 <span class="workbench-pending" data-testid="note-draft-indicator"
                                     hidden=move || project_store.new_note_title.get().is_empty() && project_store.new_note_content.get().is_empty()
                                     title=move || i18n.t("workbench.noteDraft") aria-label=move || i18n.t("workbench.noteDraft")>"•"</span>
@@ -1076,7 +1044,7 @@ pub fn ChatPage(
                         model.with(|m| m.manager().active.messages.is_empty()) && !history_loading.get()
                     }>
                         <div class="chat-hero" data-testid="chat-hero">
-                            <p class="chat-hero-title">"Context-OS"</p>
+                            <p class="chat-hero-title">{move || i18n.t("chat.heroTitle")}</p>
                             <p class="chat-hero-hint" data-testid="chat-empty">
                                 {move || i18n.t(if knowledge_chat { "chat.heroEmpty" } else { "chat.heroSubtitle" })}
                             </p>
@@ -1355,7 +1323,6 @@ pub fn ChatPage(
                     fallback=move || {
                         view! {
                             <ChatComposer
-                                model_role=current_model_role
                                 value=composer
                                 streaming=Signal::derive(is_streaming)
                                 locked=Signal::derive(composer_locked)
@@ -1423,13 +1390,13 @@ pub fn ChatPage(
                     }}
                 </Show>
             </main>
+            </div>
             <Show when=move || !embedded && route_workspace_id.get().is_some()>
                 <ProjectPanel
                     store=project_store
                     workspace_id=Signal::derive(move || route_workspace_id.get().unwrap_or_default())
                 />
             </Show>
-            </div>
             {let navigate = navigate.clone(); (!embedded).then(move || view! {
                 <SearchPalette
                     open=palette_open

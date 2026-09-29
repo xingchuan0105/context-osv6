@@ -119,4 +119,36 @@ impl<'a> AdminApp<'a> {
             .mark_notification_read(self.auth, self.storage, notification_id)
             .await
     }
+
+    /// D-FB: user submits feedback; admin lists the inbox.
+    pub async fn submit_feedback(
+        &self,
+        kind: &str,
+        message: &str,
+        page_url: &str,
+        locale: &str,
+        app_version: &str,
+    ) -> Result<common::FeedbackRow, common::AppError> {
+        self.admin
+            .submit_feedback(
+                self.auth,
+                self.storage,
+                kind,
+                message,
+                page_url,
+                locale,
+                app_version,
+            )
+            .await
+    }
+
+    pub async fn list_feedback(
+        &self,
+        limit: usize,
+        offset: usize,
+    ) -> Result<Vec<common::FeedbackRow>, common::AppError> {
+        self.admin
+            .list_feedback(self.auth, self.storage, limit, offset)
+            .await
+    }
 }

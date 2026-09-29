@@ -101,7 +101,7 @@ test.describe('集成承接页（E4.1）', () => {
     const errors = collectPageErrors(page);
     await page.goto('/help/faq', { waitUntil: 'domcontentloaded' });
 
-    await page.getByRole('link', { name: '集成承接（Cursor / Claude / MCP）' }).click();
+    await page.getByRole('link', { name: '集成（Cursor / Claude / MCP）' }).click();
     await expect(page.getByTestId('integrations-page')).toBeVisible({ timeout: 15_000 });
 
     await page.getByTestId('integrations-card-claude-desktop').click();

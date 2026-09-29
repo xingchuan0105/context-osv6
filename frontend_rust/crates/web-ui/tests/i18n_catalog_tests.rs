@@ -36,3 +36,47 @@ fn locale_parse_normalizes_zh_default() {
     assert_eq!(UiLocale::parse("zh-CN").as_str(), "zh-CN");
     assert_eq!(UiLocale::parse("zh").as_str(), "zh-CN");
 }
+
+/// PRODUCT_IA §6 受控词表（2026-09-29）：容器=项目、文件=资料、订阅=套餐、
+/// 产品名 `Context OS`。中文界面值禁止出现停用词；`home.seo*` 营销键
+/// 允许品类词「知识库」（对外品类名，非应用内容器名）。
+#[test]
+fn catalog_has_no_banned_terms() {
+    const BANNED_ZH: &[&str] = &["工作区", "知识库", "资料库", "工作台", "会员", "Context-OS", "承接"];
+    const BANNED_EN_WORD: &[&str] = &["workspace", "membership", "Dashboard"];
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("i18n/messages.json");
+    let raw = std::fs::read_to_string(&path).unwrap();
+    let json: serde_json::Map<String, serde_json::Value> =
+        serde_json::from_str(&raw).expect("messages.json parses");
+
+    let mut violations = Vec::new();
+    for (key, entry) in &json {
+        let zh = entry["zh"].as_str().unwrap_or_default();
+        let en = entry["en"].as_str().unwrap_or_default();
+        for term in BANNED_ZH {
+            if *term == "知识库" && key.starts_with("home.seo") {
+                continue;
+            }
+            if zh.contains(term) {
+                violations.push(format!("{key} zh contains banned term {term}: {zh}"));
+            }
+        }
+        // Context-OS 大小写敏感：CLI 二进制 context-os/context-os-mcp 是外部契约，放行
+        if en.contains("Context-OS") {
+            violations.push(format!("{key} en contains banned term Context-OS: {en}"));
+        }
+        for term in BANNED_EN_WORD {
+            // en 侧用词边界：模板参数 {workspace} 与 API 标识符 workspace.* / workspace_* 放行
+            let mut guarded = en.replace("{workspace}", "");
+            for cap in regex_lite::Regex::new(r"workspace[._][A-Za-z_]+").unwrap().find_iter(&en) {
+                guarded = guarded.replace(cap.as_str(), "");
+            }
+            let lower = guarded.to_lowercase();
+            if lower.contains(&term.to_lowercase()) {
+                violations.push(format!("{key} en contains banned term {term}: {en}"));
+            }
+        }
+    }
+    assert!(violations.is_empty(), "banned terms in catalog:\n{}", violations.join("\n"));
+}

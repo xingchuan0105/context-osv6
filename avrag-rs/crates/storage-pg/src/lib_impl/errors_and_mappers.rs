@@ -325,6 +325,23 @@ pub fn map_notification(row: PgRow) -> Result<NotificationRow, PgStorageError> {
     })
 }
 
+pub fn map_feedback(row: PgRow) -> Result<FeedbackRow, PgStorageError> {
+    let id: Uuid = row.try_get("id")?;
+    let owner_user_id: Uuid = row.try_get("owner_user_id")?;
+    let created_at: DateTime<Utc> = row.try_get("created_at")?;
+    Ok(FeedbackRow {
+        id: id.to_string(),
+        owner_user_id: owner_user_id.to_string(),
+        user_id: owner_user_id.to_string(),
+        kind: row.try_get("kind")?,
+        message: row.try_get("message")?,
+        page_url: row.try_get("page_url")?,
+        locale: row.try_get("locale")?,
+        app_version: row.try_get("app_version")?,
+        created_at: created_at.to_rfc3339(),
+    })
+}
+
 pub fn map_user_profile(row: PgRow) -> Result<UserProfileRow, PgStorageError> {
     let user_id: Uuid = row.try_get("user_id")?;
     let owner_user_id: Uuid = row.try_get("owner_user_id")?;
