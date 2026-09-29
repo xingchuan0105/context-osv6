@@ -34,6 +34,8 @@
 | `adr/0010-share-service-business-model.md` | **现行商业模式**（可分享 Workspace、代购、邀请码；计费项叙述待按 ADR-0012 修订为 jev+llm 两项） |
 | `adr/0011-rust-web-gpui-desktop.md` | **部分取代**（ADR-0012）：桌面段失效（客户端取消）；在线 Leptos 段继续有效 |
 | `adr/0012-jev-wiki-retrieval-runtime.md` | **检索运行时范式**：Jev-wiki 唯一主线（无 embedding/summary/triplet/struct_tables；jev+llm 两项计费；会话 DAG） |
+| `adr/0013-web-desktop-surface-removal.md` | **Web 下线桌面客户端公开面**（路由/入口/文案；`/desktop` 301→`/`；2026-09-29） |
+| `plans/2026-09-29-frontend-ia-ux-overhaul-plan.md` | **前端 IA/UX 重构开发计划**（B0–B13 批次；待执行） |
 | ~~`plans/2026-09-04-rust-web-first-gpui-parity-roadmap.md`~~ | 路线图（轨道 D 桌面已取消；轨道 W 网页部分并入 09-05 执行队列） |
 | `design/STYLE_BASELINE.md` | 现行视觉基线（Slate × Indigo，Canonical） |
 | `design/PRODUCT_IA.md` | **登录后产品信息架构 v2 · Chat-first**（Jobs / Sitemap / Canonical / Shell；改导航前必读） |
@@ -104,6 +106,7 @@
 | `adr/0010-share-service-business-model.md` | 分享服务商业模式 | **现行** Accepted（2026-08-05） |
 | `adr/0011-rust-web-gpui-desktop.md` | 在线 Rust 前端 + 桌面全平台 GPUI | **部分取代**（ADR-0012，2026-09-24）：桌面段失效、在线段现行 |
 | `adr/0012-jev-wiki-retrieval-runtime.md` | 检索运行时 = Jev-Wiki 范式 | **现行** Accepted（2026-09-24） |
+| `adr/0013-web-desktop-surface-removal.md` | Web 前端下线桌面客户端公开面 | **现行** Accepted（2026-09-29） |
 | `adr/0005-llm-provider-protocol-architecture.md` | （文内题 "ADR 0004"）LLM 四轴协议架构 | **现行**，Accepted（已实施） |
 | `adr/0006-product-architecture-decisions-post-tn.md` | TN 后 13 条产品/架构裁决 | **现行**，最常被引用的决策文档 |
 | `adr/0006-execute-plan-removal-inventory.md` | execute-plan 删除清单 | 已完成快照 |

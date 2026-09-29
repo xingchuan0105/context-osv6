@@ -1,5 +1,7 @@
 # Context-OS 样式基准（Style Baseline）
 
+**2026-09-29 字重与断点修订（业主拍板）**：放开 500 字重——标题、选中导航项、关键数值可用 `--font-weight-medium: 500`；正文与次级信息仍为 400；**禁止 ≥600**。层级以字号阶梯为主，500 只用于锚点级强调，不整段使用。统一断点为三档 `--breakpoint-sm/md/lg`（640/768/1200px）。全站字号、断点、圆角、z 轴只允许引用令牌，禁止裸值（Rust 前端由 `style_baseline_guard` 执行）。
+
 **2026-09-08 Rust 布局验收补充**：Rust W0 样稿已确认。应用导航、阅读宽度、输入区与分区布局以 `PRODUCT_IA.md` §5 的 Rust 决策为准；颜色与字重保持本基线。聊天 composer 允许专用 `--radius-composer: 1rem`，导航行使用 8px，图标操作使用圆形触达区域；不再以“所有可点击元素一律胶囊”约束导航行。Next 与其他站点本轮不变。
 
 **体系名**: Cream × Void（暖米白纸 × 深空近黑）
@@ -34,7 +36,7 @@ Rust 前端同样遵循本规范：`--cos-*` 只映射本规范的语义颜色�
 
 1. **浅色暖、深色黑** — 浅色是暖米纸（hue ~60 的 cream），不是冷白也不是纯白页底；深色是近黑 `#0a0a0a`，不是石板蓝黑。面积上中性仍占 ~85%。
 2. **颜色给品牌，灰度给交互** — 浅色品牌电压是 Cursor Orange：CTA、wordmark 节点、链接、选中 / 勾选 / 开启、焦点环。深色遵守 xAI 单色：一切交互色 = 白 / 灰层级，不用橙。
-3. **字重 400 走全场** — 层级靠字号阶梯 + 负字距 + 灰阶，不靠加粗。禁止 500/600/700（含 token 别名）。
+3. **字重两级制（2026-09-29 修订）** — 正文与次级信息 400；标题、选中导航项、关键数值可 500；**禁止 ≥600**。层级以字号阶梯 + 负字距 + 灰阶为主，500 只作锚点级强调。
 4. **pill 是唯一交互形状** — 按钮一律胶囊；卡片 / 输入 = 8px；全系统只有 0 / 8px / pill 三档圆角。
 5. **hairline-only** — 深度只靠 1px 边线 + 明度差。无 drop shadow（焦点环除外）。
 6. **亮色默认（产品）** — App / Workspace 默认 light；dark 为完整第二套，不是简单反色。
@@ -324,7 +326,9 @@ Chrome（顶栏 / 页脚 / 全局按钮）必须用本基准 token。
 | `--letter-spacing-overline` | `0.1em`（mono eyebrow，xAI 1.4px@14px） |
 | `--letter-spacing-normal` | `0` |
 
-**字重 token**: 废止 `--font-weight-medium/semibold/bold`。保留单一 `--font-weight-regular: 400`（或不再设字重 token）。
+**字重 token（2026-09-29 修订）**：`--font-weight-regular: 400` 与 `--font-weight-medium: 500`（仅标题/选中导航/关键数值）。废止 `--font-weight-semibold/bold`；禁止任何 ≥600。
+
+**断点（2026-09-29）**：`--breakpoint-sm: 40rem (640px)` · `--breakpoint-md: 48rem (768px)` · `--breakpoint-lg: 75rem (1200px)`。禁止其他断点值；旧值按近邻迁移（720→768、840→1200、767→768、1199→1200）。
 
 > 已知债：中文阅读场景 `--font-size-body` 偏小（14px），计划正文升 15px（见 frontend-visual-debt.md）。
 
@@ -514,7 +518,7 @@ Chrome（顶栏 / 页脚 / 全局按钮）必须用本基准 token。
 
 .button {
   border-radius: var(--radius-pill);       /* 按钮一律 pill */
-  font-weight: 400;                         /* 永远 400 */
+  font-weight: var(--font-weight-regular);  /* 400；仅标题/选中/关键数值可用 medium(500) */
 }
 
 .element:focus-visible {
@@ -541,7 +545,8 @@ accent: "hsl(var(--accent) / <alpha-value>)",
 | **靛蓝 / 冷石板（hue 220–235 彩色 accent）任何残留** | 2026-08-02 废止，已换橙（亮）/ 白（暗） |
 | 品牌青 / 青绿 / `#10b981` 作 accent | 已废止 |
 | 铜色系（`#c49a5c` / `#a66b30` 等）任何残留 | 2026-07-22 废止 |
-| **font-weight 500 / 600 / 700（含 faux bold、含 token 别名）** | xAI：400 走全场，层级靠字号 + 负字距 |
+| **font-weight ≥600（含 faux bold、含 token 别名）**；标题/选中/关键数值以外的 500 滥用 | 两级制：正文 400，锚点强调 500（2026-09-29） |
+| **裸字号 / 裸断点 / 非令牌 z 轴** | 字号只允许 §5.2 字阶令牌；断点只允许 sm/md/lg |
 | **按钮非 pill 圆角** | xAI：pill 是唯一交互形状 |
 | **8px / pill / 0 以外的圆角值** | 三档纪律 |
 | **drop shadow（focus-ring 除外）** | hairline-only |
@@ -571,7 +576,7 @@ accent: "hsl(var(--accent) / <alpha-value>)",
 | 石板蓝黑暗色 `225 20% 9%` | 近黑 `#0a0a0a` + 卡 `#191919`（xAI） |
 | CTA 三档（创建灰 / 付费靛蓝 / 高频墨） | 主 CTA 橙（亮）/ 白实底（暗）；高频墨 pill；次级描边 pill |
 | Space Grotesk + IBM Plex Sans | Inter（display + body 同族） |
-| 字重 400/500/600 层级 | 全部 400；字号阶梯 + 负字距 |
+| 字重 400/500/600 层级 | 正文 400 + 锚点 500（2026-09-29 起）；字号阶梯 + 负字距 |
 | 阴影 8 token + 组件 104 处 | hairline-only，仅保留 focus-ring |
 | 圆角 8/12/16/pill 四档 + 20+ 硬编码值 | 0 / 8px / pill 三档 |
 | 按钮 8px 圆角 | 按钮一律 pill |
