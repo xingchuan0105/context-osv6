@@ -32,6 +32,14 @@ struct ChatParams {
 #[derive(Clone, Copy)]
 pub struct SharedChatModel(pub RwSignal<ChatCanvasModel>);
 
+/// 待确认删除的会话上下文：项目内会话删除后回项目页，个人会话回 /chat。
+#[derive(Clone)]
+struct PendingDeleteSession {
+    session_id: String,
+    title: String,
+    workspace_id: Option<String>,
+}
+
 /// Chat-first 页面：/chat 与 /chat/:session_id 共用。
 /// 模型信号由 App 级上下文提供；路由参数只负责会话绑定，不重建模型。
 #[component]
@@ -97,7 +105,9 @@ pub fn ChatPage(
     let rename_session = RwSignal::new(None::<String>);
     let rename_session_value = RwSignal::new(String::new());
     // 会话删除接口无恢复路径：先经应用内确认框，确认后再发请求。
-    let delete_session_pending = RwSignal::new(None::<(String, String, Option<String>)>);
+    let delete_session_pending = RwSignal::new(None::<PendingDeleteSession>);
+    // 删除失败错误留在确认框内呈现——遮罩之后的 rail 错误条对用户不可见。
+    let delete_session_error = RwSignal::new(None::<String>);
     let rail_action_busy = RwSignal::new(false);
     let rail_action_error = RwSignal::new(None::<String>);
     let (panel_param, set_panel_param) = query_signal::<String>("panel");
@@ -727,7 +737,12 @@ pub fn ChatPage(
                             rename_session.set(Some(sid_rename.clone()));
                         })/>
                     <CosIconButton icon=Icon::Trash kind=CosButtonKind::Danger size=CosButtonSize::Sm test_id="delete-session" aria_label=move || i18n.t("dashboardActionDelete") disabled=move || rail_action_busy.get() on_click=Callback::new(move |_| {
-                            delete_session_pending.set(Some((sid_delete.clone(), title_for_delete.clone(), ws_of_session.clone())));
+                            delete_session_error.set(None);
+                            delete_session_pending.set(Some(PendingDeleteSession {
+                                session_id: sid_delete.clone(),
+                                title: title_for_delete.clone(),
+                                workspace_id: ws_of_session.clone(),
+                            }));
                         })/>
                 </span>
             </li>
@@ -1534,25 +1549,34 @@ pub fn ChatPage(
                     open=Signal::derive(move || delete_session_pending.get().is_some())
                     title_key="nav.deleteSession"
                     test_id="delete-session-dialog"
-                    on_close=Callback::new(move |_| delete_session_pending.set(None))
+                    on_close=Callback::new(move |_| {
+                        delete_session_error.set(None);
+                        delete_session_pending.set(None);
+                    })
                 >
                     <p class="chat-error">{move || {
-                        delete_session_pending.get().map(|(_, title, _)| i18n.tf("nav.deleteSessionConfirm", &[("name", &title)]))
+                        delete_session_pending.get().map(|pending| i18n.tf("nav.deleteSessionConfirm", &[("name", &pending.title)]))
                     }}</p>
+                    {move || delete_session_error.get().map(|message| {
+                        view! { <p role="alert" class="chat-error" data-testid="delete-session-error">{message}</p> }
+                    })}
                     <div class="cos-btn-row">
-                        <CosButton on_click=Callback::new(move |_| delete_session_pending.set(None))>
+                        <CosButton on_click=Callback::new(move |_| {
+                            delete_session_error.set(None);
+                            delete_session_pending.set(None);
+                        })>
                             {move || i18n.t("commonCancel")}
                         </CosButton>
                         <CosButton kind=CosButtonKind::Danger test_id="delete-session-confirm" disabled=move || rail_action_busy.get() on_click=Callback::new(move |_| {
-                                let Some((sid, _, ws_id)) = delete_session_pending.get_untracked() else { return; };
+                                let Some(pending) = delete_session_pending.get_untracked() else { return; };
                                 let tok = token.get_untracked();
                                 if tok.is_empty() { return; }
                                 rail_action_busy.set(true);
-                                rail_action_error.set(None);
+                                delete_session_error.set(None);
                                 let navigate = navigate_del.clone();
                                 leptos::task::spawn_local(async move {
                                     let result = BrowserRestClient::new(&poc_api_base(), Some(tok.clone()))
-                                        .delete_session(&sid)
+                                        .delete_session(&pending.session_id)
                                         .await;
                                     rail_action_busy.set(false);
                                     match result {
@@ -1560,14 +1584,14 @@ pub fn ChatPage(
                                             delete_session_pending.set(None);
                                             spawn_refresh_sessions(model, Some(tok), None, Some(workspaces_gen));
                                             let still_current = model.with_untracked(|m| {
-                                                m.manager().active.session_id.as_deref() == Some(sid.as_str())
+                                                m.manager().active.session_id.as_deref() == Some(pending.session_id.as_str())
                                             });
                                             if still_current {
-                                                let dest = ws_id.map(|w| format!("/chat/p/{w}")).unwrap_or_else(|| "/chat".to_string());
+                                                let dest = pending.workspace_id.map(|w| format!("/chat/p/{w}")).unwrap_or_else(|| "/chat".to_string());
                                                 navigate(&dest, NavigateOptions { scroll: false, ..Default::default() });
                                             }
                                         }
-                                        Err(err) => rail_action_error.set(Some(err.to_string())),
+                                        Err(err) => delete_session_error.set(Some(err.to_string())),
                                     }
                                 });
                             })>

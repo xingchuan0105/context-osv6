@@ -15,6 +15,55 @@ pub struct ReleaseEntry {
 
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
+        date: "2026-09-29",
+        group_zh: "信息架构与导航",
+        group_en: "IA & navigation",
+        items_zh: &[
+            "左栏统一为项目 + 个人对话双区；通知移入底部用户菜单抽屉",
+            "设置改为 Grok 式模态，覆盖在原页之上",
+            "Cmd/Ctrl+K 全局搜索命令面板：分组结果、最近会话与常用命令",
+            "404、定价、收银台、充值等页面统一为应用壳 / 专注壳 / 公开壳三套外框",
+        ],
+        items_en: &[
+            "Left rail unified into Projects + personal chats; notifications moved into the bottom user-menu drawer",
+            "Settings is now a Grok-style modal layered over the current page",
+            "Cmd/Ctrl+K global command palette: grouped results, recent sessions and common commands",
+            "404, pricing, checkout and top-up pages now use one of three shells: app, focus or public",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-09-29",
+        group_zh: "对话与可达性",
+        group_en: "Chat & accessibility",
+        items_zh: &[
+            "回答过程指示合并为一条可折叠「已思考 · 用时」条，操作行只留复制 / 重新生成 / 反馈",
+            "登录、注册与重置密码：密码可切换显示 / 隐藏，注册不再要求重复输入",
+            "删除会话、离开未保存笔记统一为应用内确认框",
+            "触控目标全站 ≥24px，动效遵循系统减弱动效偏好",
+        ],
+        items_en: &[
+            "Streaming progress collapses into a single \"Thought · elapsed\" bar; the action row keeps copy / regenerate / feedback only",
+            "Sign-in, sign-up and reset forms: passwords can be shown or hidden; sign-up no longer asks for confirmation",
+            "Deleting a conversation or leaving an unsaved note now uses in-app confirmation dialogs",
+            "Touch targets are at least 24px everywhere; motion respects the reduced-motion preference",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-09-29",
+        group_zh: "计费与公开页",
+        group_en: "Billing & public pages",
+        items_zh: &[
+            "定价 / 收银台 / 充值拆分为独立页：套餐页只选档，通道与协议在收银台完成",
+            "用量页展示订阅卡、钱包卡与趋势图（含坐标与悬停数值）",
+            "匿名首页改为轻量产品页；桌面客户端公开入口下线",
+        ],
+        items_en: &[
+            "Pricing, checkout and top-up are now separate pages: pick a plan first, then complete channel and terms at checkout",
+            "Usage page shows subscription card, wallet card and a trend chart with axes and hover values",
+            "Anonymous landing is now a lightweight product page; the desktop client entry is retired",
+        ],
+    },
+    ReleaseEntry {
         date: "2026-09-28",
         group_zh: "分享与笔记",
         group_en: "Sharing & notes",

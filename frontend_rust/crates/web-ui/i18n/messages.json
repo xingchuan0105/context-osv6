@@ -2431,233 +2431,149 @@
     "en": "Redirecting to sign in...",
     "zh": "正在跳转到登录页…"
   },
-  "helpAccountSettings": {
-    "en": "Account settings",
-    "zh": "账户设置"
-  },
-  "helpApiAccessAutomationBody": {
-    "en": "Scripts and coding agents should use a project API key with MCP. Call HTTP POST /api/v1/mcp with the key. Configuration snippet lives in the project API Access page.",
-    "zh": "脚本与 coding agent 请用项目 API 密钥调用 MCP（HTTP POST /api/v1/mcp）。配置片段在项目 API Access 页。"
-  },
-  "helpApiAccessAutomationStep1": {
-    "en": "Create a project in the app, open API Access on that project, and mint a key with index/query.",
-    "zh": "在产品 UI 创建项目，打开该项目的 API Access，创建带 index/query 的密钥。"
-  },
-  "helpApiAccessAutomationStep2": {
-    "en": "Desktop: build or stage context-os (includes context-os-mcp), set CONTEXT_OS_API_KEY, then run context-os status.",
-    "zh": "本机客户端：构建或 stage context-os（含 context-os-mcp），设置 CONTEXT_OS_API_KEY 后运行 context-os status。"
-  },
-  "helpApiAccessAutomationStep3": {
-    "en": "Agents use stdio MCP (command = context-os-mcp); scripts can use context-os ingest/ask; always pass workspace_id.",
-    "zh": "Agent 用 stdio MCP（command = context-os-mcp）；脚本可用 context-os ingest/ask；工具参数带上 workspace_id。"
-  },
-  "helpApiAccessAutomationStep4": {
-    "en": "Share, members, and key management stay on the signed-in user UI only.",
-    "zh": "分享、成员与密钥管理仍只在用户会话 UI 中完成。"
-  },
-  "helpApiAccessAutomationTitle": {
-    "en": "For automation",
-    "zh": "需要自动化时"
-  },
-  "helpApiAccessBackHelp": {
-    "en": "Back to help",
-    "zh": "返回帮助中心"
-  },
-  "helpApiAccessOverviewTitle": {
-    "en": "What this page covers",
-    "zh": "你会在这里找到"
-  },
-  "helpApiAccessSubtitle": {
-    "en": "API access for personal users. Each project has its own keys; automated agents should use the agent docs.",
-    "zh": "面向个人用户的 API 接入说明。每个项目单独管理密钥；自动化代理请使用 agent 文档。"
-  },
-  "helpApiAccessTitle": {
-    "en": "API Access",
-    "zh": "API 访问"
-  },
-  "helpBackDashboard": {
-    "en": "Back to projects",
-    "zh": "返回项目"
-  },
-  "helpBackHelp": {
-    "en": "Back to help",
-    "zh": "返回帮助中心"
-  },
-  "helpItemAccount1": {
-    "en": "Registration, sign-in, password reset, and sign-out are all supported.",
-    "zh": "支持注册、登录、重置密码与退出登录。"
-  },
-  "helpItemAccount2": {
-    "en": "Protected routes return to sign-in automatically when the session expires.",
-    "zh": "登录态失效时，受保护路由会自动回到登录页。"
-  },
-  "helpItemAccount3": {
-    "en": "If you hit a 401 or 403, confirm the current token is still valid first.",
-    "zh": "如果遇到 401 或 403，先确认当前 token 是否仍然有效。"
-  },
-  "helpItemApi1": {
-    "en": "Each project can create and revoke its own API keys.",
-    "zh": "每个项目可以单独创建和撤销 API 密钥。"
-  },
-  "helpItemApi2": {
-    "en": "API Access shows scopes, rate limits, and one-time plaintext key reveal.",
-    "zh": "当前 API Access 页面提供权限、速率限制和一次性明文 key 展示。"
-  },
-  "helpItemApi3": {
-    "en": "Project API keys only cover uploads, URL imports, and project retrieval for that project. Create the project in the app first, then mint a key here.",
-    "zh": "项目 API 密钥只用于该项目的资料上传、URL 导入和项目检索；先在应用里创建项目，再在此页创建密钥。"
-  },
-  "helpItemApiAgentDocs": {
-    "en": "Open the agent API docs",
-    "zh": "打开 Agent API 文档"
-  },
-  "helpItemApiHumanDocs": {
-    "en": "Open the human developer API docs",
-    "zh": "打开人类开发者 API 文档"
-  },
-  "helpItemCollab1": {
-    "en": "Share Center covers access levels, share links, member invites, and access logs.",
-    "zh": "Share Center 支持访问级别、分享链接、成员邀请和访问日志。"
-  },
-  "helpItemCollab2": {
-    "en": "Public share links open a read-only shared project page.",
-    "zh": "公开分享链接会落到只读的共享项目页面。"
-  },
-  "helpItemCollab3": {
-    "en": "Invite flows let signed-out users sign in or register before accepting access.",
-    "zh": "邀请页支持未登录用户先登录或注册，再继续接受邀请。"
-  },
-  "helpItemDocs1": {
-    "en": "You can upload files and add URL-based sources.",
-    "zh": "支持上传文件和添加 URL 资料源。"
-  },
-  "helpItemDocs2": {
-    "en": "Sessions can limit retrieval to selected documents, which shapes what the project can cite.",
-    "zh": "会话可以按资料勾选限定检索范围，直接影响项目回答所用的资料。"
-  },
-  "helpItemDocs3": {
-    "en": "If source state looks wrong, reindex it and watch status changes in the right rail.",
-    "zh": "资料状态异常时可以执行重建索引，并在右侧面板观察状态变化。"
-  },
-  "helpItemTroubleshooting1": {
-    "en": "If share pages are empty, confirm sharing is enabled for that project.",
-    "zh": "分享页没有数据时，先确认该项目是否已经启用分享链接。"
-  },
-  "helpItemTroubleshooting2": {
-    "en": "If API calls fail, check the key is still active, unexpired, and targeting the correct project path.",
-    "zh": "API 调用失败时，先确认密钥仍处于生效状态、没有过期，且命中了正确的项目路径。"
-  },
-  "helpItemTroubleshooting3": {
-    "en": "If UI copy or state looks inconsistent, verify you are not still on a compatibility redirect path.",
-    "zh": "界面文案或状态不一致时，优先检查当前路由是否仍停留在兼容跳转链路上。"
-  },
-  "helpItemWorkspace1": {
-    "en": "Each project contains history on the left, chat in the middle, and sources plus notes on the right.",
-    "zh": "每个项目包含左侧历史、中间对话区，以及右侧资料和笔记面板。"
-  },
-  "helpItemWorkspace2": {
-    "en": "The history list supports filtering, and opening a thread restores its messages.",
-    "zh": "历史列表支持关键词过滤；点击已有线程会恢复对应会话消息。"
-  },
-  "helpItemWorkspace3": {
-    "en": "The top bar provides Share, API Access, and New Project shortcuts; account settings live in the user menu at the bottom of the rail.",
-    "zh": "顶栏提供分享、API Access 和新建项目快捷入口，账户相关设置在左栏底部用户菜单。"
-  },
-  "helpItemWrite1": {
-    "en": "Enter a topic to auto-research, outline, and draft a long-form article in sections.",
-    "zh": "输入主题后自动调研、生成大纲并分段撰写长文。"
-  },
-  "helpItemWrite2": {
-    "en": "Includes statistical-fingerprint refinement to reduce detectable AI patterns.",
-    "zh": "支持统计指纹精修，降低 AI 生成痕迹。"
-  },
-  "helpItemWrite3": {
-    "en": "Falls back to single-path research when one research path fails.",
-    "zh": "单路调研失败时会自动降级为单路模式。"
-  },
-  "helpItemWriteDocs": {
-    "en": "Read Write mode documentation",
-    "zh": "查看 Write 模式文档"
-  },
-  "helpItemWriteMore": {
-    "en": "Learn about Write mode (long-form auto-writing)",
-    "zh": "了解 Write 模式（长文自动写作）"
-  },
-  "helpSectionAccountTitle": {
-    "en": "1. Accounts & authentication",
-    "zh": "1. 账户与认证"
-  },
-  "helpSectionApiTitle": {
-    "en": "5. API access",
-    "zh": "5. API 接入"
-  },
-  "helpSectionCollabTitle": {
-    "en": "4. Sharing & collaboration",
-    "zh": "4. 分享与协作"
-  },
-  "helpSectionDocsTitle": {
-    "en": "3. Source management & doc scope",
-    "zh": "3. 资料管理与 Doc Scope"
-  },
-  "helpSectionTroubleshootingTitle": {
-    "en": "6. Common troubleshooting",
-    "zh": "6. 常见排查"
-  },
-  "helpSectionWorkspaceTitle": {
-    "en": "2. Projects & sessions",
-    "zh": "2. 项目与会话"
-  },
-  "helpSectionWriteTitle": {
-    "en": "Write mode",
-    "zh": "Write 模式"
-  },
-  "helpSubtitle": {
-    "en": "A wiki-style guide to Context OS core workflows, API boundaries, and the first troubleshooting path to check.",
-    "zh": "按 Wiki 方式整理 Context OS 的核心工作流、API 能力边界，以及出现问题时的优先排查路径。"
-  },
-  "helpTitle": {
+  "help.title": {
     "en": "Help center",
     "zh": "帮助中心"
   },
-  "helpWriteDegradeBody": {
-    "en": "When quality checks are not fully satisfied, the article is still delivered (soft exit) with a validation warning. If one research path fails, it falls back to single-path.",
-    "zh": "当质量校验未全部通过时，文章仍会交付（软结束），并附带校验警告。单路调研失败时自动降级为单路。"
+  "help.searchPlaceholder": {
+    "en": "Search help topics",
+    "zh": "搜索帮助主题"
   },
-  "helpWriteDegradeTitle": {
-    "en": "Degradation",
-    "zh": "降级说明"
+  "help.empty": {
+    "en": "No matching help topics",
+    "zh": "没有匹配的帮助主题"
   },
-  "helpWriteLlmCalls": {
-    "en": "LLM calls",
-    "zh": "LLM 调用"
+  "help.groupGuides": {
+    "en": "Guides",
+    "zh": "使用指南"
   },
-  "helpWriteMetricColumn": {
-    "en": "Metric",
-    "zh": "指标"
+  "help.groupIntegrations": {
+    "en": "Integrations",
+    "zh": "接入与集成"
   },
-  "helpWritePageSubtitle": {
-    "en": "Automatically writes long-form articles from a topic, with built-in research, outlining, sectioned drafting, and statistical-fingerprint refinement.",
-    "zh": "根据主题自动撰写长文，内置调研、大纲、分段写作与统计指纹精修。"
+  "help.groupAccount": {
+    "en": "Account & terms",
+    "zh": "账户与条款"
   },
-  "helpWritePerArticle": {
-    "en": "article",
-    "zh": "篇"
+  "help.writeTitle": {
+    "en": "Long-form writing & prompts",
+    "zh": "长文与提示词编写"
   },
-  "helpWriteRangeColumn": {
-    "en": "Typical range",
-    "zh": "典型范围"
+  "help.writeDesc": {
+    "en": "Section strategies, context feeding, and prompt tips for steadier retrieval and answers.",
+    "zh": "撰写长文的分段策略、上下文投喂方式，以及让检索与回答更稳定的提示词建议。"
   },
-  "helpWriteTokenFull": {
-    "en": "Token (full)",
-    "zh": "Token（全文）"
+  "help.writeAction": {
+    "en": "Read the guide",
+    "zh": "阅读指引"
   },
-  "helpWriteUsageTitle": {
-    "en": "Usage expectations",
-    "zh": "用量预期"
+  "help.faqTitle": {
+    "en": "FAQ",
+    "zh": "常见问题"
   },
-  "helpWriteWallClock": {
-    "en": "Time taken",
-    "zh": "用时"
+  "help.faqDesc": {
+    "en": "Common questions about accounts, projects, sources, and sharing.",
+    "zh": "账号、项目、资料与分享的常见问题汇总。"
+  },
+  "help.faqAction": {
+    "en": "View FAQ",
+    "zh": "查看 FAQ"
+  },
+  "help.releaseTitle": {
+    "en": "Release notes",
+    "zh": "更新日志"
+  },
+  "help.releaseDesc": {
+    "en": "Feature changes and fixes in each release.",
+    "zh": "各版本的功能变化与修复记录。"
+  },
+  "help.releaseAction": {
+    "en": "See updates",
+    "zh": "查看更新"
+  },
+  "help.mcpTitle": {
+    "en": "MCP & agent access",
+    "zh": "MCP 与 Agent 接入"
+  },
+  "help.mcpDesc": {
+    "en": "Expose projects to external agents like Claude and Cursor via MCP: endpoints, auth, and the tool catalog.",
+    "zh": "把项目通过 MCP 暴露给 Claude、Cursor 等外部 Agent：端点、鉴权与工具目录说明。"
+  },
+  "help.mcpAction": {
+    "en": "Open MCP page",
+    "zh": "打开 MCP 接入页"
+  },
+  "help.apiAccessTitle": {
+    "en": "API access",
+    "zh": "API 接入"
+  },
+  "help.apiAccessDesc": {
+    "en": "Create keys per project and plug them into external agents like Cursor or Claude (MCP); agent-readable docs link back to the integration page.",
+    "zh": "为项目创建密钥，把项目接进 Cursor / Claude 等外接 Agent（MCP）；Agent 可读文档与集成页互链。"
+  },
+  "help.apiAccessAction": {
+    "en": "View setup",
+    "zh": "查看接入说明"
+  },
+  "help.apiAccessAgentsLink": {
+    "en": "Agent call examples",
+    "zh": "Agent 调用示例"
+  },
+  "help.compareTitle": {
+    "en": "Comparison",
+    "zh": "能力对比"
+  },
+  "help.compareDesc": {
+    "en": "How Context OS compares with common document-Q&A solutions.",
+    "zh": "Context OS 与常见文档问答方案的能力对比。"
+  },
+  "help.compareAction": {
+    "en": "See comparison",
+    "zh": "查看对比"
+  },
+  "help.pricingTitle": {
+    "en": "Plans & wallet top-up",
+    "zh": "套餐与钱包充值"
+  },
+  "help.pricingDesc": {
+    "en": "Compare plan capabilities and quotas; top up wallet balance for recharges and subscription payments.",
+    "zh": "对比各套餐的能力差异与配额，使用钱包余额完成充值与订阅支付。"
+  },
+  "help.pricingAction": {
+    "en": "View plans",
+    "zh": "查看套餐"
+  },
+  "help.usageLink": {
+    "en": "Usage & top-up",
+    "zh": "用量与充值"
+  },
+  "help.projectTitle": {
+    "en": "Projects & sources",
+    "zh": "项目与资料"
+  },
+  "help.projectDesc": {
+    "en": "Create projects, upload persistent sources and notes, and mint public read-only links from the share center.",
+    "zh": "创建项目、上传持久资料与笔记，并通过分享中心生成公开只读链接。"
+  },
+  "help.projectAction": {
+    "en": "Open chat",
+    "zh": "打开对话"
+  },
+  "help.sharesLink": {
+    "en": "Sharing",
+    "zh": "分享管理"
+  },
+  "help.legalTitle": {
+    "en": "Legal & terms",
+    "zh": "法律与条款"
+  },
+  "help.legalDesc": {
+    "en": "Terms of service, privacy policy, and open-source licenses.",
+    "zh": "服务条款、隐私政策与开源许可清单。"
+  },
+  "help.legalAction": {
+    "en": "All terms",
+    "zh": "全部条款"
   },
   "home.seoBulletAgents": {
     "en": "External agents (MCP / API): mint per-project keys and connect the knowledge base to agents like Cursor or Claude over MCP or HTTP API.",

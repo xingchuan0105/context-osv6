@@ -27,10 +27,13 @@ pub fn save(workspace: &str, title: &str, content: &str) {
     let _ = (workspace, title, content);
 }
 
-/// Browser-tab draft recovery accompanies an in-app confirmation on links and document unload.
-/// Returns the pending navigation target: intercepted same-tab links land here for the caller
-/// to render a confirm dialog and navigate explicitly on accept.
-/// Browser back/forward can restore the draft from its user/workspace-scoped cache.
+/// 未保存笔记的离开守卫：拦截同源站内链接点击，挂起为 pending_nav 交由调用方渲染确认框；
+/// 真实页面卸载（刷新/关标签页）仍走 beforeunload 原生确认。浏览器前进/后退可从
+/// 按用户与工作区隔离的 sessionStorage 草稿缓存中恢复。
+/// 只拦默认导航：在 document 冒泡相位监听——早于路由器挂在 window 上的点击拦截，
+/// 先 preventDefault 即可让路由器放弃本次导航；元素自身的处理器已先执行，
+/// 若其已 preventDefault（弹窗触发、非导航动作等）则放行。编程式 navigate()
+/// 不经锚点点击，不在守卫覆盖内。
 pub fn guard(workspace: Signal<String>, dirty: Signal<bool>) -> RwSignal<Option<String>> {
     let pending_nav = RwSignal::new(None::<String>);
     #[cfg(target_arch = "wasm32")]
@@ -42,7 +45,7 @@ pub fn guard(workspace: Signal<String>, dirty: Signal<bool>) -> RwSignal<Option<
         on_cleanup(move || unload.remove());
         let Some(doc) = web_sys::window().and_then(|w| w.document()) else { return pending_nav; };
         let click = Closure::wrap(Box::new(move |ev: web_sys::MouseEvent| {
-            if !dirty.get_untracked() || ev.button() != 0 || ev.ctrl_key() || ev.meta_key() || ev.shift_key() || ev.alt_key() { return; }
+            if !dirty.get_untracked() || ev.default_prevented() || ev.button() != 0 || ev.ctrl_key() || ev.meta_key() || ev.shift_key() || ev.alt_key() { return; }
             let Some(link) = ev.target().and_then(|t| t.dyn_into::<web_sys::Element>().ok()).and_then(|el| el.closest("a[href]").ok().flatten()) else { return; };
             if link.get_attribute("target").as_deref() == Some("_blank") || link.has_attribute("download") { return; }
             let Some(window) = web_sys::window() else { return; };
@@ -51,13 +54,13 @@ pub fn guard(workspace: Signal<String>, dirty: Signal<bool>) -> RwSignal<Option<
             let Ok(url) = web_sys::Url::new_with_base(&href, &base) else { return; };
             if url.origin() != window.location().origin().unwrap_or_default() { return; }
             if url.pathname() == format!("/chat/p/{}", workspace.get_untracked()) { return; }
-            // 挂起站内导航，交给应用内确认框放行。
-            ev.prevent_default(); ev.stop_immediate_propagation();
-            pending_nav.set(Some(href));
+            // 挂起站内导航，交给应用内确认框放行；目标归一化为 path+query+hash。
+            ev.prevent_default();
+            pending_nav.set(Some(format!("{}{}{}", url.pathname(), url.search(), url.hash())));
         }) as Box<dyn FnMut(web_sys::MouseEvent)>);
-        let _ = doc.add_event_listener_with_callback_and_bool("click", click.as_ref().unchecked_ref(), true);
+        let _ = doc.add_event_listener_with_callback_and_bool("click", click.as_ref().unchecked_ref(), false);
         let listener = StoredValue::new_local((doc, click));
-        on_cleanup(move || { listener.try_with_value(|(doc, click)| { let _ = doc.remove_event_listener_with_callback_and_bool("click", click.as_ref().unchecked_ref(), true); }); });
+        on_cleanup(move || { listener.try_with_value(|(doc, click)| { let _ = doc.remove_event_listener_with_callback_and_bool("click", click.as_ref().unchecked_ref(), false); }); });
     }
     let _ = (workspace, dirty);
     pending_nav

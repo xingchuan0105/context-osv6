@@ -1,5 +1,5 @@
 use crate::api_base::poc_api_base;
-use crate::components::auth::{email_looks_valid, AuthPasswordField};
+use crate::components::auth::{AuthEmailField, AuthPasswordField};
 use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::i18n::{tf_now, t_now, use_i18n};
 use leptos::prelude::*;
@@ -95,32 +95,13 @@ pub fn LoginPage() -> impl IntoView {
                     <p class="auth-subtitle">{move || i18n.t("auth.loginLead")}</p>
                 </header>
                 <form class="auth-form" on:submit=on_submit>
-                    <div class="auth-field">
-                        <label for="login-email">{move || i18n.t("authEmailLabel")}</label>
-                        <input
-                            id="login-email"
-                            type="email"
-                            data-testid="login-email"
-                            placeholder="you@example.com"
-                            prop:value=move || email.get()
-                            on:input=move |ev| {
-                                email.set(event_target_value(&ev));
-                                email_error.set(None);
-                            }
-                            on:blur=move |_| {
-                                let v = email.get_untracked().trim().to_string();
-                                email_error.set((!v.is_empty() && !email_looks_valid(&v)).then(|| t_now("auth.emailInvalid")));
-                            }
-                            aria-invalid=move || email_error.get().is_some().to_string()
-                            aria-describedby="login-email-error"
-                            required
-                        />
-                        {move || {
-                            email_error.get().map(|msg| {
-                                view! { <p class="auth-field-error" id="login-email-error" role="alert" data-testid="login-email-error">{msg}</p> }
-                            })
-                        }}
-                    </div>
+                    <AuthEmailField
+                        id="login-email"
+                        label_key="authEmailLabel"
+                        test_id="login-email"
+                        value=email
+                        field_error=email_error
+                    />
                     <AuthPasswordField
                         id="login-password"
                         label_key="authPasswordLabel"

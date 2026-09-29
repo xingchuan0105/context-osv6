@@ -101,7 +101,7 @@ test.describe('B12 表单与打磨', () => {
     await page.getByTestId('help-search-input').fill('mcp');
     await expect(page.getByTestId('help-card-mcp')).toBeVisible();
     await expect(page.getByTestId('help-card-write')).toBeHidden();
-    await expect(page.getByTestId('help-group-guides')).toBeVisible(); // 组壳仍在，卡片隐藏
+    await expect(page.getByTestId('help-group-guides')).toBeHidden(); // 组内卡片全部隐藏时整组隐藏
     await expect(page.getByTestId('help-empty')).toBeHidden();
 
     await page.getByTestId('help-search-input').fill('不存在的主题词');

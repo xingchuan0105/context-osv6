@@ -252,12 +252,9 @@ pub fn ResetPasswordConfirmPage() -> impl IntoView {
                             label_key="auth.resetNewPasswordField"
                             test_id="new-password"
                             autocomplete="new-password"
+                            min_length=8
                             value=new_password
                             field_error=password_error
-                            on_blur=Callback::new(move |_| {
-                                let v = new_password.get_untracked();
-                                password_error.set((!v.is_empty() && v.len() < 8).then(|| t_now("authPasswordMinLengthRequired")));
-                            })
                         />
                     </Show>
                     {move || {

@@ -1,5 +1,5 @@
 use crate::api_base::poc_api_base;
-use crate::components::auth::{email_looks_valid, AuthPasswordField};
+use crate::components::auth::{email_looks_valid, AuthEmailField, AuthPasswordField};
 use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::i18n::{tf_now, t_now, use_i18n};
 use leptos::prelude::*;
@@ -116,43 +116,21 @@ pub fn RegisterPage() -> impl IntoView {
                             on:input=move |ev| full_name.set(event_target_value(&ev))
                         />
                     </div>
-                    <div class="auth-field">
-                        <label for="reg-email">{move || i18n.t("authEmailLabel")}</label>
-                        <input
-                            id="reg-email"
-                            type="email"
-                            data-testid="register-email"
-                            placeholder="you@example.com"
-                            aria-invalid=move || email_error.get().is_some().to_string()
-                            aria-describedby="reg-email-error"
-                            prop:value=move || email.get()
-                            on:input=move |ev| {
-                                email.set(event_target_value(&ev));
-                                email_error.set(None);
-                            }
-                            on:blur=move |_| {
-                                let v = email.get_untracked().trim().to_string();
-                                email_error.set((!v.is_empty() && !email_looks_valid(&v)).then(|| t_now("auth.emailInvalid")));
-                            }
-                            required
-                        />
-                        {move || {
-                            email_error.get().map(|msg| {
-                                view! { <p class="auth-field-error" id="reg-email-error" role="alert" data-testid="register-email-error">{msg}</p> }
-                            })
-                        }}
-                    </div>
+                    <AuthEmailField
+                        id="reg-email"
+                        label_key="authEmailLabel"
+                        test_id="register-email"
+                        value=email
+                        field_error=email_error
+                    />
                     <AuthPasswordField
                         id="reg-password"
                         label_key="auth.passwordMinField"
                         test_id="register-password"
                         autocomplete="new-password"
+                        min_length=8
                         value=password
                         field_error=password_error
-                        on_blur=Callback::new(move |_| {
-                            let v = password.get_untracked();
-                            password_error.set((!v.is_empty() && v.len() < 8).then(|| t_now("authPasswordMinLengthRequired")));
-                        })
                     />
                     <div class="auth-field-checkbox">
                         <label>
