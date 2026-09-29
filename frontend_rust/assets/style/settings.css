@@ -9,8 +9,6 @@
 .category-back { display: none; }
 .share-categories .settings-content { max-width: none; }
 .public-layout { min-height: 100dvh; display: flex; flex-direction: column; }
-.public-layout-header { display: flex; align-items: center; justify-content: space-between; height: 52px; padding: 0 24px; flex-shrink: 0; }
-.public-layout-header a { color: var(--cos-text); text-decoration: none; }
 .public-layout-content { flex: 1; min-width: 0; }
 .public-layout .shared-kb-shell { min-height: calc(100dvh - 52px); }
 .public-layout .shared-user-shell { max-width: 1120px; }
@@ -25,7 +23,6 @@
     .category-back { display: inline-flex; align-items: center; min-height: 44px; color: var(--cos-text-secondary); }
     .share-categories > .settings-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .share-categories .settings-nav-item { justify-content: center; padding: 8px 4px; font-size: var(--font-size-caption); }
-    .public-layout-header { padding: 0 16px; }
 }
 
 /* E3.1 Settings 样式 */

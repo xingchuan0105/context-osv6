@@ -17,7 +17,6 @@ struct HomeCopy {
     cta_agents: &'static str,
     cta_faq: &'static str,
     cta_compare: &'static str,
-    entering: &'static str,
     sections: &'static [(&'static str, &'static str)],
     canonical: &'static str,
 }
@@ -33,7 +32,6 @@ const HOME_ZH: HomeCopy = HomeCopy {
     cta_agents: "Agent 接入说明",
     cta_faq: "FAQ",
     cta_compare: "选型对比",
-    entering: "正在进入 Context OS…",
     sections: &[
         ("文档入库与问答", "文档入库与问答：上传文件或粘贴 URL 即成资料源；提问可按库限定检索范围，回答可溯源到具体文档。"),
         ("外接 Agent（MCP / API）", "外接 Agent（MCP / API）：每个项目可单独创建密钥，通过 MCP 或 HTTP API 把项目接进 Cursor、Claude 等 Agent。"),
@@ -54,7 +52,6 @@ const HOME_EN: HomeCopy = HomeCopy {
     cta_agents: "Agent access guide",
     cta_faq: "FAQ",
     cta_compare: "Compare",
-    entering: "Entering Context OS…",
     sections: &[
         ("Documents & Q&A", "Docs in, answers out: upload files or paste URLs as sources; scope retrieval per project, with answers traceable to specific documents."),
         ("External agents (MCP / API)", "External agents (MCP / API): mint per-project keys and connect the knowledge base to agents like Cursor or Claude over MCP or HTTP API."),
@@ -73,6 +70,7 @@ pub fn ProductHomePage(locale: &'static str) -> impl IntoView {
     #[cfg(target_arch = "wasm32")]
     let navigate = use_navigate();
 
+    // 登录态进 /chat；匿名留在本页浏览（进入应用由 auth guard 负责跳登录）。
     Effect::new(move |_| {
         #[cfg(target_arch = "wasm32")]
         {
@@ -82,10 +80,9 @@ pub fn ProductHomePage(locale: &'static str) -> impl IntoView {
             .ok()
             .and_then(|value| value.as_bool())
             .unwrap_or(false);
-            navigate(
-                if has_session { "/chat" } else { "/login" },
-                leptos_router::NavigateOptions::default(),
-            );
+            if has_session {
+                navigate("/chat", leptos_router::NavigateOptions::default());
+            }
         }
     });
 
@@ -127,8 +124,6 @@ pub fn ProductHomePage(locale: &'static str) -> impl IntoView {
                     <CosButton href="/help/faq">{t.cta_faq}</CosButton>
                     <CosButton href="/help/compare">{t.cta_compare}</CosButton>
                 </div>
-
-                <p class="pub-muted" data-testid="home-redirect-hint">{t.entering}</p>
             </div>
             <LegalFooterLinks locale=locale/>
         </main>

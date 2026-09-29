@@ -81,7 +81,7 @@ test('public pages use a light header without private navigation requests', asyn
   await page.setViewportSize({width, height:800});
   for (const path of ['/shared/kb/tok-valid-123', '/shared/kb/tok-expired', '/shared/u/u-materials-lead', '/invite/ws-materials/mem-99']) {
     await page.goto(path);
-    await expect(page.locator('.public-layout-header')).toBeVisible();
+    await expect(page.locator('.mkt-chrome')).toBeVisible();
     await expect(page.getByTestId('session-list')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     await page.screenshot({path:`/tmp/context-rust-w3-visual/public-${path.replaceAll('/', '_')}-${width}.png`, animations:'disabled'});

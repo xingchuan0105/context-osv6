@@ -1,16 +1,16 @@
-use crate::components::icons::ContextOsMark;
-use crate::i18n::use_i18n;
+use super::public_site_header::PublicSiteHeader;
 use leptos::prelude::*;
 
+/// 公开页外框：全站统一页头（PublicSiteHeader）+ 内容区。
+/// 邀请/共享库/404/首页等公开面共用，导航与营销页头一致。
 #[component]
-pub fn PublicLayout(#[prop(default = "")] locale: &'static str, children: Children) -> impl IntoView {
-    let i18n = use_i18n();
+pub fn PublicLayout(
+    #[prop(default = "")] locale: &'static str,
+    children: Children,
+) -> impl IntoView {
     view! {
         <div class="public-layout">
-            <header class="public-layout-header">
-                <a href="/chat" class="app-navigation-brand"><ContextOsMark size=20/><span>"Context OS"</span></a>
-                <a href="/chat">{move || if locale == "en" { crate::i18n::lookup(crate::i18n::UiLocale::En, "navigation.chat") } else { i18n.t("navigation.chat") }}</a>
-            </header>
+            <PublicSiteHeader locale=if locale.is_empty() { "zh" } else { locale }/>
             <div class="public-layout-content">{children()}</div>
         </div>
     }

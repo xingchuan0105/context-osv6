@@ -49,7 +49,7 @@ for (const width of [390, 768, 1280, 1440]) {
       }, {fixture,theme});
       for (const path of ['/login','/register','/reset-password']) {
         await page.goto(path);
-        await expect(page.locator('.public-layout-header')).toBeVisible();
+        await expect(page.locator('.mkt-chrome')).toBeVisible();
         await expect(page.locator('.auth-card')).toBeVisible();
         await expect(page.getByTestId('session-list')).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
