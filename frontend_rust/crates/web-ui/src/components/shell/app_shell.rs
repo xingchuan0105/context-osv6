@@ -1,0 +1,143 @@
+use super::{app_context, ContextTopBar, NavigationRail, NavigationState};
+use crate::components::icons::{Icon, IconView};
+use crate::components::ui::{CosButton, CosButtonSize};
+use crate::api_base::poc_api_base;
+use crate::i18n::{t_now, use_i18n};
+use crate::routes::dest;
+use contracts::workspaces::{ChatSession, Workspace};
+use leptos::prelude::*;
+use web_sdk::BrowserRestClient;
+
+/// AppShell：登录后唯一应用外框。rail 承载内容变体（默认会话导航，
+/// 分享壳在 B8 以 sidebar 传入）。
+#[component]
+pub fn AppShell(
+    #[prop(default = Signal::derive(|| t_now("chat.pageTitle")))] title: Signal<String>,
+    #[prop(optional)] sidebar: Option<Children>,
+    #[prop(optional)] actions: Option<Children>,
+    children: Children,
+) -> impl IntoView {
+    let navigation = NavigationState::new();
+    let location = leptos_router::hooks::use_location();
+    Effect::new(move |_| {
+        let _ = (location.pathname.get(), location.search.get());
+        navigation.open.set(false);
+    });
+    view! {
+        <div class="app-layout"
+            data-navigation-open=move || navigation.open.get().to_string()
+            data-navigation-collapsed=move || navigation.collapsed.get().to_string()>
+            <NavigationRail state=navigation>
+                {match sidebar { Some(render) => render(), None => view! { <AppRailContent/> }.into_any() }}
+            </NavigationRail>
+            <div class="app-layout-main" inert=move || navigation.open.get()>
+                <ContextTopBar state=navigation title=title>{actions.map(|render| render())}</ContextTopBar>
+                <div class="application-page">{children()}</div>
+            </div>
+        </div>
+    }
+}
+
+/// 深层页页首的「← 回到 {最近上下文}」链接。
+/// SSR 首帧渲染缺省文案，水合后替换为实际上下文。
+#[component]
+pub fn BackToContext() -> impl IntoView {
+    let i18n = use_i18n();
+    let target = RwSignal::new(app_context::default_context());
+    Effect::new(move |_| target.set(app_context::last_app_context()));
+    view! {
+        <a class="app-back-context" data-testid="back-to-context"
+            href=move || target.get().path>
+            {move || i18n.t("nav.backToContext").replace("{label}", &target.get().label)}
+        </a>
+    }
+}
+
+/// AppShell 缺省 rail：项目（嵌套会话入口）+ 个人会话，只读导航。
+/// 深层页不复用 chat 页的交互 rail（置顶/删除/改名属会话上下文行为）。
+#[component]
+fn AppRailContent() -> impl IntoView {
+    let i18n = use_i18n();
+    let token = expect_context::<RwSignal<String>>();
+    let workspaces = RwSignal::new(Vec::<Workspace>::new());
+    let sessions = RwSignal::new(Vec::<ChatSession>::new());
+    let error = RwSignal::new(false);
+    let refresh = RwSignal::new(0_u64);
+    Effect::new(move |_| {
+        let current = token.get();
+        let generation = refresh.get();
+        if current.is_empty() {
+            sessions.set(Vec::new());
+            workspaces.set(Vec::new());
+            return;
+        }
+        error.set(false);
+        leptos::task::spawn_local(async move {
+            let client = BrowserRestClient::new(&poc_api_base(), Some(current.clone()));
+            let ws_result = client.list_workspaces().await;
+            let sess_result = client.list_sessions().await;
+            if token.try_get_untracked().as_deref() != Some(current.as_str())
+                || refresh.try_get_untracked() != Some(generation)
+            {
+                return;
+            }
+            match (ws_result, sess_result) {
+                (Ok(ws), Ok(sess)) => {
+                    workspaces.set(ws.workspaces);
+                    sessions.set(sess.sessions);
+                }
+                _ => error.set(true),
+            }
+        });
+    });
+    view! {
+        <CosButton icon=Icon::Plus block=true test_id="rail-new-chat" href=dest::CHAT>
+            {move || i18n.t("chat.newConversation")}
+        </CosButton>
+        <section class="rail-nav-section">
+            <div class="rail-nav-head">
+                <span class="rail-nav-toggle" aria-hidden="true">
+                    <IconView kind=Icon::ChevronDown size=12/>
+                    <span>{move || i18n.t("nav.projects")}</span>
+                </span>
+            </div>
+            <ul class="rail-project-items">
+                <For each=move || workspaces.get() key=|ws| ws.id.clone() children=move |ws| {
+                    let href = format!("/chat/p/{}", ws.id);
+                    let name = crate::components::project::project_display_name(&i18n, &ws);
+                    view! {
+                        <li class="rail-project">
+                            <a class="rail-project-name rail-nav-link" href=href>{name}</a>
+                        </li>
+                    }
+                }/>
+            </ul>
+        </section>
+        <section class="rail-nav-section">
+            <div class="rail-nav-head">
+                <span class="rail-nav-toggle" aria-hidden="true">
+                    <IconView kind=Icon::ChevronDown size=12/>
+                    <span>{move || i18n.t("navigation.chat")}</span>
+                </span>
+            </div>
+            <Show when=move || error.get()>
+                <CosButton size=CosButtonSize::Sm on_click=Callback::new(move |_| refresh.update(|n| *n += 1))>{move || i18n.t("chat.retry")}</CosButton>
+            </Show>
+            <ul class="chat-session-items">
+                <For each=move || sessions.get() key=|session| session.id.clone() children=move |session| {
+                    let href = session.workspace_id.as_ref()
+                        .map(|wid| format!("/chat/p/{wid}/{}", session.id))
+                        .unwrap_or_else(|| format!("/chat/{}", session.id));
+                    let title = session.title.unwrap_or_else(|| i18n.t("chat.untitled"));
+                    view! {
+                        <li class="rail-session-item">
+                            <a class="rail-session-open rail-nav-link" href=href>
+                                <span class="rail-session-title">{title}</span>
+                            </a>
+                        </li>
+                    }
+                }/>
+            </ul>
+        </section>
+    }
+}

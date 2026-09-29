@@ -61,12 +61,7 @@ pub fn App() -> impl IntoView {
                 if use_location().pathname.get().starts_with("/en") { "en" } else { "zh-CN" }
             }/>
             <Routes fallback=|| {
-                view! {
-                    <main class="chat-not-found">
-                        <p><Tx k="notFound.title"/></p>
-                        <a href="/chat"><Tx k="notFound.backToChat"/></a>
-                    </main>
-                }
+                view! { <NotFoundPage/> }
             }>
                 <Route path=path!("/") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><HomePage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
                 <Route path=path!("/chat/:session_id?") view=move || { (|| view! { <ChatPage/> })().into_any() }/>
@@ -138,7 +133,7 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/en/legal/licenses/project") view=move || view!{<EnLegalProjectLicensePage/>}.into_any()/>
                 <Route path=path!("/en/legal/licenses/third-party") view=move || view!{<EnLegalThirdPartyPage/>}.into_any()/>
                 <Route path=path!("/pricing") view=move || view!{<ZhPricingPage/>}.into_any()/>
-                <Route path=path!("/upgrade/paywall") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><PaywallPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                <Route path=path!("/upgrade/paywall") view=move || { (|| view! { <crate::components::shell::focus_shell::FocusShell><PaywallPage/></crate::components::shell::focus_shell::FocusShell> })().into_any() }/>
                 <Route path=path!("/upgrade/success") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><UpgradeSuccessPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
                 <Route path=path!("/desktop/buy") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><DesktopBuyPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
             </Routes>
@@ -216,5 +211,33 @@ pub fn shell(options: LeptosOptions) -> impl IntoView {
                 <App/>
             </body>
         </html>
+    }
+}
+
+/// 404：按登录态套 AppShell / PublicLayout，保证外框与返回入口。
+#[component]
+fn NotFoundPage() -> impl IntoView {
+    let token = expect_context::<RwSignal<String>>();
+    view! {
+        <leptos_meta::Title text=move || crate::i18n::t_now("pageTitle.notFound")/>
+        <Show
+            when=move || !token.get().is_empty()
+            fallback=move || view! {
+                <crate::components::shell::public_layout::PublicLayout>
+                    <div class="chat-not-found" data-testid="not-found-page">
+                        <h1><Tx k="notFound.title"/></h1>
+                        <a href="/chat"><Tx k="notFound.backToChat"/></a>
+                    </div>
+                </crate::components::shell::public_layout::PublicLayout>
+            }
+        >
+            <crate::components::shell::AppShell
+                title=Signal::derive(|| crate::i18n::t_now("notFound.title"))>
+                <div class="chat-not-found" data-testid="not-found-page">
+                    <h1><Tx k="notFound.title"/></h1>
+                    <crate::components::shell::BackToContext/>
+                </div>
+            </crate::components::shell::AppShell>
+        </Show>
     }
 }

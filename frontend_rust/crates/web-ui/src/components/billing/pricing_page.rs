@@ -111,6 +111,7 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
     };
 
     view! {
+        <leptos_meta::Title text=move || i18n.t("pageTitle.pricing")/>
         <div class="pricing-shell" data-testid="pricing-page">
             <header class="pricing-header">
                 <div class="pricing-header-left">

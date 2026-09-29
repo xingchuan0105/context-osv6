@@ -35,8 +35,11 @@ for (const width of [390, 1280]) {
       await page.goto('/settings?tab=security');
       await expect(page.locator('.settings-modal-content')).toBeVisible();
       await expect(page.getByTestId('tab-security')).toHaveAttribute('aria-current', 'page');
-      await page.keyboard.press('Escape');
-      await expect(page).toHaveURL(/\/chat(\?.*)?$/);
+      // Escape 监听在水合后才挂上；重按是幂等的，等 URL 变化为止
+      await expect(async () => {
+        await page.keyboard.press('Escape');
+        expect(page.url()).toMatch(/\/chat(\?.*)?$/);
+      }).toPass({intervals: [200, 400, 800]});
       await page.goto('/settings');
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
       await page.screenshot({path:`/tmp/context-rust-w3-visual/settings-${width}-${theme}.png`, animations:'disabled'});

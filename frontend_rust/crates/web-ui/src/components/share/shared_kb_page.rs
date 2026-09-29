@@ -62,6 +62,12 @@ pub fn SharedKbPage() -> impl IntoView {
 
     view! {
         <crate::components::shell::public_layout::PublicLayout>
+        <leptos_meta::Title text=move || {
+            let label = payload.get()
+                .map(|p| p.knowledge_base.title.clone())
+                .unwrap_or_else(|| i18n.t("sharedPublic.pageTitle"));
+            format!("{label} · Context OS")
+        }/>
         <div class="shared-kb-shell" data-testid="shared-kb-page">
             <p role="status" hidden=move || !loading.get()>{move || i18n.t("common.loading")}</p>
             <Show when=move || error.get().is_some()>

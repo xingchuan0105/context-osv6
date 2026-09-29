@@ -135,9 +135,17 @@ async function visit(list, withAuth, vp, tag) {
     try {
       await page.goto(WEB + path, { waitUntil: 'networkidle', timeout: 30000 });
       await page.waitForTimeout(600);
+      const finalPath = new URL(page.url()).pathname;
       const m = await page.evaluate(metricsScript);
       await page.screenshot({ path: join(OUT, `${tag}-${name}.png`) });
-      if (titles[m.title]) titles[m.title].push(`${tag}-${name}`); else titles[m.title] = [`${tag}-${name}`];
+      // 按最终落地路径归组标题：同一路由的桌面/移动采样不互斥；
+      // 客户端重定向（如匿名 / → /login）收敛到同一最终页也不算重复。
+      const titleKey = finalPath;
+      if (!titles[m.title]) titles[m.title] = {};
+      (titles[m.title][titleKey] ||= []).push(`${tag}-${name}`);
+      // 文档自身的 404 是 404 页的预期响应，不是页面错误
+      const pageErrors = errors.filter(e => !(path === '/does-not-exist' && /404/.test(e)));
+      errors.length = 0; errors.push(...pageErrors);
       report[`${tag}-${name}`] = { path, ...m, errors, violations: check(name, shell, tag, m, errors) };
     } catch (e) {
       report[`${tag}-${name}`] = { path, violations: [`加载失败: ${String(e).slice(0, 160)}`] };
@@ -153,8 +161,14 @@ await visit(routes.filter(r => r[3] && MOBILE.includes(r[0])), true, { width: 39
 await visit(routes.filter(r => !r[3] && MOBILE.includes(r[0])), false, { width: 390, height: 844 }, 'm');
 await browser.close();
 
-for (const [title, pages] of Object.entries(titles)) {
-  if (pages.length > 1) for (const p of pages) report[p].violations.push(`标题重复: "${title}" 也用于 ${pages.filter(x => x !== p).join(', ')}`);
+for (const [title, byPath] of Object.entries(titles)) {
+  const paths = Object.keys(byPath);
+  if (paths.length > 1) {
+    for (const p of paths) for (const sample of byPath[p]) {
+      const others = paths.filter(x => x !== p);
+      report[sample].violations.push(`标题重复: "${title}" 也用于路径 ${others.join(', ')}`);
+    }
+  }
 }
 if (writeBaseline) writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 1));
 

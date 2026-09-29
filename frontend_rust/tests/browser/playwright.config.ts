@@ -37,7 +37,7 @@ export default defineConfig({
       command: `node fixture-sse-server.mjs`,
       cwd: here,
       url: `${FIXTURE_BASE}/admin/state`,
-      reuseExistingServer: false,
+      reuseExistingServer: true,
       env: { ...process.env, FIXTURE_PORT: String(FIXTURE_PORT) },
       timeout: 15_000,
     },
@@ -47,7 +47,7 @@ export default defineConfig({
       command: join(frontendRustRoot, 'target', 'debug', 'web-server'),
       cwd: frontendRustRoot,
       url: `${WEB_BASE}/healthz`,
-      reuseExistingServer: false,
+      reuseExistingServer: true,
       env: {
         ...process.env,
         LEPTOS_SITE_ADDR: `127.0.0.1:${WEB_PORT}`,

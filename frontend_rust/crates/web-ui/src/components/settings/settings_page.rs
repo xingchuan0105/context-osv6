@@ -1,4 +1,4 @@
-use crate::components::shell::ApplicationLayout;
+use crate::components::shell::AppShell;
 use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::components::ui::Toaster;
 use crate::i18n::{UiLocale, UiTheme, t_now, use_i18n};
@@ -30,7 +30,9 @@ pub fn SettingsPage() -> impl IntoView {
         let listener = window_event_listener(leptos::ev::keydown, move |ev| {
             if ev.key() == "Escape" {
                 ev.prevent_default();
-                navigate_esc("/chat", NavigateOptions::default());
+                crate::components::shell::app_context::request_return_focus("dashboard-account-menu-trigger");
+                let target = crate::components::shell::app_context::last_app_context();
+                navigate_esc(&target.path, NavigateOptions::default());
             }
         });
         on_cleanup(move || listener.remove());
@@ -48,11 +50,15 @@ pub fn SettingsPage() -> impl IntoView {
 
     let navigate_close = navigate.clone();
     let close_to_chat = Callback::new(move |_| {
-        navigate_close("/chat", NavigateOptions::default());
+        // 回到来源页（缺省 /chat）；焦点归还账户菜单触发器。
+        crate::components::shell::app_context::request_return_focus("dashboard-account-menu-trigger");
+        let target = crate::components::shell::app_context::last_app_context();
+        navigate_close(&target.path, NavigateOptions::default());
     });
 
     view! {
-        <ApplicationLayout title=Signal::derive(move || i18n.t("settings.pageHeading"))>
+        <leptos_meta::Title text=move || i18n.t("pageTitle.settings")/>
+        <AppShell title=Signal::derive(move || i18n.t("settings.pageHeading"))>
         <div class="settings-modal-layer" data-testid="settings-page">
             <button
                 type="button"
@@ -124,7 +130,7 @@ pub fn SettingsPage() -> impl IntoView {
                 </main>
             </div>
         </div>
-        </ApplicationLayout>
+        </AppShell>
     }
 }
 

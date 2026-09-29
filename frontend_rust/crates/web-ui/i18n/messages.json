@@ -1928,8 +1928,8 @@
     "zh": "打开来源"
   },
   "chat.pageTitle": {
-    "en": "Context OS chat",
-    "zh": "Context OS 对话"
+    "zh": "对话",
+    "en": "Chat"
   },
   "chat.personalContext": {
     "en": "This chat",
@@ -7490,5 +7490,61 @@
   "note.contentPlaceholder": {
     "en": "Start writing notes…",
     "zh": "开始记录笔记…"
+  },
+  "nav.backToContext": {
+    "en": "← Back to {label}",
+    "zh": "← 回到 {label}"
+  },
+  "pageTitle.settings": {
+    "en": "Settings · Context OS",
+    "zh": "设置 · Context OS"
+  },
+  "pageTitle.usage": {
+    "en": "Usage · Context OS",
+    "zh": "用量统计 · Context OS"
+  },
+  "pageTitle.help": {
+    "en": "Help · Context OS",
+    "zh": "帮助中心 · Context OS"
+  },
+  "pageTitle.releaseNotes": {
+    "en": "Release notes · Context OS",
+    "zh": "发行说明 · Context OS"
+  },
+  "pageTitle.notFound": {
+    "en": "Page not found · Context OS",
+    "zh": "页面不存在 · Context OS"
+  },
+  "pageTitle.paywall": {
+    "en": "Upgrade · Context OS",
+    "zh": "升级套餐 · Context OS"
+  },
+  "pageTitle.login": {
+    "zh": "登录 · Context OS",
+    "en": "Sign in · Context OS"
+  },
+  "pageTitle.register": {
+    "zh": "创建账号 · Context OS",
+    "en": "Create account · Context OS"
+  },
+  "pageTitle.resetPassword": {
+    "zh": "重置密码 · Context OS",
+    "en": "Reset password · Context OS"
+  },
+  "pageTitle.pricing": {
+    "zh": "套餐定价 · Context OS",
+    "en": "Pricing · Context OS"
+  },
+  "pageTitle.upgradeSuccess": {
+    "zh": "支付成功 · Context OS",
+    "en": "Payment successful · Context OS"
+  },
+  "pageTitle.share": {
+    "zh": "分享管理 · Context OS",
+    "en": "Sharing · Context OS"
+  },
+  "pageTitle.admin": {
+    "zh": "管理后台 · Context OS",
+    "en": "Admin · Context OS"
   }
 }

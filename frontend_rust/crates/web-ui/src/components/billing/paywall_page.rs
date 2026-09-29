@@ -6,6 +6,7 @@ use leptos::prelude::*;
 pub fn PaywallPage() -> impl IntoView {
     let i18n = use_i18n();
     view! {
+        <leptos_meta::Title text=move || i18n.t("pageTitle.paywall")/>
         <div class="auth-page-container" data-testid="paywall-page">
             <main class="auth-card" aria-label=move || i18n.t("paywall.title")>
                 <header class="auth-header">

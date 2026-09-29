@@ -1,5 +1,5 @@
 use crate::components::icons::{Icon, IconView};
-use crate::components::shell::ApplicationLayout;
+use crate::components::shell::AppShell;
 use crate::i18n::{UiLocale, use_i18n};
 use leptos::prelude::*;
 
@@ -48,9 +48,11 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
 pub fn ReleaseNotesPage() -> impl IntoView {
     let i18n = use_i18n();
     view! {
-        <ApplicationLayout title=Signal::derive(|| "Release notes".to_string())>
+        <AppShell title=Signal::derive(move || i18n.t("releaseNotes.title"))>
+        <leptos_meta::Title text=move || i18n.t("pageTitle.releaseNotes")/>
         <div class="help-shell" data-testid="release-notes-page">
             <header class="help-header">
+                <crate::components::shell::BackToContext/>
                 <a href="/help" class="settings-back-link"><IconView kind=Icon::ArrowLeft size=14/>{move || i18n.t("releaseNotes.back")}</a>
                 <h1 class="help-title">{move || i18n.t("releaseNotes.title")}</h1>
                 <p class="help-subtitle">{move || i18n.t("releaseNotes.subtitle")}</p>
@@ -86,6 +88,6 @@ pub fn ReleaseNotesPage() -> impl IntoView {
                 }}
             </main>
         </div>
-        </ApplicationLayout>
+        </AppShell>
     }
 }

@@ -196,9 +196,9 @@ test.describe('浏览器凭据（W1）', () => {
   test('Next 同键存储水合后出现会话列表，且无 PoC token 框', async ({ page }) => {
     await gotoChat(page, FIXTURE_BASE, '/chat', 'poc-test-token');
     await expect(page.getByTestId('poc-token-input')).toHaveCount(0);
-    await expect(page.getByTestId('session-item')).toHaveCount(2);
+    await expect(page.getByTestId('session-item')).toHaveCount(3);
     await expect(page.locator('.rail-project-sessions').getByTestId('session-item')).toContainText('合金强度分析');
-    await expect(page.locator('#rail-chats-list').getByTestId('session-item')).toContainText('夹具会话');
+    await expect(page.locator('#rail-chats-list')).toContainText('夹具会话');
     await expect(page.getByTestId('session-auth-hint')).toHaveCount(0);
   });
 });

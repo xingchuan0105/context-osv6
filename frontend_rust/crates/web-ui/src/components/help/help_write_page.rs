@@ -1,13 +1,15 @@
-use crate::components::shell::ApplicationLayout;
+use crate::components::shell::AppShell;
 use leptos::prelude::*;
 
 /// 长文与提示词编写建议（应用内静态长文）。
 #[component]
 pub fn HelpWritePage() -> impl IntoView {
     view! {
-        <ApplicationLayout title=Signal::derive(|| "长文与提示词编写建议".to_string())>
+        <AppShell title=Signal::derive(|| "长文与提示词编写建议".to_string())>
+        <leptos_meta::Title text="长文与提示词编写建议 · Context OS"/>
         <div class="help-shell" data-testid="help-write-page">
             <header class="help-header">
+                <crate::components::shell::BackToContext/>
                 <a href="/help" class="settings-back-link">"← 返回帮助中心"</a>
                 <h1 class="help-title">"长文与提示词编写建议"</h1>
             </header>
@@ -59,6 +61,6 @@ pub fn HelpWritePage() -> impl IntoView {
                 </section>
             </main>
         </div>
-        </ApplicationLayout>
+        </AppShell>
     }
 }

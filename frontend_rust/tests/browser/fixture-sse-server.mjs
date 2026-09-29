@@ -1153,6 +1153,16 @@ const server = http.createServer((req, res) => {
                 updated_at: '2026-09-04T00:00:00Z',
               },
               {
+                id: 'sess-md-1',
+                owner_user_id: 'fixture-user',
+                scope_kind: 'personal',
+                title: 'Markdown 渲染会话',
+                agent_type: 'chat',
+                model_role: 'quick_chat',
+                created_at: '2026-09-04T00:00:00Z',
+                updated_at: '2026-09-04T00:00:00Z',
+              },
+              {
                 id: 'sess-ws-901',
                 owner_user_id: 'fixture-user',
                 workspace_id: 'ws-materials',

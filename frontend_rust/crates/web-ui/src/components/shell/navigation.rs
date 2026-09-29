@@ -85,10 +85,12 @@ pub fn NavigationRail(
     children: Children,
 ) -> impl IntoView {
     let i18n = use_i18n();
+    // 挂载后归还设置模态回跳所请求的焦点（见 app_context::request_return_focus）。
+    Effect::new(move |_| super::app_context::restore_return_focus());
     view! {
         <button class="app-navigation-dismiss" data-testid="chat-rail-dismiss" hidden=move || !state.open.get()
             aria-label=move || i18n.t("chat.sessionsDismiss") tabindex="-1" on:click=move |_| state.close()/>
-        <aside class="app-navigation" id="chat-session-drawer" data-testid="session-list"
+        <nav class="app-navigation" id="chat-session-drawer" data-testid="session-list"
             aria-label=move || i18n.t("chat.sessionsListLabel") on:keydown=move |ev| trap_navigation(ev, state)>
             <div class="app-navigation-head">
                 <a href=dest::CHAT class="app-navigation-brand" data-testid="app-topbar-brand">
@@ -102,7 +104,7 @@ pub fn NavigationRail(
             </div>
             <div class="app-navigation-content">{children()}</div>
             <div class="app-navigation-account"><AccountMenu/></div>
-        </aside>
+        </nav>
     }
 }
 

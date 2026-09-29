@@ -579,6 +579,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
     };
 
     view! {
+        <leptos_meta::Title text=move || i18n.t("pageTitle.share")/>
         <div class="share-manage-shell">
         // 独立页也要有应用顶栏（品牌+通知+账户），只是不带会话历史 rail。
         <header class="app-context-bar share-top-bar" data-testid="app-top-bar">

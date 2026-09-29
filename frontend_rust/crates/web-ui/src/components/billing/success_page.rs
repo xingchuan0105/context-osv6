@@ -65,6 +65,7 @@ pub fn UpgradeSuccessPage() -> impl IntoView {
     };
 
     view! {
+        <leptos_meta::Title text=move || i18n.t("pageTitle.upgradeSuccess")/>
         <div class="auth-page-container" data-testid="upgrade-success-page">
             <main class="auth-card" aria-label=move || i18n.t("payment.title")>
                 <header class="auth-header">

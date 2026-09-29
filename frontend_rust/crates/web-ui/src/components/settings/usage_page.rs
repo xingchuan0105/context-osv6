@@ -1,5 +1,5 @@
 use crate::api_base::poc_api_base;
-use crate::components::shell::ApplicationLayout;
+use crate::components::shell::AppShell;
 use crate::components::ui::PageStatus;
 use crate::i18n::{tf_now, t_now, use_i18n};
 use leptos::prelude::*;
@@ -53,10 +53,12 @@ pub fn UsagePage() -> impl IntoView {
     });
 
     view! {
-        <ApplicationLayout title=Signal::derive(move || i18n.t("settings.usageLink"))>
+        <AppShell title=Signal::derive(move || i18n.t("settings.usageLink"))>
+        <leptos_meta::Title text=move || i18n.t("pageTitle.usage")/>
         <div class="settings-shell category-layout settings-categories" data-category-open="true" data-testid="usage-page">
             <header class="settings-header">
                 <div class="settings-header-left">
+                    <crate::components::shell::BackToContext/>
                     <a href="/settings" class="settings-back-link">{move || i18n.t("usage.back")}</a>
                     <h1 class="settings-title">{move || i18n.t("usage.overviewTitle")}</h1>
                 </div>
@@ -124,7 +126,7 @@ pub fn UsagePage() -> impl IntoView {
                 </main>
             </PageStatus>
         </div>
-        </ApplicationLayout>
+        </AppShell>
     }
 }
 

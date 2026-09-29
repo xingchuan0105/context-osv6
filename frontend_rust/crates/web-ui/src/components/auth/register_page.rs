@@ -92,6 +92,7 @@ pub fn RegisterPage() -> impl IntoView {
     };
 
     view! {
+        <leptos_meta::Title text=move || i18n.t("pageTitle.register")/>
         <div class="auth-page-container">
             <main class="auth-card" aria-label=move || i18n.t("auth.registerAria")>
                 <header class="auth-header">

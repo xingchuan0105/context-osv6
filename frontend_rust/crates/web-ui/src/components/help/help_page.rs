@@ -1,6 +1,6 @@
 use crate::components::icons::{Icon, IconView};
 use crate::components::ui::{CosButton, CosButtonSize};
-use crate::components::shell::ApplicationLayout;
+use crate::components::shell::{AppShell, BackToContext};
 use leptos::prelude::*;
 
 /// 应用内帮助中心（Help ≠ primary nav：不进主导航，仅从弱入口进入）。
@@ -8,10 +8,11 @@ use leptos::prelude::*;
 #[component]
 pub fn HelpPage() -> impl IntoView {
     view! {
-        <ApplicationLayout title=Signal::derive(|| "帮助中心".to_string())>
+        <AppShell title=Signal::derive(|| "帮助中心".to_string())>
+        <leptos_meta::Title text="帮助中心 · Context OS"/>
         <div class="help-shell" data-testid="help-page">
             <header class="help-header">
-                <a href="/chat" class="settings-back-link"><IconView kind=Icon::ArrowLeft size=14/>"返回对话"</a>
+                <BackToContext/>
                 <h1 class="help-title">"帮助中心"</h1>
             </header>
             <main class="help-content">
@@ -59,6 +60,6 @@ pub fn HelpPage() -> impl IntoView {
                 </section>
             </main>
         </div>
-        </ApplicationLayout>
+        </AppShell>
     }
 }

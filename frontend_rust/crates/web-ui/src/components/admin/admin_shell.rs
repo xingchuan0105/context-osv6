@@ -137,7 +137,8 @@ pub fn AdminShell(
     let login_href = Signal::derive(move || format!("/login?next={}", pathname.get()));
 
     view! {
-        <crate::components::shell::ApplicationLayout title=Signal::derive(move || i18n.t(title))>
+        <leptos_meta::Title text=move || i18n.t("pageTitle.admin")/>
+        <crate::components::shell::AppShell title=Signal::derive(move || i18n.t(title))>
         <div class="admin-shell" data-testid=test_id>
             <header class="admin-header">
                 <div class="admin-header-left">
@@ -220,6 +221,6 @@ pub fn AdminShell(
                 }}
             </main>
         </div>
-        </crate::components::shell::ApplicationLayout>
+        </crate::components::shell::AppShell>
     }
 }

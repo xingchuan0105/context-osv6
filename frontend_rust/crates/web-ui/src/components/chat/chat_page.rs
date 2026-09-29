@@ -116,6 +116,50 @@ pub fn ChatPage(
 
     // 挂载期常量：/chat 与 /chat/p/* 是不同 route 分支，切换即 remount。
     let knowledge_chat = route_workspace_id.get_untracked().is_some() || embedded;
+
+    // 页面级标签：项目名 / 会话名 / 缺省对话标题，供 sr-only h1、
+    // 文档标题与最近上下文记录共用。
+    let page_label = Signal::derive(move || {
+        match route_workspace_id.get() {
+            Some(wid) => workspaces
+                .get()
+                .iter()
+                .find(|w| w.id == wid)
+                .map(|w| project_display(&i18n, w))
+                .or_else(|| project_store.current.get().map(|w| project_display(&i18n, &w)))
+                .unwrap_or_else(|| i18n.t("nav.untitledProject")),
+            None => {
+                let sid = route_session_id.get();
+                model
+                    .with(|m| {
+                        m.manager()
+                            .session_list
+                            .iter()
+                            .find(|s| Some(s.id.as_str()) == sid.as_deref())
+                            .and_then(|s| s.title.clone())
+                    })
+                    .filter(|t| !t.is_empty())
+                    .unwrap_or_else(|| i18n.t("chat.pageTitle"))
+            }
+        }
+    });
+
+    // 记录最近应用上下文 + 文档标题：深层页「← 回到」与设置回跳以此为锚。
+    {
+        let location = leptos_router::hooks::use_location();
+        Effect::new(move |_| {
+            let pathname = location.pathname.get();
+            if embedded || !pathname.starts_with("/chat") {
+                return;
+            }
+            let label = page_label.get();
+            crate::components::shell::app_context::record_app_context(&pathname, &label);
+            #[cfg(target_arch = "wasm32")]
+            if let Some(document) = web_sys::window().and_then(|w| w.document()) {
+                document.set_title(&format!("{label} · Context OS"));
+            }
+        });
+    }
     Effect::new(move |_| {
         if model.with(|m| matches!(m.live_turn().status, TurnStatus::Streaming)) {
             progress_expanded.set(false);
@@ -1033,6 +1077,7 @@ pub fn ChatPage(
                 aria-label=move || i18n.t("chat.canvasLabel")
                 data-testid="chat-canvas"
             >
+                {move || (!embedded).then(|| view! { <h1 class="sr-only">{move || page_label.get()}</h1> })}
                 <section
                     class="chat-transcript"
                     aria-label=move || i18n.t("chat.transcriptLabel")
