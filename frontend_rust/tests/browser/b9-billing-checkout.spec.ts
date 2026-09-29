@@ -117,9 +117,11 @@ test.describe('B9 收银台 /checkout', () => {
     await page.getByTestId('checkout-submit').click();
     await expect(page.getByTestId('checkout-qr')).toBeVisible({ timeout: 15_000 });
     expect(body).toMatchObject({ kind: 'subscription', plan_id: 'plus', provider: 'alipay' });
-    // USD 切换 → Creem 托管跳转（重载页面复位等待态）
+    // USD 切换 → Creem 托管跳转（重载页面复位等待态；币种切换是事件绑定，
+    // 需等水合完成再点击）
     body = undefined;
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('html')).toHaveAttribute('data-hydrated', '1');
     await page.getByTestId('currency-usd').click();
     await page.getByTestId('checkout-submit').click();
     await page.waitForURL(/mock-pay/, { timeout: 15_000 });

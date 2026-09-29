@@ -1,12 +1,15 @@
+use crate::api_base::poc_api_base;
 use crate::components::icons::{Icon, IconView};
 use crate::i18n::use_i18n;
 use contracts::workspaces::{ChatSession, ConversationScopeKind, Workspace};
 use leptos::prelude::*;
 use leptos_router::NavigateOptions;
 use leptos_router::hooks::use_navigate;
+use web_sdk::BrowserRestClient;
 
 /// 全局搜索面板：rail 头部搜索图标或 Cmd/Ctrl+K 唤起。
 /// 数据源为已加载的项目与会话列表，客户端本地匹配，不新增端点。
+/// 分组：项目 / 对话 / 命令；空查询显示最近 5 条会话与全部常用命令。
 /// 键盘：↑↓ 移动、Enter 跳转、Esc 关闭（listbox/aria-activedescendant 语义）。
 #[component]
 pub fn SearchPalette(
@@ -16,10 +19,13 @@ pub fn SearchPalette(
 ) -> impl IntoView {
     let i18n = use_i18n();
     let navigate = use_navigate();
+    let token = expect_context::<RwSignal<String>>();
     let host = NodeRef::<leptos::html::Dialog>::new();
     let input_ref = NodeRef::<leptos::html::Input>::new();
     let query = RwSignal::new(String::new());
     let active_idx = RwSignal::new(0_usize);
+    let busy = RwSignal::new(false);
+    let palette_error = RwSignal::new(None::<String>);
 
     // Cmd/Ctrl+K 全局唤起；输入控件内不劫持。
     #[cfg(target_arch = "wasm32")]
@@ -35,41 +41,95 @@ pub fn SearchPalette(
     }
 
     #[derive(Clone)]
+    enum Command {
+        NewChat,
+        NewProject,
+        Settings,
+        Usage,
+        Shares,
+    }
+
+    #[derive(Clone)]
     enum Hit {
         Project { id: String, name: String },
         Session { id: String, workspace_id: Option<String>, title: String },
+        Command(Command, String),
     }
     impl Hit {
         fn label(&self) -> &str {
             match self {
                 Hit::Project { name, .. } => name,
                 Hit::Session { title, .. } => title,
+                Hit::Command(_, label) => label,
             }
         }
     }
 
+    let commands = move || {
+        vec![
+            Hit::Command(Command::NewChat, i18n.t("nav.cmdNewChat")),
+            Hit::Command(Command::NewProject, i18n.t("nav.cmdNewProject")),
+            Hit::Command(Command::Settings, i18n.t("nav.cmdSettings")),
+            Hit::Command(Command::Usage, i18n.t("nav.cmdUsage")),
+            Hit::Command(Command::Shares, i18n.t("nav.cmdShares")),
+        ]
+    };
+
+    // 分组顺序：项目 → 会话 → 命令。空查询只给「最近 5 条 + 命令」。
     let hits = Signal::derive(move || {
         let needle = query.get().trim().to_lowercase();
         let match_text = |text: &str| needle.is_empty() || text.to_lowercase().contains(&needle);
-        let projects = projects
-            .get()
-            .into_iter()
-            .filter(|ws| match_text(&project_title(&i18n, ws)))
-            .take(if needle.is_empty() { 4 } else { 8 })
-            .map(|ws| Hit::Project { name: project_title(&i18n, &ws), id: ws.id.clone() });
-        let sessions = sessions
-            .get()
-            .into_iter()
-            .filter(|s| match_text(&session_title(&i18n, s)))
-            .take(if needle.is_empty() { 8 } else { 16 })
-            .map(|s| Hit::Session {
+        let mut out: Vec<Hit> = Vec::new();
+        if needle.is_empty() {
+            out.extend(sessions.get().into_iter().take(5).map(|s| Hit::Session {
                 title: session_title(&i18n, &s),
                 id: s.id.clone(),
                 workspace_id: (s.scope_kind == ConversationScopeKind::Workspace)
                     .then(|| s.workspace_id.clone())
                     .flatten(),
-            });
-        projects.chain(sessions).collect::<Vec<_>>()
+            }));
+        } else {
+            out.extend(
+                projects
+                    .get()
+                    .into_iter()
+                    .filter(|ws| match_text(&project_title(&i18n, ws)))
+                    .take(8)
+                    .map(|ws| Hit::Project { name: project_title(&i18n, &ws), id: ws.id.clone() }),
+            );
+            // 会话匹配域含所属项目名：搜项目名可见其下会话（副标题同一来源）。
+            let project_index: std::collections::HashMap<String, String> = projects
+                .get()
+                .iter()
+                .map(|ws| (ws.id.clone(), project_title(&i18n, ws)))
+                .collect();
+            out.extend(
+                sessions
+                    .get()
+                    .into_iter()
+                    .filter(|s| {
+                        match_text(&session_title(&i18n, s))
+                            || s.workspace_id
+                                .as_ref()
+                                .and_then(|wid| project_index.get(wid))
+                                .is_some_and(|name| match_text(name))
+                    })
+                    .take(16)
+                    .map(|s| Hit::Session {
+                        title: session_title(&i18n, &s),
+                        id: s.id.clone(),
+                        workspace_id: (s.scope_kind == ConversationScopeKind::Workspace)
+                            .then(|| s.workspace_id.clone())
+                            .flatten(),
+                    }),
+            );
+        }
+        out.extend(
+            commands()
+                .into_iter()
+                .filter(|hit| match_text(hit.label())),
+        );
+        out
     });
 
     // 打开时：记录触发元素、清查询、复位高亮、弹窗 + 聚焦输入框；关闭时归还焦点。
@@ -88,6 +148,7 @@ pub fn SearchPalette(
                 let _ = dialog.show_modal();
                 query.set(String::new());
                 active_idx.set(0);
+                palette_error.set(None);
                 if let Some(input) = input_ref.get_untracked() {
                     let _ = input.focus();
                 }
@@ -113,15 +174,52 @@ pub fn SearchPalette(
     let choose = Callback::new(move |idx: usize| {
         let hit = hits.with_untracked(|list| list.get(idx).cloned());
         let Some(hit) = hit else { return };
-        open.set(false);
-        let url = match hit {
-            Hit::Project { id, .. } => format!("/chat/p/{id}?panel=sources"),
-            Hit::Session { id, workspace_id, .. } => match workspace_id {
+        let url = match &hit {
+            Hit::Project { id, .. } => Some(format!("/chat/p/{id}?panel=sources")),
+            Hit::Session { id, workspace_id, .. } => Some(match workspace_id {
                 Some(ws) => format!("/chat/p/{ws}/{id}"),
                 None => format!("/chat/{id}"),
+            }),
+            Hit::Command(command, _) => match command {
+                Command::NewChat => Some("/chat".to_string()),
+                Command::Settings => Some("/settings".to_string()),
+                Command::Usage => Some("/usage".to_string()),
+                Command::Shares => Some("/shares".to_string()),
+                // 「新建项目」是先建后跳的动作，不是路由——异步执行。
+                Command::NewProject => None,
             },
         };
-        navigate(&url, NavigateOptions { scroll: false, ..Default::default() });
+        match url {
+            Some(url) => {
+                open.set(false);
+                navigate(&url, NavigateOptions { scroll: false, ..Default::default() });
+            }
+            None => {
+                let tok = token.get_untracked();
+                if tok.is_empty() || busy.get_untracked() {
+                    return;
+                }
+                busy.set(true);
+                palette_error.set(None);
+                let navigate = navigate.clone();
+                leptos::task::spawn_local(async move {
+                    let result = BrowserRestClient::new(&poc_api_base(), Some(tok))
+                        .create_workspace("", "")
+                        .await;
+                    busy.set(false);
+                    match result {
+                        Ok(resp) => {
+                            open.set(false);
+                            navigate(
+                                &format!("/chat/p/{}?panel=sources", resp.workspace.id),
+                                Default::default(),
+                            );
+                        }
+                        Err(err) => palette_error.set(Some(err.to_string())),
+                    }
+                });
+            }
+        }
     });
 
     let on_key = move |ev: leptos::ev::KeyboardEvent| {
@@ -147,12 +245,22 @@ pub fn SearchPalette(
         }
     };
 
-    let project_count = move || {
+    // 组标题边界：项目数 / 会话数 / 命令头位置。
+    let group_bounds = move || {
         hits.with(|list| {
-            list.iter()
-                .take_while(|hit| matches!(hit, Hit::Project { .. }))
-                .count()
+            let projects = list.iter().filter(|h| matches!(h, Hit::Project { .. })).count();
+            let sessions = list.iter().filter(|h| matches!(h, Hit::Session { .. })).count();
+            let commands = list.len() - projects - sessions;
+            (projects, sessions, commands)
         })
+    };
+
+    let project_name_of = move |workspace_id: &str| {
+        projects
+            .get()
+            .into_iter()
+            .find(|ws| ws.id == workspace_id)
+            .map(|ws| project_title(&i18n, &ws))
     };
 
     view! {
@@ -190,18 +298,44 @@ pub fn SearchPalette(
                     on:keydown=on_key
                 />
             </div>
+            {move || palette_error.get().map(|err| view! {
+                <p class="search-palette-error" role="alert" data-testid="search-palette-error">{err}</p>
+            })}
             <ul class="search-palette-results" id="search-palette-results" role="listbox" data-testid="search-palette-results">
                 {move || {
                     let list = hits.get();
                     if list.is_empty() {
                         return view! { <li class="search-palette-empty" data-testid="search-empty">{i18n.t("nav.noResults")}</li> }.into_any();
                     }
-                    let boundary = project_count();
+                    let (n_projects, n_sessions, _n_commands) = group_bounds();
+                    let empty = query.get().trim().is_empty();
+                    // 组标题：空查询 = 最近 + 命令；否则 项目/对话/命令。
+                    let header_at = |idx: usize| -> Option<String> {
+                        if empty {
+                            if n_sessions > 0 && idx == 0 { return Some(i18n.t("nav.recentChats")); }
+                            if idx == n_sessions { return Some(i18n.t("nav.commands")); }
+                            return None;
+                        }
+                        if n_projects > 0 && idx == 0 { return Some(i18n.t("nav.projects")); }
+                        if n_sessions > 0 && idx == n_projects { return Some(i18n.t("nav.chats")); }
+                        if idx == n_projects + n_sessions { return Some(i18n.t("nav.commands")); }
+                        None
+                    };
                     list.into_iter()
                         .enumerate()
                         .map(|(idx, hit)| {
-                            let group_header = (idx == 0).then(|| i18n.t("nav.projects"))
-                                .or(if idx == boundary { Some(i18n.t("nav.chats")) } else { None });
+                            let group_header = header_at(idx);
+                            let subtitle = match &hit {
+                                Hit::Session { workspace_id: Some(ws), .. } => {
+                                    project_name_of(ws)
+                                }
+                                _ => None,
+                            };
+                            let icon = match &hit {
+                                Hit::Project { .. } => Some(Icon::Workspace),
+                                Hit::Session { .. } => Some(Icon::Chat),
+                                Hit::Command(..) => Some(Icon::ChevronRight),
+                            };
                             view! {
                                 {group_header.map(|text| view! { <li class="search-palette-group" aria-hidden="true">{text}</li> })}
                                 <li
@@ -214,7 +348,17 @@ pub fn SearchPalette(
                                     on:click=move |_| choose.run(idx)
                                     on:mousemove=move |_| active_idx.set(idx)
                                 >
-                                    {hit.label().to_string()}
+                                    {icon.map(|kind| view! {
+                                        <span class="search-palette-icon" aria-hidden="true">
+                                            <IconView kind=kind size=14/>
+                                        </span>
+                                    })}
+                                    <span class="search-palette-item-text">
+                                        <span class="search-palette-item-label">{hit.label().to_string()}</span>
+                                        {subtitle.map(|name| view! {
+                                            <span class="search-palette-sub" data-testid="search-palette-sub">{name}</span>
+                                        })}
+                                    </span>
                                 </li>
                             }
                         })
@@ -222,6 +366,9 @@ pub fn SearchPalette(
                         .into_any()
                 }}
             </ul>
+            <div class="search-palette-footer" aria-hidden="true">
+                {move || i18n.t("nav.paletteHints")}
+            </div>
         </dialog>
     }
 }

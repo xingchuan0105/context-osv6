@@ -139,9 +139,15 @@ a.rail-project-name:hover, a.rail-session-open:hover { background: var(--cos-sur
 .search-palette-input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--cos-text); font: inherit; font-size: var(--font-size-body); outline: none; }
 .search-palette-results { list-style: none; margin: 0; padding: 6px; max-height: calc(70dvh - 56px); overflow-y: auto; }
 .search-palette-group { padding: 8px 10px 4px; font-size: var(--font-size-overline); letter-spacing: 0.04em; color: var(--cos-text-muted); }
-.search-palette-item { padding: 8px 10px; border-radius: var(--cos-radius-sm); font-size: var(--font-size-control); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-palette-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--cos-radius-sm); font-size: var(--font-size-control); cursor: pointer; }
 .search-palette-item[data-active="true"] { background: var(--cos-surface-hover); }
+.search-palette-icon { display: inline-flex; flex: none; color: var(--cos-text-muted); }
+.search-palette-item-text { display: flex; flex-direction: column; min-width: 0; }
+.search-palette-item-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-palette-sub { font-size: var(--font-size-caption); color: var(--cos-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .search-palette-empty { padding: 16px 10px; color: var(--cos-text-muted); font-size: var(--font-size-control); }
+.search-palette-error { margin: 0; padding: 8px 16px; color: var(--cos-error); font-size: var(--font-size-caption); }
+.search-palette-footer { display: flex; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--cos-border); color: var(--cos-text-muted); font-size: var(--font-size-caption); }
 
 /* B2: 字重两级制——标题 / 选中导航 / 关键数值使用 500（--font-weight-medium）。
    其余文本保持 400；>=600 仍为禁用值。此规则需保持在加载链末端。 */

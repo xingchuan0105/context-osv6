@@ -1,4 +1,4 @@
-use super::{app_context, ContextTopBar, NavigationRail, NavigationState};
+use super::{app_context, ContextTopBar, NavigationRail, NavigationState, SearchPalette};
 use crate::components::icons::{Icon, IconView};
 use crate::components::ui::{CosButton, CosButtonSize};
 use crate::api_base::poc_api_base;
@@ -9,7 +9,8 @@ use leptos::prelude::*;
 use web_sdk::BrowserRestClient;
 
 /// AppShell：登录后唯一应用外框。rail 承载内容变体（默认会话导航，
-/// 分享壳在 B8 以 sidebar 传入）。
+/// 分享壳在 B8 以 sidebar 传入）。搜索面板挂在本层：rail 头部图标
+/// 与 Cmd/Ctrl+K 在所有登录页（含分享壳深层页）一致可用。
 #[component]
 pub fn AppShell(
     #[prop(default = Signal::derive(|| t_now("chat.pageTitle")))] title: Signal<String>,
@@ -23,17 +24,68 @@ pub fn AppShell(
         let _ = (location.pathname.get(), location.search.get());
         navigation.open.set(false);
     });
+
+    // rail 数据与搜索面板共享一份：项目 + 会话列表。
+    let token = expect_context::<RwSignal<String>>();
+    let palette_open = RwSignal::new(false);
+    let rail_workspaces = RwSignal::new(Vec::<Workspace>::new());
+    let rail_sessions = RwSignal::new(Vec::<ChatSession>::new());
+    let rail_error = RwSignal::new(false);
+    let rail_refresh = RwSignal::new(0_u64);
+    Effect::new(move |_| {
+        let current = token.get();
+        let generation = rail_refresh.get();
+        if current.is_empty() {
+            rail_sessions.set(Vec::new());
+            rail_workspaces.set(Vec::new());
+            return;
+        }
+        rail_error.set(false);
+        leptos::task::spawn_local(async move {
+            let client = BrowserRestClient::new(&poc_api_base(), Some(current.clone()));
+            let ws_result = client.list_workspaces().await;
+            let sess_result = client.list_sessions().await;
+            if token.try_get_untracked().as_deref() != Some(current.as_str())
+                || rail_refresh.try_get_untracked() != Some(generation)
+            {
+                return;
+            }
+            match (ws_result, sess_result) {
+                (Ok(ws), Ok(sess)) => {
+                    rail_workspaces.set(ws.workspaces);
+                    rail_sessions.set(sess.sessions);
+                }
+                _ => rail_error.set(true),
+            }
+        });
+    });
+
     view! {
         <div class="app-layout"
             data-navigation-open=move || navigation.open.get().to_string()
             data-navigation-collapsed=move || navigation.collapsed.get().to_string()>
-            <NavigationRail state=navigation>
-                {match sidebar { Some(render) => render(), None => view! { <AppRailContent/> }.into_any() }}
+            <NavigationRail state=navigation on_search=Callback::new(move |_| palette_open.set(true))>
+                {match sidebar {
+                    Some(render) => render(),
+                    None => view! {
+                        <AppRailContent
+                            workspaces=rail_workspaces
+                            sessions=rail_sessions
+                            error=rail_error
+                            refresh=rail_refresh
+                        />
+                    }.into_any(),
+                }}
             </NavigationRail>
             <div class="app-layout-main" inert=move || navigation.open.get()>
                 <ContextTopBar state=navigation title=title>{actions.map(|render| render())}</ContextTopBar>
                 <div class="application-page">{children()}</div>
             </div>
+            <SearchPalette
+                open=palette_open
+                projects=Signal::derive(move || rail_workspaces.get())
+                sessions=Signal::derive(move || rail_sessions.get())
+            />
         </div>
     }
 }
@@ -55,44 +107,19 @@ pub fn BackToContext() -> impl IntoView {
 
 /// AppShell 缺省 rail：项目（嵌套会话入口）+ 个人会话，只读导航。
 /// 深层页不复用 chat 页的交互 rail（置顶/删除/改名属会话上下文行为）。
+/// 列表数据由 AppShell 拉取并与搜索面板共享。
 #[component]
-fn AppRailContent() -> impl IntoView {
+fn AppRailContent(
+    workspaces: RwSignal<Vec<Workspace>>,
+    sessions: RwSignal<Vec<ChatSession>>,
+    error: RwSignal<bool>,
+    refresh: RwSignal<u64>,
+) -> impl IntoView {
     let i18n = use_i18n();
     let token = expect_context::<RwSignal<String>>();
-    let workspaces = RwSignal::new(Vec::<Workspace>::new());
-    let sessions = RwSignal::new(Vec::<ChatSession>::new());
-    let error = RwSignal::new(false);
     let creating = RwSignal::new(false);
     let rail_error = RwSignal::new(None::<String>);
-    let refresh = RwSignal::new(0_u64);
     let navigate = leptos_router::hooks::use_navigate();
-    Effect::new(move |_| {
-        let current = token.get();
-        let generation = refresh.get();
-        if current.is_empty() {
-            sessions.set(Vec::new());
-            workspaces.set(Vec::new());
-            return;
-        }
-        error.set(false);
-        leptos::task::spawn_local(async move {
-            let client = BrowserRestClient::new(&poc_api_base(), Some(current.clone()));
-            let ws_result = client.list_workspaces().await;
-            let sess_result = client.list_sessions().await;
-            if token.try_get_untracked().as_deref() != Some(current.as_str())
-                || refresh.try_get_untracked() != Some(generation)
-            {
-                return;
-            }
-            match (ws_result, sess_result) {
-                (Ok(ws), Ok(sess)) => {
-                    workspaces.set(ws.workspaces);
-                    sessions.set(sess.sessions);
-                }
-                _ => error.set(true),
-            }
-        });
-    });
     view! {
         <CosButton icon=Icon::Plus block=true test_id="rail-new-chat" href=dest::CHAT>
             {move || i18n.t("chat.newConversation")}

@@ -113,9 +113,10 @@ for (const theme of ['light', 'dark']) {
         await page.screenshot({ path: `${output}/${theme}-${width}-${path.replaceAll('/', '_').replaceAll('?', '_')}.png`, fullPage: true, animations: 'disabled' });
         if (phase !== 'before') {
           const finalPath = new URL(page.url()).pathname;
-          // B6：个人聊天页（/chat、/chat/:id）无顶栏；B3：付费墙用无壳头 FocusShell。
+          // B6：个人聊天页（/chat、/chat/:id）无顶栏；B3/B9：付费墙与
+          // 登录态定价/收银台/充值用无壳头 FocusShell。
           const headerless = /^\/chat(\/[^/]+)?$/.test(finalPath) && !finalPath.startsWith('/chat/p/')
-            || finalPath === '/upgrade/paywall';
+            || ['/upgrade/paywall', '/pricing', '/en/pricing', '/checkout', '/topup'].includes(finalPath);
           expect.soft(state.overflow, `${path}: horizontal overflow`).toBeLessThanOrEqual(1);
           // 字重 500 为标题/选中项合法值；UA 默认 bold（≥600）才算违规。
           expect.soft(state.heavy, `${path}: browser-default bold`).toEqual([]);
