@@ -1,5 +1,6 @@
 /* W0 accepted application navigation. Page owners supply the rail content. */
 .app-layout {
+    display: flex;
     height: 100dvh;
     overflow: hidden;
 }
