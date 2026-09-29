@@ -24,8 +24,8 @@ fn lookup_switches_locale_and_interpolates() {
     assert_eq!(lookup(UiLocale::ZhCn, "workspaceSend"), "发送");
     assert_eq!(lookup(UiLocale::En, "workspaceSend"), "Send");
     assert_eq!(
-        interpolate(&lookup(UiLocale::En, "pricingWalletBalance"), &[("balance", "¥12")]),
-        "Balance ¥12"
+        interpolate(&lookup(UiLocale::En, "nav.backToContext"), &[("label", "Chat")]),
+        "← Back to Chat"
     );
     assert_eq!(lookup(UiLocale::En, "missing.key"), "missing.key");
 }

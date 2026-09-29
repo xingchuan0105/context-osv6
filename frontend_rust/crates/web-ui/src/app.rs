@@ -137,6 +137,8 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/en/legal/licenses/project") view=move || view!{<EnLegalProjectLicensePage/>}.into_any()/>
                 <Route path=path!("/en/legal/licenses/third-party") view=move || view!{<EnLegalThirdPartyPage/>}.into_any()/>
                 <Route path=path!("/pricing") view=move || view!{<ZhPricingPage/>}.into_any()/>
+                <Route path=path!("/checkout") view=move || view!{<crate::components::billing::CheckoutPage/>}.into_any()/>
+                <Route path=path!("/topup") view=move || view!{<crate::components::billing::TopupPage/>}.into_any()/>
                 <Route path=path!("/upgrade/paywall") view=move || { (|| view! { <crate::components::shell::focus_shell::FocusShell><PaywallPage/></crate::components::shell::focus_shell::FocusShell> })().into_any() }/>
                 <Route path=path!("/upgrade/success") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><UpgradeSuccessPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
 

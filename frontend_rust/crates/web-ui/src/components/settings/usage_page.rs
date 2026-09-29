@@ -197,10 +197,11 @@ fn WalletCard() -> impl IntoView {
                         </span>
                     </div>
                 </div>
-                <CosButton size=CosButtonSize::Sm href=crate::routes::dest::TOPUP test_id="usage-topup">
-                    {move || i18n.t("usage.topupAction")}
-                </CosButton>
             </Show>
+            // 充值入口是导航件：余额读取失败也不能让它消失。
+            <CosButton size=CosButtonSize::Sm href=crate::routes::dest::TOPUP test_id="usage-topup">
+                {move || i18n.t("usage.topupAction")}
+            </CosButton>
         </section>
     }
 }

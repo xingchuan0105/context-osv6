@@ -27,12 +27,12 @@ async function gotoBilling(page: Page, path: string, token?: string) {
   await page.goto(path, { waitUntil: 'domcontentloaded' });
 }
 
-test.describe('套餐定价与按需充值（E3.4）', () => {
-  test('展示免费与 Pro 套餐，读取钱包余额，支持选择金额发起充值结账', async ({ page }) => {
+test.describe('套餐定价与按需充值（E3.4/B9）', () => {
+  test('定价页展示套餐卡片；充值走 /topup 独立页', async ({ page }) => {
     const errors = collectPageErrors(page);
     await gotoBilling(page, '/pricing', 'poc-test-token');
 
-    // 1. 套餐卡片展示（三档：free / plus 推荐 / pro）
+    // 1. 套餐卡片展示（三档：free / plus 推荐 / pro）；B9 起定价页不再内嵌充值区
     await expect(page.getByTestId('pricing-page')).toBeVisible();
     await expect(page.getByTestId('plan-free')).toBeVisible();
     await expect(page.getByTestId('plan-plus')).toBeVisible();
@@ -44,25 +44,35 @@ test.describe('套餐定价与按需充值（E3.4）', () => {
     await expect(page.getByTestId('plan-plus').locator('.pricing-plan-features li').first()).toContainText('600K');
     // 无企业档
     await expect(page.getByTestId('plan-enterprise')).toHaveCount(0);
+    // B9：定价页无内嵌支付/充值区
+    await expect(page.getByTestId('btn-start-topup')).toHaveCount(0);
+    await expect(page.getByTestId('wallet-balance')).toHaveCount(0);
 
-    // 2. 钱包余额呈现与充值包选择
-    const balance = page.getByTestId('wallet-balance');
+    // 2. /topup：余额呈现 + 充值包选择 + 发起结账
+    let topupBody: any;
+    await page.route('**/api/v1/billing/checkout-session', async route => {
+      topupBody = route.request().postDataJSON();
+      const json = await (await route.fetch()).json().catch(() => null);
+      await route.fulfill({ json: json ?? { url: 'http://127.0.0.1:3201/mock-pay?session=cs_test_999', session_id: 'cs_test_999', order_id: 'ord_test_888' } });
+    });
+    await gotoBilling(page, '/topup', 'poc-test-token');
+    await expect(page.getByTestId('topup-page')).toBeVisible();
+    const balance = page.getByTestId('topup-balance');
     await expect(balance).toBeVisible({ timeout: 15_000 });
     await expect(balance).toContainText('¥25.00');
 
     await page.getByTestId('pack-100').click();
-    await expect(page.getByTestId('pack-100')).toHaveClass(/is-active/);
+    await expect(page.getByTestId('topup-total')).toContainText('¥100');
 
-    await page.getByTestId('provider-creem').click();
-    await expect(page.getByTestId('provider-creem')).toHaveClass(/is-active/);
-
-    await page.getByTestId('pricing-agree').check();
-
-    // 3. 点击充值生成结账链接
-    await page.getByTestId('btn-start-topup').click();
-    const redirectBox = page.getByTestId('checkout-redirect-box');
-    await expect(redirectBox).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId('pay-link')).toBeVisible();
+    // 3. 支付宝提交：订单创建后进入等待支付态（原位提示 + 支付链接），轮询到账
+    await page.getByTestId('topup-submit').click();
+    await expect(page.getByTestId('topup-qr')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('topup-pay-link')).toBeVisible();
+    // 充值请求体用 topup_pack_id，不带 plan_id（与订阅负载区分）
+    expect(topupBody).toMatchObject({ kind: 'wallet_topup', topup_pack_id: 'topup_100', provider: 'alipay' });
+    expect(topupBody).not.toHaveProperty('plan_id');
+    // fixture 订单状态返回 paid → 余额刷新并显示已到账
+    await expect(page.getByTestId('topup-paid')).toBeVisible({ timeout: 15_000 });
 
     expect(errors).toEqual([]);
   });

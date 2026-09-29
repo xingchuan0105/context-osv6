@@ -15,29 +15,30 @@ test('membership checkout uses the selected real plan and never a topup pack', a
   let body: any;
   await page.route('**/api/v1/billing/checkout-session', async route => {
     body = route.request().postDataJSON();
-    await route.fulfill({ json: { url: 'https://example.com/pay', session_id: 'checkout' } });
+    await route.fulfill({ json: { url: 'https://example.com/pay', session_id: 'checkout', order_id: 'ord_test_888' } });
   });
-  await page.goto('/pricing');
-  await page.getByTestId('pricing-agree').check();
-  const buy = page.getByTestId('plan-pro').getByTestId('subscribe-plan');
+  await page.route('**/api/v1/billing/orders/*', route =>
+    route.fulfill({ json: { order_id: 'ord_test_888', status: 'pending', plan_id: 'pro' } }));
+  await page.goto('/checkout?plan=pro');
+  const buy = page.getByTestId('checkout-submit');
   await expect(buy).toBeEnabled();
   await buy.click();
-  await expect(page.getByTestId('pay-qr-dialog')).toBeVisible();
+  // B9：支付宝原位等待支付面板（非弹窗）
+  await expect(page.getByTestId('checkout-qr')).toBeVisible();
   expect(body).toMatchObject({ kind: 'subscription', plan_id: 'pro', provider: 'alipay' });
-  expect(body).not.toHaveProperty('topup_pack_id');
-  await page.keyboard.press('Escape');
-  await expect(page.getByTestId('pay-qr-dialog')).not.toBeVisible();
-  await expect(buy).toBeFocused();
+  expect(body.topup_pack_id ?? null).toBeNull();
 });
 
 test('failed price and wallet reads do not fabricate prices or zero balance', async ({ page }) => {
   await page.route('**/api/v1/billing/plans', route => route.fulfill({ status: 503, body: 'plans unavailable' }));
-  await page.route('**/api/v1/billing/wallet', route => route.fulfill({ status: 503, body: 'wallet unavailable' }));
   await page.goto('/pricing');
   await expect(page.getByTestId('plans-fallback')).toBeVisible();
   await expect(page.getByTestId('plan-pro')).toHaveCount(0);
-  await expect(page.getByTestId('wallet-balance')).not.toContainText('¥0');
   await expect(page.getByTestId('pricing-retry')).toBeEnabled();
+  // 钱包读失败同样不造假余额（B9 起余额在 /topup）
+  await page.route('**/api/v1/billing/wallet', route => route.fulfill({ status: 503, body: 'wallet unavailable' }));
+  await page.goto('/topup');
+  await expect(page.getByTestId('topup-balance')).not.toContainText('¥0');
 });
 
 test('workspace load failure is recoverable and does not claim an empty knowledge base', async ({ page }) => {

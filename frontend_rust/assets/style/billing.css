@@ -170,3 +170,62 @@ paywall */
     color: var(--cos-text-secondary);
     margin-top: -0.75rem;
 }
+
+/* B9 收银台/充值：左深色订单摘要 + 右浅色支付区 */
+.checkout-shell {
+    min-height: 60vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+}
+.checkout-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 0;
+    width: min(920px, 100%);
+    border: 1px solid var(--cos-border);
+    border-radius: var(--cos-radius-lg);
+    overflow: hidden;
+}
+.checkout-summary {
+    background: var(--cos-cta-bg);
+    color: var(--cos-cta-fg);
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+.checkout-summary .settings-field-label,
+.checkout-summary .topup-label { color: inherit; opacity: 0.75; }
+.checkout-summary-title { font-size: var(--font-size-title); font-weight: var(--font-weight-medium); }
+.checkout-plan { font-size: var(--font-size-body-lg); font-weight: var(--font-weight-medium); }
+.checkout-price { font-size: var(--font-size-display-sm); font-weight: var(--font-weight-medium); }
+.checkout-toggle { display: flex; gap: 0.5rem; }
+.checkout-saving { font-size: var(--font-size-caption); opacity: 0.8; }
+.checkout-totals { display: flex; flex-direction: column; gap: 0.5rem; margin-top: auto; }
+.checkout-totals > div { display: flex; justify-content: space-between; font-size: var(--font-size-body); }
+.checkout-total { font-weight: var(--font-weight-medium); border-top: 1px solid currentColor; padding-top: 0.5rem; }
+.checkout-pay {
+    background: var(--cos-bg);
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+.checkout-pay-title { font-size: var(--font-size-title); font-weight: var(--font-weight-medium); }
+.checkout-email { font-size: var(--font-size-body); color: var(--cos-text-secondary); }
+.checkout-methods { display: flex; gap: 0.5rem; }
+.checkout-terms { font-size: var(--font-size-caption); color: var(--cos-text-muted); }
+.checkout-qr {
+    padding: 1rem;
+    border: 1px dashed var(--cos-border-strong);
+    border-radius: var(--cos-radius-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.checkout-plan-note { font-size: var(--font-size-caption); color: var(--cos-text-muted); }
+@media (max-width: 767px) {
+    .checkout-grid { grid-template-columns: 1fr; }
+}

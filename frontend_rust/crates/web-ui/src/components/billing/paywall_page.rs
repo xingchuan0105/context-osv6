@@ -21,7 +21,7 @@ pub fn PaywallPage() -> impl IntoView {
                         <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg block=true href="/pricing" test_id="goto-pricing-btn">
                             {move || i18n.t("paywall.pricingCta")}
                         </CosButton>
-                        <a href="/pricing#topup" class="dashboard-chat-link" data-testid="goto-topup-btn">
+                        <a href=crate::routes::dest::TOPUP class="dashboard-chat-link" data-testid="goto-topup-btn">
                             {move || i18n.t("paywall.topupCta")}
                         </a>
                     </div>

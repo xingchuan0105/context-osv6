@@ -90,10 +90,12 @@ test.describe('G5 PRODUCT_IA §1 旅程（fixture）', () => {
     await gotoApp(page, '/pricing');
     await expect(page.getByTestId('plan-free')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('plan-pro')).toBeVisible();
-    await page.getByTestId('pricing-agree').check();
-    await page.getByTestId('btn-start-topup').click();
-    await expect(page.getByTestId('checkout-redirect-box')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId('pay-link')).toBeVisible();
+    // B9：充值独立成 /topup 页
+    await gotoApp(page, '/topup');
+    await expect(page.getByTestId('topup-page')).toBeVisible();
+    await page.getByTestId('topup-submit').click();
+    await expect(page.getByTestId('topup-qr')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('topup-pay-link')).toBeVisible();
     expect(errors).toEqual([]);
   });
 

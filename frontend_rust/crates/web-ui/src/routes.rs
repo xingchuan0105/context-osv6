@@ -14,7 +14,7 @@ pub const ROUTE_FAMILIES: &[RouteFamily] = &[
 
     RouteFamily { id: "billing", href: "/settings?tab=billing" },
     RouteFamily { id: "pricing", href: "/pricing" },
-    RouteFamily { id: "topup", href: "/pricing#topup" },
+    RouteFamily { id: "topup", href: "/topup" },
     RouteFamily { id: "help", href: "/help" },
     RouteFamily { id: "api-access", href: "/help/api-access" },
     RouteFamily { id: "legal", href: "/legal" },
@@ -30,7 +30,7 @@ pub mod dest {
     pub const USAGE: &str = "/usage";
     pub const SHARES: &str = "/shares";
     pub const PRICING: &str = "/pricing";
-    pub const TOPUP: &str = "/pricing#topup";
+    pub const TOPUP: &str = "/topup";
     pub const HELP: &str = "/help";
     pub const RELEASE_NOTES: &str = "/help/release-notes";
     /// D-MCP: MCP/Agent 集成页是公开导航的顶层入口（与文档同级）。

@@ -79,13 +79,14 @@ test.describe('E5.4 业务页真数据与交互件', () => {
     expect(errors).toEqual([]);
   });
 
-  test('定价页绑定 API 套餐且含 FAQ 与同意勾选', async ({ page }) => {
+  test('定价页绑定 API 套餐且含 FAQ', async ({ page }) => {
     const errors = collectPageErrors(page);
     await gotoApp(page, '/pricing');
     await expect(page.getByTestId('plan-free')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('plan-pro')).toBeVisible();
     await expect(page.getByTestId('pricing-faq')).toBeVisible();
-    await expect(page.getByTestId('pricing-agree')).toBeVisible();
+    // B9：同意勾选与内嵌充值已移除（结账在 /checkout）
+    await expect(page.getByTestId('pricing-agree')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 });

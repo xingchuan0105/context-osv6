@@ -804,6 +804,12 @@ const server = http.createServer((req, res) => {
   }
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
 
+  // B9：Creem 托管支付跳转目标兜底页（测试内真实导航落点）。
+  if (req.method === 'GET' && url.pathname === '/mock-pay') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end('<html><body><p>mock hosted payment page</p></body></html>');
+    return;
+  }
   if (req.method === 'GET' && url.pathname === '/admin/state') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ...state, filesEvents: filesState.events, hasFile: Boolean(filesState.file) }));
@@ -973,6 +979,26 @@ const server = http.createServer((req, res) => {
             checkout_available: true,
             current: false,
           },
+          {
+            plan_id: 'plus-year',
+            name: 'Plus 进阶版（年付）',
+            description: '更高频次的检索与写作',
+            price_label_cny: '¥390/年',
+            price_label_usd: '$59/年',
+            interval: 'year',
+            checkout_available: true,
+            current: false,
+          },
+          {
+            plan_id: 'pro-year',
+            name: 'Pro 专业版（年付）',
+            description: '深度知识库与高速 Agent',
+            price_label_cny: '¥990/年',
+            price_label_usd: '$149/年',
+            interval: 'year',
+            checkout_available: true,
+            current: false,
+          },
         ],
         current_plan_id: 'free',
       });
@@ -989,6 +1015,11 @@ const server = http.createServer((req, res) => {
     if (pathname.endsWith('/api/v1/share/quota')) {
       // free 档名额 3；fixture 项目 ws-materials 已分享 → used=1。
       jsonOk(res, { used: 1, max: 3, plan_id: 'free' });
+      return;
+    }
+    const orderMatch = pathname.match(/\/api\/v1\/billing\/orders\/([^/]+)$/);
+    if (orderMatch) {
+      jsonOk(res, { order_id: decodeURIComponent(orderMatch[1]), status: 'paid', plan_id: 'plus' });
       return;
     }
     if (pathname.endsWith('/api/auth/preferences')) {

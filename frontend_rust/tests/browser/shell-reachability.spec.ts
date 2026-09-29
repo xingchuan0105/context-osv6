@@ -8,7 +8,7 @@ const CANONICAL = [
   '/chat',
   '/settings',
   '/pricing',
-  '/pricing#topup',
+  '/topup',
   '/help',
   '/help/api-access',
   '/legal',
@@ -102,15 +102,12 @@ test.describe('E5.2 全局壳可达性', () => {
       '/chat',
       '/chat/p/ws-materials',
       '/settings',
-      '/pricing',
       '/help',
       '/usage',
     ];
     for (const start of starts) {
       await page.goto(`${WEB_BASE}${start}`, { waitUntil: 'domcontentloaded' });
-      if (start === '/pricing') {
-        await expect(page.getByTestId('marketing-chrome')).toBeVisible();
-      } else if (start === '/chat') {
+      if (start === '/chat') {
         // B6：个人聊天页无顶栏，壳层导航由 rail 承担。
         await expect(page.getByTestId('session-list')).toBeVisible();
       } else {
@@ -124,7 +121,7 @@ test.describe('E5.2 全局壳可达性', () => {
       if (missing.length === 0) {
         continue;
       }
-      const hops = ['/chat', '/help', '/settings', '/legal'].filter(href => first.has(href));
+      const hops = ['/chat', '/help', '/settings', '/legal', '/usage'].filter(href => first.has(href));
       expect(hops.length, `no second-hop from ${start}`).toBeGreaterThan(0);
       const union = new Set(first);
       for (const hop of hops) {

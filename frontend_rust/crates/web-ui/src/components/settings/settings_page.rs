@@ -86,6 +86,8 @@ pub fn SettingsPage() -> impl IntoView {
                         }).collect_view()}
                     </nav>
                     <div class="settings-modal-nav-footer">
+                        // 用量/计费移出设置后，模态页脚保留指向独立页的出口。
+                        <a class="settings-modal-nav-item" href="/usage" data-testid="settings-usage-link">{move || i18n.t("accountMenu.usage")}</a>
                         <a class="settings-modal-nav-item" href="/help" data-testid="settings-help-link">{move || i18n.t("productChrome.help")}</a>
                         <CosButton kind=CosButtonKind::Danger size=CosButtonSize::Sm test_id="settings-logout" hidden=move || token.get().is_empty() on_click=Callback::new(move |_| {
                             clear_browser_auth();

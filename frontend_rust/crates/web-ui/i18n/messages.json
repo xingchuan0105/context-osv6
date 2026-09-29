@@ -1747,6 +1747,58 @@
     "en": "Projects",
     "zh": "项目"
   },
+  "checkout.dueToday": {
+    "en": "Due today",
+    "zh": "今日应付"
+  },
+  "checkout.emailLabel": {
+    "en": "Account email",
+    "zh": "账户邮箱"
+  },
+  "checkout.methodLabel": {
+    "en": "Payment method",
+    "zh": "支付方式"
+  },
+  "checkout.openPayPage": {
+    "en": "Open payment page",
+    "zh": "打开支付页"
+  },
+  "checkout.payAction": {
+    "en": "Pay now",
+    "zh": "去支付"
+  },
+  "checkout.payTitle": {
+    "en": "Payment",
+    "zh": "支付方式"
+  },
+  "checkout.subtotal": {
+    "en": "Subtotal",
+    "zh": "小计"
+  },
+  "checkout.summaryTitle": {
+    "en": "Order summary",
+    "zh": "订单摘要"
+  },
+  "checkout.termsNote": {
+    "en": "By paying you agree to the Terms of Service.",
+    "zh": "支付即表示同意《服务条款》。"
+  },
+  "checkout.timeout": {
+    "en": "Payment confirmation timed out. Check the order status later.",
+    "zh": "支付确认超时，请稍后查看订单状态。"
+  },
+  "checkout.paymentFailed": {
+    "zh": "支付未完成或已取消，请重新发起。",
+    "en": "Payment did not complete or was cancelled. Try again."
+  },
+  "checkout.waitingPayment": {
+    "en": "Waiting for payment…",
+    "zh": "等待支付确认…"
+  },
+  "checkout.yearlySaving": {
+    "en": "Yearly billing saves 2 months",
+    "zh": "年付相当于 10 个月价，省 2 个月"
+  },
   "commandPalette.empty": {
     "en": "No matches",
     "zh": "没有匹配项"
@@ -2955,6 +3007,10 @@
     "en": "Admin · Context OS",
     "zh": "管理后台 · Context OS"
   },
+  "pageTitle.checkout": {
+    "en": "Checkout · Context OS",
+    "zh": "收银台 · Context OS"
+  },
   "pageTitle.help": {
     "en": "Help · Context OS",
     "zh": "帮助中心 · Context OS"
@@ -2998,6 +3054,10 @@
   "pageTitle.shares": {
     "en": "Sharing overview · Context OS",
     "zh": "分享总览 · Context OS"
+  },
+  "pageTitle.topup": {
+    "en": "Top up · Context OS",
+    "zh": "充值 · Context OS"
   },
   "pageTitle.upgradeSuccess": {
     "en": "Payment successful · Context OS",
@@ -3044,8 +3104,8 @@
     "zh": "支付结果尚未确认，请稍后再查询。"
   },
   "paywall.body": {
-    "en": "You may have hit the free allowance, or this project feature needs a paid plan.",
-    "zh": "您可能已超出免费体验额度，或正在访问受限的项目高级能力。升级后可立享高速专属通道。"
+    "en": "If you ran out of share slots or plan quota, upgrade your plan. If your wallet balance is low, top it up.",
+    "zh": "如果是套餐名额或额度不足，请升级套餐；如果是余额不足，请充值钱包。"
   },
   "paywall.pricingCta": {
     "en": "View pricing and upgrade →",
@@ -3099,14 +3159,6 @@
     "en": "Usage",
     "zh": "用量信息"
   },
-  "pricing.agreeLabel": {
-    "en": "I have read and agree to the terms of service and payment terms",
-    "zh": "我已阅读并同意用户服务协议与付款说明"
-  },
-  "pricing.agreeRequired": {
-    "en": "Accept the terms before topping up.",
-    "zh": "请先同意服务条款后再充值。"
-  },
   "pricing.alipayButton": {
     "en": "Alipay",
     "zh": "支付宝"
@@ -3115,9 +3167,9 @@
     "en": "Plans could not be loaded. Retry to see current prices.",
     "zh": "套餐方案加载失败，请重试查看当前价格。"
   },
-  "pricing.checkoutFailed": {
-    "en": "Could not create checkout: {error}",
-    "zh": "创建结账会话失败：{error}"
+  "pricing.checkoutUnavailable": {
+    "en": "Not available for purchase yet",
+    "zh": "当前不可购买"
   },
   "pricing.creemButton": {
     "en": "Creem (international cards)",
@@ -3187,18 +3239,6 @@
     "en": "Margin multiplier M×{m}",
     "zh": "折算乘数 M×{m}"
   },
-  "pricing.payDialog": {
-    "en": "Complete payment",
-    "zh": "完成付款"
-  },
-  "pricing.payHint": {
-    "en": "Complete payment with the selected method.",
-    "zh": "请使用所选支付方式完成付款。"
-  },
-  "pricing.payLink": {
-    "en": "Open payment page →",
-    "zh": "前往付款页面 →"
-  },
   "pricing.plansFallback": {
     "en": "Plans are temporarily unavailable. Showing product copy.",
     "zh": "套餐接口暂时不可用，以下为营销说明。"
@@ -3207,9 +3247,9 @@
     "en": "Buy plan",
     "zh": "购买套餐"
   },
-  "pricing.topupNow": {
-    "en": "Top up now",
-    "zh": "立即充值"
+  "pricing.yearlyEquiv": {
+    "en": "≈ {price} per month",
+    "zh": "折合 {price}/月"
   },
   "pricingFaqReset": {
     "en": "Who pays for visitor questions?",
@@ -3271,10 +3311,6 @@
     "en": "USD · intl cards",
     "zh": "美元 · 国际卡"
   },
-  "pricingPayMethodLabel": {
-    "en": "Payment method",
-    "zh": "支付方式"
-  },
   "pricingPayMethodRecommended": {
     "en": "Recommended",
     "zh": "推荐"
@@ -3307,10 +3343,6 @@
     "en": "Choose your plan",
     "zh": "选择适合你的方案"
   },
-  "pricingTopupBody": {
-    "en": "Wallet is independent of plan. Platform models, retrieval, and shared guest Q&A (billed to the project owner) debit the wallet; document indexing, the retrieval worker (Qwen3.7 Flash), and embeddings are also metered there.",
-    "zh": "余额与套餐独立。平台模型、向量检索，以及分享页访客问答（所有者付费）均从余额扣费；文档索引、检索子代理（Qwen3.7 Flash）与向量模型也在余额计量。"
-  },
   "pricingTopupCreemHint": {
     "en": "Credit is CNY-denominated; Creem charges in USD — exact amount shown at checkout.",
     "zh": "充值额度以人民币计价；Creem 渠道按美元结算，金额以收银台显示为准。"
@@ -3318,10 +3350,6 @@
   "pricingTopupFailed": {
     "en": "Top-up failed: {message}",
     "zh": "充值发起失败：{message}"
-  },
-  "pricingTopupLoading": {
-    "en": "Creating order…",
-    "zh": "创建订单中…"
   },
   "pricingTopupLoginHint": {
     "en": "If you are signed out, top-up sends you to log in, then back here.",
@@ -3331,17 +3359,9 @@
     "en": "Top up {label}",
     "zh": "充值 {label}"
   },
-  "pricingTopupPacksLabel": {
-    "en": "Choose a pack",
-    "zh": "选择充值金额"
-  },
   "pricingTopupPoint1": {
     "en": "Pick a pack on the right; top up here after sign-in",
     "zh": "在本页右侧选择套餐包，登录后可直接支付充值"
-  },
-  "pricingTopupTitle": {
-    "en": "Top-up · model wallet",
-    "zh": "充值 · 模型调用余额"
   },
   "pricingUpgradeTo": {
     "en": "Upgrade to {name}",
@@ -3350,10 +3370,6 @@
   "pricingViewDetails": {
     "en": "View {name} details",
     "zh": "查看 {name} 详情"
-  },
-  "pricingWalletBalance": {
-    "en": "Balance {balance}",
-    "zh": "当前余额 {balance}"
   },
   "pricingYearly": {
     "en": "Yearly",
@@ -5794,6 +5810,34 @@
   "toastUsageAt": {
     "en": "{window} usage at {pct}%",
     "zh": "{window} 用量已用 {pct}%"
+  },
+  "topup.balanceLabel": {
+    "en": "Balance",
+    "zh": "余额"
+  },
+  "topup.packsLabel": {
+    "en": "Top-up amount",
+    "zh": "充值金额"
+  },
+  "topup.paid": {
+    "en": "Top-up credited.",
+    "zh": "充值已到账。"
+  },
+  "topup.payAction": {
+    "en": "Top up now",
+    "zh": "立即充值"
+  },
+  "topup.payTitle": {
+    "en": "Payment",
+    "zh": "支付方式"
+  },
+  "topup.title": {
+    "en": "Wallet top-up",
+    "zh": "钱包充值"
+  },
+  "topup.total": {
+    "en": "Total",
+    "zh": "合计"
   },
   "upgradeButton": {
     "en": "Upgrade Plus",
