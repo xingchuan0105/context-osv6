@@ -182,23 +182,26 @@ def tweet_cost(text):
 
 
 def oauth1_header(method, url, creds):
-    params = {
+    params = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+    params.update({
         "oauth_consumer_key": creds["X_API_KEY"],
         "oauth_nonce": uuid.uuid4().hex,
         "oauth_signature_method": "HMAC-SHA1",
         "oauth_timestamp": str(int(time.time())),
         "oauth_token": creds["X_ACCESS_TOKEN"],
         "oauth_version": "1.0",
-    }
+    })
     q = urllib.parse.quote
     base = "&".join(f"{q(k, safe='')}={q(v, safe='')}" for k, v in sorted(params.items()))
-    base_string = f"{method}&{q(url, safe='')}&{q(base, safe='')}"
+    base_url = url.split("?", 1)[0]
+    base_string = f"{method}&{q(base_url, safe='')}&{q(base, safe='')}"
     key = f"{q(creds['X_API_SECRET'], safe='')}&{q(creds['X_ACCESS_TOKEN_SECRET'], safe='')}"
     sig = base64.b64encode(
         hmac.new(key.encode(), base_string.encode(), hashlib.sha1).digest()
     ).decode()
     params["oauth_signature"] = sig
-    return "OAuth " + ", ".join(f'{k}="{q(v, safe="")}"' for k, v in sorted(params.items()))
+    return "OAuth " + ", ".join(
+        f'{k}="{q(v, safe="")}"' for k, v in sorted(params.items()) if k.startswith("oauth_"))
 
 
 def post_tweet(text, reply_to, creds):
@@ -230,17 +233,18 @@ def cmd_split(args):
     if args.link:
         segments.append(f"Full version with images: {args.link}")
 
-    numbered_limit = TWEET_LIMIT - 10  # headroom for "NN/NN " prefix
+    numbered_limit = args.limit - 10  # headroom for "NN/NN " prefix
     tweets = build_thread(segments, numbered_limit)
     total = len(tweets)
     tweets = [f"{i}/{total} {t}" for i, t in enumerate(tweets, 1)]
 
-    over = [i for i, t in enumerate(tweets, 1) if tweet_len(t) > TWEET_LIMIT]
+    over = [i for i, t in enumerate(tweets, 1) if tweet_len(t) > args.limit]
     if over:
-        print(f"[ERROR] {len(over)} 条超过 {TWEET_LIMIT} 字符: {over}", file=sys.stderr)
+        print(f"[ERROR] {len(over)} 条超过 {args.limit} 字符: {over}", file=sys.stderr)
         sys.exit(1)
 
-    thread = {"source": os.path.abspath(input_path), "tweets": tweets}
+    thread = {"source": os.path.abspath(input_path),
+              "limit": args.limit, "tweets": tweets}
     output_path = resolve_path(args.output)
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(thread, f, ensure_ascii=False, indent=2)
@@ -258,10 +262,11 @@ def cmd_post(args):
     with open(thread_path, "r", encoding="utf-8") as f:
         thread = json.load(f)
     tweets = thread["tweets"]
+    limit = thread.get("limit", TWEET_LIMIT)
 
-    bad = [i for i, t in enumerate(tweets, 1) if tweet_len(t) > TWEET_LIMIT]
+    bad = [i for i, t in enumerate(tweets, 1) if tweet_len(t) > limit]
     if bad:
-        print(f"[ERROR] 第 {bad} 条超过 {TWEET_LIMIT} 字符", file=sys.stderr)
+        print(f"[ERROR] 第 {bad} 条超过 {limit} 字符", file=sys.stderr)
         sys.exit(1)
 
     if args.dry_run:
@@ -342,6 +347,8 @@ def main():
     p_split.add_argument("--output", required=True, help="Output thread.json path")
     p_split.add_argument("--title", default="", help="Prepend as the first tweet")
     p_split.add_argument("--link", default="", help="Blog URL appended as the last tweet")
+    p_split.add_argument("--limit", type=int, default=TWEET_LIMIT,
+                        help="Per-post char limit; Premium accounts can use up to 25000")
 
     p_post = sub.add_parser("post", help="Post thread.json to X")
     p_post.add_argument("--thread", required=True)
