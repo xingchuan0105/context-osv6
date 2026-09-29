@@ -47,6 +47,9 @@ use leptos_router::path;
 pub fn App() -> impl IntoView {
     provide_meta_context();
     provide_i18n();
+    // 启动即消费 ?api_base= 参数并落 localStorage——懒读的话，入口页若不发
+    // 请求就永远不持久化，跳转后 api_base 丢失、请求回落同源 404。
+    let _ = crate::api_base::poc_api_base();
     provide_context(RwSignal::new(ChatCanvasModel::new()));
     provide_context(crate::components::chat::chat_page::SharedChatModel(RwSignal::new(ChatCanvasModel::new())));
     provide_context(RwSignal::new(String::new()));
