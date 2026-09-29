@@ -344,18 +344,7 @@ img {
     animation: cos-shimmer 1.4s var(--ease-standard) infinite;
 }
 
-.chat-activity h2::after {
-    content: "";
-    display: inline-block;
-    width: 1.15rem;
-    height: 0.35rem;
-    margin-left: 0.5rem;
-    background: var(--cos-accent);
-    animation: cos-progress-chase 1.05s var(--ease-standard) infinite;
-    vertical-align: middle;
-}
-
-.chat-activity:not(:has(.chat-progress-toggle)) ul li:last-child .chat-activity-phase::before {
+.chat-thinking[data-collapsed="false"] .chat-thinking-steps li:last-child .chat-activity-phase::before {
     content: "";
     display: inline-block;
     width: 0.45rem;
@@ -367,8 +356,7 @@ img {
     vertical-align: middle;
 }
 
-.chat-transcript:has(.chat-live-answer.is-streaming) .chat-status::before,
-.chat-transcript:has(.chat-activity h2) .chat-status::before {
+.chat-transcript:has(.chat-live-answer.is-streaming) .chat-thinking-label::before {
     content: "";
     display: inline-block;
     width: 0.7rem;

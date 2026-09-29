@@ -157,10 +157,12 @@ impl ChatCanvasModel {
             let degrade_reasons = self.live_turn.degrade_reasons.clone();
             let guarded = self.live_turn.guarded;
             let message_id = self.live_turn.message_id;
+            let activities = self.live_turn.activities.clone();
             self.manager.append_assistant_message(
                 &answer,
                 answer_blocks,
                 reasoning,
+                activities,
                 citations,
                 tool_results,
                 degrade_reasons,
@@ -175,6 +177,15 @@ impl ChatCanvasModel {
         }
 
         true
+    }
+
+    /// Done 落定后由页面回填本轮耗时（秒）：计时器在视图层，模型只负责落库。
+    pub fn stamp_thinking_secs(&mut self, secs: u32) {
+        if let Some(last) = self.manager.active.messages.last_mut() {
+            if last.role == MessageRole::Assistant {
+                last.thinking_secs = Some(secs);
+            }
+        }
     }
 
     /// 用户主动点击停止

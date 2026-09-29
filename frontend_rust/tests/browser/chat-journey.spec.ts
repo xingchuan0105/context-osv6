@@ -78,12 +78,12 @@ test.describe('Rust/UI composer', () => {
     await input.press('Enter');
     await expect(page.getByTestId('stop-button')).toBeVisible();
     await expect(page.getByTestId('send-button')).toHaveCount(0);
-    await expect(page.getByTestId('retry-button')).toHaveCount(0);
+    await expect(page.getByTestId('regenerate-answer-button')).toHaveCount(0);
     await expect.poll(async () => (await fixtureState(request)).requests).toBe(1);
     await page.getByTestId('stop-button').click();
     await expect(input).toBeFocused();
     await expect(page.getByTestId('send-button')).toBeDisabled();
-    await expect(page.getByTestId('retry-button')).toBeVisible();
+    await expect(page.getByTestId('regenerate-answer-button')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -231,7 +231,7 @@ test.describe('助手 Markdown（W2）', () => {
     await page.getByTestId('composer-input').fill('markdown 清洗');
     await page.getByTestId('send-button').click();
 
-    await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 15_000 });
+    await expect(assistantAnswer(page)).toBeVisible({ timeout: 15_000 });
     const live = assistantAnswer(page);
     await expect(live.locator('h1')).toHaveText('标题');
     await expect(live.locator('li')).toContainText('一项');
@@ -256,7 +256,7 @@ test.describe('引用 chip 与来源卡（W2）', () => {
     await page.getByTestId('composer-input').fill('引用清洗');
     await page.getByTestId('send-button').click();
 
-    await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 15_000 });
+    await expect(assistantAnswer(page)).toBeVisible({ timeout: 15_000 });
     const live = assistantAnswer(page);
     await expect(live).not.toContainText('[[1]]');
     const chip = live.getByTestId('citation-chip');
@@ -279,23 +279,18 @@ test.describe('进度与推理终态折叠（W2）', () => {
     await page.getByTestId('composer-input').fill('终态折叠');
     await page.getByTestId('send-button').click();
 
-    await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 15_000 });
-    const activity = page.getByTestId('activity-region');
-    await expect(activity).toHaveAttribute('data-collapsed', 'true');
-    await expect(page.getByTestId('progress-toggle')).toContainText('思考完成');
-    await expect(page.getByTestId('activity-steps')).toHaveCount(0);
-
-    await page.getByTestId('progress-toggle').click();
-    await expect(activity).toHaveAttribute('data-collapsed', 'false');
-    await expect(page.getByTestId('activity-steps')).toContainText('组织短答');
-
-    // Done 后推理摘要随 appended message 渲染（live 侧的 reasoning-region 已卸载）
-    const reasoning = assistantAnswer(page).locator('.chat-message-reasoning');
-    // 折叠态 details 的 innerText 为空，用 textContent 断言
-    expect((await reasoning.textContent()) || '').toContain('因果链已对齐');
-    await expect(reasoning).toHaveJSProperty('open', false);
-    await reasoning.locator('summary').click();
-    await expect(reasoning).toHaveJSProperty('open', true);
+    await expect(assistantAnswer(page)).toBeVisible({ timeout: 15_000 });
+    // B10：Done 后 live 思考条卸载，消息侧 thinking 条接管（同一位置、唯一指示元素）
+    await expect(page.getByTestId('thinking-bar')).toHaveCount(0);
+    const thinking = assistantAnswer(page).locator('.chat-thinking');
+    await expect(thinking).toBeVisible();
+    await expect(thinking.locator('summary')).toContainText('已思考');
+    // 折叠态默认合上；展开可见推理摘要与过程步骤
+    await expect(thinking).toHaveJSProperty('open', false);
+    expect((await thinking.textContent()) || '').toContain('因果链已对齐');
+    await thinking.locator('summary').click();
+    await expect(thinking).toHaveJSProperty('open', true);
+    await expect(thinking.locator('.chat-thinking-steps')).toContainText('组织短答');
     expect(errors).toEqual([]);
   });
 });
@@ -320,18 +315,18 @@ test.describe('本轮附件', () => {
     await expect(page).toHaveURL(/\/chat$/);
     await page.getByTestId('composer-input').fill('Read the attachment');
     await page.getByTestId('send-button').click();
-    await expect(page.getByTestId('status-line')).toHaveText('已完成');
+    await expect(assistantAnswer(page)).toBeVisible();
     let state = await fixtureState(request);
     expect(state.lastChatBody?.attachments).toEqual([{ filename: 'report.xlsx', text: 'Name | Total\nA | 7' }]);
     expect(state.lastChatBody?.capabilities).toEqual([]);
     await expect(page.getByTestId('turn-attachment-item')).toHaveCount(0);
-    await page.getByTestId('retry-button').click();
-    await expect(page.getByTestId('status-line')).toHaveText('已完成');
+    await page.getByTestId('regenerate-answer-button').click();
+    await expect(assistantAnswer(page)).toBeVisible();
     state = await fixtureState(request);
     expect(state.lastChatBody?.attachments?.[0].filename).toBe('report.xlsx');
     await page.getByTestId('composer-input').fill('An unrelated question');
     await page.getByTestId('send-button').click();
-    await expect(page.getByTestId('status-line')).toHaveText('已完成');
+    await expect(assistantAnswer(page)).toBeVisible();
     state = await fixtureState(request);
     expect(state.lastChatBody?.attachments ?? []).toEqual([]);
     expect(indexRequests).toEqual([]);
@@ -367,7 +362,7 @@ test.describe('本轮附件', () => {
     await returned;
     await page.getByTestId('composer-input').fill('New conversation question');
     await page.getByTestId('send-button').click();
-    await expect(page.getByTestId('status-line')).toHaveText('已完成');
+    await expect(assistantAnswer(page)).toBeVisible();
     expect((await fixtureState(request)).lastChatBody?.attachments ?? []).toEqual([]);
     await expect(page.getByTestId('turn-attachment-item')).toHaveCount(0);
     expect(errors).toEqual([]);
@@ -399,7 +394,7 @@ test.describe('能力标签（W2.5）', () => {
 
     await page.getByTestId('composer-input').fill('默认聊天');
     await page.getByTestId('send-button').click();
-    await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 15_000 });
+    await expect(assistantAnswer(page)).toBeVisible({ timeout: 15_000 });
     const state = await fixtureState(request);
     expect(state.lastChatBody?.capabilities).toEqual([]);
     expect(state.lastChatBody?.agent_type).toBe('chat');
@@ -415,7 +410,7 @@ test.describe('能力标签（W2.5）', () => {
 
     await page.getByTestId('composer-input').fill('开搜索');
     await page.getByTestId('send-button').click();
-    await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 15_000 });
+    await expect(assistantAnswer(page)).toBeVisible({ timeout: 15_000 });
     const state = await fixtureState(request);
     expect(state.lastChatBody?.capabilities).toEqual(['search']);
     expect(state.lastChatBody?.agent_type).toBe('search');
@@ -520,7 +515,7 @@ test.describe('Workspace 最小 Shell 与归属隔离（W2.8）', () => {
     // 4. 工作区内发问自动携带 workspace_id
     await page.getByTestId('composer-input').fill('测试工作区发问');
     await page.getByTestId('send-button').click();
-    await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 15_000 });
+    await expect(assistantAnswer(page)).toBeVisible({ timeout: 15_000 });
     const state = await fixtureState(request);
     expect(state.lastChatBody?.workspace_id).toBe('ws-materials');
 
@@ -550,7 +545,7 @@ test.describe('受限上下文与历史不可变性（不变量 11 & 12）', () 
     // 2. 发起新一轮提问
     await page.getByTestId('composer-input').fill('继续追问');
     await page.getByTestId('send-button').click();
-    await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 15_000 });
+    await expect(assistantAnswer(page)).toBeVisible({ timeout: 15_000 });
 
     // 3. 既有旧轮次正文与引用完全不被改写或污染
     await expect(historyAssistant).toBeVisible();
@@ -585,16 +580,18 @@ test.describe('浏览器聊天旅程（Gate C/D）', () => {
     await expect(page).toHaveURL(/\/chat\/sess-900$/);
 
     // 完整答案：尾部 marker 出现且总长度 ≥3000 字
-    await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 60_000 });
+    await expect(assistantAnswer(page)).toBeVisible({ timeout: 60_000 });
 
-    // 区域分离：activity 折叠进进度区，展开后仍可回看活动步骤
-    await page.getByTestId('progress-toggle').click();
-    await expect(page.getByTestId('activity-steps')).toContainText('组织长篇回答');
-    const liveAnswer = assistantAnswer(page).locator('.chat-message-content');
+    // B10：过程指示随消息折叠进 thinking 条，展开后仍可回看活动步骤
+    const finalMessage = assistantAnswer(page);
+    const thinking = finalMessage.locator('.chat-thinking');
+    await thinking.locator('summary').click();
+    await expect(thinking).toHaveJSProperty('open', true);
+    await expect(thinking.locator('.chat-thinking-steps')).toContainText('组织长篇回答');
+    const liveAnswer = finalMessage.locator('.chat-message-content');
     await expect(liveAnswer).toContainText('退化成早已演练过的常规操作。');
     // Done 后推理摘要 / 来源卡折叠进消息本体
-    const finalMessage = assistantAnswer(page);
-    expect((await finalMessage.locator('.chat-message-reasoning').textContent()) || '').toContain('因果链');
+    expect((await thinking.textContent()) || '').toContain('因果链');
     await expect(finalMessage.locator('.chat-message-citations')).toContainText('流式系统手册');
     // Markdown 把源串里的空行收成 <p>，textContent.length 会短一截；完整性看 reducer 源字符数。
     const sourceChars = Number(await liveAnswer.getAttribute('data-source-chars'));
@@ -689,9 +686,9 @@ test.describe('浏览器聊天旅程（Gate C/D）', () => {
     await page.evaluate((base) => {
       (window as unknown as { __POC_CHAT_API_BASE__: string }).__POC_CHAT_API_BASE__ = base;
     }, FIXTURE_BASE);
-    await page.getByTestId('retry-button').click();
+    await page.getByTestId('regenerate-answer-button').click();
 
-    await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 60_000 });
+    await expect(assistantAnswer(page)).toBeVisible({ timeout: 60_000 });
     const liveAnswer = assistantAnswer(page);
     await expect(liveAnswer).toContainText('退化成早已演练过的常规操作。');
     // 旧慢速流的迟到 token（"慢速片段"）不得出现在新流答案中
@@ -734,7 +731,7 @@ test.describe('Chat 呈现（E5.3 / G5.3）', () => {
     await gotoChat(page, `${FIXTURE_BASE}/case/e53`);
     await page.getByTestId('composer-input').fill('呈现对齐');
     await page.getByTestId('send-button').click();
-    await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 15_000 });
+    await expect(assistantAnswer(page)).toBeVisible({ timeout: 15_000 });
 
     const live = assistantAnswer(page);
     await expect(live.getByTestId('chat-code-block')).toBeVisible();
@@ -753,7 +750,8 @@ test.describe('Chat 呈现（E5.3 / G5.3）', () => {
     await expect(
       page.locator('[data-testid="chat-degrade-notice"]:not([hidden])').first(),
     ).toContainText('no_retrieval_evidence');
-    await expect(page.getByTestId('workspace-progress-elapsed')).toBeVisible();
+    // B10：无推理/活动的普通回答终态不渲染思考条；操作行仍在消息下方
+    await expect(live.getByTestId('regenerate-answer-button')).toBeVisible();
 
     await page.getByTestId('web-sources-button').first().click();
     await expect(page.getByTestId('workspace-web-sources-modal')).toBeVisible();
@@ -774,7 +772,7 @@ test.describe('Chat 呈现（E5.3 / G5.3）', () => {
     });
     await page.getByTestId('composer-input').fill('滚动');
     await page.getByTestId('send-button').click();
-    await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 15_000 });
+    await expect(assistantAnswer(page)).toBeVisible({ timeout: 15_000 });
 
     await page.getByTestId('chat-transcript').evaluate((el) => {
       el.scrollTop = 0;

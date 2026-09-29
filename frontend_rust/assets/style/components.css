@@ -20,7 +20,7 @@
 .chat-scope-chip {
     transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
 }
-.chat-progress-toggle,
+.chat-thinking-toggle,
 .chat-code-copy,
 .chat-file-action,
 .app-top-bar-capsule,
@@ -105,7 +105,7 @@ select {
 .chat-scope-chip:hover:not(:disabled),
 .chat-rail-toggle:hover,
 .chat-scroll-bottom:hover,
-.chat-progress-toggle:hover,
+.chat-thinking-toggle:hover,
 .chat-cite-chip:hover:not(:disabled),
 .chat-code-copy:hover,
 .chat-file-action:hover,
@@ -143,7 +143,7 @@ summary:hover {
     box-shadow: var(--shadow-focus-ring);
 }
 
-.chat-progress-toggle:focus-visible {
+.chat-thinking-toggle:focus-visible {
     outline: none;
     box-shadow: var(--shadow-focus-ring);
 }
@@ -211,7 +211,7 @@ select:focus-visible {
 .chat-file-attach:active:not(:disabled),
 .chat-scope-chip:active:not(:disabled),
 .chat-rail-toggle:active:not(:disabled),
-.chat-progress-toggle:active,
+.chat-thinking-toggle:active,
 .chat-cite-chip:active:not(:disabled),
 .chat-code-copy:active,
 .settings-nav-item:active,

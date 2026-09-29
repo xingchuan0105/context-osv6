@@ -57,20 +57,22 @@ test.describe('live backend smoke', () => {
     const answerText = ((await liveAnswer.textContent()) || '').trim();
     expect(answerText.length).toBeGreaterThan(0);
 
-    await expect(page.getByTestId('status-line')).toHaveText('已完成', {
-      timeout: 120_000,
-    });
-
     const doneAnswer = page
       .locator("[data-testid='chat-message'][data-role='assistant']")
       .last();
-    await expect(doneAnswer).toContainText(answerText.slice(0, 16));
+    // B10：live 气泡卸载 + 答案移交 appended message 即完成
+    await expect(doneAnswer).toContainText(answerText.slice(0, 16), {
+      timeout: 120_000,
+    });
 
-    const activity = page.getByTestId('activity-region');
-    if (await activity.isVisible()) {
-      const activityText = ((await activity.textContent()) || '').trim();
-      if (activityText.length > 0) {
-        await expect(doneAnswer).not.toContainText(activityText);
+    const thinking = doneAnswer.locator('.chat-thinking');
+    if (await thinking.isVisible()) {
+      const thinkingText = ((await thinking.textContent()) || '').trim();
+      if (thinkingText.length > 0) {
+        const answerBody = doneAnswer.locator('.chat-message-content');
+        for (const step of thinkingText.split('\n').filter((s) => s.trim().length > 3)) {
+          await expect(answerBody).not.toContainText(step.trim());
+        }
       }
     }
     await expect(doneAnswer).not.toContainText('[retrieval_summary]');

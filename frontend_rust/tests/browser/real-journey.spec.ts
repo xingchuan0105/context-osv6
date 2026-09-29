@@ -46,8 +46,7 @@ test('real UI login and Excel/PPT attachments enter only the current turn', asyn
   expect(body.attachments).toHaveLength(2);
   expect(JSON.stringify(body.attachments)).toContain('137');
   expect(JSON.stringify(body.attachments)).toContain('Violet Harbor');
-  await expect(page.getByTestId('status-line')).toHaveText('已完成', {timeout:120000});
-  await expect(assistantAnswer(page)).toContainText('137');
+  await expect(assistantAnswer(page)).toContainText('137', {timeout:120000});
   await expect(assistantAnswer(page)).toContainText('Violet Harbor');
   await expect(page.getByTestId('turn-attachment-item')).toHaveCount(0);
   expect(indexRequests).toEqual([]);
@@ -56,7 +55,8 @@ test('real UI login and Excel/PPT attachments enter only the current turn', asyn
   await page.getByTestId('composer-input').fill('Reply with OK.');
   await page.getByTestId('send-button').click();
   expect((await next).postDataJSON().attachments ?? []).toEqual([]);
-  await expect(page.getByTestId('status-line')).toHaveText('已完成', {timeout:120000});
+  await expect(page.getByTestId('live-answer')).toHaveCount(0, {timeout:120000});
+  await expect(assistantAnswer(page)).toContainText('OK');
 });
 
 test('real long answer grows before completion and survives history reload', async ({page, request}) => {
@@ -74,7 +74,7 @@ test('real long answer grows before completion and survives history reload', asy
   const firstLength = (await page.getByTestId('live-answer').innerText()).length;
   await expect.poll(async () => (await page.getByTestId('live-answer').innerText()).length, {timeout:20000}).toBeGreaterThan(firstLength+80);
   await expect(page.getByTestId('stop-button')).toBeVisible();
-  await expect(page.getByTestId('status-line')).toHaveText('已完成', {timeout:150000});
+  await expect(page.getByTestId('live-answer')).toHaveCount(0, {timeout:150000});
   const answer = await assistantAnswer(page).innerText();
   expect(answer.split(/\s+/).length).toBeGreaterThan(1000);
   const events = (await stream.text()).split('\n').filter(line => line.startsWith('data:')).map(line => JSON.parse(line.slice(5)));
@@ -99,7 +99,7 @@ test('real generation stops after visible answer text', async ({page, request}) 
   await page.getByTestId('stop-button').click();
   await expect(page.getByTestId('stop-button')).toBeHidden();
   await expect(page.getByTestId('composer-input')).toBeEnabled();
-  await expect(page.getByTestId('retry-button')).toBeVisible();
+  await expect(page.getByTestId('regenerate-answer-button')).toBeVisible();
   const partial = await page.getByTestId('live-answer').innerText();
   expect(partial.trim().length).toBeGreaterThan(0);
   await expect(page.getByTestId('live-answer')).toHaveText(partial);
@@ -116,7 +116,7 @@ test('real in-flight generation can be stopped before the answer arrives', async
   await page.getByTestId('stop-button').click();
   await expect(page.getByTestId('stop-button')).toBeHidden();
   await expect(page.getByTestId('composer-input')).toBeEnabled();
-  await expect(page.getByTestId('retry-button')).toBeVisible();
+  await expect(page.getByTestId('regenerate-answer-button')).toBeVisible();
   await page.screenshot({path:`${evidence}/stopped.png`});
 });
 
@@ -144,8 +144,7 @@ test('real workspace note persists and uploaded source becomes searchable', asyn
   await page.getByTestId('workspace-panel-close').click();
   await page.getByTestId('composer-input').fill('According to the source, where was the Cedar equipment inspected?');
   await page.getByTestId('send-button').click();
-  await expect(page.getByTestId('status-line')).toHaveText('已完成',{timeout:120000});
-  await expect(assistantAnswer(page)).toContainText('Amber Dock');
+  await expect(assistantAnswer(page)).toContainText('Amber Dock', {timeout:120000});
   const nested = page.locator('.rail-project-sessions');
   await expect(nested.getByTestId('session-item')).toHaveCount(1);
   await page.screenshot({path:`${evidence}/workspace-answer.png`});

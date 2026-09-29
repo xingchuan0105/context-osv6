@@ -8,7 +8,7 @@ use crate::components::project::{ProjectPanel, ProjectStore};
 use crate::components::shell::{ContextTopBar, NavigationRail, NavigationState, SearchPalette};
 use crate::components::ui::AppDialog;
 use crate::i18n::use_i18n;
-use crate::reducer::{ActivityEntry, TurnStatus};
+use crate::reducer::TurnStatus;
 use crate::session::{ConversationMessage, MessageRole, messages_from_wire};
 use contracts::workspaces::{ChatSession, Workspace};
 use futures_util::StreamExt;
@@ -20,7 +20,7 @@ use std::collections::HashSet;
 use web_sdk::{
     BrowserHttpTransport, BrowserRestClient, Capability, ChatClient, CitationView,
     SourceCard, activities_for_display, capabilities_to_wire,
-    progress_folded, progress_summary_label, render_assistant_answer,
+    progress_folded, render_assistant_answer,
 };
 
 #[derive(Params, PartialEq, Clone, Debug)]
@@ -72,9 +72,13 @@ pub fn ChatPage(
     let navigation = NavigationState::new();
     let web_sources_open = RwSignal::new(false);
     let follow_bottom = RwSignal::new(true);
+    // 浮钮阈值独立于跟随闩：任一上滚即松闩（不打断阅读），
+    // 离底超过一屏才出现「回到最新」。
+    let far_from_bottom = RwSignal::new(false);
     let active_cite = RwSignal::new(None::<String>);
     provide_context(active_cite);
-    let progress_expanded = RwSignal::new(false);
+    // None=自动（流式未出答案时展开，之后折叠）；Some 为用户显式选择。
+    let progress_manual = RwSignal::new(None::<bool>);
     let files_blocked = RwSignal::new(false);
     let attachments = RwSignal::new(Vec::<contracts::chat::TurnAttachment>::new());
     let attachment_error = RwSignal::new(false);
@@ -166,7 +170,7 @@ pub fn ChatPage(
     }
     Effect::new(move |_| {
         if model.with(|m| matches!(m.live_turn().status, TurnStatus::Streaming)) {
-            progress_expanded.set(false);
+            progress_manual.set(None);
         }
     });
 
@@ -507,7 +511,7 @@ pub fn ChatPage(
             composer.set(String::new());
             attachments.set(Vec::new());
             follow_bottom.set(true);
-            spawn_chat_stream(model, turn, current_token(), navigate.clone(), Some(workspaces_gen));
+            spawn_chat_stream(model, turn, current_token(), navigate.clone(), Some(workspaces_gen), elapsed_secs);
         }
     };
 
@@ -538,7 +542,7 @@ pub fn ChatPage(
                     }).collect());
                 }
                 follow_bottom.set(true);
-                spawn_chat_stream(model, turn, current_token(), navigate.clone(), Some(workspaces_gen));
+                spawn_chat_stream(model, turn, current_token(), navigate.clone(), Some(workspaces_gen), elapsed_secs);
             }
         }
     };
@@ -633,7 +637,7 @@ pub fn ChatPage(
     let attach_disabled = Signal::derive(move || {
         token.get().is_empty() || is_streaming() || history_loading.get()
     });
-    let can_retry = move || {
+    let can_retry = Signal::derive(move || {
         model.with(|m| {
             !m.is_streaming()
                 && m.has_retry_context()
@@ -646,7 +650,14 @@ pub fn ChatPage(
                     .iter()
                     .any(|message| message.role == MessageRole::User)
         })
-    };
+    });
+    // 取消/失败占住重试位：此时隐藏消息级 regen，保证「重新生成」全页唯一。
+    let live_needs_retry = Signal::derive(move || {
+        model.with(|m| matches!(
+            m.live_turn().status,
+            TurnStatus::Cancelled | TurnStatus::Error { .. }
+        ))
+    });
 
     // 会话行：个人区与项目嵌套区共用。pin 直接翻转；rename 走对话框；
     // delete 直接执行，删除当前会话时导航回容器页。
@@ -1096,7 +1107,7 @@ pub fn ChatPage(
                     aria-label=move || i18n.t("chat.transcriptLabel")
                     data-testid="chat-transcript"
                     node_ref=transcript_ref
-                    on:scroll=move |_| on_transcript_scroll(transcript_ref, follow_bottom)
+                    on:scroll=move |_| on_transcript_scroll(transcript_ref, follow_bottom, far_from_bottom)
                 >
                     <Show when=move || {
                         model.with(|m| m.manager().active.messages.is_empty()) && !history_loading.get()
@@ -1123,10 +1134,80 @@ pub fn ChatPage(
                                 web_sources_open,
                                 retry_cb,
                                 last_assistant_id,
-                                Signal::derive(can_retry),
+                                can_retry,
+                                live_needs_retry,
                             )
                         }
                     />
+
+                    // B10：进度活动 / 推理摘要 / 状态行三处过程指示合并为
+                    // 回答上方一条折叠条；Done 后由消息侧 thinking 条接管。
+                    <Show when=move || model.with(|m| !matches!(
+                        m.live_turn().status,
+                        TurnStatus::Idle | TurnStatus::Done
+                    ))>
+                        {move || {
+                            let turn = model.with(|m| m.live_turn().clone());
+                            let folded = progress_folded(&turn);
+                            let open = progress_manual.get().unwrap_or(!folded);
+                            view! {
+                                <section
+                                    class="chat-thinking"
+                                    aria-label=move || i18n.t("chat.thinkingLabel")
+                                    data-collapsed=if open { "false" } else { "true" }
+                                    data-testid="thinking-bar"
+                                >
+                                    <button
+                                        type="button"
+                                        class="chat-thinking-toggle"
+                                        data-testid="progress-toggle"
+                                        aria-expanded=open
+                                        on:click=move |_| progress_manual.set(Some(!open))
+                                    >
+                                        <span class="chat-thinking-label" data-testid="status-line">
+                                            {model.with(status_line)}
+                                        </span>
+                                        <span class="chat-thinking-sep" aria-hidden="true">"·"</span>
+                                        <span class="chat-elapsed" data-testid="workspace-progress-elapsed">
+                                            {i18n.tf("chat.elapsedLabel", &[("t", &format_elapsed(elapsed_secs.get()))])}
+                                        </span>
+                                        <span class="chat-progress-chevron" aria-hidden="true">
+                                            {if open { "▾" } else { "▸" }}
+                                        </span>
+                                    </button>
+                                    {open.then(|| view! {
+                                        <div class="chat-thinking-body">
+                                            {(!turn.activities.is_empty()).then(|| view! {
+                                                <ul class="chat-thinking-steps" data-testid="activity-steps">
+                                                    {activities_for_display(&turn.activities)
+                                                        .into_iter()
+                                                        .map(|entry| view! {
+                                                            <li>
+                                                                <span class="chat-activity-phase">{entry.phase}</span>
+                                                                <span class="chat-activity-title">{entry.title}</span>
+                                                                {entry.detail.map(|detail| view! {
+                                                                    <span class="chat-activity-detail">{detail}</span>
+                                                                })}
+                                                            </li>
+                                                        })
+                                                        .collect_view()}
+                                                </ul>
+                                            })}
+                                            {(!turn.reasoning_summary.is_empty()).then(|| view! {
+                                                <div
+                                                    class="chat-reasoning"
+                                                    aria-label=move || i18n.t("chat.reasoningSummary")
+                                                    data-testid="reasoning-region"
+                                                >
+                                                    <p>{turn.reasoning_summary.clone()}</p>
+                                                </div>
+                                            })}
+                                        </div>
+                                    })}
+                                </section>
+                            }
+                        }}
+                    </Show>
 
                     <Show when=move || {
                         // Done 之后答案由 appended message 承载；继续渲染 live 气泡
@@ -1213,129 +1294,23 @@ pub fn ChatPage(
                         }
                     }}
 
-                    <Show when=move || model.with(|m| !m.live_turn().activities.is_empty())>
-                        <section
-                            class="chat-activity"
-                            aria-label=move || i18n.t("chat.progressLabel")
-                            aria-live=move || {
-                                if model.with(|m| progress_folded(m.live_turn())) {
-                                    "off"
-                                } else {
-                                    "polite"
-                                }
-                            }
-                            data-collapsed=move || {
-                                if model.with(|m| progress_folded(m.live_turn()))
-                                    && !progress_expanded.get()
-                                {
-                                    "true"
-                                } else {
-                                    "false"
-                                }
-                            }
-                            data-testid="activity-region"
-                        >
-                            <Show when=move || {
-                                model.with(|m| progress_folded(m.live_turn()))
-                            }>
-                                <button
-                                    type="button"
-                                    class="chat-progress-toggle"
-                                    data-testid="progress-toggle"
-                                    aria-expanded=move || progress_expanded.get()
-                                    on:click=move |_| {
-                                        progress_expanded.update(|open| *open = !*open);
-                                    }
-                                >
-                                    <span class="chat-progress-summary">
-                                        {move || {
-                                            model.with(|m| {
-                                                {
-                                                    let key = progress_summary_label(&m.live_turn().status);
-                                                    if key.is_empty() {
-                                                        String::new()
-                                                    } else {
-                                                        i18n.t(key)
-                                                    }
-                                                }
-                                            })
-                                        }}
-                                    </span>
-                                    <span class="chat-progress-chevron" aria-hidden="true">
-                                        {move || {
-                                            if progress_expanded.get() { "▾" } else { "▸" }
-                                        }}
-                                    </span>
-                                </button>
-                            </Show>
-                            <Show when=move || {
-                                !model.with(|m| progress_folded(m.live_turn()))
-                            }>
-                                <h2>{move || i18n.t("chat.progressLabel")}</h2>
-                            </Show>
-                            <Show when=move || {
-                                !model.with(|m| progress_folded(m.live_turn()))
-                                    || progress_expanded.get()
-                            }>
-                                <ul data-testid="activity-steps">
-                                    <For
-                                        each=move || {
-                                            model.with(|m| {
-                                                activities_for_display(&m.live_turn().activities)
-                                            })
-                                        }
-                                        key=|entry: &ActivityEntry| {
-                                            format!("{}:{}:{}", entry.phase, entry.title, entry.detail.as_deref().unwrap_or(""))
-                                        }
-                                        children=move |entry| {
-                                            view! {
-                                                <li>
-                                                    <span class="chat-activity-phase">{entry.phase}</span>
-                                                    <span class="chat-activity-title">{entry.title}</span>
-                                                    {entry.detail.map(|detail| view! {
-                                                        <span class="chat-activity-detail">{detail}</span>
-                                                    })}
-                                                </li>
-                                            }
-                                        }
-                                    />
-                                </ul>
-                            </Show>
-                        </section>
-                    </Show>
-
-                    <Show when=move || model.with(|m| {
-                        !m.live_turn().reasoning_summary.is_empty()
-                            && !matches!(m.live_turn().status, TurnStatus::Done)
-                    })>
-                        {move || {
-                            let text = model.with(|m| m.live_turn().reasoning_summary.clone());
-                            if model.with(|m| progress_folded(m.live_turn())) {
-                                view! {
-                                    <details
-                                        class="chat-reasoning"
-                                        aria-label=move || i18n.t("chat.reasoningSummary")
-                                        data-testid="reasoning-region"
-                                    >
-                                        <summary>{move || i18n.t("chat.reasoningSummary")}</summary>
-                                        <p>{text}</p>
-                                    </details>
-                                }
-                                .into_any()
-                            } else {
-                                view! {
-                                    <section
-                                        class="chat-reasoning"
-                                        aria-label=move || i18n.t("chat.reasoningSummary")
-                                        data-testid="reasoning-region"
-                                    >
-                                        <h2>{move || i18n.t("chat.reasoningSummary")}</h2>
-                                        <p>{text}</p>
-                                    </section>
-                                }
-                                .into_any()
-                            }
-                        }}
+                    // B10：取消/失败等「终态无消息」的回合，重试入口落在回答位
+                    // 的操作行——此时全页唯一的重新生成按钮（消息侧此时隐藏）。
+                    <Show when=move || model.with(|m| matches!(
+                        m.live_turn().status,
+                        TurnStatus::Cancelled | TurnStatus::Error { .. }
+                    ))>
+                        <div class="chat-message-actions" data-testid="live-retry-row">
+                            <CosButton
+                                icon=Icon::Retry
+                                size=CosButtonSize::Sm
+                                test_id="regenerate-answer-button"
+                                disabled=move || !can_retry.get()
+                                on_click=Callback::new(move |_| retry_cb.run(()))
+                            >
+                                {move || i18n.t("chat.regenerateAnswer")}
+                            </CosButton>
+                        </div>
                     </Show>
 
                     <Show when=move || {
@@ -1358,20 +1333,6 @@ pub fn ChatPage(
                         </section>
                     </Show>
 
-                    <div class="chat-status-row">
-                        <p class="chat-status" aria-live="polite" data-testid="status-line">
-                            {move || model.with(status_line)}
-                        </p>
-                        <span
-                            class="chat-elapsed"
-                            data-testid="workspace-progress-elapsed"
-                            hidden=move || {
-                                model.with(|m| matches!(m.live_turn().status, TurnStatus::Idle))
-                            }
-                        >
-                            {move || format_elapsed(elapsed_secs.get())}
-                        </span>
-                    </div>
                 </section>
 
                 // 匿名分享会话（share_challenge 存在）是合法通路；其余未登录时
@@ -1386,7 +1347,6 @@ pub fn ChatPage(
                                 value=composer
                                 streaming=Signal::derive(is_streaming)
                                 locked=Signal::derive(composer_locked)
-                                can_retry=Signal::derive(can_retry)
                                 history_loading=history_loading
                                 files_blocked=files_blocked
                                 ready_count=ready_count
@@ -1398,7 +1358,6 @@ pub fn ChatPage(
                                 capabilities_manual=capabilities_manual
                                 on_submit=send_cb
                                 on_stop=stop_cb
-                                on_retry=retry_cb
                             />
                         }
                     }
@@ -1420,10 +1379,11 @@ pub fn ChatPage(
                     type="button"
                     class="chat-scroll-bottom"
                     data-testid="scroll-to-bottom"
-                    hidden=move || follow_bottom.get()
+                    hidden=move || !far_from_bottom.get()
                     on:click=move |_| {
                         follow_bottom.set(true);
-                        scroll_transcript_to_bottom();
+                        far_from_bottom.set(false);
+                        scroll_transcript_to_bottom_smooth();
                     }
                 >
                     {move || i18n.t("workspaceChatBackToBottom")}
@@ -1657,6 +1617,7 @@ fn message_view(
     on_regenerate: Callback<()>,
     last_assistant_id: Signal<Option<String>>,
     can_regenerate: Signal<bool>,
+    live_needs_retry: Signal<bool>,
 ) -> impl IntoView {
     let active_cite = expect_context::<RwSignal<Option<String>>>();
     let role = match message.role {
@@ -1669,6 +1630,8 @@ fn message_view(
         MessageRole::Assistant => i18n.t("chat.roleAssistant"),
     };
     let reasoning = message.reasoning.clone();
+    let thinking_activities = message.activities.clone();
+    let thinking_secs = message.thinking_secs;
     let rendered = if message.role == MessageRole::Assistant {
         Some(render_message_answer(&message.content, &message.citations))
     } else {
@@ -1683,6 +1646,42 @@ fn message_view(
             <div class="chat-message-role">{role_label}</div>
             {(!message.attachment_names.is_empty()).then(|| view! {
                 <p class="chat-composer-hint" data-testid="message-attachments">{i18n.tf("chat.attachmentHistory", &[("names", &message.attachment_names.join(", "))])}</p>
+            })}
+            // B10：完成态的思考过程条在回答上方，展开可见推理摘要与过程步骤。
+            {(reasoning.is_some() || !thinking_activities.is_empty()).then(|| {
+                let label = match thinking_secs {
+                    Some(secs) => i18n.tf(
+                        "chat.thoughtElapsed",
+                        &[("t", &format_elapsed(secs))],
+                    ),
+                    None => i18n.t("chat.thoughtDone"),
+                };
+                view! {
+                    <details class="chat-thinking chat-message-thinking" data-testid="message-thinking">
+                        <summary>
+                            <span class="chat-thinking-label">{label}</span>
+                        </summary>
+                        <div class="chat-thinking-body">
+                            {(!thinking_activities.is_empty()).then(|| view! {
+                                <ul class="chat-thinking-steps">
+                                    {thinking_activities
+                                        .into_iter()
+                                        .map(|entry| view! {
+                                            <li>
+                                                <span class="chat-activity-phase">{entry.phase}</span>
+                                                <span class="chat-activity-title">{entry.title}</span>
+                                                {entry.detail.map(|detail| view! {
+                                                    <span class="chat-activity-detail">{detail}</span>
+                                                })}
+                                            </li>
+                                        })
+                                        .collect_view()}
+                                </ul>
+                            })}
+                            {reasoning.map(|text| view! { <p class="chat-thinking-summary">{text}</p> })}
+                        </div>
+                    </details>
+                }
             })}
             {if let Some(html) = html {
                 view! {
@@ -1710,12 +1709,6 @@ fn message_view(
             {notice_view(message.degrade_reasons.clone(), message.guarded)}
             {tool_cards_view(message.tool_results.clone())}
             {web_sources_button(message.citations.clone(), web_sources_open)}
-            {reasoning.map(|text| view! {
-                <details class="chat-message-reasoning">
-                    <summary>{i18n.t("chat.reasoningSummary")}</summary>
-                    <p>{text}</p>
-                </details>
-            })}
             {(!cards.is_empty()).then(|| view! {
                 <ul class="chat-cite-cards chat-message-citations">
                     {cards
@@ -1734,6 +1727,7 @@ fn message_view(
                         on_regenerate=on_regenerate
                         regenerate_visible=Signal::derive(move || {
                             last_assistant_id.get().as_deref() == Some(this_id.as_str())
+                                && !live_needs_retry.get()
                         })
                         regenerate_enabled=can_regenerate
                     />
@@ -1754,9 +1748,9 @@ fn status_line(model: &ChatCanvasModel) -> String {
                 i18n.t("chat.statusReasoning")
             }
         }
-        TurnStatus::Done => i18n.t("chat.statusDone"),
+        TurnStatus::Done => i18n.t("chat.thoughtDone"),
         TurnStatus::Cancelled => i18n.t("chat.statusCancelled"),
-        TurnStatus::Error { .. } => String::new(),
+        TurnStatus::Error { .. } => i18n.t("chat.progressError"),
     }
 }
 
@@ -2001,6 +1995,7 @@ fn format_elapsed(total_seconds: u32) -> String {
 fn on_transcript_scroll(
     transcript_ref: NodeRef<leptos::html::Section>,
     follow_bottom: RwSignal<bool>,
+    far_from_bottom: RwSignal<bool>,
 ) {
     #[cfg(target_arch = "wasm32")]
     {
@@ -2009,9 +2004,12 @@ fn on_transcript_scroll(
         };
         let el: &web_sys::HtmlElement = &node;
         let remaining = el.scroll_height() - el.scroll_top() - el.client_height();
+        // 任一上滚即松跟随闩：流式期间不拉回用户阅读位置。
         follow_bottom.set(remaining < 64);
+        // 「回到最新」浮钮只在离底超过一屏时出现。
+        far_from_bottom.set(remaining > el.client_height());
     }
-    let _ = (transcript_ref, follow_bottom);
+    let _ = (transcript_ref, follow_bottom, far_from_bottom);
 }
 
 fn scroll_transcript_to_bottom() {
@@ -2021,6 +2019,22 @@ fn scroll_transcript_to_bottom() {
             if let Ok(Some(scroller)) = document.query_selector("[data-testid=\"chat-transcript\"]")
             {
                 scroller.set_scroll_top(scroller.scroll_height());
+            }
+        }
+    }
+}
+
+/// 浮钮点击走平滑滚动；流式跟随仍用瞬时定位避免追赶动画。
+fn scroll_transcript_to_bottom_smooth() {
+    #[cfg(target_arch = "wasm32")]
+    {
+        if let Some(document) = web_sys::window().and_then(|w| w.document()) {
+            if let Ok(Some(scroller)) = document.query_selector("[data-testid=\"chat-transcript\"]")
+            {
+                let options = web_sys::ScrollToOptions::new();
+                options.set_top(scroller.scroll_height() as f64);
+                options.set_behavior(web_sys::ScrollBehavior::Smooth);
+                scroller.scroll_to_with_scroll_to_options(&options);
             }
         }
     }
@@ -2065,6 +2079,7 @@ fn spawn_chat_stream(
     token: Option<String>,
     navigate: impl Fn(&str, NavigateOptions) + Clone + 'static,
     ws_gen: Option<RwSignal<u64>>,
+    elapsed_secs: RwSignal<u32>,
 ) {
     leptos::task::spawn_local(async move {
         let is_shared = turn.request.source_type.as_deref() == Some("share");
@@ -2076,8 +2091,16 @@ fn spawn_chat_stream(
                     match item {
                         Ok(event) => {
                             let accepted = model.write().on_event(scope, event);
-                            if accepted && !is_shared {
-                                maybe_navigate_to_session(model, &navigate);
+                            if accepted {
+                                // Done 落定后把本轮耗时写到刚追加的助手消息上，
+                                // 消息侧「已思考 · 用时 Xs」条据此渲染。
+                                if model.with(|m| matches!(m.live_turn().status, TurnStatus::Done)) {
+                                    let secs = elapsed_secs.get_untracked();
+                                    model.update(|m| m.stamp_thinking_secs(secs));
+                                }
+                                if !is_shared {
+                                    maybe_navigate_to_session(model, &navigate);
+                                }
                             }
                         }
                         Err(error) => {

@@ -13,7 +13,6 @@ pub fn ChatComposer(
     value: RwSignal<String>,
     streaming: Signal<bool>,
     locked: Signal<bool>,
-    can_retry: Signal<bool>,
     history_loading: RwSignal<bool>,
     files_blocked: RwSignal<bool>,
     ready_count: RwSignal<usize>,
@@ -25,7 +24,6 @@ pub fn ChatComposer(
     capabilities_manual: RwSignal<bool>,
     on_submit: Callback<()>,
     on_stop: Callback<()>,
-    on_retry: Callback<()>,
 ) -> impl IntoView {
     let i18n = use_i18n();
     let composer_ref = NodeRef::<leptos::html::Textarea>::new();
@@ -141,11 +139,6 @@ pub fn ChatComposer(
                             />
                         }
                     })}
-                    <Show when=move || can_retry.get()>
-                        <CosIconButton icon=Icon::Retry icon_size=18 size=CosButtonSize::Lg test_id="retry-button"
-                            aria_label=move || i18n.t("chat.retry")
-                            on_click=Callback::new(move |_| { on_retry.run(()); focus(); })/>
-                    </Show>
                     <Show when=move || streaming.get() fallback=move || view! {
                         <CosIconButton button_type="submit" icon=Icon::Send icon_size=18 size=CosButtonSize::Lg disabled=send_disabled test_id="send-button"
                             aria_label=move || i18n.t("workspaceSend")/>

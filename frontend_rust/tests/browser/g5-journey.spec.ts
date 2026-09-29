@@ -46,7 +46,10 @@ test.describe('G5 PRODUCT_IA §1 旅程（fixture）', () => {
     await expect(page.getByTestId('turn-attachment-item')).toBeVisible();
     await page.getByTestId('composer-input').fill('文件已就绪');
     await page.getByTestId('send-button').click();
-    await expect(page.getByTestId('status-line')).toHaveText('已完成', { timeout: 15_000 });
+    // Done 后 live 气泡卸载，答案移交 appended 消息
+    await expect(
+      page.locator("[data-testid='chat-message'][data-role='assistant']").last(),
+    ).toBeVisible({ timeout: 15_000 });
     const state = await request.get(`${FIXTURE_BASE}/admin/state`).then((r) => r.json());
     expect(state.lastChatBody?.capabilities).toEqual([]);
     expect(state.lastChatBody?.attachments).toEqual([expect.objectContaining({filename:'notes.txt', text:'hello'})]);

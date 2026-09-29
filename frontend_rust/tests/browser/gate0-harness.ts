@@ -202,7 +202,7 @@ export async function rustAwaitIdle(page: Page) {
   await expect(page.getByTestId("chat-canvas")).toBeVisible();
   await expect(page.getByTestId("live-answer")).toHaveCount(0);
   await expect(page.getByTestId("chat-empty")).toBeVisible();
-  await expect(page.getByTestId("status-line")).toHaveText("");
+  await expect(page.getByTestId("thinking-bar")).toHaveCount(0);
   await expect(page.getByTestId("send-button")).toBeEnabled();
 }
 
@@ -324,21 +324,22 @@ async function installStreamMarks(page: Page) {
     w.__gate0_marks = { start: -1, first: null, complete: null, firstLen: null };
     const tick = () => {
       if (w.__gate0_marks.start < 0) return;
-      const live = document.querySelector("[data-testid='live-answer']")
+      const liveEl = document.querySelector("[data-testid='live-answer']");
+      const live = liveEl
         ?? Array.from(
           document.querySelectorAll("[data-testid='chat-message'][data-role='assistant']"),
         ).pop() ?? null;
-      const status = document.querySelector("[data-testid='status-line']");
       const text = live?.textContent ?? "";
       const now = performance.now();
       if (w.__gate0_marks.first == null && text.length > 0) {
         w.__gate0_marks.first = now;
         w.__gate0_marks.firstLen = text.length;
       }
+      // B10：live 气泡在 Done 时卸载并移交 appended message——liveEl 消失即完成。
       if (
         w.__gate0_marks.complete == null &&
         text.includes(marker) &&
-        (status?.textContent ?? "") === "已完成"
+        liveEl == null
       ) {
         w.__gate0_marks.complete = now;
       }

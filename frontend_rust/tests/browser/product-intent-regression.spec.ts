@@ -179,11 +179,14 @@ test('anonymous verification blocks sending and renews its token before retry', 
   await expect(page.getByTestId('send-button')).toBeDisabled();
   await page.getByRole('button', { name: 'Solve fixture challenge' }).click();
   await page.getByTestId('send-button').click();
-  await expect(page.getByTestId('status-line')).toHaveText('已完成');
+  await expect(
+    page.locator("[data-testid='chat-message'][data-role='assistant']").last(),
+  ).toBeVisible();
   expect(bodies[0].turnstile_token).toBe('verified-1');
-  await expect(page.getByTestId('retry-button')).toHaveCount(0);
+  // B10：重试入口唯一化为消息操作行的「重新生成」；challenge 待解时禁用而非隐藏
+  await expect(page.getByTestId('regenerate-answer-button')).toBeDisabled();
   await page.getByRole('button', { name: 'Solve fixture challenge' }).click();
-  await page.getByTestId('retry-button').click();
+  await page.getByTestId('regenerate-answer-button').click();
   await expect.poll(() => bodies.length).toBe(2);
   expect(bodies[1].turnstile_token).toBe('verified-2');
 });

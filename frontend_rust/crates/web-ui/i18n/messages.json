@@ -1451,6 +1451,10 @@
     "en": "Transport unavailable",
     "zh": "当前环境不可用"
   },
+  "chat.elapsedLabel": {
+    "en": "took {t}",
+    "zh": "用时 {t}"
+  },
   "chat.feedbackDown": {
     "en": "Mark not helpful",
     "zh": "踩回答"
@@ -1698,6 +1702,18 @@
   "chat.statusStreaming": {
     "en": "Generating…",
     "zh": "正在生成回答…"
+  },
+  "chat.thinkingLabel": {
+    "en": "Thinking",
+    "zh": "思考过程"
+  },
+  "chat.thoughtDone": {
+    "en": "Thought",
+    "zh": "已思考"
+  },
+  "chat.thoughtElapsed": {
+    "en": "Thought · took {t}",
+    "zh": "已思考 · 用时 {t}"
   },
   "chat.transcriptLabel": {
     "en": "Messages",

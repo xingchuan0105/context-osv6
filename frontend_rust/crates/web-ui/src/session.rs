@@ -2,6 +2,7 @@ use contracts::{
     chat::{AnswerBlock, ChatMessage},
     workspaces::{ChatSession, ConversationScopeKind},
 };
+use web_sdk::ActivityEntry;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConversationMessage {
@@ -13,6 +14,11 @@ pub struct ConversationMessage {
     pub attachment_names: Vec<String>,
     pub answer_blocks: Vec<AnswerBlock>,
     pub reasoning: Option<String>,
+    /// Done 落定时的本轮耗时（秒），供「已思考 · 用时 Xs」条展示；
+    /// 历史回放没有计时，为 None 时只显示「已思考」。
+    pub thinking_secs: Option<u32>,
+    /// 本轮过程活动（随消息落库，终态折叠条展开可见）
+    pub activities: Vec<ActivityEntry>,
     pub citations: Vec<serde_json::Value>,
     pub tool_results: Vec<serde_json::Value>,
     pub degrade_reasons: Vec<String>,
@@ -37,6 +43,8 @@ impl ConversationMessage {
                 .and_then(|names| serde_json::from_value(names.clone()).ok()).unwrap_or_default(),
             answer_blocks: message.answer_blocks.clone(),
             reasoning: None,
+            thinking_secs: None,
+            activities: Vec::new(),
             citations: message
                 .citations
                 .iter()
@@ -164,6 +172,8 @@ impl ConversationManager {
             content: text.to_string(),
             answer_blocks: Vec::new(),
             reasoning: None,
+            thinking_secs: None,
+            activities: Vec::new(),
             citations: Vec::new(),
             tool_results: Vec::new(),
             degrade_reasons: Vec::new(),
@@ -174,11 +184,13 @@ impl ConversationManager {
 
     /// 记录助手终答。`message_id` 来自 Done 载荷的服务端权威值——丢失它会让
     /// 刚完成的回答在重载历史之前没有 feedback 入口。
+    #[allow(clippy::too_many_arguments)]
     pub fn append_assistant_message(
         &mut self,
         text: &str,
         answer_blocks: Vec<AnswerBlock>,
         reasoning: Option<&str>,
+        activities: Vec<ActivityEntry>,
         citations: Vec<serde_json::Value>,
         tool_results: Vec<serde_json::Value>,
         degrade_reasons: Vec<String>,
@@ -195,6 +207,8 @@ impl ConversationManager {
             content: text.to_string(),
             answer_blocks,
             reasoning: reasoning.map(|s| s.to_string()),
+            thinking_secs: None,
+            activities,
             citations,
             tool_results,
             degrade_reasons,

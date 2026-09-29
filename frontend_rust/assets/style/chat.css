@@ -366,7 +366,7 @@ citations */
 .chat-md td {
     border: 1px solid var(--cos-border);
     padding: 0.25rem 0.5rem;
-}.chat-message-reasoning,
+}.chat-message-thinking,
 .chat-message-citations {
     margin-top: 0.5rem;
     font-size: var(--font-size-control);
@@ -385,23 +385,19 @@ citations */
     padding: 0.5rem 0.75rem;
     background: var(--cos-surface);
     color: var(--cos-text);
-}.chat-activity,
-.chat-reasoning,
+}.chat-thinking,
 .chat-citations {
     border: 1px dashed var(--cos-border);
     border-radius: var(--cos-radius-sm);
     padding: 0.5rem 0.75rem;
     font-size: var(--font-size-control);
     color: var(--cos-text-muted);
-}.chat-activity h2,
-.chat-reasoning h2,
-.chat-citations h2,
-.chat-reasoning summary {
+}.chat-citations h2 {
     font-size: var(--font-size-control);
     margin: 0 0 0.25rem;
 }
 
-.chat-progress-toggle {
+.chat-thinking-toggle {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
@@ -413,21 +409,45 @@ citations */
     cursor: pointer;
     font: inherit;
     font-size: var(--font-size-control);
+    min-height: 1.5rem;
+}
+
+.chat-thinking-label {
+    color: var(--cos-text);
+}
+
+.chat-thinking-sep {
+    color: var(--cos-text-subtle);
+}
+
+.chat-thinking-body {
+    margin-top: 0.375rem;
+}
+
+.chat-thinking-steps {
+    margin: 0 0 0.375rem;
+    padding-left: 1.25rem;
+}
+
+.chat-thinking-summary {
+    margin: 0;
+    white-space: pre-wrap;
+}
+
+.chat-message-thinking summary {
+    cursor: pointer;
+    padding: 0.125rem 0;
 }
 
 .chat-progress-chevron {
     color: var(--cos-text-subtle);
-}
-
-.chat-reasoning summary {
-    cursor: pointer;
-}.chat-activity ul,
+}.chat-thinking ul,
 .chat-citations ul {
     margin: 0;
     padding-left: 1.25rem;
 }
 
-.chat-activity li {
+.chat-thinking li {
     animation: cos-step-in 0.28s var(--ease-standard);
 }.chat-cite-chip,
 .chat-cite-chip-fallback {
@@ -508,13 +528,6 @@ citations */
 .chat-reasoning p {
     margin: 0;
     white-space: pre-wrap;
-}
-
-.chat-status {
-    font-size: var(--font-size-caption);
-    color: var(--cos-text-subtle);
-    min-height: 1em;
-    margin: 0;
 }
 
 .chat-file-tray {
@@ -741,13 +754,6 @@ citations */
 
 
 
-
-.chat-status-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.75rem;
-}
 
 .chat-elapsed {
     font-size: var(--font-size-caption);
