@@ -58,7 +58,7 @@ test.describe('管理后台门禁与概览（E3.5）', () => {
   test('未知管理路由进入 not-found 兜底', async ({ page }) => {
     const errors = collectPageErrors(page, [/Failed to load resource.*404/]);
     await gotoAdmin(page, '/admin/nope', { token: 'poc-test-token' });
-    await expect(page.locator('main.chat-not-found')).toBeVisible();
+    await expect(page.getByTestId('not-found-page')).toBeVisible();
     expect(errors).toEqual([]);
   });
 

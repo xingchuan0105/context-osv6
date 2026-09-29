@@ -27,7 +27,9 @@ test.describe('首页产品根（E4.3）', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('可检索、可分享的个人 AI 知识库');
     await expect(page.getByTestId('home-page')).toContainText('文档入库与问答');
     await expect(page.getByTestId('home-page')).toContainText('核心优势与差异化定位');
-    await expect(page.getByRole('link', { name: '进入应用' })).toHaveAttribute('href', '/chat');
+    await expect(
+      page.getByTestId('home-page').getByRole('link', { name: '进入应用' }),
+    ).toHaveAttribute('href', '/chat');
 
     // canonical + hreflang + JSON-LD（SSR HTML 静态可达，无需 JS；script 内容用 textContent 断言）
     const canonical = page.locator('link[rel="canonical"]');
@@ -44,10 +46,11 @@ test.describe('首页产品根（E4.3）', () => {
 });
 
 test.describe('首页入口路由（E4.3）', () => {
-  test('未登录访问 / 跳转 /login', async ({ page }) => {
+  test('未登录访问 / 呈现轻量首页', async ({ page }) => {
     const errors = collectPageErrors(page);
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await expect(page).toHaveURL(/\/login$/, { timeout: 15_000 });
+    await expect(page.getByTestId('home-page')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('mkt-nav-enter-app')).toHaveAttribute('href', '/chat');
     expect(errors).toEqual([]);
   });
 

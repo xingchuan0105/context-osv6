@@ -19,7 +19,7 @@ for (const width of [390, 768, 1280, 1440]) {
         if (path.startsWith('/admin') || path === '/help') {
           await expect(page.getByTestId('app-top-bar')).toHaveCount(1);
           await expect(page.getByTestId('product-chrome-footer')).toHaveCount(0);
-        } else if (path === '/upgrade/paywall') {
+        } else if (path === '/upgrade/paywall' || path === '/pricing') {
           await expect(page.locator('.focus-shell')).toHaveCount(1);
           await expect(page.getByTestId('session-list')).toHaveCount(0);
         } else {
