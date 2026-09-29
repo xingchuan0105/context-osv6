@@ -27,9 +27,12 @@ pub fn save(workspace: &str, title: &str, content: &str) {
     let _ = (workspace, title, content);
 }
 
-/// Browser-tab draft recovery accompanies explicit confirmation on links and document unload.
+/// Browser-tab draft recovery accompanies an in-app confirmation on links and document unload.
+/// Returns the pending navigation target: intercepted same-tab links land here for the caller
+/// to render a confirm dialog and navigate explicitly on accept.
 /// Browser back/forward can restore the draft from its user/workspace-scoped cache.
-pub fn guard(workspace: Signal<String>, dirty: Signal<bool>) {
+pub fn guard(workspace: Signal<String>, dirty: Signal<bool>) -> RwSignal<Option<String>> {
+    let pending_nav = RwSignal::new(None::<String>);
     #[cfg(target_arch = "wasm32")]
     {
         use wasm_bindgen::{closure::Closure, JsCast};
@@ -37,7 +40,7 @@ pub fn guard(workspace: Signal<String>, dirty: Signal<bool>) {
             if dirty.get_untracked() { ev.prevent_default(); ev.set_return_value(""); }
         });
         on_cleanup(move || unload.remove());
-        let Some(doc) = web_sys::window().and_then(|w| w.document()) else { return; };
+        let Some(doc) = web_sys::window().and_then(|w| w.document()) else { return pending_nav; };
         let click = Closure::wrap(Box::new(move |ev: web_sys::MouseEvent| {
             if !dirty.get_untracked() || ev.button() != 0 || ev.ctrl_key() || ev.meta_key() || ev.shift_key() || ev.alt_key() { return; }
             let Some(link) = ev.target().and_then(|t| t.dyn_into::<web_sys::Element>().ok()).and_then(|el| el.closest("a[href]").ok().flatten()) else { return; };
@@ -46,14 +49,16 @@ pub fn guard(workspace: Signal<String>, dirty: Signal<bool>) {
             let Some(href) = link.get_attribute("href") else { return; };
             let Ok(base) = window.location().href() else { return; };
             let Ok(url) = web_sys::Url::new_with_base(&href, &base) else { return; };
-            if url.pathname() == format!("/chat/p/{}", workspace.get_untracked()) && url.origin() == window.location().origin().unwrap_or_default() { return; }
-            if !window.confirm_with_message(&crate::i18n::t_now("workbench.unsavedNote")).unwrap_or(false) {
-                ev.prevent_default(); ev.stop_immediate_propagation();
-            }
+            if url.origin() != window.location().origin().unwrap_or_default() { return; }
+            if url.pathname() == format!("/chat/p/{}", workspace.get_untracked()) { return; }
+            // 挂起站内导航，交给应用内确认框放行。
+            ev.prevent_default(); ev.stop_immediate_propagation();
+            pending_nav.set(Some(href));
         }) as Box<dyn FnMut(web_sys::MouseEvent)>);
         let _ = doc.add_event_listener_with_callback_and_bool("click", click.as_ref().unchecked_ref(), true);
         let listener = StoredValue::new_local((doc, click));
         on_cleanup(move || { listener.try_with_value(|(doc, click)| { let _ = doc.remove_event_listener_with_callback_and_bool("click", click.as_ref().unchecked_ref(), true); }); });
     }
     let _ = (workspace, dirty);
+    pending_nav
 }

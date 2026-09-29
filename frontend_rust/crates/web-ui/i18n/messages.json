@@ -449,7 +449,7 @@
   },
   "admin.title.workers": {
     "en": "Workers",
-    "zh": "Workers"
+    "zh": "异步队列"
   },
   "admin.unblockAction": {
     "en": "Unblock",
@@ -891,13 +891,25 @@
     "en": " and ",
     "zh": " 与 "
   },
+  "auth.consentAriaLabel": {
+    "en": "Agree to the Terms of Service and Privacy Policy",
+    "zh": "同意用户协议与隐私政策"
+  },
   "auth.consentPrefix": {
     "en": "I have read and agree to the ",
     "zh": "我已阅读并同意 "
   },
+  "auth.emailInvalid": {
+    "en": "Enter a valid email address",
+    "zh": "请输入有效的邮箱地址"
+  },
   "auth.hasAccountCta": {
     "en": "Already have an account? Sign in",
     "zh": "已有账号？立即登录"
+  },
+  "auth.hidePassword": {
+    "en": "Hide password",
+    "zh": "隐藏密码"
   },
   "auth.loginAria": {
     "en": "Sign in",
@@ -918,6 +930,10 @@
   "auth.nameNickname": {
     "en": "Name / nickname",
     "zh": "姓名 / 昵称"
+  },
+  "auth.namePlaceholder": {
+    "en": "How should we address you",
+    "zh": "希望我们怎么称呼你"
   },
   "auth.needEmailPassword": {
     "en": "Enter email and password",
@@ -958,10 +974,6 @@
   "auth.resetCodeSentTo": {
     "en": "Code sent to {email}",
     "zh": "验证码已发送至 {email}"
-  },
-  "auth.resetConfirmNew": {
-    "en": "Confirm new password",
-    "zh": "确认新密码"
   },
   "auth.resetFailedDetail": {
     "en": "Reset failed: {error}",
@@ -1035,13 +1047,13 @@
     "en": "Verify code",
     "zh": "核验验证码"
   },
+  "auth.showPassword": {
+    "en": "Show password",
+    "zh": "显示密码"
+  },
   "auth.resetVerifying": {
     "en": "Verifying…",
     "zh": "核验中…"
-  },
-  "authConfirmPasswordLabel": {
-    "en": "Confirm password",
-    "zh": "确认密码"
   },
   "authCreateAccount": {
     "en": "Create account",
@@ -1166,10 +1178,6 @@
   "authPasswordMinLengthRequired": {
     "en": "Password must be at least 8 characters.",
     "zh": "密码至少需要 8 位。"
-  },
-  "authPasswordMismatch": {
-    "en": "Passwords do not match.",
-    "zh": "两次输入的密码不一致。"
   },
   "authReferralCodeHint": {
     "en": "Optional — both sides get ¥5 credit",
@@ -2906,6 +2914,14 @@
   "nav.renameSession": {
     "en": "Rename conversation",
     "zh": "重命名会话"
+  },
+  "nav.deleteSession": {
+    "en": "Delete conversation",
+    "zh": "删除会话"
+  },
+  "nav.deleteSessionConfirm": {
+    "en": "Delete conversation \"{name}\"? This cannot be undone.",
+    "zh": "删除会话「{name}」？此操作不可恢复。"
   },
   "nav.search": {
     "en": "Search",
@@ -6210,6 +6226,14 @@
   "workbench.unsavedNote": {
     "en": "This note is not saved to the project. Leave this page? Its draft can be recovered in this browser tab.",
     "zh": "笔记尚未保存到项目。确定离开？草稿可在此浏览器标签页中恢复。"
+  },
+  "workbench.unsavedNoteLeave": {
+    "en": "Leave anyway",
+    "zh": "仍要离开"
+  },
+  "workbench.unsavedNoteTitle": {
+    "en": "Unsaved note",
+    "zh": "未保存的笔记"
   },
   "workbench.uploadFailed": {
     "en": "Upload failed: {error}",

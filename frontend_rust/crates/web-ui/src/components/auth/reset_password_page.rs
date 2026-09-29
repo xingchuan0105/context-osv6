@@ -1,4 +1,5 @@
 use crate::api_base::poc_api_base;
+use crate::components::auth::AuthPasswordField;
 use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::i18n::{tf_now, t_now, use_i18n};
 use leptos::prelude::*;
@@ -190,25 +191,20 @@ pub fn ResetPasswordConfirmPage() -> impl IntoView {
     let query_map = use_query_map();
     let ticket = Signal::derive(move || query_map.with(|q| q.get("ticket").unwrap_or_default()));
     let new_password = RwSignal::new(String::new());
-    let confirm_password = RwSignal::new(String::new());
     let error = RwSignal::new(None::<String>);
     let success = RwSignal::new(false);
     let loading = RwSignal::new(false);
+    let password_error = RwSignal::new(None::<String>);
 
     let on_submit = {
         let navigate = navigate.clone();
         move |ev: leptos::ev::SubmitEvent| {
             ev.prevent_default();
             let pass_val = new_password.get();
-            let confirm_val = confirm_password.get();
             let ticket_val = ticket.get();
 
             if pass_val.len() < 8 {
                 error.set(Some(t_now("auth.resetNeedPassword")));
-                return;
-            }
-            if pass_val != confirm_val {
-                error.set(Some(t_now("authPasswordMismatch")));
                 return;
             }
             if ticket_val.is_empty() {
@@ -251,32 +247,18 @@ pub fn ResetPasswordConfirmPage() -> impl IntoView {
                 </header>
                 <form class="auth-form" on:submit=on_submit>
                     <Show when=move || !success.get()>
-                        <div class="auth-field">
-                            <label for="new-password">{move || i18n.t("auth.resetNewPasswordField")}</label>
-                            <input
-                                id="new-password"
-                                type="password"
-                                data-testid="new-password"
-                                placeholder="••••••••"
-                                prop:value=move || new_password.get()
-                                on:input=move |ev| new_password.set(event_target_value(&ev))
-                                required
-                            />
-                        </div>
-                    </Show>
-                    <Show when=move || !success.get()>
-                        <div class="auth-field">
-                            <label for="confirm-new-password">{move || i18n.t("auth.resetConfirmNew")}</label>
-                            <input
-                                id="confirm-new-password"
-                                type="password"
-                                data-testid="confirm-new-password"
-                                placeholder="••••••••"
-                                prop:value=move || confirm_password.get()
-                                on:input=move |ev| confirm_password.set(event_target_value(&ev))
-                                required
-                            />
-                        </div>
+                        <AuthPasswordField
+                            id="new-password"
+                            label_key="auth.resetNewPasswordField"
+                            test_id="new-password"
+                            autocomplete="new-password"
+                            value=new_password
+                            field_error=password_error
+                            on_blur=Callback::new(move |_| {
+                                let v = new_password.get_untracked();
+                                password_error.set((!v.is_empty() && v.len() < 8).then(|| t_now("authPasswordMinLengthRequired")));
+                            })
+                        />
                     </Show>
                     {move || {
                         error.get().map(|msg| {

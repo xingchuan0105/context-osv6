@@ -74,6 +74,54 @@
     color: var(--cos-text-secondary);
 }
 
+.auth-optional {
+    margin-left: 0.375rem;
+    color: var(--cos-text-subtle);
+    font-size: var(--font-size-caption);
+}
+
+.auth-field-error {
+    color: var(--cos-error);
+    font-size: var(--font-size-caption);
+    margin: 0;
+}
+
+.auth-field input[aria-invalid="true"] {
+    border-color: var(--cos-error);
+}
+
+.auth-password-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.auth-password-wrap input {
+    width: 100%;
+    padding-right: 2.5rem;
+}
+
+.auth-password-toggle {
+    position: absolute;
+    right: 0.375rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: var(--cos-radius-sm);
+    background: transparent;
+    color: var(--cos-text-subtle);
+    cursor: pointer;
+    padding: 0;
+}
+
+.auth-password-toggle:hover {
+    color: var(--cos-text);
+    background: var(--cos-bg-secondary);
+}
+
 .auth-card .cos-btn {
     margin-top: 0.5rem;
 }
@@ -99,9 +147,20 @@
     font-size: var(--font-size-control);
 }
 
-.auth-link {
+.auth-link,
+.auth-field-checkbox a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
     color: var(--cos-primary);
     text-decoration: none;
+}
+
+/* 触控目标下限：复选框本体纳入 24px 可点区（label 包裹仍提供更大的点击面）。 */
+.auth-field-checkbox input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+    flex: none;
 }
 
 .auth-link:hover {

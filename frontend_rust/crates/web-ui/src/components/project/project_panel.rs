@@ -6,7 +6,8 @@ use crate::i18n::{t_now, use_i18n};
 use contracts::documents::Document;
 use contracts::workspaces::{Workspace, WorkspaceNote};
 use leptos::prelude::*;
-use leptos_router::hooks::query_signal;
+use leptos_router::hooks::{query_signal, use_navigate};
+use leptos_router::NavigateOptions;
 use std::collections::HashSet;
 use web_sdk::{BrowserRestClient, SESSION_FILE_ACCEPT};
 
@@ -255,7 +256,7 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
             crate::components::notes::draft::save(&wid, &title, &content);
         }
     });
-    crate::components::notes::draft::guard(
+    let pending_nav = crate::components::notes::draft::guard(
         workspace_id,
         Signal::derive(move || {
             !store.new_note_title.get().is_empty() || !store.new_note_content.get().is_empty()
@@ -663,6 +664,30 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                     </CosButton>
                 </form>
             </Show>
+        </AppDialog>
+        <AppDialog
+            open=Signal::derive(move || pending_nav.get().is_some())
+            title_key="workbench.unsavedNoteTitle"
+            test_id="unsaved-note-dialog"
+            on_close=Callback::new(move |_| pending_nav.set(None))
+        >
+            <p class="chat-error">{move || i18n.t("workbench.unsavedNote")}</p>
+            <div class="cos-btn-row">
+                <CosButton test_id="unsaved-note-stay" on_click=Callback::new(move |_| pending_nav.set(None))>
+                    {move || i18n.t("commonCancel")}
+                </CosButton>
+                <CosButton kind=CosButtonKind::Primary test_id="unsaved-note-leave" on_click={
+                    let navigate = use_navigate();
+                    Callback::new(move |_| {
+                        if let Some(href) = pending_nav.get_untracked() {
+                            pending_nav.set(None);
+                            navigate(&href, NavigateOptions::default());
+                        }
+                    })
+                }>
+                    {move || i18n.t("workbench.unsavedNoteLeave")}
+                </CosButton>
+            </div>
         </AppDialog>
     }
 }

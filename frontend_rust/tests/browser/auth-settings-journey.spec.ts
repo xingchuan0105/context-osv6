@@ -64,7 +64,6 @@ test.describe('账号注册流程（E3.1）', () => {
     await page.getByTestId('register-name').fill('Bob');
     await page.getByTestId('register-email').fill('bob@example.com');
     await page.getByTestId('register-password').fill('secret1234');
-    await page.getByTestId('register-confirm-password').fill('secret1234');
 
     // 未同意条款前点击
     await page.getByTestId('register-submit').click();
@@ -100,7 +99,6 @@ test.describe('密码重置流程（E3.1）', () => {
     // 3. 设置新密码
     await expect(page).toHaveURL(/\/reset-password\/confirm\?ticket=/);
     await page.getByTestId('new-password').fill('newSecret123');
-    await page.getByTestId('confirm-new-password').fill('newSecret123');
     await page.getByTestId('reset-confirm-submit').click();
 
     const success = page.getByTestId('reset-success');

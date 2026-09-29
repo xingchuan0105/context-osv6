@@ -96,6 +96,8 @@ pub fn ChatPage(
     let delete_project = RwSignal::new(None::<Workspace>);
     let rename_session = RwSignal::new(None::<String>);
     let rename_session_value = RwSignal::new(String::new());
+    // 会话删除接口无恢复路径：先经应用内确认框，确认后再发请求。
+    let delete_session_pending = RwSignal::new(None::<(String, String, Option<String>)>);
     let rail_action_busy = RwSignal::new(false);
     let rail_action_error = RwSignal::new(None::<String>);
     let (panel_param, set_panel_param) = query_signal::<String>("panel");
@@ -659,9 +661,8 @@ pub fn ChatPage(
         ))
     });
 
-    // 会话行：个人区与项目嵌套区共用。pin 直接翻转；rename 走对话框；
-    // delete 直接执行，删除当前会话时导航回容器页。
-    let navigate_rows = navigate.clone();
+    // 会话行：个人区与项目嵌套区共用。pin 直接翻转；rename/delete 走对话框；
+    // 删除当前会话时导航回容器页。
     let session_row: Callback<ChatSession, AnyView> = Callback::new(move |session: ChatSession| {
         let sid = session.id.clone();
         let current_sid = sid.clone();
@@ -671,7 +672,6 @@ pub fn ChatPage(
         let sid_delete = sid.clone();
         let ws_of_session = session.workspace_id.clone();
         let session_for_open = session.clone();
-        let navigate = navigate_rows.clone();
         let title = session
             .title
             .as_deref()
@@ -679,6 +679,7 @@ pub fn ChatPage(
             .filter(|t| !t.is_empty())
             .map(str::to_string)
             .unwrap_or_else(|| i18n.t("chat.untitled"));
+        let title_for_delete = title.clone();
         let pinned = session.pinned;
         view! {
             <li class="rail-session-item" data-testid="session-item" data-session-id=sid.clone()>
@@ -726,32 +727,7 @@ pub fn ChatPage(
                             rename_session.set(Some(sid_rename.clone()));
                         })/>
                     <CosIconButton icon=Icon::Trash kind=CosButtonKind::Danger size=CosButtonSize::Sm test_id="delete-session" aria_label=move || i18n.t("dashboardActionDelete") disabled=move || rail_action_busy.get() on_click=Callback::new(move |_| {
-                            let tok = token.get_untracked();
-                            if tok.is_empty() || rail_action_busy.get_untracked() { return; }
-                            rail_action_busy.set(true);
-                            rail_action_error.set(None);
-                            let sid = sid_delete.clone();
-                            let ws_id = ws_of_session.clone();
-                            let navigate = navigate.clone();
-                            leptos::task::spawn_local(async move {
-                                let result = BrowserRestClient::new(&poc_api_base(), Some(tok.clone()))
-                                    .delete_session(&sid)
-                                    .await;
-                                rail_action_busy.set(false);
-                                match result {
-                                    Ok(()) => {
-                                        spawn_refresh_sessions(model, Some(tok), None, Some(workspaces_gen));
-                                        let still_current = model.with_untracked(|m| {
-                                            m.manager().active.session_id.as_deref() == Some(sid.as_str())
-                                        });
-                                        if still_current {
-                                            let dest = ws_id.map(|w| format!("/chat/p/{w}")).unwrap_or_else(|| "/chat".to_string());
-                                            navigate(&dest, NavigateOptions { scroll: false, ..Default::default() });
-                                        }
-                                    }
-                                    Err(err) => rail_action_error.set(Some(err.to_string())),
-                                }
-                            });
+                            delete_session_pending.set(Some((sid_delete.clone(), title_for_delete.clone(), ws_of_session.clone())));
                         })/>
                 </span>
             </li>
@@ -1417,7 +1393,7 @@ pub fn ChatPage(
                     workspace_id=Signal::derive(move || route_workspace_id.get().unwrap_or_default())
                 />
             </Show>
-            {let navigate = navigate.clone(); (!embedded).then(move || view! {
+            {let navigate = navigate.clone(); let navigate_del = navigate.clone(); (!embedded).then(move || view! {
                 <SearchPalette
                     open=palette_open
                     projects=Signal::derive(move || workspaces.get())
@@ -1550,6 +1526,52 @@ pub fn ChatPage(
                                 });
                             })>
                             {move || i18n.t("commonSave")}
+                        </CosButton>
+                    </div>
+                </AppDialog>
+                // 会话删除（后端无恢复接口，二次确认后硬删；删除当前会话时退回容器页）
+                <AppDialog
+                    open=Signal::derive(move || delete_session_pending.get().is_some())
+                    title_key="nav.deleteSession"
+                    test_id="delete-session-dialog"
+                    on_close=Callback::new(move |_| delete_session_pending.set(None))
+                >
+                    <p class="chat-error">{move || {
+                        delete_session_pending.get().map(|(_, title, _)| i18n.tf("nav.deleteSessionConfirm", &[("name", &title)]))
+                    }}</p>
+                    <div class="cos-btn-row">
+                        <CosButton on_click=Callback::new(move |_| delete_session_pending.set(None))>
+                            {move || i18n.t("commonCancel")}
+                        </CosButton>
+                        <CosButton kind=CosButtonKind::Danger test_id="delete-session-confirm" disabled=move || rail_action_busy.get() on_click=Callback::new(move |_| {
+                                let Some((sid, _, ws_id)) = delete_session_pending.get_untracked() else { return; };
+                                let tok = token.get_untracked();
+                                if tok.is_empty() { return; }
+                                rail_action_busy.set(true);
+                                rail_action_error.set(None);
+                                let navigate = navigate_del.clone();
+                                leptos::task::spawn_local(async move {
+                                    let result = BrowserRestClient::new(&poc_api_base(), Some(tok.clone()))
+                                        .delete_session(&sid)
+                                        .await;
+                                    rail_action_busy.set(false);
+                                    match result {
+                                        Ok(()) => {
+                                            delete_session_pending.set(None);
+                                            spawn_refresh_sessions(model, Some(tok), None, Some(workspaces_gen));
+                                            let still_current = model.with_untracked(|m| {
+                                                m.manager().active.session_id.as_deref() == Some(sid.as_str())
+                                            });
+                                            if still_current {
+                                                let dest = ws_id.map(|w| format!("/chat/p/{w}")).unwrap_or_else(|| "/chat".to_string());
+                                                navigate(&dest, NavigateOptions { scroll: false, ..Default::default() });
+                                            }
+                                        }
+                                        Err(err) => rail_action_error.set(Some(err.to_string())),
+                                    }
+                                });
+                            })>
+                            {move || i18n.t("commonConfirmDelete")}
                         </CosButton>
                     </div>
                 </AppDialog>
@@ -2025,15 +2047,23 @@ fn scroll_transcript_to_bottom() {
 }
 
 /// 浮钮点击走平滑滚动；流式跟随仍用瞬时定位避免追赶动画。
+/// prefers-reduced-motion 下退化为瞬时定位，与全局动效降级一致。
 fn scroll_transcript_to_bottom_smooth() {
     #[cfg(target_arch = "wasm32")]
     {
-        if let Some(document) = web_sys::window().and_then(|w| w.document()) {
+        let Some(window) = web_sys::window() else { return; };
+        let reduce = window
+            .match_media("(prefers-reduced-motion: reduce)")
+            .ok()
+            .flatten()
+            .map(|m| m.matches())
+            .unwrap_or(false);
+        if let Some(document) = window.document() {
             if let Ok(Some(scroller)) = document.query_selector("[data-testid=\"chat-transcript\"]")
             {
                 let options = web_sys::ScrollToOptions::new();
                 options.set_top(scroller.scroll_height() as f64);
-                options.set_behavior(web_sys::ScrollBehavior::Smooth);
+                options.set_behavior(if reduce { web_sys::ScrollBehavior::Instant } else { web_sys::ScrollBehavior::Smooth });
                 scroller.scroll_to_with_scroll_to_options(&options);
             }
         }

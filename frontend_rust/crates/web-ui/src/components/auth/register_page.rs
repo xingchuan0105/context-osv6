@@ -1,4 +1,5 @@
 use crate::api_base::poc_api_base;
+use crate::components::auth::{email_looks_valid, AuthPasswordField};
 use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::i18n::{tf_now, t_now, use_i18n};
 use leptos::prelude::*;
@@ -15,10 +16,11 @@ pub fn RegisterPage() -> impl IntoView {
     let full_name = RwSignal::new(String::new());
     let email = RwSignal::new(String::new());
     let password = RwSignal::new(String::new());
-    let confirm_password = RwSignal::new(String::new());
     let consent = RwSignal::new(false);
     let error = RwSignal::new(None::<String>);
     let loading = RwSignal::new(false);
+    let email_error = RwSignal::new(None::<String>);
+    let password_error = RwSignal::new(None::<String>);
 
     let nav_for_effect = navigate.clone();
     Effect::new(move |_| {
@@ -33,19 +35,19 @@ pub fn RegisterPage() -> impl IntoView {
             ev.prevent_default();
             let email_val = email.get().trim().to_string();
             let pass_val = password.get();
-            let confirm_val = confirm_password.get();
             let name_val = full_name.get().trim().to_string();
 
             if email_val.is_empty() || pass_val.is_empty() {
                 error.set(Some(t_now("auth.registerNeedFields")));
                 return;
             }
-            if pass_val.len() < 8 {
-                error.set(Some(t_now("auth.resetNeedPassword")));
+            if !email_looks_valid(&email_val) {
+                email_error.set(Some(t_now("auth.emailInvalid")));
+                error.set(Some(t_now("auth.registerNeedFields")));
                 return;
             }
-            if pass_val != confirm_val {
-                error.set(Some(t_now("authPasswordMismatch")));
+            if pass_val.len() < 8 {
+                error.set(Some(t_now("auth.resetNeedPassword")));
                 return;
             }
             if !consent.get() {
@@ -101,12 +103,15 @@ pub fn RegisterPage() -> impl IntoView {
                 </header>
                 <form class="auth-form" on:submit=on_submit>
                     <div class="auth-field">
-                        <label for="reg-name">{move || i18n.t("auth.nameNickname")}</label>
+                        <label for="reg-name">
+                            {move || i18n.t("auth.nameNickname")}
+                            <span class="auth-optional">{move || i18n.t("authOptional")}</span>
+                        </label>
                         <input
                             id="reg-name"
                             type="text"
                             data-testid="register-name"
-                            placeholder=move || i18n.t("authOptional")
+                            placeholder=move || i18n.t("auth.namePlaceholder")
                             prop:value=move || full_name.get()
                             on:input=move |ev| full_name.set(event_target_value(&ev))
                         />
@@ -118,40 +123,43 @@ pub fn RegisterPage() -> impl IntoView {
                             type="email"
                             data-testid="register-email"
                             placeholder="you@example.com"
+                            aria-invalid=move || email_error.get().is_some().to_string()
+                            aria-describedby="reg-email-error"
                             prop:value=move || email.get()
-                            on:input=move |ev| email.set(event_target_value(&ev))
+                            on:input=move |ev| {
+                                email.set(event_target_value(&ev));
+                                email_error.set(None);
+                            }
+                            on:blur=move |_| {
+                                let v = email.get_untracked().trim().to_string();
+                                email_error.set((!v.is_empty() && !email_looks_valid(&v)).then(|| t_now("auth.emailInvalid")));
+                            }
                             required
                         />
+                        {move || {
+                            email_error.get().map(|msg| {
+                                view! { <p class="auth-field-error" id="reg-email-error" role="alert" data-testid="register-email-error">{msg}</p> }
+                            })
+                        }}
                     </div>
-                    <div class="auth-field">
-                        <label for="reg-password">{move || i18n.t("auth.passwordMinField")}</label>
-                        <input
-                            id="reg-password"
-                            type="password"
-                            data-testid="register-password"
-                            placeholder="••••••••"
-                            prop:value=move || password.get()
-                            on:input=move |ev| password.set(event_target_value(&ev))
-                            required
-                        />
-                    </div>
-                    <div class="auth-field">
-                        <label for="reg-confirm">{move || i18n.t("authConfirmPasswordLabel")}</label>
-                        <input
-                            id="reg-confirm"
-                            type="password"
-                            data-testid="register-confirm-password"
-                            placeholder="••••••••"
-                            prop:value=move || confirm_password.get()
-                            on:input=move |ev| confirm_password.set(event_target_value(&ev))
-                            required
-                        />
-                    </div>
+                    <AuthPasswordField
+                        id="reg-password"
+                        label_key="auth.passwordMinField"
+                        test_id="register-password"
+                        autocomplete="new-password"
+                        value=password
+                        field_error=password_error
+                        on_blur=Callback::new(move |_| {
+                            let v = password.get_untracked();
+                            password_error.set((!v.is_empty() && v.len() < 8).then(|| t_now("authPasswordMinLengthRequired")));
+                        })
+                    />
                     <div class="auth-field-checkbox">
                         <label>
                             <input
                                 type="checkbox"
                                 data-testid="consent-checkbox"
+                                aria-label=move || i18n.t("auth.consentAriaLabel")
                                 prop:checked=move || consent.get()
                                 on:change=move |ev| consent.set(event_target_checked(&ev))
                             />

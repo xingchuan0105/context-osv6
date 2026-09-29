@@ -54,7 +54,7 @@ paywall */
     position: absolute;
     top: 1rem;
     right: 1rem;
-    font-size: var(--font-size-overline);
+    font-size: var(--font-size-caption);
     background: var(--cos-primary);
     color: var(--cos-primary-foreground);
     padding: 0.125rem 0.5rem;

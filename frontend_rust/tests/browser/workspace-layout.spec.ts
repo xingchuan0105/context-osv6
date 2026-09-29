@@ -85,8 +85,10 @@ test('note draft recovers after leaving and returning to its workspace', async (
   await page.getByTestId('note-title-input').fill('恢复笔记');
   await page.locator('.note-editor-host [contenteditable="true"]').fill('属于材料工作区');
   await page.keyboard.press('Escape');
-  page.once('dialog', dialog => dialog.accept());
   await page.getByTestId('app-topbar-brand').click();
+  // 应用内确认框接管离开确认：先拦截，确认后才导航。
+  await expect(page.getByTestId('unsaved-note-dialog')).toBeVisible();
+  await page.getByTestId('unsaved-note-leave').click();
   await expect(page).toHaveURL(/\/chat$/);
   await page.goBack();
   await expect(page.getByTestId('note-title-input')).toHaveValue('恢复笔记');

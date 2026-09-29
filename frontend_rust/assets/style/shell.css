@@ -192,6 +192,9 @@ product footer. */
 }
 
 .product-chrome-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
     color: var(--cos-text-muted);
     text-decoration: none;
 }.product-chrome-footer a:hover,

@@ -56,6 +56,7 @@ web-sys = { workspace = true, features = [
     "ScrollToOptions",
     "Storage",
     "HtmlDocument",
+    "MediaQueryList",
     "MediaDevices",
     "MediaRecorder",
     "MediaStream",

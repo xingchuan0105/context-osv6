@@ -25,13 +25,59 @@ desktop product */
     margin: 0;
 }
 
+.help-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-top: 0.5rem;
+}
+
+.help-search-icon {
+    position: absolute;
+    left: 0.75rem;
+    color: var(--cos-text-subtle);
+    pointer-events: none;
+}
+
+.help-search-input {
+    width: 100%;
+    min-height: 36px;
+    padding: 0.5rem 0.75rem 0.5rem 2.25rem;
+    border: 1px solid var(--cos-border);
+    border-radius: var(--cos-radius-sm);
+    background: var(--cos-surface);
+    color: var(--cos-text);
+    font: inherit;
+    font-size: var(--font-size-body);
+}
+
 .help-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.help-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+}
+
+.help-group-title {
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-medium);
+    color: var(--cos-text-subtle);
+    margin: 0;
+}
+
+.help-group-cards {
     display: flex;
     flex-direction: column;
     gap: 0.875rem;
 }
 
 .help-card {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -43,7 +89,28 @@ desktop product */
 
 .help-card-title {
     font-size: var(--font-size-body-lg);
+    font-weight: var(--font-weight-regular);
     margin: 0;
+}
+
+/* 整卡可点：标题链接的 ::after 铺满卡面；卡内二级链接保持独立点击层。 */
+.help-card-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    color: var(--cos-text);
+    text-decoration: none;
+}
+
+.help-card-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+
+.help-card:hover .help-card-link {
+    color: var(--cos-accent);
 }
 
 .help-card-desc {
@@ -53,7 +120,27 @@ desktop product */
     margin: 0;
 }
 
+.help-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+.help-card-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 24px;
+    color: var(--cos-accent);
+    font-size: var(--font-size-control);
+    text-decoration: none;
+    pointer-events: none;
+}
+
 .help-card-links {
+    position: relative;
+    z-index: var(--z-base);
     display: flex;
     gap: 1rem;
 }
@@ -64,6 +151,14 @@ desktop product */
     min-height: 24px;
     color: var(--cos-accent);
     font-size: var(--font-size-caption);
+}
+
+.help-empty {
+    color: var(--cos-text-subtle);
+    font-size: var(--font-size-body);
+    margin: 0;
+    padding: 1.5rem 0;
+    text-align: center;
 }
 
 .help-article-section {
@@ -146,6 +241,15 @@ desktop product */
     font-size: var(--font-size-control);
     margin: 0;
     line-height: 1.6;
+}
+
+.pub-muted a,
+.pub-list a,
+.pub-p a,
+.chat-not-found a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
 }
 
 .pub-muted a {
@@ -415,6 +519,14 @@ desktop product */
 .legal-footer {
     display: flex;
     justify-content: center;
+}
+
+.legal-footer a,
+.legal-footer-links a,
+.legal-footer-content a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
 }
 
 .legal-footer a {

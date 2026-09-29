@@ -235,7 +235,13 @@
     border: 1px solid var(--cos-border);
     border-radius: var(--cos-radius-sm);
     gap: 0.5rem;
-}.rail-doc-info,
+}.rail-doc-select input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+    flex: none;
+}
+
+.rail-doc-info,
 .rail-note-info {
     display: flex;
     flex-direction: column;

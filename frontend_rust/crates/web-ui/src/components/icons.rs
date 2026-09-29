@@ -38,6 +38,7 @@ pub enum Icon {
     Link,
     Key,
     Eye,
+    EyeOff,
     Check,
     // 链接 / 方向
     ChevronDown,
@@ -183,6 +184,9 @@ impl Icon {
             }.into_any(),
             Icon::Eye => view! {
                 <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+            }.into_any(),
+            Icon::EyeOff => view! {
+                <path d="M10.73 5.08A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.39-1.61"/><path d="m2 2 20 20"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
             }.into_any(),
             Icon::Check => view! {
                 <path d="M20 6 9 17l-5-5"/>
