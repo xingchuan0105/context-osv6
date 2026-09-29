@@ -57,6 +57,7 @@ pub fn HelpPage() -> impl IntoView {
                         "服务条款、隐私政策与开源许可清单。"
                     </p>
                     <div class="help-card-links">
+                        <a href="/legal">"全部条款"</a>
                         <a href="/legal/terms">"服务条款"</a>
                         <a href="/legal/privacy">"隐私政策"</a>
                         <a href="/legal/licenses">"开源许可"</a>

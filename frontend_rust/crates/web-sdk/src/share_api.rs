@@ -108,3 +108,23 @@ pub fn parse_public_user_shares(body: &[u8]) -> Result<PublicUserShares, Transpo
     }
     response.data.ok_or(TransportError::EmptyBody)
 }
+
+pub fn share_quota_url(base_url: &str) -> String {
+    format!("{}/api/v1/share/quota", trim_base_url(base_url))
+}
+
+pub fn parse_share_quota(body: &[u8]) -> Result<contracts::share::ShareQuotaSummary, TransportError> {
+    #[derive(serde::Deserialize)]
+    struct QuotaResponse {
+        success: Option<bool>,
+        data: Option<contracts::share::ShareQuotaSummary>,
+    }
+    if let Ok(resp) = serde_json::from_slice::<QuotaResponse>(body) {
+        if resp.success == Some(true) {
+            if let Some(data) = resp.data {
+                return Ok(data);
+            }
+        }
+    }
+    serde_json::from_slice(body).map_err(TransportError::from)
+}

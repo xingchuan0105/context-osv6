@@ -1,8 +1,5 @@
 use crate::api_base::poc_api_base;
-use crate::components::icons::ContextOsMark;
-use crate::components::shell::AccountMenu;
 use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
-use crate::routes::dest;
 use contracts::share::{AccessLogEntry, MemberRow, ShareAnalyticsResponse, ShareSettings};
 use leptos::prelude::*;
 use leptos_router::hooks::use_params;
@@ -192,11 +189,32 @@ fn trend_series(analytics: &ShareAnalyticsResponse, days: i64) -> Vec<(String, i
     series
 }
 
+/// 分享中心标签：link=链接与权限 / members=成员 / insights=访问洞察 / activity=活动。
+/// 未知或缺失 tab 回落 link（拓扑 §3.6）。
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ShareTab {
+    Link,
+    Members,
+    Insights,
+    Activity,
+}
+
+fn parse_share_tab(raw: Option<&str>) -> ShareTab {
+    match raw {
+        Some("members") => ShareTab::Members,
+        Some("insights") => ShareTab::Insights,
+        Some("activity") => ShareTab::Activity,
+        _ => ShareTab::Link,
+    }
+}
+
 #[component]
 pub fn WorkspaceSharePage() -> impl IntoView {
     let i18n = crate::i18n::use_i18n();
     let token = expect_context::<RwSignal<String>>();
     let params = use_params::<ShareParams>();
+    let query = leptos_router::hooks::use_query_map();
+    let navigate = leptos_router::hooks::use_navigate();
     let workspace_id = Signal::derive(move || {
         params
             .read()
@@ -204,6 +222,9 @@ pub fn WorkspaceSharePage() -> impl IntoView {
             .ok()
             .and_then(|p| p.workspace_id.clone())
             .unwrap_or_default()
+    });
+    let active_tab = Signal::derive(move || {
+        parse_share_tab(query.read().get("tab").as_deref())
     });
     let current_token = move || {
         let ctx = token.get_untracked();
@@ -219,16 +240,20 @@ pub fn WorkspaceSharePage() -> impl IntoView {
     let settings_loading = RwSignal::new(true);
     let members = RwSignal::new(None::<Vec<MemberRow>>);
     let members_error = RwSignal::new(false);
-    let members_loading = RwSignal::new(true);
+    let members_loading = RwSignal::new(false);
+    let members_started = RwSignal::new(false);
     let analytics = RwSignal::new(None::<ShareAnalyticsResponse>);
     let analytics_error = RwSignal::new(None::<String>);
-    let analytics_loading = RwSignal::new(true);
+    let analytics_loading = RwSignal::new(false);
+    let analytics_started = RwSignal::new(false);
     let logs = RwSignal::new(None::<Vec<AccessLogEntry>>);
     let logs_error = RwSignal::new(false);
-    let logs_loading = RwSignal::new(true);
+    let logs_loading = RwSignal::new(false);
+    let logs_started = RwSignal::new(false);
 
     let validity = RwSignal::new(Validity::D30);
     let validity_touched = RwSignal::new(false);
+    let pending_validity = RwSignal::new(None::<Validity>);
     let busy = RwSignal::new(false);
     let copied = RwSignal::new(false);
     let action_error = RwSignal::new(None::<String>);
@@ -240,8 +265,12 @@ pub fn WorkspaceSharePage() -> impl IntoView {
     let trend_days = RwSignal::new(7_i64);
     let origin = RwSignal::new(String::new());
     let retry = RwSignal::new(0_u64);
+    let members_retry = RwSignal::new(0_u64);
+    let analytics_retry = RwSignal::new(0_u64);
+    let logs_retry = RwSignal::new(0_u64);
 
     let wid_signal = workspace_id;
+    // 分享设置挂载即取（link 标签的开关/链接/状态徽标都依赖它）。
     Effect::new(move |_| {
         #[cfg(target_arch = "wasm32")]
         if let Some(window) = web_sys::window() {
@@ -254,82 +283,104 @@ pub fn WorkspaceSharePage() -> impl IntoView {
         let tok = current_token();
         if wid.is_empty() || tok.is_empty() {
             settings_loading.set(false);
-            members_loading.set(false);
-            analytics_loading.set(false);
-            logs_loading.set(false);
             if tok.is_empty() {
                 settings_error.set(Some(i18n.t("shareCenter.loginRequired")));
             }
             return;
         }
-        let base = poc_api_base();
         settings_loading.set(true);
         settings_error.set(None);
+        let wid2 = wid.clone();
+        leptos::task::spawn_local(async move {
+            let result = BrowserRestClient::new(&poc_api_base(), Some(tok))
+                .get_share_settings(&wid2)
+                .await;
+            if wid_signal.try_get_untracked().as_deref() != Some(wid2.as_str()) { return; }
+            match result {
+                Ok(s) => settings.set(Some(s)),
+                Err(err) => settings_error.set(Some(err.to_string())),
+            }
+            settings_loading.set(false);
+        });
+    });
+
+    // 成员/洞察/活动数据按标签首次激活懒加载；已加载数据切回不重取。
+    Effect::new(move |_| {
+        let _ = members_retry.get();
+        if active_tab.get() != ShareTab::Members || members_started.get() {
+            return;
+        }
+        let wid = wid_signal.get();
+        let tok = current_token();
+        if wid.is_empty() || tok.is_empty() {
+            members_started.set(true);
+            return;
+        }
+        members_started.set(true);
         members_loading.set(true);
         members_error.set(false);
+        leptos::task::spawn_local(async move {
+            let result = BrowserRestClient::new(&poc_api_base(), Some(tok))
+                .list_members(&wid)
+                .await;
+            match result {
+                Ok(resp) => members.set(Some(resp.members)),
+                Err(_) => members_error.set(true),
+            }
+            members_loading.set(false);
+        });
+    });
+
+    Effect::new(move |_| {
+        let _ = analytics_retry.get();
+        if active_tab.get() != ShareTab::Insights || analytics_started.get() {
+            return;
+        }
+        let wid = wid_signal.get();
+        let tok = current_token();
+        if wid.is_empty() || tok.is_empty() {
+            analytics_started.set(true);
+            return;
+        }
+        analytics_started.set(true);
         analytics_loading.set(true);
         analytics_error.set(None);
+        leptos::task::spawn_local(async move {
+            let result = BrowserRestClient::new(&poc_api_base(), Some(tok))
+                .get_share_analytics(&wid)
+                .await;
+            match result {
+                Ok(resp) => analytics.set(Some(resp)),
+                Err(err) => analytics_error.set(Some(err.to_string())),
+            }
+            analytics_loading.set(false);
+        });
+    });
+
+    Effect::new(move |_| {
+        let _ = logs_retry.get();
+        if active_tab.get() != ShareTab::Activity || logs_started.get() {
+            return;
+        }
+        let wid = wid_signal.get();
+        let tok = current_token();
+        if wid.is_empty() || tok.is_empty() {
+            logs_started.set(true);
+            return;
+        }
+        logs_started.set(true);
         logs_loading.set(true);
         logs_error.set(false);
-        let wid2 = wid.clone();
-        {
-            let tok = tok.clone();
-            let base = base.clone();
-            leptos::task::spawn_local(async move {
-                let result = BrowserRestClient::new(&base, Some(tok))
-                    .get_share_settings(&wid2)
-                    .await;
-                if wid_signal.try_get_untracked().as_deref() != Some(wid2.as_str()) { return; }
-                match result {
-                    Ok(s) => settings.set(Some(s)),
-                    Err(err) => settings_error.set(Some(err.to_string())),
-                }
-                settings_loading.set(false);
-            });
-        }
-        {
-            let tok = tok.clone();
-            let base = base.clone();
-            let wid = wid.clone();
-            leptos::task::spawn_local(async move {
-                let result = BrowserRestClient::new(&base, Some(tok))
-                    .list_members(&wid)
-                    .await;
-                match result {
-                    Ok(resp) => members.set(Some(resp.members)),
-                    Err(_) => members_error.set(true),
-                }
-                members_loading.set(false);
-            });
-        }
-        {
-            let tok = tok.clone();
-            let base = base.clone();
-            let wid = wid.clone();
-            leptos::task::spawn_local(async move {
-                let result = BrowserRestClient::new(&base, Some(tok))
-                    .get_share_analytics(&wid)
-                    .await;
-                match result {
-                    Ok(resp) => analytics.set(Some(resp)),
-                    Err(err) => analytics_error.set(Some(err.to_string())),
-                }
-                analytics_loading.set(false);
-            });
-        }
-        {
-            let wid = wid.clone();
-            leptos::task::spawn_local(async move {
-                let result = BrowserRestClient::new(&base, Some(tok))
-                    .get_share_access_logs(&wid)
-                    .await;
-                match result {
-                    Ok(resp) => logs.set(Some(resp.logs)),
-                    Err(_) => logs_error.set(true),
-                }
-                logs_loading.set(false);
-            });
-        }
+        leptos::task::spawn_local(async move {
+            let result = BrowserRestClient::new(&poc_api_base(), Some(tok))
+                .get_share_access_logs(&wid)
+                .await;
+            match result {
+                Ok(resp) => logs.set(Some(resp.logs)),
+                Err(_) => logs_error.set(true),
+            }
+            logs_loading.set(false);
+        });
     });
 
     // 服务端有效期回填档位草稿（仅当用户未手动改过）。
@@ -400,7 +451,8 @@ pub fn WorkspaceSharePage() -> impl IntoView {
         });
     };
 
-    let on_refresh_link = move |_| {
+    // 重新生成链接：撤销旧 token 并按当前有效期档位重建。
+    let regenerate_link = move || {
         let wid = wid_signal.get_untracked();
         let tok = current_token();
         if wid.is_empty() || tok.is_empty() || busy.get_untracked() {
@@ -424,7 +476,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
             };
             match run.await {
                 Ok(_) => {
-                    action_msg.set(Some(crate::i18n::t_now("shareCenter.updateShareSuccess")));
+                    action_msg.set(Some(crate::i18n::t_now("shareCenter.regenerateSuccess")));
                     refresh_settings(wid);
                 }
                 Err(err) => action_error.set(Some(err.to_string())),
@@ -517,11 +569,15 @@ pub fn WorkspaceSharePage() -> impl IntoView {
     };
 
     let members_section = move || {
-        if members_loading.get() {
+        if !members_started.get() || members_loading.get() {
             return view! { <p role="status">{move || i18n.t("shareCenter.loading")}</p> }.into_any();
         }
         if members_error.get() {
-            return view! { <p role="alert" class="chat-error">{move || i18n.t("shareCenter.membersLoadError")}</p> }.into_any();
+            return view! {
+                <p role="alert" class="chat-error">{move || i18n.t("shareCenter.membersLoadError")}</p>
+                <CosButton size=CosButtonSize::Sm on_click=Callback::new(move |_| { members_started.set(false); members_retry.update(|n| *n += 1) })>{move || i18n.t("common.retry")}</CosButton>
+            }
+            .into_any();
         }
         match members.get() {
             None => view! { <p role="status">{move || i18n.t("shareCenter.loading")}</p> }.into_any(),
@@ -578,17 +634,38 @@ pub fn WorkspaceSharePage() -> impl IntoView {
         }
     };
 
+    let tab_items = move || {
+        let wid = workspace_id.get();
+        [
+            ("link", "shareCenter.tabs.link", ShareTab::Link),
+            ("members", "shareCenter.tabs.members", ShareTab::Members),
+            ("insights", "shareCenter.tabs.insights", ShareTab::Insights),
+            ("activity", "shareCenter.tabs.activity", ShareTab::Activity),
+        ]
+        .into_iter()
+        .map(|(slug, key, tab)| {
+            let href = format!("/dashboard/{wid}/share?tab={slug}");
+            let selected = active_tab.get() == tab;
+            view! {
+                <a
+                    class=if selected { "share-tab-link is-active" } else { "share-tab-link" }
+                    data-testid=format!("share-tab-{slug}")
+                    aria-current=if selected { "page" } else { "false" }
+                    href=href
+                >
+                    {i18n.t(key)}
+                </a>
+            }
+        })
+        .collect::<Vec<_>>()
+    };
+
     view! {
         <leptos_meta::Title text=move || i18n.t("pageTitle.share")/>
-        <div class="share-manage-shell">
-        // 独立页也要有应用顶栏（品牌+通知+账户），只是不带会话历史 rail。
-        <header class="app-context-bar share-top-bar" data-testid="app-top-bar">
-            <a class="app-top-bar-brand" href=dest::CHAT>
-                <ContextOsMark size=20/><span class="app-top-bar-wordmark">"Context OS"</span>
-            </a>
-            <span class="app-context-title">{move || i18n.t("shareCenter.pageTitle")}</span>
-            <div class="app-context-actions"><AccountMenu/></div>
-        </header>
+        <crate::components::shell::AppShell
+            title=Signal::derive(move || i18n.t("shareCenter.pageTitle"))
+            sidebar=Box::new(move || view! { <crate::components::share::ShareRail current_workspace_id=workspace_id/> }.into_any()) as leptos::prelude::Children
+        >
         <div class="settings-shell share-center" data-testid="workspace-share-page">
             <header class="settings-header">
                 <div class="settings-header-left">
@@ -600,20 +677,43 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                 </div>
             </header>
 
-            // 登录引导只读 token 信号：SSR 与客户端首帧一致，read_browser_auth() 直读 localStorage 会造成水合失配。
+            <nav class="share-tabs" aria-label=move || i18n.t("shareCenter.tabsLabel")>
+                {tab_items}
+            </nav>
+            // 窄屏以下拉替代横向标签。
+            <select class="share-tab-select" aria-label=move || i18n.t("shareCenter.tabsLabel")
+                prop:value=move || match active_tab.get() {
+                    ShareTab::Members => "members".to_string(),
+                    ShareTab::Insights => "insights".to_string(),
+                    ShareTab::Activity => "activity".to_string(),
+                    ShareTab::Link => "link".to_string(),
+                }
+                on:change=move |ev| {
+                    let slug = event_target_value(&ev);
+                    let wid = workspace_id.get_untracked();
+                    navigate(&format!("/dashboard/{wid}/share?tab={slug}"), Default::default());
+                }>
+                <option value="link">{move || i18n.t("shareCenter.tabs.link")}</option>
+                <option value="members">{move || i18n.t("shareCenter.tabs.members")}</option>
+                <option value="insights">{move || i18n.t("shareCenter.tabs.insights")}</option>
+                <option value="activity">{move || i18n.t("shareCenter.tabs.activity")}</option>
+            </select>
+
             <main class="settings-content">
-                <p role="status" hidden=move || !settings_loading.get()>{move || i18n.t("common.loading")}</p>
-                <div hidden=move || settings_error.get().is_none()>
-                    <p role="alert" data-testid="share-error">{move || settings_error.get()}</p>
-                    <Show when=move || token.get().is_empty()>
-                        <a href="/login?next=/chat" data-testid="share-login-required">{move || i18n.t("share.signIn")}</a>
-                    </Show>
-                    <CosButton size=CosButtonSize::Sm on_click=Callback::new(move |_| retry.update(|n| *n += 1))>{move || i18n.t("common.retry")}</CosButton>
-                </div>
                 <p role="alert" data-testid="share-action-error" hidden=move || action_error.get().is_none()>{move || action_error.get()}</p>
                 <p role="status" class="share-action-msg" hidden=move || action_msg.get().is_none()>{move || action_msg.get()}</p>
 
+                <Show when=move || active_tab.get() == ShareTab::Link>
                 <section class="settings-panel" data-testid="share-active-box">
+                    <p role="status" hidden=move || !settings_loading.get()>{move || i18n.t("common.loading")}</p>
+                    <div hidden=move || settings_error.get().is_none()>
+                        <p role="alert" data-testid="share-error">{move || settings_error.get()}</p>
+                        <Show when=move || token.get().is_empty()>
+                            <a href="/login?next=/chat" class="dashboard-chat-link" data-testid="share-login-required">{move || i18n.t("share.signIn")}</a>
+                        </Show>
+                        <CosButton size=CosButtonSize::Sm on_click=Callback::new(move |_| retry.update(|n| *n += 1))>{move || i18n.t("common.retry")}</CosButton>
+                    </div>
+                    <Show when=move || !settings_loading.get() && settings_error.get().is_none()>
                     <div class="share-control-head">
                         <h2>{move || i18n.t("shareCenter.controlBarTitle")}</h2>
                         <span class="share-status-badge" data-status=move || match status.get() {
@@ -634,6 +734,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                             role="switch"
                             class="share-switch"
                             data-testid="share-switch"
+                            aria-label=move || i18n.t("shareCenter.shareSwitchLabel")
                             aria-checked=move || share_active.get().to_string()
                             disabled=move || busy.get() || settings_loading.get()
                             on:click=on_toggle
@@ -652,13 +753,18 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                                 Validity::Never => "never".to_string(),
                             }
                             on:change=move |ev| {
-                                validity_touched.set(true);
-                                validity.set(match event_target_value(&ev).as_str() {
+                                let next = match event_target_value(&ev).as_str() {
                                     "7d" => Validity::D7,
                                     "90d" => Validity::D90,
                                     "never" => Validity::Never,
                                     _ => Validity::D30,
-                                });
+                                };
+                                if share_active.get_untracked() {
+                                    pending_validity.set(Some(next));
+                                } else {
+                                    validity_touched.set(true);
+                                    validity.set(next);
+                                }
                             }
                         >
                             <option value="7d">{move || i18n.t("shareCenter.validityOption7d")}</option>
@@ -677,20 +783,23 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                     </div>
 
                     <div class="share-action-row">
-                        <CosButton test_id="copy-share-btn" disabled=move || !share_active.get() on_click=Callback::new(on_copy)>
+                        <CosButton kind=CosButtonKind::Primary test_id="copy-share-btn" disabled=move || !share_active.get() on_click=Callback::new(on_copy)>
                             {move || i18n.t(if copied.get() { "share.copied" } else { "shareCenter.copyLinkAction" })}
                         </CosButton>
                         <CosButton test_id="open-share-btn" disabled=move || !share_active.get() on_click=Callback::new(on_open_share)>
                             {move || i18n.t("shareCenter.openShareAction")}
                         </CosButton>
-                        <CosButton kind=CosButtonKind::Primary test_id="update-share-btn"
+                        <CosButton kind=CosButtonKind::Danger test_id="update-share-btn"
                             disabled=move || busy.get() || settings_loading.get() || settings.get().map(|s| s.share_token.is_empty()).unwrap_or(true)
-                            on_click=Callback::new(on_refresh_link)>
+                            on_click=Callback::new(move |_| regenerate_link())>
                             {move || i18n.t(if busy.get() { "shareCenter.saving" } else { "shareCenter.updateShareAction" })}
                         </CosButton>
                     </div>
+                    </Show>
                 </section>
+                </Show>
 
+                <Show when=move || active_tab.get() == ShareTab::Members>
                 <section class="settings-panel" data-testid="share-invite-section">
                     <h2>{move || i18n.t("shareCenter.inviteSectionTitle")}</h2>
                     <p class="settings-panel-desc">{move || i18n.t("shareCenter.inviteSectionSubtitle")}</p>
@@ -714,11 +823,16 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                     <h3 class="share-subhead">{move || i18n.t("shareCenter.membersSectionTitle")}</h3>
                     {move || members_section()}
                 </section>
+                </Show>
 
+                <Show when=move || active_tab.get() == ShareTab::Insights>
                 <section class="settings-panel" data-testid="share-insights-section">
                     <h2>{move || i18n.t("shareCenter.overviewSectionTitle")}</h2>
                     <p class="settings-panel-desc">{move || i18n.t("shareCenter.overviewSectionSubtitle")}</p>
-                    {move || analytics_error.get().map(|err| view! { <p role="alert" class="chat-error">{err}</p> })}
+                    {move || analytics_error.get().map(|err| view! {
+                        <p role="alert" class="chat-error">{err}</p>
+                        <CosButton size=CosButtonSize::Sm on_click=Callback::new(move |_| { analytics_started.set(false); analytics_retry.update(|n| *n += 1) })>{move || i18n.t("common.retry")}</CosButton>
+                    })}
                     <div class="settings-usage-cards">
                         <div class="settings-usage-card">
                             <span class="settings-usage-label">{move || i18n.t("shareCenter.overviewCurrentStatus")}</span>
@@ -746,16 +860,6 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                                     .unwrap_or_else(|| i18n.t("shareCenter.metricUnavailable"))}
                             </span>
                         </div>
-                        <div class="settings-usage-card">
-                            <span class="settings-usage-label">{move || i18n.t("shareCenter.overviewLastAccess")}</span>
-                            <span class="settings-usage-value share-usage-compact">
-                                {move || logs.get()
-                                    .and_then(|list| list.iter()
-                                        .max_by(|a, b| timestamp_millis(&a.accessed_at).total_cmp(&timestamp_millis(&b.accessed_at)))
-                                        .map(|l| fmt_timestamp(&l.accessed_at)))
-                                    .unwrap_or_else(|| i18n.t("shareCenter.notSet"))}
-                            </span>
-                        </div>
                     </div>
                 </section>
 
@@ -773,7 +877,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                         </CosButton>
                     </div>
                     {move || {
-                        if analytics_loading.get() {
+                        if !analytics_started.get() || analytics_loading.get() {
                             return view! { <p role="status">{move || i18n.t("shareCenter.analyticsLoading")}</p> }.into_any();
                         }
                         let Some(data) = analytics.get() else {
@@ -815,16 +919,22 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                         .into_any()
                     }}
                 </section>
+                </Show>
 
+                <Show when=move || active_tab.get() == ShareTab::Activity>
                 <section class="settings-panel" data-testid="share-activity-section">
                     <h2>{move || i18n.t("shareCenter.activitySectionTitle")}</h2>
                     <p class="settings-panel-desc">{move || i18n.t("shareCenter.activitySectionSubtitle")}</p>
                     {move || {
-                        if logs_loading.get() {
+                        if !logs_started.get() || logs_loading.get() {
                             return view! { <p role="status">{move || i18n.t("shareCenter.accessLogsLoading")}</p> }.into_any();
                         }
                         if logs_error.get() {
-                            return view! { <p role="alert" class="chat-error">{move || i18n.t("shareCenter.accessLogsLoadError")}</p> }.into_any();
+                            return view! {
+                                <p role="alert" class="chat-error">{move || i18n.t("shareCenter.accessLogsLoadError")}</p>
+                                <CosButton size=CosButtonSize::Sm on_click=Callback::new(move |_| { logs_started.set(false); logs_retry.update(|n| *n += 1) })>{move || i18n.t("common.retry")}</CosButton>
+                            }
+                            .into_any();
                         }
                         match logs.get() {
                             Some(list) if !list.is_empty() => {
@@ -859,26 +969,58 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                         }
                     }}
                 </section>
+                </Show>
             </main>
         </div>
-        </div>
+        </crate::components::shell::AppShell>
+
+        <crate::components::ui::AppDialog
+            open=Signal::derive(move || pending_validity.get().is_some())
+            title_key="shareCenter.validityConfirmTitle"
+            test_id="share-validity-confirm"
+            on_close=Callback::new(move |_| pending_validity.set(None))
+        >
+            <p class="settings-panel-desc">{move || i18n.t("shareCenter.validityConfirmBody")}</p>
+            <div class="share-action-row">
+                <CosButton kind=CosButtonKind::Primary test_id="confirm-validity-btn"
+                    on_click=Callback::new(move |_| {
+                        if let Some(v) = pending_validity.get_untracked() {
+                            validity_touched.set(true);
+                            validity.set(v);
+                        }
+                        pending_validity.set(None);
+                        regenerate_link();
+                    })>
+                    {move || i18n.t("shareCenter.validityConfirmAction")}
+                </CosButton>
+                <CosButton test_id="cancel-validity-btn" on_click=Callback::new(move |_| pending_validity.set(None))>
+                    {move || i18n.t("commonCancel")}
+                </CosButton>
+            </div>
+        </crate::components::ui::AppDialog>
     }
 }
 
 #[component]
 pub fn WorkspaceShareLogsPage() -> impl IntoView {
-    redirect_to_share_center()
+    redirect_to_share_center(ShareTab::Activity)
 }
 
 #[component]
 pub fn WorkspaceShareAnalyticsPage() -> impl IntoView {
-    redirect_to_share_center()
+    redirect_to_share_center(ShareTab::Insights)
 }
 
-/// `/share/analytics` 与 `/share/access-logs` 是旧链：重定向到单页分享中心。
-fn redirect_to_share_center() -> impl IntoView {
+/// `/share/analytics` 与 `/share/access-logs` 是旧链：重定向到分享中心对应标签。
+fn redirect_to_share_center(tab: ShareTab) -> impl IntoView {
     let params = use_params::<ShareParams>();
     let navigate = leptos_router::hooks::use_navigate();
+    let slug = match tab {
+        ShareTab::Activity => "activity",
+        ShareTab::Insights => "insights",
+        ShareTab::Members => "members",
+        ShareTab::Link => "link",
+    };
     Effect::new(move |_| {
         let wid = params
             .read()
@@ -887,7 +1029,7 @@ fn redirect_to_share_center() -> impl IntoView {
             .and_then(|p| p.workspace_id.clone())
             .unwrap_or_default();
         if !wid.is_empty() {
-            navigate(&format!("/dashboard/{wid}/share"), Default::default());
+            navigate(&format!("/dashboard/{wid}/share?tab={slug}"), Default::default());
         }
     });
     view! { <p role="status">{move || crate::i18n::t_now("common.loading")}</p> }

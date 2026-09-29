@@ -237,14 +237,6 @@
     color: var(--cos-text);
 }
 
-/* 分享中心是对象级管理页：独立居中布局，无会话历史 rail（对齐生产前端）。 */
-.share-manage-shell {
-    min-height: 100dvh;
-    background: var(--cos-bg);
-    padding: 24px 0 48px;
-}
-.share-manage-shell .settings-shell { margin: 0 auto; }
-
 /* D-SETTINGS: Grok 式设置弹层 —— /settings 为 canonical 路由，打开即模态卡：
    左分组导航 + 右行式控件，Esc/遮罩回 /chat。 */
 .settings-modal-layer {

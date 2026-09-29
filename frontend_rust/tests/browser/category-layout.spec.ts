@@ -61,14 +61,16 @@ for (const width of [390, 1280]) {
       await page.goto('/dashboard/ws-materials/share');
       await expect(page.getByTestId('workspace-share-page')).toBeVisible();
       await expect(page.getByTestId('share-active-box')).toBeVisible();
-      // 分享中心是单页对象管理面：无会话历史 rail，旧子路由重定向回本页。
-      await expect(page.getByTestId('session-list')).toHaveCount(0);
+      // 分享中心四标签：旧子路由重定向到对应 tab，rail 为分享变体（无会话区段）。
+      await expect(page.getByTestId('rail-chats-section')).toHaveCount(0);
+      await expect(page.getByTestId('share-rail-shared')).toHaveCount(1);
+      await page.goto('/dashboard/ws-materials/share?tab=members');
       await expect(page.getByTestId('share-invite-section')).toBeVisible();
       await page.goto('/dashboard/ws-materials/share/access-logs');
-      await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share$/);
+      await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share\?tab=activity$/);
       await expect(page.getByTestId('share-activity-section')).toBeVisible();
       await page.goto('/dashboard/ws-materials/share/analytics');
-      await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share$/);
+      await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share\?tab=insights$/);
       await expect(page.getByTestId('share-trend-section')).toBeVisible();
       await page.screenshot({path:`/tmp/context-rust-w3-visual/share-${width}-${theme}.png`, animations:'disabled'});
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);

@@ -55,7 +55,8 @@ let workspacesState = [
     updated_at: '2026-09-04T00:00:00Z',
     document_count: 1,
     status_summary: {},
-    shared: false,
+    // ws-materials 已分享：与 /api/v1/share/quota 的 used=1 保持一致。
+    shared: true,
   },
 ];
 let workspaceDocsState = [
@@ -985,6 +986,11 @@ const server = http.createServer((req, res) => {
       });
       return;
     }
+    if (pathname.endsWith('/api/v1/share/quota')) {
+      // free 档名额 3；fixture 项目 ws-materials 已分享 → used=1。
+      jsonOk(res, { used: 1, max: 3, plan_id: 'free' });
+      return;
+    }
     if (pathname.endsWith('/api/auth/preferences')) {
       jsonOk(res, preferencesState);
       return;
@@ -1104,7 +1110,7 @@ const server = http.createServer((req, res) => {
         updated_at: '2026-09-04T00:00:00Z',
         document_count: workspaceDocsState.length,
         status_summary: {},
-        shared: false,
+        shared: true,
       };
       jsonOk(res, { workspace: found });
       return;
@@ -1267,7 +1273,7 @@ const server = http.createServer((req, res) => {
         updated_at: '2026-09-04T00:00:00Z',
         document_count: 1,
         status_summary: {},
-        shared: false,
+        shared: true,
       },
     ];
     workspaceDocsState = [

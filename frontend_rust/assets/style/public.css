@@ -59,6 +59,9 @@ desktop product */
 }
 
 .help-card-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
     color: var(--cos-accent);
     font-size: var(--font-size-caption);
 }

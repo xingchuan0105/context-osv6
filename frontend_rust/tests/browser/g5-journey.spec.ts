@@ -112,7 +112,7 @@ test.describe('G5 PRODUCT_IA §1 旅程（fixture）', () => {
     const errors = collectPageErrors(page);
     // 旧 analytics 子路由重定向到单页分享中心（含趋势/活动区块）。
     await gotoApp(page, '/dashboard/ws-materials/share/analytics');
-    await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share$/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share\?tab=insights$/, { timeout: 15_000 });
     await expect(page.getByTestId('share-insights-section')).toContainText('总访问次数', { timeout: 15_000 });
     await expect(page.getByTestId('share-total-views')).toHaveText('45');
     expect(errors).toEqual([]);

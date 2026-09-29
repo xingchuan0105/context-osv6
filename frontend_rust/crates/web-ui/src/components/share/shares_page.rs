@@ -13,9 +13,29 @@ pub fn SharesPage() -> impl IntoView {
     let i18n = use_i18n();
     let token = expect_context::<RwSignal<String>>();
     let shared = RwSignal::new(Vec::<Workspace>::new());
+    let quota = RwSignal::new(None::<contracts::share::ShareQuotaSummary>);
     let loading = RwSignal::new(true);
     let error = RwSignal::new(None::<String>);
     let refresh = RwSignal::new(0u32);
+
+    // B8：配额与列表独立加载——配额失败不阻断列表。
+    Effect::new(move |_| {
+        let _ = refresh.get();
+        let tok = if token.get().is_empty() {
+            read_browser_auth().map(|a| a.token).unwrap_or_default()
+        } else {
+            token.get()
+        };
+        if tok.is_empty() {
+            return;
+        }
+        leptos::task::spawn_local(async move {
+            let client = BrowserRestClient::new(&poc_api_base(), Some(tok));
+            if let Ok(q) = client.get_share_quota().await {
+                quota.set(Some(q));
+            }
+        });
+    });
 
     Effect::new(move |_| {
         let _ = refresh.get();
@@ -47,7 +67,10 @@ pub fn SharesPage() -> impl IntoView {
     });
 
     view! {
-        <AppShell title=Signal::derive(move || i18n.t("shares.pageTitle"))>
+        <AppShell
+            title=Signal::derive(move || i18n.t("shares.pageTitle"))
+            sidebar=Box::new(move || view! { <crate::components::share::ShareRail/> }.into_any()) as leptos::prelude::Children
+        >
         <leptos_meta::Title text=move || i18n.t("pageTitle.shares")/>
         <div class="settings-shell usage-page" data-testid="shares-page">
             <header class="settings-header">
@@ -64,6 +87,18 @@ pub fn SharesPage() -> impl IntoView {
                 on_retry=Callback::new(move |_| refresh.update(|n| *n += 1))
             >
                 <main class="settings-content">
+                    {move || quota.get().map(|q| {
+                        let used = q.used.to_string();
+                        let max = q.max.to_string();
+                        let plan = q.plan_id.clone();
+                        view! {
+                            <p class="settings-panel-desc" data-testid="shares-quota">
+                                <span class="settings-panel-label">{i18n.t("shareCenter.quotaLabel")}</span>
+                                {" "}
+                                {i18n.tf("shareCenter.quotaValue", &[("used", used.as_str()), ("max", max.as_str()), ("plan", plan.as_str())])}
+                            </p>
+                        }.into_any()
+                    })}
                     <ul class="shares-list">
                         <For each=move || shared.get() key=|w| w.id.clone() children=move |w| {
                             let name = crate::components::project::project_display_name(&i18n, &w);

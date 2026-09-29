@@ -158,9 +158,6 @@
 .shared-source-item {
     font-size: var(--font-size-control);
     color: var(--cos-text-secondary);
-    padding: 0.375rem 0.5rem;
-    background: var(--cos-bg-secondary);
-    border-radius: var(--cos-radius-sm);
 }
 
 .shared-kb-chat {
@@ -439,3 +436,23 @@
 }
 .share-activity-label { font-size: var(--font-size-overline); color: var(--cos-text-subtle); }
 .share-usage-compact { font-size: var(--font-size-control); font-weight: var(--font-weight-regular); }
+
+/* §3.6 分享中心四标签：桌面横向标签，窄屏下拉 */
+.share-tabs { display: flex; gap: 4px; margin: 0 0 12px; border-bottom: 1px solid var(--cos-border); }
+.share-tab-link { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; color: var(--cos-text-muted); text-decoration: none; font-size: var(--font-size-body); border-bottom: 2px solid transparent; }
+.share-tab-link:hover { color: var(--cos-text); }
+.share-tab-link.is-active { color: var(--cos-text); font-weight: var(--font-weight-medium); border-bottom-color: var(--cos-accent); }
+.share-tab-select { display: none; width: 100%; min-height: 36px; margin: 0 0 12px; padding: 0 10px; border: 1px solid var(--cos-border); border-radius: var(--cos-radius-sm); background: var(--cos-bg); color: var(--cos-text); font: inherit; font-size: var(--font-size-body); }
+@media (max-width: 639px) {
+    .share-tabs { display: none; }
+    .share-tab-select { display: block; }
+}
+
+/* 分享壳 rail：返回链与分组头链接 */
+.rail-back-link { display: inline-flex; align-items: center; min-height: 24px; font-size: var(--font-size-caption); color: var(--cos-text-muted); }
+.rail-nav-head-link { font-weight: var(--font-weight-medium); }
+.rail-nav-loading { margin: 4px 0; padding: 0 12px; color: var(--cos-text-muted); font-size: var(--font-size-caption); }
+
+/* 访客分享页：资料标题芯片（点击填入建议问题） */
+.shared-source-chip { display: block; width: 100%; min-height: 32px; padding: 4px 10px; border: 1px solid var(--cos-border); border-radius: var(--cos-radius-pill); background: var(--cos-bg); color: var(--cos-text); font: inherit; font-size: var(--font-size-caption); text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shared-source-chip:hover { border-color: var(--cos-border-strong); background: var(--cos-surface-hover); }

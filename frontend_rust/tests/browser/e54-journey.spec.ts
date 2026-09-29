@@ -29,8 +29,8 @@ test.describe('E5.4 业务页真数据与交互件', () => {
     const errors = collectPageErrors(page);
     await gotoApp(page, '/usage');
     await expect(page.getByTestId('usage-page')).toBeVisible();
-    await expect(page.getByTestId('usage-5h')).toHaveText('120', { timeout: 15_000 });
-    await expect(page.getByTestId('usage-7d')).toHaveText('800');
+    await expect(page.getByTestId('usage-5h')).toHaveText('120 / 1000', { timeout: 15_000 });
+    await expect(page.getByTestId('usage-7d')).toHaveText('800 / 8000');
     await expect(page.getByTestId('usage-trend-chart')).toBeVisible();
     expect(errors).toEqual([]);
   });

@@ -40,6 +40,10 @@ pub fn ChatPage(
     #[prop(optional)] selected_scope: Option<Signal<Vec<String>>>,
     #[prop(optional)] share_source: Option<Signal<(String, String)>>,
     #[prop(optional)] share_challenge: Option<crate::components::share::turnstile::ShareChallenge>,
+    /// 访客分享页：欢迎语主标题由宿主提供（如「向《库名》提问」），缺省回落 chat.heroTitle。
+    #[prop(optional)] hero_title: Option<Signal<String>>,
+    /// 外置输入框草稿：宿主可写入建议问题（分享页资料芯片点击填入）。
+    #[prop(optional)] composer_draft: Option<RwSignal<String>>,
 ) -> impl IntoView {
     let is_shared = share_source.is_some();
     // 项目上下文把知识域挂到 ProjectStore；embedded（分享页/外部宿主）不挂。
@@ -62,7 +66,7 @@ pub fn ChatPage(
     let sessions_error = RwSignal::new(None::<String>);
     let sessions_loading = RwSignal::new(false);
 
-    let composer = RwSignal::new(String::new());
+    let composer = composer_draft.unwrap_or_else(|| RwSignal::new(String::new()));
     let transcript_ref = NodeRef::<leptos::html::Section>::new();
     let elapsed_secs = RwSignal::new(0_u32);
     let navigation = NavigationState::new();
@@ -1098,7 +1102,12 @@ pub fn ChatPage(
                         model.with(|m| m.manager().active.messages.is_empty()) && !history_loading.get()
                     }>
                         <div class="chat-hero" data-testid="chat-hero">
-                            <p class="chat-hero-title">{move || i18n.t("chat.heroTitle")}</p>
+                            <p class="chat-hero-title">{move || {
+                                hero_title
+                                    .map(|s| s.get())
+                                    .filter(|t| !t.is_empty())
+                                    .unwrap_or_else(|| i18n.t("chat.heroTitle"))
+                            }}</p>
                         </div>
                     </Show>
                     <Show when=move || history_loading.get()>

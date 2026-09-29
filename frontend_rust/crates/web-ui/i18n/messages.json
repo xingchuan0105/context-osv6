@@ -1,455 +1,51 @@
 {
-  "settings.loginRequired": {
-    "en": "Sign in to manage account settings",
-    "zh": "登录后管理账户设置"
-  },
-  "settings.backCategories": {
-    "en": "All settings",
-    "zh": "全部设置"
-  },
-  "navigation.sources": {
-    "en": "Sources",
-    "zh": "资料"
-  },
-  "navigation.notes": {
-    "en": "Notes",
-    "zh": "笔记"
-  },
-  "navigation.share": {
-    "en": "Share",
-    "zh": "分享"
-  },
-  "navigation.chat": {
-    "en": "Chat",
-    "zh": "聊天"
-  },
-  "navigation.workspace": {
-    "en": "Projects",
-    "zh": "项目"
-  },
-  "navigation.primary": {
-    "en": "Main navigation",
-    "zh": "主导航"
-  },
-  "navigation.history": {
-    "en": "Recent conversations",
-    "zh": "最近对话"
-  },
-  "navigation.workspaceNew": {
-    "en": "New project chat",
-    "zh": "项目新对话"
-  },
-  "nav.projects": {
-    "en": "Projects",
-    "zh": "项目"
-  },
-  "nav.chats": {
-    "en": "Chats",
-    "zh": "聊天"
-  },
-  "nav.newProject": {
-    "en": "New project",
-    "zh": "新建项目"
-  },
-  "nav.untitledProject": {
-    "en": "Untitled project",
-    "zh": "未命名项目"
-  },
-  "nav.projectsEmpty": {
-    "en": "No projects yet",
-    "zh": "还没有项目"
-  },
-  "nav.expandProject": {
-    "en": "Expand project",
-    "zh": "展开项目"
-  },
-  "nav.renameProject": {
-    "en": "Rename project",
-    "zh": "重命名项目"
-  },
-  "nav.deleteProject": {
-    "en": "Delete project",
-    "zh": "删除项目"
-  },
-  "nav.deleteProjectConfirm": {
-    "en": "Delete project \"{name}\"? Its conversations and sources will be removed.",
-    "zh": "删除项目「{name}」？其中的会话与资料将一并移除。"
-  },
-  "nav.renameSession": {
-    "en": "Rename conversation",
-    "zh": "重命名会话"
-  },
-  "nav.search": {
-    "en": "Search",
-    "zh": "搜索"
-  },
-  "nav.searchPlaceholder": {
-    "en": "Search projects or chats",
-    "zh": "搜索项目或会话"
-  },
-  "nav.noResults": {
-    "en": "No results",
-    "zh": "无结果"
-  },
-  "workbench.unsavedNote": {
-    "en": "This note is not saved to the project. Leave this page? Its draft can be recovered in this browser tab.",
-    "zh": "笔记尚未保存到项目。确定离开？草稿可在此浏览器标签页中恢复。"
-  },
-  "workbench.noteDraft": {
-    "en": "Unsaved draft",
-    "zh": "未保存草稿"
-  },
-  "common.unknown": {
-    "en": "Unknown",
-    "zh": "未知"
-  },
-  "common.loading": {
-    "en": "Loading…",
-    "zh": "加载中…"
-  },
-  "common.saving": {
-    "en": "Saving…",
-    "zh": "正在处理…"
-  },
-  "common.retry": {
-    "en": "Retry",
-    "zh": "重试"
-  },
-  "pricing.currentPlan": {
-    "en": "Current plan",
-    "zh": "当前套餐"
-  },
-  "pricing.freePlan": {
-    "en": "Free plan",
-    "zh": "免费方案"
-  },
-  "pricing.subscribe": {
-    "en": "Buy plan",
-    "zh": "购买套餐"
-  },
-  "pricing.catalogFailed": {
-    "en": "Plans could not be loaded. Retry to see current prices.",
-    "zh": "套餐方案加载失败，请重试查看当前价格。"
-  },
-  "workbench.sourceUnavailable": {
-    "en": "This document is not available in the current project.",
-    "zh": "当前项目中找不到这份资料。"
-  },
-  "workbench.previewTitle": {
-    "en": "Document content",
-    "zh": "资料内容"
-  },
-  "workbench.readFailed": {
-    "en": "The file could not be read. Select it again to retry.",
-    "zh": "文件读取失败，请重新选择后重试。"
-  },
-  "analytics.incomplete": {
-    "en": "Some project statistics could not be loaded. Totals are unavailable until a successful retry.",
-    "zh": "部分项目统计加载失败，暂不显示合计，请重试。"
-  },
-  "analytics.visitorsSum": {
-    "en": "Sum of project UV (not deduplicated across projects)",
-    "zh": "各项目 UV 合计（跨库未去重）"
-  },
-  "analytics.countedWorkspaces": {
-    "en": "Projects included",
-    "zh": "已统计项目"
-  },
-  "share.backWorkbench": {
-    "en": "← Back to project",
-    "zh": "← 返回项目"
-  },
-  "share.centerTitle": {
-    "en": "Project sharing",
-    "zh": "项目公开分享中心"
-  },
-  "share.navLabel": {
-    "en": "Sharing navigation",
-    "zh": "分享导航"
-  },
-  "share.linkSettings": {
-    "en": "Share link settings",
-    "zh": "分享链接设置"
-  },
-  "share.logsTitle": {
-    "en": "Access logs",
-    "zh": "访问审计日志"
-  },
-  "share.analyticsNav": {
-    "en": "Engagement and traffic",
-    "zh": "互动与流量分析"
-  },
-  "share.readOnly": {
-    "en": "Read-only public sharing",
-    "zh": "只读公开分享"
-  },
-  "share.readOnlyBody": {
-    "en": "Visitors can read and ask questions about shared documents. They cannot edit documents or access other projects.",
-    "zh": "生成公开链接后，访客可以阅读分享资料并提问，无法修改资料或访问其他项目。"
-  },
-  "share.revoke": {
-    "en": "Stop sharing",
-    "zh": "关闭公开分享"
-  },
-  "share.create": {
-    "en": "Create public link",
-    "zh": "生成公开分享链接"
-  },
-  "share.backCenter": {
-    "en": "← Back to sharing",
-    "zh": "← 返回分享中心"
-  },
-  "share.analyticsTitle": {
-    "en": "Sharing analytics",
-    "zh": "分享互动分析"
-  },
-  "share.visitor": {
-    "en": "Visitor: {id}",
-    "zh": "访客：{id}"
-  },
-  "share.logsEmpty": {
-    "en": "No access records yet.",
-    "zh": "暂无访问记录。"
-  },
-  "share.unavailable": {
-    "en": "Share unavailable",
-    "zh": "分享不可用"
-  },
-  "share.unavailableBody": {
-    "en": "The share may have expired, or it could not be loaded. Retry or contact its owner.",
-    "zh": "分享可能已失效，或暂时无法加载。可重试或联系分享者。"
-  },
-  "share.loginRequired": {
-    "en": "Sign in to manage share settings",
-    "zh": "登录后管理分享设置"
-  },
-  "share.signIn": {
-    "en": "Sign in",
-    "zh": "返回首页登录"
-  },
-  "share.workspaceShares": {
-    "en": "Shared projects",
-    "zh": "共享的项目"
-  },
-  "share.sourceCount": {
-    "en": "{count} documents",
-    "zh": "{count} 篇资料"
-  },
-  "share.publicKnowledge": {
-    "en": "Public project",
-    "zh": "公开项目"
-  },
-  "share.owner": {
-    "en": "Shared by",
-    "zh": "分享者"
-  },
-  "share.sources": {
-    "en": "Included documents (read-only)",
-    "zh": "包含资料（只读）"
-  },
-  "share.profilePrivate": {
-    "en": "Profile is private",
-    "zh": "主页未公开"
-  },
-  "share.profilePrivateBody": {
-    "en": "This user has not enabled a public profile.",
-    "zh": "该用户尚未开启公开主页展示。"
-  },
-  "share.publicUser": {
-    "en": "Public user",
-    "zh": "公开用户"
-  },
-  "share.noBio": {
-    "en": "No biography yet.",
-    "zh": "暂无个人简介"
-  },
-  "chat.personalDirect": {
-    "en": "Quick chat",
-    "zh": "快速聊天"
-  },
-  "chat.personalSearch": {
-    "en": "Quick chat with web search",
-    "zh": "快速聊天 · 联网搜索"
-  },
-  "chat.workspaceEmpty": {
-    "en": "No project documents are ready for retrieval.",
-    "zh": "项目还没有可检索的就绪资料。"
-  },
-  "chat.attachmentHint": {
-    "en": "Files provide extracted text for this turn only and are not added to project sources. Up to 5 files, 20 MiB each; question and extracted text up to 64 KiB.",
-    "zh": "附件提取文字仅用于本轮，不进入项目资料。每轮最多 5 个、单文件 20 MiB；提问与提取文字合计最多 64 KiB。"
-  },
-  "chat.attachmentLimits": {
-    "en": "Choose up to 5 non-empty files, at most 20 MiB each.",
-    "zh": "每轮最多 5 个非空文件，单文件不超过 20 MiB。"
-  },
-  "chat.attachmentLogin": {
-    "en": "Sign in before attaching files.",
-    "zh": "登录后可添加附件。"
-  },
-  "chat.attachmentContextLimit": {
-    "en": "The question and attachment text exceed 64 KiB. Shorten the question or remove files before sending.",
-    "zh": "提问与附件文字超过 64 KiB，请缩短提问或移除部分附件后再发送。"
-  },
-  "chat.attachmentFailed": {
-    "en": "Could not read {name}: {error}. Re-select files to retry.",
-    "zh": "无法读取 {name}：{error}。可重新选择文件重试。"
-  },
-  "chat.attachmentParsing": {
-    "en": "Reading attachment text…",
-    "zh": "正在读取附件文字…"
-  },
-  "chat.attachmentRemove": {
-    "en": "Remove",
-    "zh": "移除"
-  },
-  "chat.attachmentDismissFailure": {
-    "en": "Continue with the files already listed",
-    "zh": "仅使用已列出的附件继续"
-  },
-  "chat.attachmentHistory": {
-    "en": "Attachments for this turn: {names}. Reattach files to use them in a new question.",
-    "zh": "本轮附件：{names}。新的提问需要重新添加附件。"
-  },
-  "share.copied": {
-    "en": "Copied!",
-    "zh": "已复制！"
-  },
-  "share.copy": {
-    "en": "Copy link",
-    "zh": "复制链接"
-  },
-  "settings.profileSaveFailed": {
-    "en": "Profile could not be saved: {error}",
-    "zh": "资料保存失败：{error}"
-  },
-  "invite.title": {
-    "en": "Project invitation",
-    "zh": "项目加入邀请"
-  },
-  "invite.description": {
-    "en": "You have been invited to project {id}.",
-    "zh": "您受邀加入项目 {id}。"
-  },
-  "invite.accept": {
-    "en": "Accept invitation",
-    "zh": "接受邀请并进入项目"
-  },
-  "invite.failed": {
-    "en": "Invitation could not be accepted: {error}",
-    "zh": "接受邀请失败：{error}"
-  },
-  "invite.loginHint": {
-    "en": "Sign in to accept this invitation.",
-    "zh": "登录后可接受这份邀请。"
-  },
-  "invite.login": {
-    "en": "Sign in",
-    "zh": "登录后继续"
-  },
-  "payment.title": {
-    "en": "Payment status",
-    "zh": "支付状态"
-  },
-  "payment.missing": {
-    "en": "No order was specified. Payment cannot be verified.",
-    "zh": "缺少订单号，无法确认支付结果。"
-  },
-  "payment.checking": {
-    "en": "Checking the order…",
-    "zh": "正在核对订单…"
-  },
-  "payment.error": {
-    "en": "The order could not be verified. Sign in and try again.",
-    "zh": "暂时无法核实订单，请确认已登录后重试。"
-  },
-  "payment.paid": {
-    "en": "The server has confirmed payment for this order.",
-    "zh": "服务器已确认此订单支付成功。"
-  },
-  "payment.pending": {
-    "en": "Payment has not yet been confirmed. You can check again after paying.",
-    "zh": "订单尚未确认付款，付款后可再次查询。"
-  },
-  "payment.failed": {
-    "en": "This order was not completed. Check the order before trying again.",
-    "zh": "此订单未完成，请核对订单后再操作。"
-  },
-  "payment.unknown": {
-    "en": "The payment result is not confirmed. Check again later.",
-    "zh": "支付结果尚未确认，请稍后再查询。"
-  },
-  "payment.refresh": {
-    "en": "Check again",
-    "zh": "重新查询"
-  },
-  "share.copyFailed": {
-    "en": "Copy failed. Select and copy the address below.",
-    "zh": "复制失败，请选中下方地址手动复制。"
+  "accountMenu.feedback": {
+    "en": "Feedback",
+    "zh": "意见反馈"
+  },
+  "accountMenu.guide": {
+    "en": "Product guide",
+    "zh": "上手指南"
+  },
+  "accountMenu.help": {
+    "en": "Help",
+    "zh": "帮助"
   },
   "accountMenu.helpCenter": {
     "en": "Help center",
     "zh": "帮助中心"
   },
+  "accountMenu.mcp": {
+    "en": "MCP integration",
+    "zh": "MCP 接入"
+  },
   "accountMenu.releaseNotes": {
     "en": "Release notes",
     "zh": "发行说明"
   },
-  "accountMenu.feedback": {
-    "en": "Feedback",
-    "zh": "意见反馈"
+  "accountMenu.shares": {
+    "en": "Shared links",
+    "zh": "分享管理"
   },
-  "feedback.title": {
-    "en": "Send feedback",
-    "zh": "意见反馈"
+  "accountMenu.usage": {
+    "en": "Usage",
+    "zh": "用量查询"
   },
-  "feedback.kindLabel": {
-    "en": "Category",
-    "zh": "反馈类型"
+  "admin.action.delete": {
+    "en": "Delete",
+    "zh": "删除"
   },
-  "feedback.kind.general": {
-    "en": "General feedback",
-    "zh": "一般意见"
+  "admin.action.detail": {
+    "en": "Detail",
+    "zh": "详情"
   },
-  "feedback.kind.bug": {
-    "en": "Report a bug",
-    "zh": "报告问题"
+  "admin.action.operations": {
+    "en": "Actions",
+    "zh": "操作"
   },
-  "feedback.messageLabel": {
-    "en": "Description",
-    "zh": "详细描述"
-  },
-  "feedback.messagePlaceholder": {
-    "en": "Tell us what you think, or describe what went wrong.",
-    "zh": "说说你的想法，或描述遇到的问题。"
-  },
-  "feedback.submit": {
-    "en": "Send",
-    "zh": "发送"
-  },
-  "feedback.sending": {
-    "en": "Sending…",
-    "zh": "发送中…"
-  },
-  "feedback.sent": {
-    "en": "Thanks — your feedback was received.",
-    "zh": "感谢反馈，我们已收到。"
-  },
-  "releaseNotes.title": {
-    "en": "Release notes",
-    "zh": "发行说明"
-  },
-  "releaseNotes.subtitle": {
-    "en": "What's new in Context OS, newest first.",
-    "zh": "Context OS 的更新记录，最新在前。"
-  },
-  "releaseNotes.back": {
-    "en": "Back to help",
-    "zh": "返回帮助中心"
-  },
-  "accountMenu.help": {
-    "en": "Help",
-    "zh": "帮助"
+  "admin.action.query": {
+    "en": "Query",
+    "zh": "查询"
   },
   "admin.auditLogs.sectionSubtitle": {
     "en": "Trace admin activity by action, resource, and actor.",
@@ -458,6 +54,10 @@
   "admin.auditLogs.sectionTitle": {
     "en": "Audit logs",
     "zh": "审计日志"
+  },
+  "admin.backToDashboard": {
+    "en": "← Back to chats",
+    "zh": "← 返回对话"
   },
   "admin.billing.sectionSubtitle": {
     "en": "Review plan mix, collection status, and billing risks.",
@@ -539,6 +139,34 @@
     "en": "Feature flags",
     "zh": "功能开关"
   },
+  "admin.feedback.col.kind": {
+    "en": "Type",
+    "zh": "类型"
+  },
+  "admin.feedback.col.message": {
+    "en": "Message",
+    "zh": "内容"
+  },
+  "admin.feedback.col.page": {
+    "en": "Page",
+    "zh": "页面"
+  },
+  "admin.feedback.col.time": {
+    "en": "Time",
+    "zh": "时间"
+  },
+  "admin.feedback.col.user": {
+    "en": "User",
+    "zh": "用户"
+  },
+  "admin.feedback.empty": {
+    "en": "No feedback yet.",
+    "zh": "暂无反馈。"
+  },
+  "admin.feedback.heading": {
+    "en": "User feedback",
+    "zh": "用户反馈"
+  },
   "admin.filter.pageSizeLabel": {
     "en": "Rows per page",
     "zh": "每页条数"
@@ -563,6 +191,22 @@
     "en": "Time window",
     "zh": "时间窗口"
   },
+  "admin.gate.checking": {
+    "en": "Checking access…",
+    "zh": "正在校验访问权限…"
+  },
+  "admin.gate.forbidden": {
+    "en": "This account has no admin access.",
+    "zh": "当前账号无权访问管理后台。该区域仅限平台管理员使用。"
+  },
+  "admin.gate.loginRequired": {
+    "en": "Admin access requires sign-in.",
+    "zh": "管理员功能需要登录后访问。"
+  },
+  "admin.goLogin": {
+    "en": "Sign in",
+    "zh": "前往登录"
+  },
   "admin.health.sectionSubtitle": {
     "en": "Check service status, throttle signals, and recovery hints.",
     "zh": "检查服务状态、限速信号和恢复建议。"
@@ -574,6 +218,10 @@
   "admin.loadError": {
     "en": "Failed to load admin data.",
     "zh": "加载后台数据失败。"
+  },
+  "admin.loadFailedDetail": {
+    "en": "Load failed: {error}",
+    "zh": "加载失败：{error}"
   },
   "admin.metrics.totalAccounts": {
     "en": "Total accounts",
@@ -590,174 +238,6 @@
   "admin.metrics.totalUsers": {
     "en": "Total users",
     "zh": "用户总数"
-  },
-  "admin.nav.overview": {
-    "en": "Overview",
-    "zh": "概览"
-  },
-  "admin.gate.checking": {
-    "en": "Checking access…",
-    "zh": "正在校验访问权限…"
-  },
-  "admin.gate.loginRequired": {
-    "en": "Admin access requires sign-in.",
-    "zh": "管理员功能需要登录后访问。"
-  },
-  "admin.gate.forbidden": {
-    "en": "This account has no admin access.",
-    "zh": "当前账号无权访问管理后台。该区域仅限平台管理员使用。"
-  },
-  "admin.backToDashboard": {
-    "en": "← Back to chats",
-    "zh": "← 返回对话"
-  },
-  "admin.goLogin": {
-    "en": "Sign in",
-    "zh": "前往登录"
-  },
-  "admin.loadFailedDetail": {
-    "en": "Load failed: {error}",
-    "zh": "加载失败：{error}"
-  },
-  "admin.title.accounts": {
-    "en": "Accounts",
-    "zh": "账户管理"
-  },
-  "admin.title.accountDetail": {
-    "en": "Account detail",
-    "zh": "账户详情"
-  },
-  "admin.title.users": {
-    "en": "Users",
-    "zh": "用户管理"
-  },
-  "admin.title.usage": {
-    "en": "Usage",
-    "zh": "用量监控"
-  },
-  "admin.title.billing": {
-    "en": "Billing",
-    "zh": "平台计费"
-  },
-  "admin.title.health": {
-    "en": "Service health",
-    "zh": "服务健康"
-  },
-  "admin.title.ragHealth": {
-    "en": "RAG health",
-    "zh": "RAG 健康"
-  },
-  "admin.title.workers": {
-    "en": "Workers",
-    "zh": "Workers"
-  },
-  "admin.title.degradation": {
-    "en": "Degradation",
-    "zh": "降级策略"
-  },
-  "admin.title.broadcast": {
-    "en": "Broadcast",
-    "zh": "公告广播"
-  },
-  "admin.title.feedback": {
-    "en": "Feedback inbox",
-    "zh": "反馈收件箱"
-  },
-  "admin.feedback.heading": {
-    "en": "User feedback",
-    "zh": "用户反馈"
-  },
-  "admin.feedback.empty": {
-    "en": "No feedback yet.",
-    "zh": "暂无反馈。"
-  },
-  "admin.feedback.col.kind": {
-    "en": "Type",
-    "zh": "类型"
-  },
-  "admin.feedback.col.message": {
-    "en": "Message",
-    "zh": "内容"
-  },
-  "admin.feedback.col.user": {
-    "en": "User",
-    "zh": "用户"
-  },
-  "admin.feedback.col.page": {
-    "en": "Page",
-    "zh": "页面"
-  },
-  "admin.feedback.col.time": {
-    "en": "Time",
-    "zh": "时间"
-  },
-  "admin.nav.feedback": {
-    "en": "Feedback",
-    "zh": "反馈"
-  },
-  "admin.title.auditLogs": {
-    "en": "Audit logs",
-    "zh": "审计日志"
-  },
-  "admin.title.featureFlags": {
-    "en": "Feature flags",
-    "zh": "功能开关"
-  },
-  "admin.pager.prev": {
-    "en": "Prev",
-    "zh": "上一页"
-  },
-  "admin.pager.next": {
-    "en": "Next",
-    "zh": "下一页"
-  },
-  "admin.pager.page": {
-    "en": "Page {page} / {pages}",
-    "zh": "第 {page} / {pages} 页"
-  },
-  "admin.action.query": {
-    "en": "Query",
-    "zh": "查询"
-  },
-  "admin.action.detail": {
-    "en": "Detail",
-    "zh": "详情"
-  },
-  "admin.action.delete": {
-    "en": "Delete",
-    "zh": "删除"
-  },
-  "admin.action.operations": {
-    "en": "Actions",
-    "zh": "操作"
-  },
-  "admin.period.24h": {
-    "en": "Last 24 hours",
-    "zh": "近 24 小时"
-  },
-  "admin.period.7d": {
-    "en": "Last 7 days",
-    "zh": "近 7 天"
-  },
-  "admin.period.30d": {
-    "en": "Last 30 days",
-    "zh": "近 30 天"
-  },
-  "admin.period.90d": {
-    "en": "Last 90 days",
-    "zh": "近 90 天"
-  },
-  "admin.yes": {
-    "en": "Yes",
-    "zh": "是"
-  },
-  "admin.no": {
-    "en": "No",
-    "zh": "否"
-  },
-  "admin.noData": {
-    "en": "No data yet.",
-    "zh": "暂无数据。"
   },
   "admin.nav.accounts": {
     "en": "Accounts",
@@ -783,9 +263,17 @@
     "en": "Feature flags",
     "zh": "功能开关"
   },
+  "admin.nav.feedback": {
+    "en": "Feedback",
+    "zh": "反馈"
+  },
   "admin.nav.health": {
     "en": "Health",
     "zh": "健康"
+  },
+  "admin.nav.overview": {
+    "en": "Overview",
+    "zh": "概览"
   },
   "admin.nav.ragHealth": {
     "en": "Retrieval health",
@@ -807,9 +295,45 @@
     "en": "Admin navigation",
     "zh": "后台导航"
   },
+  "admin.no": {
+    "en": "No",
+    "zh": "否"
+  },
+  "admin.noData": {
+    "en": "No data yet.",
+    "zh": "暂无数据。"
+  },
   "admin.pageSubtitle": {
     "en": "Review accounts, usage, health, and system-wide operational signals.",
     "zh": "查看账户、用量、健康与系统级运营数据。"
+  },
+  "admin.pager.next": {
+    "en": "Next",
+    "zh": "下一页"
+  },
+  "admin.pager.page": {
+    "en": "Page {page} / {pages}",
+    "zh": "第 {page} / {pages} 页"
+  },
+  "admin.pager.prev": {
+    "en": "Prev",
+    "zh": "上一页"
+  },
+  "admin.period.24h": {
+    "en": "Last 24 hours",
+    "zh": "近 24 小时"
+  },
+  "admin.period.30d": {
+    "en": "Last 30 days",
+    "zh": "近 30 天"
+  },
+  "admin.period.7d": {
+    "en": "Last 7 days",
+    "zh": "近 7 天"
+  },
+  "admin.period.90d": {
+    "en": "Last 90 days",
+    "zh": "近 90 天"
   },
   "admin.refreshAction": {
     "en": "Refresh",
@@ -875,6 +399,58 @@
     "en": "Users",
     "zh": "用户数"
   },
+  "admin.title.accountDetail": {
+    "en": "Account detail",
+    "zh": "账户详情"
+  },
+  "admin.title.accounts": {
+    "en": "Accounts",
+    "zh": "账户管理"
+  },
+  "admin.title.auditLogs": {
+    "en": "Audit logs",
+    "zh": "审计日志"
+  },
+  "admin.title.billing": {
+    "en": "Billing",
+    "zh": "平台计费"
+  },
+  "admin.title.broadcast": {
+    "en": "Broadcast",
+    "zh": "公告广播"
+  },
+  "admin.title.degradation": {
+    "en": "Degradation",
+    "zh": "降级策略"
+  },
+  "admin.title.featureFlags": {
+    "en": "Feature flags",
+    "zh": "功能开关"
+  },
+  "admin.title.feedback": {
+    "en": "Feedback inbox",
+    "zh": "反馈收件箱"
+  },
+  "admin.title.health": {
+    "en": "Service health",
+    "zh": "服务健康"
+  },
+  "admin.title.ragHealth": {
+    "en": "RAG health",
+    "zh": "RAG 健康"
+  },
+  "admin.title.usage": {
+    "en": "Usage",
+    "zh": "用量监控"
+  },
+  "admin.title.users": {
+    "en": "Users",
+    "zh": "用户管理"
+  },
+  "admin.title.workers": {
+    "en": "Workers",
+    "zh": "Workers"
+  },
   "admin.unblockAction": {
     "en": "Unblock",
     "zh": "解除封禁"
@@ -886,6 +462,10 @@
   "admin.workers.sectionTitle": {
     "en": "Background job status",
     "zh": "后台任务状态"
+  },
+  "admin.yes": {
+    "en": "Yes",
+    "zh": "是"
   },
   "adminNavAccounts": {
     "en": "Accounts",
@@ -967,6 +547,10 @@
     "en": "Views chart",
     "zh": "访问量柱状图"
   },
+  "analytics.countedWorkspaces": {
+    "en": "Projects included",
+    "zh": "已统计项目"
+  },
   "analytics.empty": {
     "en": "No projects to summarize yet.",
     "zh": "还没有可统计的项目。"
@@ -974,6 +558,10 @@
   "analytics.globalTitle": {
     "en": "Share traffic analytics",
     "zh": "全局分享与访问分析"
+  },
+  "analytics.incomplete": {
+    "en": "Some project statistics could not be loaded. Totals are unavailable until a successful retry.",
+    "zh": "部分项目统计加载失败，暂不显示合计，请重试。"
   },
   "analytics.loadFailed": {
     "en": "Failed to load share analytics: {error}",
@@ -1006,6 +594,10 @@
   "analytics.visitors": {
     "en": "Unique visitors",
     "zh": "独立访客数"
+  },
+  "analytics.visitorsSum": {
+    "en": "Sum of project UV (not deduplicated across projects)",
+    "zh": "各项目 UV 合计（跨库未去重）"
   },
   "apiAccess.advancedHint": {
     "en": "Per-field copy, user agent token, probes. Day-to-day setup uses the full pack above.",
@@ -1707,6 +1299,42 @@
     "en": "Attach file",
     "zh": "添加文件"
   },
+  "chat.attachmentContextLimit": {
+    "en": "The question and attachment text exceed 64 KiB. Shorten the question or remove files before sending.",
+    "zh": "提问与附件文字超过 64 KiB，请缩短提问或移除部分附件后再发送。"
+  },
+  "chat.attachmentDismissFailure": {
+    "en": "Continue with the files already listed",
+    "zh": "仅使用已列出的附件继续"
+  },
+  "chat.attachmentFailed": {
+    "en": "Could not read {name}: {error}. Re-select files to retry.",
+    "zh": "无法读取 {name}：{error}。可重新选择文件重试。"
+  },
+  "chat.attachmentHint": {
+    "en": "Files provide extracted text for this turn only and are not added to project sources. Up to 5 files, 20 MiB each; question and extracted text up to 64 KiB.",
+    "zh": "附件提取文字仅用于本轮，不进入项目资料。每轮最多 5 个、单文件 20 MiB；提问与提取文字合计最多 64 KiB。"
+  },
+  "chat.attachmentHistory": {
+    "en": "Attachments for this turn: {names}. Reattach files to use them in a new question.",
+    "zh": "本轮附件：{names}。新的提问需要重新添加附件。"
+  },
+  "chat.attachmentLimits": {
+    "en": "Choose up to 5 non-empty files, at most 20 MiB each.",
+    "zh": "每轮最多 5 个非空文件，单文件不超过 20 MiB。"
+  },
+  "chat.attachmentLogin": {
+    "en": "Sign in before attaching files.",
+    "zh": "登录后可添加附件。"
+  },
+  "chat.attachmentParsing": {
+    "en": "Reading attachment text…",
+    "zh": "正在读取附件文字…"
+  },
+  "chat.attachmentRemove": {
+    "en": "Remove",
+    "zh": "移除"
+  },
   "chat.backToPersonal": {
     "en": "Back to personal chat",
     "zh": "返回个人对话"
@@ -1731,6 +1359,14 @@
     "en": "Citations",
     "zh": "引用"
   },
+  "chat.codeCopy": {
+    "en": "Copy",
+    "zh": "复制"
+  },
+  "chat.composerFilesPending": {
+    "en": "Attachment text is not ready. Resolve any file errors before sending.",
+    "zh": "附件文字尚未准备好，请先处理文件错误再发送。"
+  },
   "chat.composerInputLabel": {
     "en": "Message",
     "zh": "输入消息"
@@ -1738,18 +1374,6 @@
   "chat.composerLabel": {
     "en": "Chat composer",
     "zh": "对话输入框"
-  },
-  "chat.composerFilesPending": {
-    "en": "Attachment text is not ready. Resolve any file errors before sending.",
-    "zh": "附件文字尚未准备好，请先处理文件错误再发送。"
-  },
-  "chat.composerShortcut": {
-    "en": "Enter to send · Shift+Enter for a new line",
-    "zh": "Enter 发送 · Shift+Enter 换行"
-  },
-  "chat.composerStreaming": {
-    "en": "Generating a response. You can stop it at any time.",
-    "zh": "正在生成回答，可随时停止。"
   },
   "chat.composerPlaceholder": {
     "en": "Ask anything…",
@@ -1759,17 +1383,13 @@
     "en": "Send message",
     "zh": "发送消息"
   },
-  "chat.sourceLabel": {
-    "en": "Source",
-    "zh": "来源"
+  "chat.composerShortcut": {
+    "en": "Enter to send · Shift+Enter for a new line",
+    "zh": "Enter 发送 · Shift+Enter 换行"
   },
-  "chat.sourceDeleted": {
-    "en": "Source deleted",
-    "zh": "来源已删除"
-  },
-  "chat.codeCopy": {
-    "en": "Copy",
-    "zh": "复制"
+  "chat.composerStreaming": {
+    "en": "Generating a response. You can stop it at any time.",
+    "zh": "正在生成回答，可随时停止。"
   },
   "chat.copyAnswer": {
     "en": "Copy answer",
@@ -1778,6 +1398,58 @@
   "chat.degradeReasons": {
     "en": "Retrieval notes: {reasons}",
     "zh": "检索观察：{reasons}"
+  },
+  "chat.errorReason.cancelled": {
+    "en": "Cancelled",
+    "zh": "已取消"
+  },
+  "chat.errorReason.empty_body": {
+    "en": "Empty response from server",
+    "zh": "服务未返回内容"
+  },
+  "chat.errorReason.forbidden": {
+    "en": "No permission for this action",
+    "zh": "没有权限执行此操作"
+  },
+  "chat.errorReason.framing": {
+    "en": "Malformed stream data",
+    "zh": "数据格式异常"
+  },
+  "chat.errorReason.heartbeat_timeout": {
+    "en": "Connection timed out; please retry",
+    "zh": "连接超时，请重试"
+  },
+  "chat.errorReason.http_status": {
+    "en": "Server returned an error",
+    "zh": "服务返回异常"
+  },
+  "chat.errorReason.interrupted": {
+    "en": "Connection interrupted; please retry",
+    "zh": "连接中断，请重试"
+  },
+  "chat.errorReason.network": {
+    "en": "Network error; please retry",
+    "zh": "网络连接异常，请重试"
+  },
+  "chat.errorReason.payment_required": {
+    "en": "Quota exceeded or payment required",
+    "zh": "额度不足或需要付费"
+  },
+  "chat.errorReason.rate_limited": {
+    "en": "Rate limited; retry shortly",
+    "zh": "请求过于频繁，请稍后重试"
+  },
+  "chat.errorReason.serialization": {
+    "en": "Failed to parse response",
+    "zh": "数据解析失败"
+  },
+  "chat.errorReason.unauthorized": {
+    "en": "Session expired; sign in again",
+    "zh": "登录已过期，请重新登录"
+  },
+  "chat.errorReason.unavailable": {
+    "en": "Transport unavailable",
+    "zh": "当前环境不可用"
   },
   "chat.feedbackDown": {
     "en": "Mark not helpful",
@@ -1904,12 +1576,20 @@
     "zh": "打开来源"
   },
   "chat.pageTitle": {
-    "zh": "对话",
-    "en": "Chat"
+    "en": "Chat",
+    "zh": "对话"
   },
   "chat.personalContext": {
     "en": "This chat",
     "zh": "本对话"
+  },
+  "chat.personalDirect": {
+    "en": "Quick chat",
+    "zh": "快速聊天"
+  },
+  "chat.personalSearch": {
+    "en": "Quick chat with web search",
+    "zh": "快速聊天 · 联网搜索"
   },
   "chat.progressCancelled": {
     "en": "Stopped",
@@ -1939,89 +1619,17 @@
     "en": "Recent",
     "zh": "最近"
   },
-  "chat.regionLabel": {
-    "en": "Chat",
-    "zh": "对话"
-  },
-  "chat.errorReason.cancelled": {
-    "en": "Cancelled",
-    "zh": "已取消"
-  },
-  "chat.errorReason.empty_body": {
-    "en": "Empty response from server",
-    "zh": "服务未返回内容"
-  },
-  "chat.errorReason.forbidden": {
-    "en": "No permission for this action",
-    "zh": "没有权限执行此操作"
-  },
-  "chat.errorReason.framing": {
-    "en": "Malformed stream data",
-    "zh": "数据格式异常"
-  },
-  "chat.errorReason.heartbeat_timeout": {
-    "en": "Connection timed out; please retry",
-    "zh": "连接超时，请重试"
-  },
-  "chat.errorReason.http_status": {
-    "en": "Server returned an error",
-    "zh": "服务返回异常"
-  },
-  "chat.errorReason.interrupted": {
-    "en": "Connection interrupted; please retry",
-    "zh": "连接中断，请重试"
-  },
-  "chat.errorReason.network": {
-    "en": "Network error; please retry",
-    "zh": "网络连接异常，请重试"
-  },
-  "chat.errorReason.payment_required": {
-    "en": "Quota exceeded or payment required",
-    "zh": "额度不足或需要付费"
-  },
-  "chat.errorReason.rate_limited": {
-    "en": "Rate limited; retry shortly",
-    "zh": "请求过于频繁，请稍后重试"
-  },
-  "chat.errorReason.serialization": {
-    "en": "Failed to parse response",
-    "zh": "数据解析失败"
-  },
-  "chat.errorReason.unauthorized": {
-    "en": "Session expired; sign in again",
-    "zh": "登录已过期，请重新登录"
-  },
-  "chat.errorReason.unavailable": {
-    "en": "Transport unavailable",
-    "zh": "当前环境不可用"
-  },
-  "chat.requestFailed": {
-    "en": "Request failed: {reason}",
-    "zh": "请求失败：{reason}"
-  },
   "chat.regenerateAnswer": {
     "en": "Regenerate",
     "zh": "重新生成"
   },
-  "chat.voiceInput": {
-    "en": "Voice input",
-    "zh": "语音输入"
+  "chat.regionLabel": {
+    "en": "Chat",
+    "zh": "对话"
   },
-  "chat.voiceErrorMic": {
-    "en": "Microphone unavailable or permission denied",
-    "zh": "麦克风不可用或权限被拒"
-  },
-  "chat.voiceErrorUnsupported": {
-    "en": "Voice input is not supported in this browser",
-    "zh": "当前浏览器不支持语音输入"
-  },
-  "chat.voiceErrorUpload": {
-    "en": "Transcription failed — please try again",
-    "zh": "转写失败，请重试"
-  },
-  "chat.voiceErrorEmpty": {
-    "en": "No speech recognized",
-    "zh": "未识别到语音"
+  "chat.requestFailed": {
+    "en": "Request failed: {reason}",
+    "zh": "请求失败：{reason}"
   },
   "chat.retry": {
     "en": "Retry",
@@ -2059,13 +1667,21 @@
     "en": "Chats and projects",
     "zh": "对话与项目"
   },
+  "chat.signInToLoadSessions": {
+    "en": "Sign in to load chats",
+    "zh": "登录后即可加载会话"
+  },
   "chat.signInToSend": {
     "en": "Sign in to ask",
     "zh": "登录后开始提问"
   },
-  "chat.signInToLoadSessions": {
-    "en": "Sign in to load chats",
-    "zh": "登录后即可加载会话"
+  "chat.sourceDeleted": {
+    "en": "Source deleted",
+    "zh": "来源已删除"
+  },
+  "chat.sourceLabel": {
+    "en": "Source",
+    "zh": "来源"
   },
   "chat.statusCancelled": {
     "en": "Stopped",
@@ -2091,6 +1707,26 @@
     "en": "Untitled chat",
     "zh": "未命名对话"
   },
+  "chat.voiceErrorEmpty": {
+    "en": "No speech recognized",
+    "zh": "未识别到语音"
+  },
+  "chat.voiceErrorMic": {
+    "en": "Microphone unavailable or permission denied",
+    "zh": "麦克风不可用或权限被拒"
+  },
+  "chat.voiceErrorUnsupported": {
+    "en": "Voice input is not supported in this browser",
+    "zh": "当前浏览器不支持语音输入"
+  },
+  "chat.voiceErrorUpload": {
+    "en": "Transcription failed — please try again",
+    "zh": "转写失败，请重试"
+  },
+  "chat.voiceInput": {
+    "en": "Voice input",
+    "zh": "语音输入"
+  },
   "chat.webSources": {
     "en": "Web sources {count}",
     "zh": "网页来源 {count}"
@@ -2102,6 +1738,10 @@
   "chat.workspaceContext": {
     "en": "Project · {name}",
     "zh": "项目 · {name}"
+  },
+  "chat.workspaceEmpty": {
+    "en": "No project documents are ready for retrieval.",
+    "zh": "项目还没有可检索的就绪资料。"
   },
   "chat.workspaces": {
     "en": "Projects",
@@ -2187,6 +1827,22 @@
     "en": "Recent · {title}",
     "zh": "最近 · {title}"
   },
+  "common.loading": {
+    "en": "Loading…",
+    "zh": "加载中…"
+  },
+  "common.retry": {
+    "en": "Retry",
+    "zh": "重试"
+  },
+  "common.saving": {
+    "en": "Saving…",
+    "zh": "正在处理…"
+  },
+  "common.unknown": {
+    "en": "Unknown",
+    "zh": "未知"
+  },
   "commonAnalytics": {
     "en": "Analytics",
     "zh": "数据分析"
@@ -2239,6 +1895,10 @@
     "en": "Creating…",
     "zh": "创建中…"
   },
+  "dashboard.deleteFailed": {
+    "en": "Delete failed: {error}",
+    "zh": "删除失败：{error}"
+  },
   "dashboard.deleted": {
     "en": "Project deleted",
     "zh": "已删除项目"
@@ -2250,14 +1910,6 @@
   "dashboard.favoriteFailed": {
     "en": "Failed to update favorites: {error}",
     "zh": "收藏更新失败：{error}"
-  },
-  "dashboard.renameFailed": {
-    "en": "Rename failed: {error}",
-    "zh": "重命名失败：{error}"
-  },
-  "dashboard.deleteFailed": {
-    "en": "Delete failed: {error}",
-    "zh": "删除失败：{error}"
   },
   "dashboard.favoriteUpdated": {
     "en": "Favorites updated",
@@ -2278,6 +1930,10 @@
   "dashboard.loadingList": {
     "en": "Loading projects…",
     "zh": "正在加载项目列表…"
+  },
+  "dashboard.renameFailed": {
+    "en": "Rename failed: {error}",
+    "zh": "重命名失败：{error}"
   },
   "dashboard.renamed": {
     "en": "Renamed",
@@ -2651,6 +2307,42 @@
     "en": "Name",
     "zh": "名称"
   },
+  "feedback.kind.bug": {
+    "en": "Report a bug",
+    "zh": "报告问题"
+  },
+  "feedback.kind.general": {
+    "en": "General feedback",
+    "zh": "一般意见"
+  },
+  "feedback.kindLabel": {
+    "en": "Category",
+    "zh": "反馈类型"
+  },
+  "feedback.messageLabel": {
+    "en": "Description",
+    "zh": "详细描述"
+  },
+  "feedback.messagePlaceholder": {
+    "en": "Tell us what you think, or describe what went wrong.",
+    "zh": "说说你的想法，或描述遇到的问题。"
+  },
+  "feedback.sending": {
+    "en": "Sending…",
+    "zh": "发送中…"
+  },
+  "feedback.sent": {
+    "en": "Thanks — your feedback was received.",
+    "zh": "感谢反馈，我们已收到。"
+  },
+  "feedback.submit": {
+    "en": "Send",
+    "zh": "发送"
+  },
+  "feedback.title": {
+    "en": "Send feedback",
+    "zh": "意见反馈"
+  },
   "gateCheckingSession": {
     "en": "Checking your session...",
     "zh": "正在检查登录状态…"
@@ -2959,6 +2651,30 @@
     "en": "Page copy last updated: {date}",
     "zh": "页面说明更新日期：{date}"
   },
+  "invite.accept": {
+    "en": "Accept invitation",
+    "zh": "接受邀请并进入项目"
+  },
+  "invite.description": {
+    "en": "You have been invited to project {id}.",
+    "zh": "您受邀加入项目 {id}。"
+  },
+  "invite.failed": {
+    "en": "Invitation could not be accepted: {error}",
+    "zh": "接受邀请失败：{error}"
+  },
+  "invite.login": {
+    "en": "Sign in",
+    "zh": "登录后继续"
+  },
+  "invite.loginHint": {
+    "en": "Sign in to accept this invitation.",
+    "zh": "登录后可接受这份邀请。"
+  },
+  "invite.title": {
+    "en": "Project invitation",
+    "zh": "项目加入邀请"
+  },
   "legalBackToCenter": {
     "en": "Back to legal center",
     "zh": "返回法律中心"
@@ -3047,6 +2763,94 @@
     "en": "Product navigation",
     "zh": "产品导航"
   },
+  "nav.backToContext": {
+    "en": "← Back to {label}",
+    "zh": "← 回到 {label}"
+  },
+  "nav.chats": {
+    "en": "Chats",
+    "zh": "聊天"
+  },
+  "nav.deleteProject": {
+    "en": "Delete project",
+    "zh": "删除项目"
+  },
+  "nav.deleteProjectConfirm": {
+    "en": "Delete project \"{name}\"? Its conversations and sources will be removed.",
+    "zh": "删除项目「{name}」？其中的会话与资料将一并移除。"
+  },
+  "nav.expandProject": {
+    "en": "Expand project",
+    "zh": "展开项目"
+  },
+  "nav.newProject": {
+    "en": "New project",
+    "zh": "新建项目"
+  },
+  "nav.noResults": {
+    "en": "No results",
+    "zh": "无结果"
+  },
+  "nav.projects": {
+    "en": "Projects",
+    "zh": "项目"
+  },
+  "nav.projectsEmpty": {
+    "en": "No projects yet",
+    "zh": "还没有项目"
+  },
+  "nav.renameProject": {
+    "en": "Rename project",
+    "zh": "重命名项目"
+  },
+  "nav.renameSession": {
+    "en": "Rename conversation",
+    "zh": "重命名会话"
+  },
+  "nav.search": {
+    "en": "Search",
+    "zh": "搜索"
+  },
+  "nav.searchPlaceholder": {
+    "en": "Search projects or chats",
+    "zh": "搜索项目或会话"
+  },
+  "nav.untitledProject": {
+    "en": "Untitled project",
+    "zh": "未命名项目"
+  },
+  "navigation.chat": {
+    "en": "Chat",
+    "zh": "聊天"
+  },
+  "navigation.history": {
+    "en": "Recent conversations",
+    "zh": "最近对话"
+  },
+  "navigation.notes": {
+    "en": "Notes",
+    "zh": "笔记"
+  },
+  "navigation.primary": {
+    "en": "Main navigation",
+    "zh": "主导航"
+  },
+  "navigation.share": {
+    "en": "Share",
+    "zh": "分享"
+  },
+  "navigation.sources": {
+    "en": "Sources",
+    "zh": "资料"
+  },
+  "navigation.workspace": {
+    "en": "Projects",
+    "zh": "项目"
+  },
+  "navigation.workspaceNew": {
+    "en": "New project chat",
+    "zh": "项目新对话"
+  },
   "notFound.backToChat": {
     "en": "Back to chat",
     "zh": "返回对话"
@@ -3054,6 +2858,74 @@
   "notFound.title": {
     "en": "This page does not exist.",
     "zh": "页面不存在。"
+  },
+  "note.apply": {
+    "en": "Apply",
+    "zh": "应用"
+  },
+  "note.blockStyle": {
+    "en": "Text style",
+    "zh": "正文样式"
+  },
+  "note.bold": {
+    "en": "Bold",
+    "zh": "粗体"
+  },
+  "note.clearFormat": {
+    "en": "Clear formatting",
+    "zh": "清除格式"
+  },
+  "note.contentPlaceholder": {
+    "en": "Start writing notes…",
+    "zh": "开始记录笔记…"
+  },
+  "note.italic": {
+    "en": "Italic",
+    "zh": "斜体"
+  },
+  "note.link": {
+    "en": "Link",
+    "zh": "链接"
+  },
+  "note.linkPlaceholder": {
+    "en": "Paste or enter a link URL",
+    "zh": "粘贴或输入链接地址"
+  },
+  "note.orderedList": {
+    "en": "Ordered list",
+    "zh": "有序列表"
+  },
+  "note.redo": {
+    "en": "Redo",
+    "zh": "重做"
+  },
+  "note.remove": {
+    "en": "Remove",
+    "zh": "移除"
+  },
+  "note.styleBody": {
+    "en": "Normal",
+    "zh": "正文"
+  },
+  "note.styleH1": {
+    "en": "Heading 1",
+    "zh": "标题 1"
+  },
+  "note.styleH2": {
+    "en": "Heading 2",
+    "zh": "标题 2"
+  },
+  "note.toolbar": {
+    "en": "Editor toolbar",
+    "zh": "编辑器功能区"
+  },
+  "note.undo": {
+    "en": "Undo",
+    "zh": "撤销"
+  },
+  "note.unorderedList": {
+    "en": "Bulleted list",
+    "zh": "无序列表"
   },
   "notifications.close": {
     "en": "Close notifications",
@@ -3078,6 +2950,98 @@
   "notifications.trigger": {
     "en": "Notifications",
     "zh": "通知"
+  },
+  "pageTitle.admin": {
+    "en": "Admin · Context OS",
+    "zh": "管理后台 · Context OS"
+  },
+  "pageTitle.help": {
+    "en": "Help · Context OS",
+    "zh": "帮助中心 · Context OS"
+  },
+  "pageTitle.login": {
+    "en": "Sign in · Context OS",
+    "zh": "登录 · Context OS"
+  },
+  "pageTitle.notFound": {
+    "en": "Page not found · Context OS",
+    "zh": "页面不存在 · Context OS"
+  },
+  "pageTitle.paywall": {
+    "en": "Upgrade · Context OS",
+    "zh": "升级套餐 · Context OS"
+  },
+  "pageTitle.pricing": {
+    "en": "Pricing · Context OS",
+    "zh": "套餐定价 · Context OS"
+  },
+  "pageTitle.register": {
+    "en": "Create account · Context OS",
+    "zh": "创建账号 · Context OS"
+  },
+  "pageTitle.releaseNotes": {
+    "en": "Release notes · Context OS",
+    "zh": "发行说明 · Context OS"
+  },
+  "pageTitle.resetPassword": {
+    "en": "Reset password · Context OS",
+    "zh": "重置密码 · Context OS"
+  },
+  "pageTitle.settings": {
+    "en": "Settings · Context OS",
+    "zh": "设置 · Context OS"
+  },
+  "pageTitle.share": {
+    "en": "Sharing · Context OS",
+    "zh": "分享管理 · Context OS"
+  },
+  "pageTitle.shares": {
+    "en": "Sharing overview · Context OS",
+    "zh": "分享总览 · Context OS"
+  },
+  "pageTitle.upgradeSuccess": {
+    "en": "Payment successful · Context OS",
+    "zh": "支付成功 · Context OS"
+  },
+  "pageTitle.usage": {
+    "en": "Usage · Context OS",
+    "zh": "用量统计 · Context OS"
+  },
+  "payment.checking": {
+    "en": "Checking the order…",
+    "zh": "正在核对订单…"
+  },
+  "payment.error": {
+    "en": "The order could not be verified. Sign in and try again.",
+    "zh": "暂时无法核实订单，请确认已登录后重试。"
+  },
+  "payment.failed": {
+    "en": "This order was not completed. Check the order before trying again.",
+    "zh": "此订单未完成，请核对订单后再操作。"
+  },
+  "payment.missing": {
+    "en": "No order was specified. Payment cannot be verified.",
+    "zh": "缺少订单号，无法确认支付结果。"
+  },
+  "payment.paid": {
+    "en": "The server has confirmed payment for this order.",
+    "zh": "服务器已确认此订单支付成功。"
+  },
+  "payment.pending": {
+    "en": "Payment has not yet been confirmed. You can check again after paying.",
+    "zh": "订单尚未确认付款，付款后可再次查询。"
+  },
+  "payment.refresh": {
+    "en": "Check again",
+    "zh": "重新查询"
+  },
+  "payment.title": {
+    "en": "Payment status",
+    "zh": "支付状态"
+  },
+  "payment.unknown": {
+    "en": "The payment result is not confirmed. Check again later.",
+    "zh": "支付结果尚未确认，请稍后再查询。"
   },
   "paywall.body": {
     "en": "You may have hit the free allowance, or this project feature needs a paid plan.",
@@ -3147,6 +3111,10 @@
     "en": "Alipay",
     "zh": "支付宝"
   },
+  "pricing.catalogFailed": {
+    "en": "Plans could not be loaded. Retry to see current prices.",
+    "zh": "套餐方案加载失败，请重试查看当前价格。"
+  },
   "pricing.checkoutFailed": {
     "en": "Could not create checkout: {error}",
     "zh": "创建结账会话失败：{error}"
@@ -3154,6 +3122,10 @@
   "pricing.creemButton": {
     "en": "Creem (international cards)",
     "zh": "Creem（国际卡）"
+  },
+  "pricing.currentPlan": {
+    "en": "Current plan",
+    "zh": "当前套餐"
   },
   "pricing.fallbackFreeDesc": {
     "en": "Personal Q&A and a light start",
@@ -3195,9 +3167,25 @@
     "en": "Platform model calls, document parse, and web search debit the wallet.",
     "zh": "平台模型推理、文档解析与网络搜索按量扣费。"
   },
+  "pricing.freePlan": {
+    "en": "Free plan",
+    "zh": "免费方案"
+  },
+  "pricing.limitApprox5h": {
+    "en": "≈ {tokens} tokens / 5h",
+    "zh": "5 小时约 {tokens} tokens"
+  },
+  "pricing.limitApprox7d": {
+    "en": "≈ {tokens} tokens / 7d",
+    "zh": "7 天约 {tokens} tokens"
+  },
   "pricing.loginRequired": {
     "en": "Sign in to top up",
     "zh": "请先登录后进行充值"
+  },
+  "pricing.marginLabel": {
+    "en": "Margin multiplier M×{m}",
+    "zh": "折算乘数 M×{m}"
   },
   "pricing.payDialog": {
     "en": "Complete payment",
@@ -3214,6 +3202,10 @@
   "pricing.plansFallback": {
     "en": "Plans are temporarily unavailable. Showing product copy.",
     "zh": "套餐接口暂时不可用，以下为营销说明。"
+  },
+  "pricing.subscribe": {
+    "en": "Buy plan",
+    "zh": "购买套餐"
   },
   "pricing.topupNow": {
     "en": "Top up now",
@@ -3262,18 +3254,6 @@
   "pricingMonthly": {
     "en": "Monthly",
     "zh": "月付"
-  },
-  "pricing.limitApprox5h": {
-    "en": "≈ {tokens} tokens / 5h",
-    "zh": "5 小时约 {tokens} tokens"
-  },
-  "pricing.limitApprox7d": {
-    "en": "≈ {tokens} tokens / 7d",
-    "zh": "7 天约 {tokens} tokens"
-  },
-  "pricing.marginLabel": {
-    "en": "Margin multiplier M×{m}",
-    "zh": "折算乘数 M×{m}"
   },
   "pricingMonthlyInterval": {
     "en": "Billed monthly",
@@ -3831,6 +3811,18 @@
     "en": "Invite link",
     "zh": "邀请链接"
   },
+  "releaseNotes.back": {
+    "en": "Back to help",
+    "zh": "返回帮助中心"
+  },
+  "releaseNotes.subtitle": {
+    "en": "What's new in Context OS, newest first.",
+    "zh": "Context OS 的更新记录，最新在前。"
+  },
+  "releaseNotes.title": {
+    "en": "Release notes",
+    "zh": "发行说明"
+  },
   "settings.appearance.currentLanguage": {
     "en": "Current language",
     "zh": "当前语言"
@@ -3891,33 +3883,13 @@
     "en": "Theme",
     "zh": "主题"
   },
+  "settings.backCategories": {
+    "en": "All settings",
+    "zh": "全部设置"
+  },
   "settings.changePassword": {
     "en": "Change password",
     "zh": "修改密码"
-  },
-  "settings.loadError": {
-    "en": "Failed to load settings.",
-    "zh": "加载设置失败。"
-  },
-  "settings.metric.embedding_tokens": {
-    "en": "Embedding tokens",
-    "zh": "嵌入令牌"
-  },
-  "settings.metric.llm_input_tokens": {
-    "en": "LLM input tokens",
-    "zh": "模型输入令牌"
-  },
-  "settings.metric.llm_output_tokens": {
-    "en": "LLM output tokens",
-    "zh": "模型输出令牌"
-  },
-  "settings.metric.pages_processed": {
-    "en": "Pages processed",
-    "zh": "处理页数"
-  },
-  "settings.metric.storage_bytes": {
-    "en": "Storage",
-    "zh": "存储空间"
   },
   "settings.close": {
     "en": "Close settings",
@@ -3950,6 +3922,34 @@
   "settings.data.sharesTitle": {
     "en": "Shared links",
     "zh": "已分享的链接"
+  },
+  "settings.loadError": {
+    "en": "Failed to load settings.",
+    "zh": "加载设置失败。"
+  },
+  "settings.loginRequired": {
+    "en": "Sign in to manage account settings",
+    "zh": "登录后管理账户设置"
+  },
+  "settings.metric.embedding_tokens": {
+    "en": "Embedding tokens",
+    "zh": "嵌入令牌"
+  },
+  "settings.metric.llm_input_tokens": {
+    "en": "LLM input tokens",
+    "zh": "模型输入令牌"
+  },
+  "settings.metric.llm_output_tokens": {
+    "en": "LLM output tokens",
+    "zh": "模型输出令牌"
+  },
+  "settings.metric.pages_processed": {
+    "en": "Pages processed",
+    "zh": "处理页数"
+  },
+  "settings.metric.storage_bytes": {
+    "en": "Storage",
+    "zh": "存储空间"
   },
   "settings.navAria": {
     "en": "Settings",
@@ -4151,6 +4151,10 @@
     "en": "Upload",
     "zh": "上传"
   },
+  "settings.profileSaveFailed": {
+    "en": "Profile could not be saved: {error}",
+    "zh": "资料保存失败：{error}"
+  },
   "settings.profileSaved": {
     "en": "Profile saved on this device",
     "zh": "资料已保存到本机会话"
@@ -4226,6 +4230,10 @@
   "settings.tabs.data": {
     "en": "Data",
     "zh": "数据管理"
+  },
+  "settings.tabs.legal": {
+    "en": "Legal & terms",
+    "zh": "法律与条款"
   },
   "settings.tabs.preferences": {
     "en": "Preferences",
@@ -4366,6 +4374,134 @@
   "settingsUpgradeSelectedTier": {
     "en": "Selected {tier} · pick billing cycle, then pay",
     "zh": "已选 {tier} · 选择计费周期后继续支付"
+  },
+  "share.analyticsNav": {
+    "en": "Engagement and traffic",
+    "zh": "互动与流量分析"
+  },
+  "share.analyticsTitle": {
+    "en": "Sharing analytics",
+    "zh": "分享互动分析"
+  },
+  "share.backCenter": {
+    "en": "← Back to sharing",
+    "zh": "← 返回分享中心"
+  },
+  "share.backWorkbench": {
+    "en": "← Back to project",
+    "zh": "← 返回项目"
+  },
+  "share.centerTitle": {
+    "en": "Project sharing",
+    "zh": "项目公开分享中心"
+  },
+  "share.challengeFailed": {
+    "en": "The verification failed to load. Check your connection and retry.",
+    "zh": "人机验证加载失败，请检查网络后重试。"
+  },
+  "share.challengeRequired": {
+    "en": "Complete the verification before sending. If it cannot load, reload this page or sign in.",
+    "zh": "完成验证后即可发送；若验证无法加载，请刷新页面或登录后提问。"
+  },
+  "share.copied": {
+    "en": "Copied!",
+    "zh": "已复制！"
+  },
+  "share.copy": {
+    "en": "Copy link",
+    "zh": "复制链接"
+  },
+  "share.copyFailed": {
+    "en": "Copy failed. Select and copy the address below.",
+    "zh": "复制失败，请选中下方地址手动复制。"
+  },
+  "share.create": {
+    "en": "Create public link",
+    "zh": "生成公开分享链接"
+  },
+  "share.linkSettings": {
+    "en": "Share link settings",
+    "zh": "分享链接设置"
+  },
+  "share.loginRequired": {
+    "en": "Sign in to manage share settings",
+    "zh": "登录后管理分享设置"
+  },
+  "share.logsEmpty": {
+    "en": "No access records yet.",
+    "zh": "暂无访问记录。"
+  },
+  "share.logsTitle": {
+    "en": "Access logs",
+    "zh": "访问审计日志"
+  },
+  "share.navLabel": {
+    "en": "Sharing navigation",
+    "zh": "分享导航"
+  },
+  "share.noBio": {
+    "en": "No biography yet.",
+    "zh": "暂无个人简介"
+  },
+  "share.owner": {
+    "en": "Shared by",
+    "zh": "分享者"
+  },
+  "share.profilePrivate": {
+    "en": "Profile is private",
+    "zh": "主页未公开"
+  },
+  "share.profilePrivateBody": {
+    "en": "This user has not enabled a public profile.",
+    "zh": "该用户尚未开启公开主页展示。"
+  },
+  "share.publicKnowledge": {
+    "en": "Public project",
+    "zh": "公开项目"
+  },
+  "share.publicUser": {
+    "en": "Public user",
+    "zh": "公开用户"
+  },
+  "share.readOnly": {
+    "en": "Read-only public sharing",
+    "zh": "只读公开分享"
+  },
+  "share.readOnlyBody": {
+    "en": "Visitors can read and ask questions about shared documents. They cannot edit documents or access other projects.",
+    "zh": "生成公开链接后，访客可以阅读分享资料并提问，无法修改资料或访问其他项目。"
+  },
+  "share.revoke": {
+    "en": "Stop sharing",
+    "zh": "关闭公开分享"
+  },
+  "share.signIn": {
+    "en": "Sign in",
+    "zh": "返回首页登录"
+  },
+  "share.sourceCount": {
+    "en": "{count} documents",
+    "zh": "{count} 篇资料"
+  },
+  "share.sources": {
+    "en": "Included documents (read-only)",
+    "zh": "包含资料（只读）"
+  },
+  "share.unavailable": {
+    "en": "Share unavailable",
+    "zh": "分享不可用"
+  },
+  "share.unavailableBody": {
+    "en": "The share may have expired, or it could not be loaded. Retry or contact its owner.",
+    "zh": "分享可能已失效，或暂时无法加载。可重试或联系分享者。"
+  },
+  "share.visitor": {
+    "en": "Visitor: {id}",
+    "zh": "访客：{id}"
+  },
+  "share.workspaceShares": {
+    "en": "Shared projects",
+    "zh": "共享的项目"
   },
   "shareAnalyze.accessLevel": {
     "en": "Access level",
@@ -4991,6 +5127,10 @@
     "en": "Anyone with the link can view",
     "zh": "任何人可查看"
   },
+  "shareCenter.regenerateSuccess": {
+    "en": "New link generated; the old link is now invalid.",
+    "zh": "新链接已生成，旧链接已失效。"
+  },
   "shareCenter.removeAction": {
     "en": "Remove",
     "zh": "移除"
@@ -5071,9 +5211,25 @@
     "en": "Access logs",
     "zh": "访问日志"
   },
+  "shareCenter.tabs.activity": {
+    "en": "Activity",
+    "zh": "最近活动"
+  },
   "shareCenter.tabs.analytics": {
     "en": "Analytics",
     "zh": "分析"
+  },
+  "shareCenter.tabs.insights": {
+    "en": "Insights",
+    "zh": "访问洞察"
+  },
+  "shareCenter.tabs.link": {
+    "en": "Link & access",
+    "zh": "链接与权限"
+  },
+  "shareCenter.tabs.members": {
+    "en": "Members",
+    "zh": "成员"
   },
   "shareCenter.tabs.settings": {
     "en": "Settings",
@@ -5114,6 +5270,18 @@
   "shareCenter.updateShareSuccess": {
     "en": "Share link updated.",
     "zh": "分享链接已更新。"
+  },
+  "shareCenter.validityConfirmAction": {
+    "en": "Confirm and regenerate",
+    "zh": "确认并生成新链接"
+  },
+  "shareCenter.validityConfirmBody": {
+    "en": "Confirming generates a new link; the old link stops working immediately.",
+    "zh": "确认后将生成新链接，旧链接立即失效。"
+  },
+  "shareCenter.validityConfirmTitle": {
+    "en": "Update share validity",
+    "zh": "更新分享有效期"
   },
   "shareCenter.validityHint": {
     "en": "Change the validity window, then click \"Update share\" to generate a new link.",
@@ -5234,6 +5402,10 @@
   "sharedPublic.answerTitle": {
     "en": "Answer",
     "zh": "回答"
+  },
+  "sharedPublic.askKbTitle": {
+    "en": "Ask \"{name}\"",
+    "zh": "向《{name}》提问"
   },
   "sharedPublic.backHomeAction": {
     "en": "Back home",
@@ -5509,7 +5681,7 @@
   },
   "sharedPublic.sourceAskTemplate": {
     "en": "Summarize the key points of \"{name}\".",
-    "zh": "请总结一下《{name}》的主要内容。"
+    "zh": "概括《{name}》的要点。"
   },
   "sharedPublic.sourceDetailBody": {
     "en": "Visitor share pages list sources and status. Full body preview and download still follow the share policy set by the owner.",
@@ -5578,6 +5750,34 @@
   "sharedPublicVerifyHint": {
     "en": "Complete the human verification challenge before asking.",
     "zh": "请先完成人机验证后再提问。"
+  },
+  "shares.backToChat": {
+    "en": "← Back to chat",
+    "zh": "← 回到聊天"
+  },
+  "shares.empty": {
+    "en": "No projects yet",
+    "zh": "暂无项目"
+  },
+  "shares.hint": {
+    "en": "Pick a project to view its sharing state, or publish an unshared project as a link.",
+    "zh": "选择一个项目查看分享状态，或将未分享项目发布为可访问链接。"
+  },
+  "shares.loginRequired": {
+    "en": "Sign in to manage sharing",
+    "zh": "登录后管理分享"
+  },
+  "shares.pageTitle": {
+    "en": "Sharing",
+    "zh": "分享管理"
+  },
+  "shares.sharedSection": {
+    "en": "Shared",
+    "zh": "已分享"
+  },
+  "shares.unsharedSection": {
+    "en": "Not shared",
+    "zh": "未分享"
   },
   "toastClose": {
     "en": "Close",
@@ -5683,6 +5883,18 @@
     "en": "No usage data yet.",
     "zh": "暂无用量数据。"
   },
+  "usage.forecastEmpty": {
+    "en": "No forecast suggestion yet.",
+    "zh": "暂无预测建议。"
+  },
+  "usage.intervalMonthly": {
+    "en": "Monthly",
+    "zh": "按月"
+  },
+  "usage.intervalYearly": {
+    "en": "Yearly",
+    "zh": "按年"
+  },
   "usage.loadFailed": {
     "en": "Failed to load usage: {error}",
     "zh": "加载用量失败：{error}"
@@ -5699,6 +5911,18 @@
     "en": "Current plan: {plan}",
     "zh": "当前套餐：{plan}"
   },
+  "usage.shareQuotaValue": {
+    "en": "{used} / {max}",
+    "zh": "{used} / {max} 个"
+  },
+  "usage.shareableProjects": {
+    "en": "Shareable projects",
+    "zh": "可分享项目"
+  },
+  "usage.subscriptionTitle": {
+    "en": "Subscription",
+    "zh": "当前套餐"
+  },
   "usage.tokens5h": {
     "en": "Tokens · last 5 hours",
     "zh": "近 5 小时 Token"
@@ -5707,6 +5931,10 @@
     "en": "Tokens · last 7 days",
     "zh": "近 7 天 Token"
   },
+  "usage.topupAction": {
+    "en": "Top up",
+    "zh": "充值"
+  },
   "usage.trendAria": {
     "en": "Usage trend",
     "zh": "用量趋势"
@@ -5714,6 +5942,22 @@
   "usage.trendEmpty": {
     "en": "No trend data yet.",
     "zh": "暂无趋势数据。"
+  },
+  "usage.upgradeAction": {
+    "en": "Upgrade plan",
+    "zh": "升级套餐"
+  },
+  "usage.walletBalance": {
+    "en": "Balance",
+    "zh": "余额"
+  },
+  "usage.walletTitle": {
+    "en": "Wallet",
+    "zh": "钱包"
+  },
+  "usage.windowTitle": {
+    "en": "Usage window",
+    "zh": "用量窗口"
   },
   "usageApproxTokensLabel": {
     "en": "≈ {used} / {limit} tokens",
@@ -5779,6 +6023,10 @@
     "en": "Add link",
     "zh": "添加链接"
   },
+  "workbench.addSource": {
+    "en": "Add source",
+    "zh": "添加来源"
+  },
   "workbench.backAll": {
     "en": "← All chats",
     "zh": "← 全部会话"
@@ -5786,6 +6034,14 @@
   "workbench.docCount": {
     "en": "{count}",
     "zh": "{count} 篇"
+  },
+  "workbench.dropHint": {
+    "en": "Drag a file here to upload",
+    "zh": "拖放文件即可上传"
+  },
+  "workbench.dropTypes": {
+    "en": "PDF, documents, images, and more",
+    "zh": "支持 PDF、文档、图片等格式"
   },
   "workbench.fileList": {
     "en": "Files",
@@ -5795,13 +6051,17 @@
     "en": "Link submitted",
     "zh": "已提交链接"
   },
-  "workbench.selectDoc": {
-    "en": "Select {name}",
-    "zh": "选择 {name}"
-  },
   "workbench.newNote": {
     "en": "+ New note",
     "zh": "+ 新笔记"
+  },
+  "workbench.noteDialogTitle": {
+    "en": "Project note",
+    "zh": "项目笔记"
+  },
+  "workbench.noteDraft": {
+    "en": "Unsaved draft",
+    "zh": "未保存草稿"
   },
   "workbench.noteTitlePlaceholder": {
     "en": "Note title",
@@ -5811,17 +6071,29 @@
     "en": "Notes",
     "zh": "笔记"
   },
+  "workbench.previewTitle": {
+    "en": "Document content",
+    "zh": "资料内容"
+  },
+  "workbench.readFailed": {
+    "en": "The file could not be read. Select it again to retry.",
+    "zh": "文件读取失败，请重新选择后重试。"
+  },
   "workbench.saveNote": {
     "en": "Save note",
     "zh": "保存笔记"
   },
-  "workbench.sessions": {
-    "en": "Sessions",
-    "zh": "会话"
+  "workbench.selectDoc": {
+    "en": "Select {name}",
+    "zh": "选择 {name}"
   },
   "workbench.sessionSearch": {
     "en": "Search sessions",
     "zh": "搜索会话"
+  },
+  "workbench.sessions": {
+    "en": "Sessions",
+    "zh": "会话"
   },
   "workbench.sessionsEmpty": {
     "en": "No project sessions yet.",
@@ -5831,6 +6103,10 @@
     "en": "Share center →",
     "zh": "分享中心 →"
   },
+  "workbench.sourceUnavailable": {
+    "en": "This document is not available in the current project.",
+    "zh": "当前项目中找不到这份资料。"
+  },
   "workbench.sourcesEmpty": {
     "en": "No sources yet. Upload a file or add a link.",
     "zh": "还没有资料。可上传文件或添加链接。"
@@ -5838,6 +6114,10 @@
   "workbench.sourcesTab": {
     "en": "Sources",
     "zh": "资料"
+  },
+  "workbench.unsavedNote": {
+    "en": "This note is not saved to the project. Leave this page? Its draft can be recovered in this browser tab.",
+    "zh": "笔记尚未保存到项目。确定离开？草稿可在此浏览器标签页中恢复。"
   },
   "workbench.uploadFailed": {
     "en": "Upload failed: {error}",
@@ -5858,6 +6138,10 @@
   "workbench.uploaded": {
     "en": "Source uploaded",
     "zh": "资料已上传"
+  },
+  "workbench.urlPlaceholder": {
+    "en": "https://…",
+    "zh": "粘贴链接，https://…"
   },
   "workbench.workspaceFallback": {
     "en": "Project: {id}",
@@ -6727,180 +7011,8 @@
     "en": "Unpin",
     "zh": "取消置顶"
   },
-  "share.challengeRequired": {
-    "en": "Complete the verification before sending. If it cannot load, reload this page or sign in.",
-    "zh": "完成验证后即可发送；若验证无法加载，请刷新页面或登录后提问。"
-  },
-  "share.challengeFailed": {
-    "en": "The verification failed to load. Check your connection and retry.",
-    "zh": "人机验证加载失败，请检查网络后重试。"
-  },
   "workspaceUntitledSession": {
     "en": "New chat",
     "zh": "新对话"
-  },
-  "workbench.addSource": {
-    "en": "Add source",
-    "zh": "添加来源"
-  },
-  "workbench.dropHint": {
-    "en": "Drag a file here to upload",
-    "zh": "拖放文件即可上传"
-  },
-  "workbench.dropTypes": {
-    "en": "PDF, documents, images, and more",
-    "zh": "支持 PDF、文档、图片等格式"
-  },
-  "workbench.urlPlaceholder": {
-    "en": "https://…",
-    "zh": "粘贴链接，https://…"
-  },
-  "workbench.noteDialogTitle": {
-    "en": "Project note",
-    "zh": "项目笔记"
-  },
-  "note.toolbar": {
-    "en": "Editor toolbar",
-    "zh": "编辑器功能区"
-  },
-  "note.undo": {
-    "en": "Undo",
-    "zh": "撤销"
-  },
-  "note.redo": {
-    "en": "Redo",
-    "zh": "重做"
-  },
-  "note.blockStyle": {
-    "en": "Text style",
-    "zh": "正文样式"
-  },
-  "note.styleBody": {
-    "en": "Normal",
-    "zh": "正文"
-  },
-  "note.styleH1": {
-    "en": "Heading 1",
-    "zh": "标题 1"
-  },
-  "note.styleH2": {
-    "en": "Heading 2",
-    "zh": "标题 2"
-  },
-  "note.bold": {
-    "en": "Bold",
-    "zh": "粗体"
-  },
-  "note.italic": {
-    "en": "Italic",
-    "zh": "斜体"
-  },
-  "note.link": {
-    "en": "Link",
-    "zh": "链接"
-  },
-  "note.orderedList": {
-    "en": "Ordered list",
-    "zh": "有序列表"
-  },
-  "note.unorderedList": {
-    "en": "Bulleted list",
-    "zh": "无序列表"
-  },
-  "note.clearFormat": {
-    "en": "Clear formatting",
-    "zh": "清除格式"
-  },
-  "note.linkPlaceholder": {
-    "en": "Paste or enter a link URL",
-    "zh": "粘贴或输入链接地址"
-  },
-  "note.apply": {
-    "en": "Apply",
-    "zh": "应用"
-  },
-  "note.remove": {
-    "en": "Remove",
-    "zh": "移除"
-  },
-  "note.contentPlaceholder": {
-    "en": "Start writing notes…",
-    "zh": "开始记录笔记…"
-  },
-  "nav.backToContext": {
-    "en": "← Back to {label}",
-    "zh": "← 回到 {label}"
-  },
-  "pageTitle.settings": {
-    "en": "Settings · Context OS",
-    "zh": "设置 · Context OS"
-  },
-  "pageTitle.usage": {
-    "en": "Usage · Context OS",
-    "zh": "用量统计 · Context OS"
-  },
-  "pageTitle.help": {
-    "en": "Help · Context OS",
-    "zh": "帮助中心 · Context OS"
-  },
-  "pageTitle.releaseNotes": {
-    "en": "Release notes · Context OS",
-    "zh": "发行说明 · Context OS"
-  },
-  "pageTitle.notFound": {
-    "en": "Page not found · Context OS",
-    "zh": "页面不存在 · Context OS"
-  },
-  "pageTitle.paywall": {
-    "en": "Upgrade · Context OS",
-    "zh": "升级套餐 · Context OS"
-  },
-  "pageTitle.login": {
-    "zh": "登录 · Context OS",
-    "en": "Sign in · Context OS"
-  },
-  "pageTitle.register": {
-    "zh": "创建账号 · Context OS",
-    "en": "Create account · Context OS"
-  },
-  "pageTitle.resetPassword": {
-    "zh": "重置密码 · Context OS",
-    "en": "Reset password · Context OS"
-  },
-  "pageTitle.pricing": {
-    "zh": "套餐定价 · Context OS",
-    "en": "Pricing · Context OS"
-  },
-  "pageTitle.upgradeSuccess": {
-    "zh": "支付成功 · Context OS",
-    "en": "Payment successful · Context OS"
-  },
-  "pageTitle.share": {
-    "zh": "分享管理 · Context OS",
-    "en": "Sharing · Context OS"
-  },
-  "pageTitle.admin": {
-    "zh": "管理后台 · Context OS",
-    "en": "Admin · Context OS"
-  },
-  "accountMenu.usage": {
-    "en": "Usage",
-    "zh": "用量查询"
-  },
-  "accountMenu.shares": {
-    "en": "Shared links",
-    "zh": "分享管理"
-  },
-  "accountMenu.mcp": {
-    "en": "MCP integration",
-    "zh": "MCP 接入"
-  },
-  "accountMenu.guide": {
-    "en": "Product guide",
-    "zh": "上手指南"
-  },
-  "settings.tabs.legal": {
-    "en": "Legal & terms",
-    "zh": "法律与条款"
   }
 }

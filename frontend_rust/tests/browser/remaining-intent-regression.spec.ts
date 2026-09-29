@@ -118,7 +118,7 @@ test('notification failure has retry, not an empty inbox message', async ({ page
 test('share analytics failure displays unknown rather than zero', async ({ page }) => {
   await page.route('**/api/v1/workspaces/ws-materials/share/analytics', route => route.fulfill({ status: 503, body: 'statistics unavailable' }));
   await page.goto('/dashboard/ws-materials/share/analytics');
-  await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share$/);
+  await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share\?tab=insights$/);
   await expect(page.getByRole('alert')).toContainText('statistics unavailable');
   await expect(page.getByTestId('share-total-views')).toHaveText('--');
 });

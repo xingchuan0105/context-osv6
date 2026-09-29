@@ -31,6 +31,8 @@ pub fn SharedKbPage() -> impl IntoView {
     let loading = RwSignal::new(false);
     let load_gen = RwSignal::new(0_u64);
     let challenge = super::turnstile::ShareChallenge::new();
+    // 外置输入草稿：资料标题芯片点击后填入「概括《标题》的要点」。
+    let composer_draft = RwSignal::new(String::new());
 
     Effect::new(move |_| {
         let _ = retry.get();
@@ -108,9 +110,17 @@ pub fn SharedKbPage() -> impl IntoView {
                                     <h3>{move || i18n.t("share.sources")}</h3>
                                     <ul class="shared-source-list">
                                         {sources.into_iter().map(|s| {
+                                            let title = s.file_name;
+                                            let ask = title.clone();
                                             view! {
                                                 <li class="shared-source-item" data-testid="shared-source-item">
-                                                    <span class="shared-source-name">{s.file_name}</span>
+                                                    <button type="button" class="shared-source-chip" data-testid="shared-source-chip"
+                                                        title=move || i18n.t("sharedPublic.sourceAskAction")
+                                                        on:click=move |_| {
+                                                            composer_draft.set(i18n.tf("sharedPublic.sourceAskTemplate", &[("name", ask.as_str())]));
+                                                        }>
+                                                        {title}
+                                                    </button>
                                                 </li>
                                             }
                                         }).collect::<Vec<_>>()}
@@ -120,6 +130,12 @@ pub fn SharedKbPage() -> impl IntoView {
                                 <div class="shared-kb-chat">
                                     <super::turnstile::Turnstile challenge=challenge/>
                                     <ChatPage
+                                        hero_title=Signal::derive(move || {
+                                            payload.get()
+                                                .map(|p| i18n.tf("sharedPublic.askKbTitle", &[("name", p.knowledge_base.title.as_str())]))
+                                                .unwrap_or_default()
+                                        })
+                                        composer_draft=composer_draft
                                         share_challenge=challenge
                                         knowledge_scope=Signal::derive(move || payload.get().map(|p| p.sources.into_iter().filter(|s| s.status == "completed").map(|s| s.id).collect::<Vec<_>>()).unwrap_or_default())
                                         share_source=Signal::derive(move || (token.get(), payload.get().map(|p| p.knowledge_base.id).unwrap_or_default()))

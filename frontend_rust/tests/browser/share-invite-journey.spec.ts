@@ -43,17 +43,38 @@ test.describe('工作区分享中心与子页面（E3.3）', () => {
     await expect(copyBtn).toHaveText('已复制！');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${WEB_BASE}/shared/kb/tok-valid-123`);
 
-    // 2. 旧审计日志子路由 → 重定向回分享中心，活动区块展示访问记录
+    // 2. 旧审计日志子路由 → 重定向到分享中心 activity 标签
     await gotoShare(page, '/dashboard/ws-materials/share/access-logs', 'poc-test-token');
-    await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share$/);
+    await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share\?tab=activity$/);
     await expect(page.getByTestId('share-activity-section')).toBeVisible();
     await expect(page.getByTestId('share-activity-list')).toContainText('view');
 
-    // 3. 旧分析子路由 → 重定向回分享中心，概览展示总访问量
+    // 3. 旧分析子路由 → 重定向到 insights 标签，概览展示总访问量
     await gotoShare(page, '/dashboard/ws-materials/share/analytics', 'poc-test-token');
-    await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share$/);
+    await expect(page).toHaveURL(/\/dashboard\/ws-materials\/share\?tab=insights$/);
     await expect(page.getByTestId('share-total-views')).toHaveText('45');
 
+    expect(errors).toEqual([]);
+  });
+
+  test('修改有效期需确认：未确认不发请求，确认后生成新链接', async ({ page }) => {
+    const errors = collectPageErrors(page);
+    await gotoShare(page, '/dashboard/ws-materials/share', 'poc-test-token');
+    await expect(page.getByTestId('share-active-box')).toBeVisible();
+
+    let puts = 0;
+    await page.route('**/api/v1/workspaces/ws-materials/share/settings', async route => {
+      if (route.request().method() === 'PUT') puts += 1;
+      await route.continue();
+    });
+
+    await page.getByTestId('share-validity').selectOption('90d');
+    await expect(page.getByTestId('share-validity-confirm')).toContainText('旧链接立即失效');
+    expect(puts).toBe(0);
+
+    await page.getByTestId('confirm-validity-btn').click();
+    await expect.poll(() => puts).toBe(1);
+    await expect(page.getByTestId('share-validity-confirm')).toBeHidden();
     expect(errors).toEqual([]);
   });
 });
@@ -68,6 +89,12 @@ test.describe('公开知识库与分享者主页（E3.3）', () => {
     await expect(page.getByTestId('shared-kb-header')).toContainText('材料知识库');
     await expect(page.getByTestId('owner-card')).toContainText('公开分享者');
     await expect(page.getByTestId('shared-source-item')).toContainText('titanium-guide.pdf');
+
+    // 访客页专属欢迎语与资料芯片填词（不复用主人的「今天想探索什么」）
+    await expect(page.getByTestId('chat-hero')).toContainText('向《公开材料知识库》提问');
+    await expect(page.getByTestId('chat-hero')).not.toContainText('今天想探索什么');
+    await page.getByTestId('shared-source-chip').first().click();
+    await expect(page.getByTestId('composer-input')).toHaveValue('概括《titanium-guide.pdf》的要点。');
 
     // 2. 失效 Token 访问
     await gotoShare(page, '/shared/kb/tok-expired');

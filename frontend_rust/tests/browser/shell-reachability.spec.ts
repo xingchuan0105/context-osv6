@@ -146,6 +146,7 @@ test.describe('E5.2 全局壳可达性', () => {
     await page.goto(`${WEB_BASE}/usage`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('app-top-bar')).toBeVisible();
     await expect(page.getByTestId('back-to-context')).toHaveCount(1);
+    await expect(page.locator('html')).toHaveAttribute('data-hydrated', '1');
     await page.getByTestId('dashboard-account-menu-trigger').click();
     await expect(page.getByTestId('account-settings-link')).toBeVisible();
   });

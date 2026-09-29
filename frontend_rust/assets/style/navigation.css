@@ -33,7 +33,7 @@
 .rail-new-project { color: var(--cos-text-secondary); }
 .rail-new-project:hover { color: var(--cos-text); background: var(--cos-surface-hover); }
 a.rail-project-name:hover, a.rail-session-open:hover { background: var(--cos-surface-hover); }
-.app-back-context { display: inline-flex; align-items: center; gap: 6px; color: var(--cos-text-secondary); text-decoration: none; font-size: var(--font-size-control); }
+.app-back-context { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; color: var(--cos-text-secondary); text-decoration: none; font-size: var(--font-size-control); }
 .app-back-context:hover { color: var(--cos-text); }
 .focus-shell { min-height: 100dvh; display: flex; flex-direction: column; background: var(--cos-bg); }
 .focus-shell-back { position: absolute; top: 20px; left: 24px; }

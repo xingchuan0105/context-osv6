@@ -114,3 +114,10 @@ pub struct MemberRow {
 pub struct MembersResponse {
     pub members: Vec<MemberRow>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ShareQuotaSummary {
+    pub used: i64,
+    pub max: i32,
+    pub plan_id: String,
+}

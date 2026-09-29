@@ -363,6 +363,12 @@ impl BrowserRestClient {
         self.unavailable()
     }
 
+    pub async fn get_share_quota(
+        &self,
+    ) -> Result<contracts::share::ShareQuotaSummary, TransportError> {
+        self.unavailable()
+    }
+
     pub async fn list_notifications(
         &self,
     ) -> Result<crate::notifications::NotificationsResponse, TransportError> {
@@ -1255,6 +1261,15 @@ impl BrowserRestClient {
     ) -> Result<contracts::share::SharedWorkspacePayload, TransportError> {
         crate::share_api::parse_shared_workspace(
             &wasm_request::get_bytes(self, &crate::share_api::shared_kb_url(&self.base_url, token))
+                .await?,
+        )
+    }
+
+    pub async fn get_share_quota(
+        &self,
+    ) -> Result<contracts::share::ShareQuotaSummary, TransportError> {
+        crate::share_api::parse_share_quota(
+            &wasm_request::get_bytes(self, &crate::share_api::share_quota_url(&self.base_url))
                 .await?,
         )
     }

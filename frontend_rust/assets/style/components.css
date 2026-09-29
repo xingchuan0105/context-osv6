@@ -52,6 +52,7 @@ summary {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
+    min-height: 24px;
     transition: color var(--duration-fast) var(--ease-standard);
 }
 
@@ -81,6 +82,9 @@ summary {
 }
 
 .dashboard-chat-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
     transition: color var(--duration-fast) var(--ease-standard);
 }
 
