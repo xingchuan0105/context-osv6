@@ -3,7 +3,7 @@
 .settings-shell.category-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); max-width: 1120px; gap: 24px; padding: 24px; align-items: start; }
 .category-layout > .settings-header { grid-column: 1 / -1; border-bottom: 0; padding-bottom: 0; }
 .category-layout > .settings-nav { display: flex; flex-direction: column; overflow: visible; border: 0; gap: 4px; padding: 0; }
-.category-layout .settings-nav-item { display: flex; align-items: center; min-height: 44px; padding: 10px 12px; border: 0; border-radius: var(--radius-control); text-align: left; }
+.category-layout .settings-nav-item { display: flex; align-items: center; min-height: 44px; padding: 10px 12px; border: 0; border-radius: var(--cos-radius-sm); text-align: left; }
 .category-layout .settings-content { min-width: 0; max-width: 640px; width: 100%; }
 .category-layout .settings-content > * { min-width: 0; }
 .category-back { display: none; }
@@ -24,7 +24,7 @@
     .settings-categories[data-category-open="true"] > .settings-nav { display: none; }
     .category-back { display: inline-flex; align-items: center; min-height: 44px; color: var(--cos-text-secondary); }
     .share-categories > .settings-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .share-categories .settings-nav-item { justify-content: center; padding: 8px 4px; font-size: 12px; }
+    .share-categories .settings-nav-item { justify-content: center; padding: 8px 4px; font-size: var(--font-size-caption); }
     .public-layout-header { padding: 0 16px; }
 }
 
@@ -55,7 +55,7 @@
 .settings-back-link {
     color: var(--cos-text-secondary);
     text-decoration: none;
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
 }
 
 .settings-back-link:hover {
@@ -63,8 +63,8 @@
 }
 
 .settings-title {
-    font-size: 1.5rem;
-    font-weight: 400;
+    font-size: var(--font-size-title);
+    font-weight: var(--font-weight-regular);
     margin: 0;
     color: var(--cos-text);
 }
@@ -81,10 +81,10 @@
 .settings-nav-item {
     padding: 0.375rem 0.75rem;
     border: 1px solid transparent;
-    border-radius: var(--radius-pill);
+    border-radius: var(--cos-radius-pill);
     background: transparent;
     color: var(--cos-text-secondary);
-    font-size: 0.875rem;
+    font-size: var(--font-size-body);
     cursor: pointer;
     text-decoration: none;
 }
@@ -112,14 +112,14 @@
 }
 
 .settings-panel-title {
-    font-size: 1.125rem;
-    font-weight: 400;
+    font-size: var(--font-size-title-sm);
+    font-weight: var(--font-weight-regular);
     margin: 0;
     color: var(--cos-text);
 }
 
 .settings-panel-desc {
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     color: var(--cos-text-secondary);
     margin: 0;
     line-height: 1.5;
@@ -150,12 +150,12 @@
 }
 
 .settings-provider-name {
-    font-size: 0.875rem;
+    font-size: var(--font-size-body);
     color: var(--cos-text);
 }
 
 .settings-provider-model {
-    font-size: 0.75rem;
+    font-size: var(--font-size-caption);
     color: var(--cos-text-subtle);
 }
 
@@ -172,11 +172,11 @@
 }
 
 .settings-status-badge {
-    font-size: 0.75rem;
+    font-size: var(--font-size-caption);
     padding: 0.25rem 0.5rem;
     background: var(--cos-primary-subtle, var(--cos-surface));
     color: var(--cos-primary);
-    border-radius: var(--radius-pill);
+    border-radius: var(--cos-radius-pill);
 }
 
 .settings-secret-form {
@@ -189,7 +189,7 @@
     padding: 0.375rem 0.5rem;
     border: 1px solid var(--cos-border);
     border-radius: var(--cos-radius-sm);
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     background: var(--cos-surface);
     color: var(--cos-text);
     width: 200px;
@@ -198,10 +198,10 @@
 .settings-btn-save {
     padding: 0.375rem 0.75rem;
     border: 1px solid var(--cos-border);
-    border-radius: var(--radius-pill);
+    border-radius: var(--cos-radius-pill);
     background: var(--cos-cta-bg);
     color: var(--cos-cta-fg);
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     cursor: pointer;
 }
 
@@ -209,7 +209,7 @@
 .settings-error {
     width: 100%;
     color: var(--cos-error);
-    font-size: 0.75rem;
+    font-size: var(--font-size-caption);
     margin: 0.25rem 0 0;
 }
 
@@ -230,12 +230,12 @@
 }
 
 .settings-usage-label {
-    font-size: 0.75rem;
+    font-size: var(--font-size-caption);
     color: var(--cos-text-secondary);
 }
 
 .settings-usage-value {
-    font-size: 1.5rem;
+    font-size: var(--font-size-title);
     font-family: var(--font-mono);
     color: var(--cos-text);
 }
@@ -253,7 +253,7 @@
 .settings-modal-layer {
     position: fixed;
     inset: 0;
-    z-index: 60;
+    z-index: var(--z-modal);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -277,7 +277,7 @@
     height: min(640px, calc(100dvh - 96px));
     background: var(--cos-bg);
     border: 1px solid var(--cos-border);
-    border-radius: var(--cos-radius-lg, 12px);
+    border-radius: var(--cos-radius-lg);
     overflow: hidden;
 }
 
@@ -293,7 +293,7 @@
 }
 
 .settings-modal-title {
-    font-size: 1rem;
+    font-size: var(--font-size-body-lg);
     font-weight: var(--font-weight-regular, 400);
     color: var(--cos-text);
     margin: 0 8px 12px;
@@ -308,10 +308,10 @@
 .settings-modal-nav-item {
     display: block;
     padding: 8px 12px;
-    border-radius: var(--cos-radius-sm, 8px);
+    border-radius: var(--cos-radius-sm);
     color: var(--cos-text-secondary);
     text-decoration: none;
-    font-size: 0.875rem;
+    font-size: var(--font-size-body);
 }
 
 .settings-modal-nav-item:hover {
@@ -345,10 +345,10 @@
     width: 28px;
     height: 28px;
     border: 0;
-    border-radius: var(--cos-radius-sm, 8px);
+    border-radius: var(--cos-radius-sm);
     background: transparent;
     color: var(--cos-text-secondary);
-    font-size: 1.125rem;
+    font-size: var(--font-size-title-sm);
     cursor: pointer;
 }
 
@@ -358,7 +358,7 @@
 }
 
 .settings-panel-title {
-    font-size: 1rem;
+    font-size: var(--font-size-body-lg);
     font-weight: var(--font-weight-regular, 400);
     margin: 0 0 16px;
     color: var(--cos-text);
@@ -385,12 +385,12 @@
 }
 
 .settings-row-title {
-    font-size: 0.875rem;
+    font-size: var(--font-size-body);
     color: var(--cos-text);
 }
 
 .settings-row-desc {
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     color: var(--cos-text-secondary);
 }
 
@@ -402,12 +402,12 @@
 }
 
 .settings-data-note {
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     color: var(--cos-text-secondary);
     margin: 4px 0 0;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
     .settings-modal {
         flex-direction: column;
         height: calc(100dvh - 48px);

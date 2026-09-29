@@ -86,21 +86,35 @@ impl StyleCorpus {
 fn test_style_baseline_guard_rules() {
     let corpus = StyleCorpus::load();
 
-    // 1. 无 font-weight >= 500
+    // 1. 字重两级制：>=600 / bold / bolder 禁用；声明必须走 --font-weight-* 令牌
+    //    （fonts.css 的 @font-face 描述符与 base.css 之外的裸数字一律拦截）。
     let weight_regex =
-        regex_lite::Regex::new(r"font-weight:\s*([5-9]\d{2}\b|bold\b|bolder\b)").unwrap();
+        regex_lite::Regex::new(r"font-weight:\s*([6-9]\d{2}\b|bold\b|bolder\b)").unwrap();
+    let weight_bare_regex = regex_lite::Regex::new(r"font-weight:\s*[0-9]+\b").unwrap();
     let mut weight_violations = Vec::new();
+    let mut weight_bare = Vec::new();
     for file in &corpus.css_files {
         let content = fs::read_to_string(file).unwrap_or_default();
+        let is_font_face = file
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n == "fonts.css");
         for (i, line) in content.lines().enumerate() {
             if weight_regex.is_match(line) {
                 weight_violations.push(format!("{}:{} -> {}", file.display(), i + 1, line.trim()));
+            }
+            if !is_font_face && weight_bare_regex.is_match(line) {
+                weight_bare.push(format!("{}:{} -> {}", file.display(), i + 1, line.trim()));
             }
         }
     }
     assert!(
         weight_violations.is_empty(),
-        "Found font-weight >= 500 violations:\n{weight_violations:#?}"
+        "Found font-weight >= 600 violations:\n{weight_violations:#?}"
+    );
+    assert!(
+        weight_bare.is_empty(),
+        "Found bare font-weight numbers (use --font-weight-* tokens):\n{weight_bare:#?}"
     );
 
     // 2. CSS 无裸 hex（排除 token 定义文件）
@@ -174,6 +188,101 @@ fn test_style_baseline_guard_rules() {
     assert!(
         inline_violations.is_empty(),
         "Found inline style= escapes in Rust UI components:\n{inline_violations:#?}"
+    );
+
+    // 6. 字号必须走 §5.2 字阶令牌：font-size 声明值中不得出现裸 px/rem。
+    //    em（.chat-md code 相对缩放）与 var()/inherit 放行。
+    let bare_unit_regex = regex_lite::Regex::new(r"[0-9]+(?:\.[0-9]+)?(?:px|rem)\b").unwrap();
+    let font_size_value = regex_lite::Regex::new(r"font-size\s*:\s*([^;}]+)").unwrap();
+    let mut font_size_violations = Vec::new();
+    for file in &corpus.css_files {
+        if is_token_css(file) {
+            continue;
+        }
+        let content = fs::read_to_string(file).unwrap_or_default();
+        for (i, line) in content.lines().enumerate() {
+            for cap in font_size_value.captures_iter(line) {
+                if bare_unit_regex.is_match(&cap[1]) {
+                    font_size_violations.push(format!(
+                        "{}:{} -> {}",
+                        file.display(),
+                        i + 1,
+                        line.trim()
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        font_size_violations.is_empty(),
+        "Found bare font-size values (use --font-size-* type scale):\n{font_size_violations:#?}"
+    );
+
+    // 7. 圆角三档纪律：只允许 0 / --cos-radius-* 令牌；z-index 只允许 --z-* 令牌。
+    let radius_decl = regex_lite::Regex::new(r"border-radius\s*:").unwrap();
+    let zindex_decl = regex_lite::Regex::new(r"z-index\s*:").unwrap();
+    let mut radius_violations = Vec::new();
+    let mut zindex_violations = Vec::new();
+    for file in &corpus.css_files {
+        if is_token_css(file) {
+            continue;
+        }
+        let content = fs::read_to_string(file).unwrap_or_default();
+        for (i, line) in content.lines().enumerate() {
+            let trimmed = line.trim();
+            if radius_decl.is_match(trimmed)
+                && !trimmed.contains("var(")
+                && !matches!(trimmed, "border-radius: 0;" | "border-radius: inherit;")
+            {
+                radius_violations.push(format!("{}:{} -> {}", file.display(), i + 1, trimmed));
+            }
+            if zindex_decl.is_match(trimmed)
+                && !trimmed.contains("var(--z-")
+                && !trimmed.contains("auto")
+                && !trimmed.contains("inherit")
+            {
+                zindex_violations.push(format!("{}:{} -> {}", file.display(), i + 1, trimmed));
+            }
+        }
+    }
+    assert!(
+        radius_violations.is_empty(),
+        "Found non-token border-radius (allowed: 0 / var(--cos-radius-*)):\n{radius_violations:#?}"
+    );
+    assert!(
+        zindex_violations.is_empty(),
+        "Found non-token z-index (use var(--z-*)):\n{zindex_violations:#?}"
+    );
+
+    // 8. 断点收敛到 {640, 768, 1200}：max-width 查询用断点-1px 互补约定，
+    //    即 639 / 767 / 1199。只审宽度查询（height 查询不受此约束）。
+    let media_width_regex =
+        regex_lite::Regex::new(r"(?:min|max)-width:\s*([0-9.]+)(px|rem)").unwrap();
+    const ALLOWED_BP_PX: [f64; 6] = [639.0, 640.0, 767.0, 768.0, 1199.0, 1200.0];
+    let mut media_violations = Vec::new();
+    for file in &corpus.css_files {
+        let content = fs::read_to_string(file).unwrap_or_default();
+        for (i, line) in content.lines().enumerate() {
+            if !line.contains("@media") {
+                continue;
+            }
+            for cap in media_width_regex.captures_iter(line) {
+                let value: f64 = cap[1].parse().unwrap_or(0.0);
+                let px = if &cap[2] == "rem" { value * 16.0 } else { value };
+                if !ALLOWED_BP_PX.contains(&px) {
+                    media_violations.push(format!(
+                        "{}:{} -> {}",
+                        file.display(),
+                        i + 1,
+                        line.trim()
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        media_violations.is_empty(),
+        "Found off-scale breakpoints (allowed widths: 639/640/767/768/1199/1200):\n{media_violations:#?}"
     );
 }
 

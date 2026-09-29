@@ -2,7 +2,7 @@
    640px desktop/referral compact, 720px settings/modal,
    767px chat/workspace drawer, 768px tablet, 840px desktop product. */
 
-@media (max-width: 840px) {
+@media (max-width: 1199px) {
     .mkt-chrome-inner {
         align-items: flex-start;
         flex-wrap: wrap;
@@ -45,7 +45,7 @@
     }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
     .settings-header,
     .settings-nav {
         flex-wrap: wrap;
@@ -70,7 +70,7 @@
     overflow-wrap: anywhere;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     .shared-kb-body {
         flex-direction: column;
     }
@@ -93,7 +93,7 @@
     }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
 .mkt-chrome-nav {
         width: 100%;
         justify-content: flex-start;

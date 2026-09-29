@@ -27,7 +27,7 @@ product footer. */
     border: 1px solid var(--cos-border);
     background: var(--cos-surface);
     color: var(--cos-text);
-    border-radius: var(--radius-button);
+    border-radius: var(--cos-radius-pill);
     padding: 0.35rem 0.75rem;
     cursor: pointer;
     font: inherit;
@@ -98,7 +98,7 @@ product footer. */
 .app-account-avatar {
     width: 2rem;
     height: 2rem;
-    border-radius: var(--radius-pill);
+    border-radius: var(--cos-radius-pill);
     background: var(--cos-bg-secondary);
     display: inline-flex;
     align-items: center;
@@ -112,7 +112,7 @@ product footer. */
 }
 
 .app-account-name {
-    font-weight: 400;
+    font-weight: var(--font-weight-regular);
 }
 
 .app-account-email {
@@ -123,7 +123,7 @@ product footer. */
 .app-notify-badge {
     min-width: 1.25rem;
     padding: 0 0.3rem;
-    border-radius: var(--radius-pill);
+    border-radius: var(--cos-radius-pill);
     background: var(--cos-accent);
     color: var(--cos-cta-fg);
     font-size: var(--font-size-caption);
@@ -239,10 +239,10 @@ product footer. */
     color: var(--cos-text-muted);
     text-decoration: none;
     padding: 0.15rem 0.4rem;
-    border-radius: var(--radius-pill);
+    border-radius: var(--cos-radius-pill);
     min-height: 0;
     border: 0;
-    font-size: 0.75rem;
+    font-size: var(--font-size-caption);
 }
 
 .mkt-lang .cos-btn.is-active {
@@ -267,7 +267,7 @@ product footer. */
 .chat-workspaces-all {
     color: var(--cos-text);
     text-decoration: none;
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
 }
 
 .chat-workspaces-all:hover {
@@ -278,7 +278,7 @@ product footer. */
 .chat-workspace-link {
     color: var(--cos-text-secondary);
     text-decoration: none;
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
 }
 
 .chat-workspace-link:hover {

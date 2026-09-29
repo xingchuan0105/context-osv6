@@ -21,7 +21,7 @@ desktop product */
 }
 
 .help-title {
-    font-size: 1.25rem;
+    font-size: var(--font-size-display-xs);
     margin: 0;
 }
 
@@ -42,13 +42,13 @@ desktop product */
 }
 
 .help-card-title {
-    font-size: 1rem;
+    font-size: var(--font-size-body-lg);
     margin: 0;
 }
 
 .help-card-desc {
     color: var(--cos-text-secondary);
-    font-size: 0.875rem;
+    font-size: var(--font-size-body);
     line-height: 1.6;
     margin: 0;
 }
@@ -64,20 +64,20 @@ desktop product */
 }
 
 .help-article-section h2 {
-    font-size: 1rem;
+    font-size: var(--font-size-body-lg);
     margin: 0;
 }
 
 .help-article-section p {
     color: var(--cos-text-secondary);
-    font-size: 0.875rem;
+    font-size: var(--font-size-body);
     line-height: 1.7;
     margin: 0;
 }
 
 .help-article-section ul {
     color: var(--cos-text-secondary);
-    font-size: 0.875rem;
+    font-size: var(--font-size-body);
     line-height: 1.7;
     margin: 0;
     padding-left: 1.25rem;
@@ -119,18 +119,18 @@ desktop product */
 
 .pub-subtitle {
     color: var(--cos-text-secondary);
-    font-size: 0.875rem;
+    font-size: var(--font-size-body);
     margin: 0;
 }
 
 .pub-title {
-    font-size: 1.35rem;
+    font-size: var(--font-size-title);
     margin: 0;
 }
 
 .pub-muted {
     color: var(--cos-text-subtle);
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     margin: 0;
     line-height: 1.6;
 }
@@ -170,12 +170,12 @@ desktop product */
 
 .pub-card-desc {
     color: var(--cos-text-secondary);
-    font-size: 0.875rem;
+    font-size: var(--font-size-body);
     line-height: 1.5;
 }
 
 .pub-h2 {
-    font-size: 1.15rem;
+    font-size: var(--font-size-title-sm);
     margin: 1rem 0 0.4rem;
 }
 
@@ -187,7 +187,7 @@ desktop product */
     margin: 0.3rem 0 0.6rem;
     line-height: 1.6;
     color: var(--cos-text);
-    font-size: 0.9rem;
+    font-size: var(--font-size-body);
 }
 
 .pub-list {
@@ -195,7 +195,7 @@ desktop product */
     margin: 0.3rem 0 0.6rem;
     padding-left: 1.25rem;
     color: var(--cos-text);
-    font-size: 0.9rem;
+    font-size: var(--font-size-body);
 }
 
 .pub-table-wrap {
@@ -220,7 +220,7 @@ desktop product */
     border-bottom: 1px solid var(--cos-border);
     padding: 0.45rem 0.55rem;
     vertical-align: top;
-    font-size: 0.875rem;
+    font-size: var(--font-size-body);
     line-height: 1.5;
 }
 
@@ -234,7 +234,7 @@ desktop product */
 .pub-code-label {
     color: var(--cos-text-subtle);
     font-family: var(--font-mono);
-    font-size: 0.75rem;
+    font-size: var(--font-size-caption);
 }
 
 .pub-code {
@@ -243,14 +243,14 @@ desktop product */
     border-radius: var(--cos-radius-sm);
     padding: 0.75rem;
     overflow-x: auto;
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     line-height: 1.5;
     margin: 0;
 }/* Agent 文档渲染正文（markdown → HTML） */
 .pub-doc-body h1,
 .pub-doc-body h2,
 .pub-doc-body h3 {
-    font-size: 1.15rem;
+    font-size: var(--font-size-title-sm);
     margin: 1.1rem 0 0.4rem;
 }
 
@@ -261,14 +261,14 @@ desktop product */
 .pub-doc-body p {
     margin: 0.35rem 0 0.65rem;
     line-height: 1.6;
-    font-size: 0.9rem;
+    font-size: var(--font-size-body);
     color: var(--cos-text);
 }.pub-doc-body ul,
 .pub-doc-body ol {
     line-height: 1.7;
     margin: 0.35rem 0 0.65rem;
     padding-left: 1.25rem;
-    font-size: 0.9rem;
+    font-size: var(--font-size-body);
     color: var(--cos-text);
 }
 
@@ -285,12 +285,12 @@ desktop product */
     border-bottom: 1px solid var(--cos-border);
     padding: 0.45rem 0.55rem;
     vertical-align: top;
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
 }
 
 .pub-doc-body code {
     font-family: var(--font-mono);
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
 }
 
 .pub-doc-body pre code {
@@ -318,12 +318,12 @@ desktop product */
 }
 
 .legal-title {
-    font-size: 1.3rem;
+    font-size: var(--font-size-title);
     margin: 0;
 }.legal-updated,
 .legal-version {
     color: var(--cos-text-subtle);
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     margin: 0;
 }
 
@@ -350,7 +350,7 @@ desktop product */
 
 .legal-toc-title {
     color: var(--cos-text-secondary);
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     margin: 0;
 }
 
@@ -365,7 +365,7 @@ desktop product */
 
 .legal-toc-item a {
     color: var(--cos-text-secondary);
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     text-decoration: none;
 }
 
@@ -406,30 +406,30 @@ desktop product */
 
 .legal-footer a {
     color: var(--cos-text-secondary);
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
 }
 
 .legal-document h2 {
-    font-size: 1.15rem;
+    font-size: var(--font-size-title-sm);
     margin: 1.1rem 0 0.4rem;
 }
 
 .legal-document h3 {
-    font-size: 1rem;
+    font-size: var(--font-size-body-lg);
     margin: 0.9rem 0 0.35rem;
 }
 
 .legal-document p {
     margin: 0.35rem 0 0.65rem;
     line-height: 1.7;
-    font-size: 0.9rem;
+    font-size: var(--font-size-body);
     color: var(--cos-text);
 }.legal-document ul,
 .legal-document ol {
     line-height: 1.7;
     margin: 0.35rem 0 0.65rem;
     padding-left: 1.4rem;
-    font-size: 0.9rem;
+    font-size: var(--font-size-body);
     color: var(--cos-text);
 }
 
@@ -446,12 +446,12 @@ desktop product */
     border-bottom: 1px solid var(--cos-border);
     padding: 0.45rem 0.55rem;
     vertical-align: top;
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
 }
 
 .legal-document code {
     font-family: var(--font-mono);
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
 }
 
 .legal-document pre code {
@@ -503,7 +503,7 @@ desktop product */
 
 .legal-footer-content a {
     color: var(--cos-text-secondary);
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
 }
 
 .legal-footer-separator {
@@ -512,7 +512,7 @@ desktop product */
 
 .legal-footer-copyright {
     color: var(--cos-text-subtle);
-    font-size: 0.75rem;
+    font-size: var(--font-size-caption);
 }
 
 .license-content {
@@ -520,7 +520,7 @@ desktop product */
 }
 
 .license-text {
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     line-height: 1.6;
     white-space: pre-wrap;
 }
@@ -551,7 +551,7 @@ desktop product */
 
 .notices-footer a {
     color: var(--cos-text-secondary);
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
 }
 
 .license-badge {
@@ -559,7 +559,7 @@ desktop product */
     background: var(--cos-bg-secondary);
     border-radius: var(--cos-radius-sm);
     padding: 0.1rem 0.4rem;
-    font-size: 0.75rem;
+    font-size: var(--font-size-caption);
     color: var(--cos-text-secondary);
 }
 
@@ -579,7 +579,7 @@ desktop product */
     gap: 1rem;
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 768px) {
     .pub-desktop-columns {
         grid-template-columns: 1.1fr 0.9fr;
     }

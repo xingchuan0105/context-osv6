@@ -300,7 +300,7 @@ dialog.app-dialog::backdrop {
 
 .app-dialog-header h2 {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--font-size-body-lg);
 }
 
 
@@ -346,7 +346,7 @@ dialog.app-dialog::backdrop {
 }
 
 .admin-badge {
-    font-size: 0.75rem;
+    font-size: var(--font-size-caption);
     color: var(--cos-text-muted);
 }
 
@@ -369,7 +369,7 @@ dialog.app-dialog::backdrop {
     min-height: var(--cos-btn-h);
     padding: 0 var(--cos-btn-px);
     border: 1px solid var(--cos-border);
-    border-radius: var(--radius-pill);
+    border-radius: var(--cos-radius-pill);
     background: var(--cos-surface);
     color: var(--cos-text);
     font: inherit;
@@ -406,8 +406,8 @@ dialog.app-dialog::backdrop {
     border-color: hsl(0 0% 100% / 0.25);
 }
 
-.cos-btn--sm { min-height: var(--cos-btn-h-sm); padding: 0 0.625rem; font-size: 0.75rem; }
-.cos-btn--lg { min-height: var(--cos-btn-h-lg); padding: 0 1rem; font-size: 0.875rem; }
+.cos-btn--sm { min-height: var(--cos-btn-h-sm); padding: 0 0.625rem; font-size: var(--font-size-caption); }
+.cos-btn--lg { min-height: var(--cos-btn-h-lg); padding: 0 1rem; font-size: var(--font-size-body); }
 .cos-btn--block { width: 100%; }
 .cos-btn.is-active { border-color: var(--cos-accent); background: var(--cos-accent-soft); color: var(--cos-text); }
 .cos-icon-btn.is-active { background: var(--cos-accent-soft); color: var(--cos-accent); }
@@ -424,7 +424,7 @@ dialog.app-dialog::backdrop {
     height: var(--cos-icon-btn-size);
     padding: 0;
     border: 0;
-    border-radius: var(--radius-pill);
+    border-radius: var(--cos-radius-pill);
     background: transparent;
     color: var(--cos-text-muted);
     cursor: pointer;
@@ -438,15 +438,15 @@ dialog.app-dialog::backdrop {
 .cos-icon-btn:disabled,
 .cos-icon-btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 .cos-icon-btn--sm { width: var(--cos-icon-btn-size-sm); height: var(--cos-icon-btn-size-sm); }
-.cos-icon-btn--lg { width: var(--cos-btn-h-lg); height: var(--cos-btn-h-lg); border-radius: var(--radius-pill); }
-.cos-icon-btn--primary { background: var(--cos-cta-bg); color: var(--cos-cta-fg); border-radius: var(--radius-pill); }
+.cos-icon-btn--lg { width: var(--cos-btn-h-lg); height: var(--cos-btn-h-lg); border-radius: var(--cos-radius-pill); }
+.cos-icon-btn--primary { background: var(--cos-cta-bg); color: var(--cos-cta-fg); border-radius: var(--cos-radius-pill); }
 .cos-icon-btn--primary:hover:not(:disabled) { background: var(--cos-cta-bg); opacity: 0.85; color: var(--cos-cta-fg); }
 .cos-icon-btn--danger:hover:not(:disabled) { color: var(--cos-danger); }
 
 .cos-btn-spinner {
     width: var(--cos-btn-icon-size); height: var(--cos-btn-icon-size); flex-shrink: 0;
     border: 2px solid var(--cos-border); border-top-color: currentColor;
-    border-radius: 50%; animation: cos-spin 0.8s linear infinite;
+    border-radius: var(--cos-radius-pill); animation: cos-spin 0.8s linear infinite;
 }
 .cos-btn--primary .cos-btn-spinner { border-color: var(--cos-cta-fg); border-top-color: transparent; }
 @keyframes cos-spin { to { transform: rotate(360deg); } }
@@ -475,11 +475,11 @@ dialog.app-dialog::backdrop {
     min-height: 32px;
     padding: 0 12px;
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--cos-radius-sm);
     background: transparent;
     color: var(--cos-text);
     font: inherit;
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     text-align: left;
     text-decoration: none;
     cursor: pointer;
@@ -521,7 +521,7 @@ dialog.app-dialog::backdrop {
     gap: 0.375rem;
 }
 .feedback-label {
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     font-weight: var(--font-weight-regular);
     color: var(--cos-text-secondary);
 }
@@ -543,7 +543,7 @@ dialog.app-dialog::backdrop {
 }
 .feedback-sent {
     margin: 0;
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     color: var(--cos-success);
 }
 .feedback-actions {
@@ -563,13 +563,13 @@ dialog.app-dialog::backdrop {
     border-bottom: 1px solid var(--cos-border);
 }
 .release-date {
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     color: var(--cos-text-subtle);
     padding-block-start: 0.125rem;
 }
 .release-group {
     margin: 0 0 0.5rem;
-    font-size: 1rem;
+    font-size: var(--font-size-body-lg);
     font-weight: var(--font-weight-regular);
     color: var(--cos-text);
 }
@@ -579,9 +579,9 @@ dialog.app-dialog::backdrop {
     display: grid;
     gap: 0.375rem;
     color: var(--cos-text-secondary);
-    font-size: 0.875rem;
+    font-size: var(--font-size-body);
 }
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     .release-entry {
         grid-template-columns: 1fr;
         gap: 0.375rem;

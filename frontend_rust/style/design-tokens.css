@@ -213,9 +213,7 @@
 
   --font-weight-regular: 400;
   /* Deprecated weight aliases — pinned to 400 (xAI: hierarchy via size/spacing, not weight) */
-  --font-weight-medium: 400;
-  --font-weight-semibold: 400;
-  --font-weight-bold: 400;
+  --font-weight-medium: 500;
 
   --letter-spacing-normal: 0;
   --letter-spacing-overline: 0.1em;
@@ -268,6 +266,7 @@
   --cos-radius-sm: var(--radius-control);
   --cos-radius-md: var(--radius-card);
   --cos-radius-lg: var(--radius-card);
+  --cos-radius-pill: var(--radius-pill);
   --cos-cta-bg: hsl(var(--cta-background));
   --cos-cta-fg: hsl(var(--cta-foreground));
   --cos-cta-hover: hsl(var(--cta-background-hover));
@@ -413,6 +412,7 @@
     --cos-radius-sm: var(--radius-control);
     --cos-radius-md: var(--radius-card);
     --cos-radius-lg: var(--radius-card);
+  --cos-radius-pill: var(--radius-pill);
     --cos-cta-bg: hsl(var(--cta-background));
     --cos-cta-fg: hsl(var(--cta-foreground));
     --cos-cta-hover: hsl(var(--cta-background-hover));
@@ -546,6 +546,7 @@
   --cos-radius-sm: var(--radius-control);
   --cos-radius-md: var(--radius-card);
   --cos-radius-lg: var(--radius-card);
+  --cos-radius-pill: var(--radius-pill);
   --cos-cta-bg: hsl(var(--cta-background));
   --cos-cta-fg: hsl(var(--cta-foreground));
   --cos-cta-hover: hsl(var(--cta-background-hover));

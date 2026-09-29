@@ -328,7 +328,7 @@ Chrome（顶栏 / 页脚 / 全局按钮）必须用本基准 token。
 
 **字重 token（2026-09-29 修订）**：`--font-weight-regular: 400` 与 `--font-weight-medium: 500`（仅标题/选中导航/关键数值）。废止 `--font-weight-semibold/bold`；禁止任何 ≥600。
 
-**断点（2026-09-29）**：`--breakpoint-sm: 40rem (640px)` · `--breakpoint-md: 48rem (768px)` · `--breakpoint-lg: 75rem (1200px)`。禁止其他断点值；旧值按近邻迁移（720→768、840→1200、767→768、1199→1200）。
+**断点（2026-09-29）**：`--breakpoint-sm: 40rem (640px)` · `--breakpoint-md: 48rem (768px)` · `--breakpoint-lg: 75rem (1200px)`。CSS `@media` 无法消费 `var()`，令牌值域以裸值约定落地：**min-width 用令牌值 {640, 768, 1200}，max-width 用令牌值−1px 互补约定 {639, 767, 1199}**。禁止其他宽度断点值（height 查询不受限）；旧值按近邻迁移（720→767、840→1199、640 max→639）。守卫校验 @media 宽度值域，而非引用令牌名。
 
 > 已知债：中文阅读场景 `--font-size-body` 偏小（14px），计划正文升 15px（见 frontend-visual-debt.md）。
 

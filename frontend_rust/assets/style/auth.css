@@ -27,14 +27,14 @@
 }
 
 .auth-title {
-    font-size: 1.25rem;
-    font-weight: 400;
+    font-size: var(--font-size-display-xs);
+    font-weight: var(--font-weight-regular);
     margin: 0 0 0.5rem;
     color: var(--cos-text);
 }
 
 .auth-subtitle {
-    font-size: 0.875rem;
+    font-size: var(--font-size-body);
     color: var(--cos-text-secondary);
     margin: 0;
 }
@@ -52,7 +52,7 @@
 }
 
 .auth-field label {
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     color: var(--cos-text-secondary);
 }
 
@@ -63,14 +63,14 @@
     background: var(--cos-surface);
     color: var(--cos-text);
     font: inherit;
-    font-size: 0.875rem;
+    font-size: var(--font-size-body);
 }
 
 .auth-field-checkbox label {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     color: var(--cos-text-secondary);
 }
 
@@ -80,13 +80,13 @@
 
 .auth-error {
     color: var(--cos-error);
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
     margin: 0;
 }
 
 .auth-success-message {
     color: var(--cos-primary);
-    font-size: 0.875rem;
+    font-size: var(--font-size-body);
     text-align: center;
     padding: 1rem 0;
 }
@@ -96,7 +96,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    font-size: 0.8125rem;
+    font-size: var(--font-size-control);
 }
 
 .auth-link {
