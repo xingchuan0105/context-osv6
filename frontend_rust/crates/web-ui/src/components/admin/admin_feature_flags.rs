@@ -64,7 +64,7 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
         let reason = req_reason.get_untracked().trim().to_string();
         let enabled = req_enabled.get_untracked();
         if key.is_empty() || reason.is_empty() {
-            state.set_error("开关 Key 与变更理由均为必填。");
+            state.set_error(i18n.t("admin.featureFlags.requiredFields"));
             return;
         }
         let tok = resolve_admin_token(&token);
@@ -80,9 +80,9 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
                 .await
             {
                 Ok(request) => {
-                    result.set(Some(format!(
-                        "变更请求 {} 已提交，等待复核。",
-                        request.id
+                    result.set(Some(i18n.tf(
+                        "admin.featureFlags.requestSubmitted",
+                        &[("id", &request.id)],
                     )));
                     req_key.set(String::new());
                     req_reason.set(String::new());
@@ -118,16 +118,16 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
         <AdminShell title="admin.title.featureFlags" test_id="admin-flags-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
-                    <h2 class="admin-panel-title">"功能灰度开关"</h2>
+                    <h2 class="admin-panel-title">{move || i18n.t("admin.featureFlags.panelTitle")}</h2>
                     <span class="admin-panel-meta" data-testid="admin-flags-total">
-                        {move || format!("{} 个开关", flags.get().len())}
+                        {move || i18n.tf("admin.featureFlags.flagCount", &[("count", &flags.get().len().to_string())])}
                     </span>
                 </header>
                 <Show
                     when=move || state.gate.get() == AdminGateState::Ready && flags.get().is_empty()
                 >
                     <p class="admin-empty" data-testid="admin-flags-empty">
-                        "暂无功能开关配置。"
+                        {move || i18n.t("admin.featureFlags.empty")}
                     </p>
                 </Show>
                 <div class="admin-table-wrap" data-testid="admin-flags-table">
@@ -135,11 +135,11 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
                         <thead>
                             <tr>
                                 <th>"Key"</th>
-                                <th>"分类"</th>
-                                <th>"说明"</th>
-                                <th>"已启用"</th>
-                                <th>"生效中"</th>
-                                <th>"待复核"</th>
+                                <th>{move || i18n.t("admin.featureFlags.colCategory")}</th>
+                                <th>{move || i18n.t("admin.featureFlags.colDescription")}</th>
+                                <th>{move || i18n.t("admin.featureFlags.colEnabled")}</th>
+                                <th>{move || i18n.t("admin.featureFlags.colEffective")}</th>
+                                <th>{move || i18n.t("admin.featureFlags.colPending")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -147,9 +147,9 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
                                 each=move || flags.get()
                                 key=|flag| flag.key.clone()
                                 children=move |flag| {
-                                    let enabled = if flag.enabled { "是" } else { "否" };
-                                    let effective = if flag.effective_enabled { "是" } else { "否" };
-                                    let pending = if flag.has_pending_request { "有" } else { "无" };
+                                    let enabled = if flag.enabled { i18n.t("admin.yes") } else { i18n.t("admin.no") };
+                                    let effective = if flag.effective_enabled { i18n.t("admin.yes") } else { i18n.t("admin.no") };
+                                    let pending = if flag.has_pending_request { i18n.t("admin.yes") } else { i18n.t("admin.no") };
                                     view! {
                                         <tr class="admin-table-row" data-testid="admin-flag-row">
                                             <td class="admin-table-mono">{flag.key}</td>
@@ -169,25 +169,25 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
 
             <section class="admin-panel">
                 <header class="admin-panel-header">
-                    <h2 class="admin-panel-title">"变更请求"</h2>
+                    <h2 class="admin-panel-title">{move || i18n.t("admin.featureFlags.requestsTitle")}</h2>
                 </header>
                 <Show
                     when=move || state.gate.get() == AdminGateState::Ready && requests.get().is_empty()
                 >
                     <p class="admin-empty" data-testid="admin-flag-requests-empty">
-                        "暂无变更请求。"
+                        {move || i18n.t("admin.featureFlags.requestsEmpty")}
                     </p>
                 </Show>
                 <div class="admin-table-wrap" data-testid="admin-flag-requests">
                     <table class="admin-table">
                         <thead>
                             <tr>
-                                <th>"开关"</th>
-                                <th>"当前"</th>
-                                <th>"申请"</th>
-                                <th>"理由"</th>
+                                <th>{move || i18n.t("admin.featureFlags.colFlag")}</th>
+                                <th>{move || i18n.t("admin.featureFlags.colCurrent")}</th>
+                                <th>{move || i18n.t("admin.featureFlags.colRequested")}</th>
+                                <th>{move || i18n.t("admin.featureFlags.colReason")}</th>
                                 <th>{move || i18n.t("admin.filter.statusLabel")}</th>
-                                <th>"复核"</th>
+                                <th>{move || i18n.t("admin.featureFlags.colReview")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -201,10 +201,10 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
                                         view! {
                                             <span class="admin-actions">
                                                 <CosButton size=CosButtonSize::Sm test_id=format!("admin-flag-approve-{}", req.id) on_click=Callback::new(move |_| on_review(req_id.clone(), true))>
-                                                    "通过"
+                                                    {move || i18n.t("admin.action.approve")}
                                                 </CosButton>
                                                 <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Danger test_id=format!("admin-flag-reject-{}", req.id) on_click=Callback::new(move |_| on_review(req_id_reject.clone(), false))>
-                                                    "驳回"
+                                                    {move || i18n.t("admin.action.reject")}
                                                 </CosButton>
                                             </span>
                                         }
@@ -215,8 +215,8 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
                                     view! {
                                         <tr class="admin-table-row" data-testid="admin-flag-request-row">
                                             <td class="admin-table-mono">{req.flag_key}</td>
-                                            <td>{if req.current_enabled { "开" } else { "关" }}</td>
-                                            <td>{if req.requested_enabled { "开" } else { "关" }}</td>
+                                            <td>{move || if req.current_enabled { i18n.t("admin.state.on") } else { i18n.t("admin.state.off") }}</td>
+                                            <td>{move || if req.requested_enabled { i18n.t("admin.state.on") } else { i18n.t("admin.state.off") }}</td>
                                             <td>{req.reason}</td>
                                             <td>{req.status}</td>
                                             <td>{review_cell}</td>
@@ -231,24 +231,24 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
 
             <section class="admin-panel">
                 <header class="admin-panel-header">
-                    <h2 class="admin-panel-title">"提交变更请求"</h2>
+                    <h2 class="admin-panel-title">{move || i18n.t("admin.featureFlags.submitTitle")}</h2>
                     <p class="admin-panel-desc">
-                        "开关状态不直接改写；提交请求后由管理员复核执行。"
+                        {move || i18n.t("admin.featureFlags.submitDesc")}
                     </p>
                 </header>
                 <form class="admin-form" on:submit=on_create_request>
                     <label class="admin-field">
-                        <span class="admin-field-label">"开关 Key"</span>
+                        <span class="admin-field-label">{move || i18n.t("admin.featureFlags.fieldKey")}</span>
                         <input
                             type="text"
                             data-testid="admin-flag-req-key"
-                            placeholder="例如：rag.offline"
+                            placeholder=move || i18n.t("admin.featureFlags.keyPlaceholder")
                             prop:value=move || req_key.get()
                             on:input=move |ev| req_key.set(event_target_value(&ev))
                         />
                     </label>
                     <label class="admin-field">
-                        <span class="admin-field-label">"目标状态"</span>
+                        <span class="admin-field-label">{move || i18n.t("admin.featureFlags.fieldTarget")}</span>
                         <select
                             data-testid="admin-flag-req-enabled"
                             prop:value=move || {
@@ -256,22 +256,22 @@ pub fn AdminFeatureFlagsPage() -> impl IntoView {
                             }
                             on:change=move |ev| req_enabled.set(event_target_value(&ev) == "on")
                         >
-                            <option value="on">"开启"</option>
-                            <option value="off">"关闭"</option>
+                            <option value="on">{move || i18n.t("admin.state.on")}</option>
+                            <option value="off">{move || i18n.t("admin.state.off")}</option>
                         </select>
                     </label>
                     <label class="admin-field">
-                        <span class="admin-field-label">"变更理由"</span>
+                        <span class="admin-field-label">{move || i18n.t("admin.featureFlags.fieldReason")}</span>
                         <input
                             type="text"
                             data-testid="admin-flag-req-reason"
-                            placeholder="说明变更原因"
+                            placeholder=move || i18n.t("admin.featureFlags.reasonPlaceholder")
                             prop:value=move || req_reason.get()
                             on:input=move |ev| req_reason.set(event_target_value(&ev))
                         />
                     </label>
                     <CosButton size=CosButtonSize::Sm button_type="submit" test_id="admin-flag-req-submit" disabled=move || busy.get()>
-                        "提交请求"
+                        {move || i18n.t("admin.featureFlags.submitBtn")}
                     </CosButton>
                 </form>
                 {move || {

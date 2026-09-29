@@ -9,7 +9,7 @@ use web_sdk::{AdminAuditLogEntry, AdminAuditLogPage, AdminAuditLogQuery};
 const AUDIT_PAGE_SIZE: usize = 20;
 
 fn window_options() -> &'static [(&'static str, &'static str)] {
-    &[("24h", "近 24 小时"), ("7d", "近 7 天"), ("30d", "近 30 天"), ("90d", "近 90 天")]
+    &[("24h", "admin.period.24h"), ("7d", "admin.period.7d"), ("30d", "admin.period.30d"), ("90d", "admin.period.90d")]
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -152,7 +152,7 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
         leptos::task::spawn_local(async move {
             match admin_client(&tok).get_admin_audit_logs_csv(&query).await {
                 Ok(bytes) => trigger_csv_download(&bytes, "audit-logs.csv"),
-                Err(err) => state.set_error(format!("导出失败：{err}")),
+                Err(err) => state.set_error(i18n.tf("admin.auditLogs.exportFailed", &[("error", &err.to_string())])),
             }
         });
     };
@@ -161,13 +161,17 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
         <AdminShell title="admin.title.auditLogs" test_id="admin-audit-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
-                    <h2 class="admin-panel-title">"管理操作审计日志"</h2>
+                    <h2 class="admin-panel-title">{move || i18n.t("admin.auditLogs.panelTitle")}</h2>
                     <span class="admin-panel-meta" data-testid="admin-audit-total">
                         {move || {
                             let q = applied.get();
                             let total = logs.get().total;
                             let max_page = total.div_ceil(q.per_page.unwrap_or(AUDIT_PAGE_SIZE).max(1)).max(1);
-                            format!("共 {} 条 · 第 {} / {} 页", total, q.page.unwrap_or(1), max_page)
+                            i18n.tf("admin.auditLogs.meta", &[
+                                ("total", &total.to_string()),
+                                ("page", &q.page.unwrap_or(1).to_string()),
+                                ("pages", &max_page.to_string()),
+                            ])
                         }}
                     </span>
                 </header>
@@ -176,7 +180,7 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
                         type="text"
                         class="admin-filter-input"
                         data-testid="admin-audit-filter-query"
-                        placeholder="关键词"
+                        placeholder=move || i18n.t("admin.auditLogs.phQuery")
                         prop:value=move || filter_query.get()
                         on:input=move |ev| filter_query.set(event_target_value(&ev))
                     />
@@ -184,7 +188,7 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
                         type="text"
                         class="admin-filter-input"
                         data-testid="admin-audit-filter-action"
-                        placeholder="操作 (action)"
+                        placeholder=move || i18n.t("admin.auditLogs.phAction")
                         prop:value=move || filter_action.get()
                         on:input=move |ev| filter_action.set(event_target_value(&ev))
                     />
@@ -192,7 +196,7 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
                         type="text"
                         class="admin-filter-input"
                         data-testid="admin-audit-filter-resource"
-                        placeholder="资源类型"
+                        placeholder=move || i18n.t("admin.auditLogs.phResource")
                         prop:value=move || filter_resource.get()
                         on:input=move |ev| filter_resource.set(event_target_value(&ev))
                     />
@@ -200,7 +204,7 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
                         type="text"
                         class="admin-filter-input"
                         data-testid="admin-audit-filter-actor"
-                        placeholder="操作者"
+                        placeholder=move || i18n.t("admin.auditLogs.phActor")
                         prop:value=move || filter_actor.get()
                         on:input=move |ev| filter_actor.set(event_target_value(&ev))
                     />
@@ -210,19 +214,19 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
                         prop:value=move || filter_window.get()
                         on:change=move |ev| filter_window.set(event_target_value(&ev))
                     >
-                        <option value="">"全部时间"</option>
+                        <option value="">{move || i18n.t("admin.auditLogs.allTime")}</option>
                         {window_options()
                             .iter()
                             .map(|(value, label)| {
-                                view! { <option value=*value>{*label}</option> }
+                                view! { <option value=*value>{move || i18n.t(*label)}</option> }
                             })
                             .collect_view()}
                     </select>
                     <CosButton size=CosButtonSize::Sm button_type="submit" test_id="admin-audit-submit">
-                        "查询"
+                        {move || i18n.t("admin.action.query")}
                     </CosButton>
                     <CosButton size=CosButtonSize::Sm test_id="admin-audit-csv" on_click=Callback::new(on_export)>
-                        "导出 CSV"
+                        {move || i18n.t("admin.auditLogs.exportCsv")}
                     </CosButton>
                 </form>
                 <Show
@@ -231,7 +235,7 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
                     }
                 >
                     <p class="admin-empty" data-testid="admin-audit-empty">
-                        "当前筛选条件下暂无审计记录。"
+                        {move || i18n.t("admin.auditLogs.empty")}
                     </p>
                 </Show>
                 <div class="admin-table-wrap" data-testid="admin-audit-table">
@@ -240,11 +244,11 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
                             <tr>
                                 <th>"ID"</th>
                                 <th>{move || i18n.t("admin.action.operations")}</th>
-                                <th>"资源类型"</th>
-                                <th>"资源 ID"</th>
-                                <th>"操作者"</th>
-                                <th>"归属账户"</th>
-                                <th>"时间"</th>
+                                <th>{move || i18n.t("admin.auditLogs.colResource")}</th>
+                                <th>{move || i18n.t("admin.auditLogs.colResourceId")}</th>
+                                <th>{move || i18n.t("admin.auditLogs.colActor")}</th>
+                                <th>{move || i18n.t("admin.auditLogs.colOwner")}</th>
+                                <th>{move || i18n.t("admin.auditLogs.colTime")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -274,13 +278,13 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
                 </div>
                 <div class="admin-pager" data-testid="admin-audit-pager">
                     <CosButton size=CosButtonSize::Sm test_id="admin-audit-prev" disabled=move || prev_disabled.get() on_click=Callback::new(on_prev)>
-                        "上一页"
+                        {move || i18n.t("admin.pager.prev")}
                     </CosButton>
                     <span class="admin-pager-label" data-testid="admin-audit-page-label">
-                        {move || format!("第 {} 页", applied.get().page.unwrap_or(1))}
+                        {move || i18n.tf("admin.pager.pageOnly", &[("page", &applied.get().page.unwrap_or(1).to_string())])}
                     </span>
                     <CosButton size=CosButtonSize::Sm test_id="admin-audit-next" disabled=move || next_disabled.get() on_click=Callback::new(on_next)>
-                        "下一页"
+                        {move || i18n.t("admin.pager.next")}
                     </CosButton>
                 </div>
             </section>

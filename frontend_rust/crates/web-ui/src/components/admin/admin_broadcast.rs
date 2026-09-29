@@ -1,3 +1,4 @@
+use crate::i18n::use_i18n;
 use super::admin_shell::{admin_client, resolve_admin_token, AdminPageState, AdminShell};
 use crate::components::ui::{CosButton, CosButtonSize};
 use leptos::prelude::*;
@@ -5,6 +6,7 @@ use web_sdk::AdminBroadcastRequest;
 
 #[component]
 pub fn AdminBroadcastPage() -> impl IntoView {
+    let i18n = use_i18n();
     let token = expect_context::<RwSignal<String>>();
     let state = AdminPageState::new();
     provide_context(state);
@@ -30,7 +32,7 @@ pub fn AdminBroadcastPage() -> impl IntoView {
         let body_val = body.get_untracked().trim().to_string();
         let event_val = event_type.get_untracked().trim().to_string();
         if title_val.is_empty() || body_val.is_empty() {
-            state.set_error("标题与正文均为必填。");
+            state.set_error(i18n.t("admin.broadcast.requiredFields"));
             return;
         }
         let tok = resolve_admin_token(&token);
@@ -65,34 +67,34 @@ pub fn AdminBroadcastPage() -> impl IntoView {
         <AdminShell title="admin.title.broadcast" test_id="admin-broadcast-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
-                    <h2 class="admin-panel-title">"全平台系统公告广播"</h2>
+                    <h2 class="admin-panel-title">{move || i18n.t("admin.broadcast.panelTitle")}</h2>
                     <p class="admin-panel-desc">
-                        "公告通过通知通道下发给在线用户；event_type 留空时使用默认 admin.broadcast。"
+                        {move || i18n.t("admin.broadcast.panelDesc")}
                     </p>
                 </header>
                 <form class="admin-form" on:submit=on_submit>
                     <label class="admin-field">
-                        <span class="admin-field-label">"公告标题"</span>
+                        <span class="admin-field-label">{move || i18n.t("admin.broadcast.titleLabel")}</span>
                         <input
                             type="text"
                             data-testid="admin-broadcast-title"
-                            placeholder="例如：服务升级通知"
+                            placeholder=move || i18n.t("admin.broadcast.titlePlaceholder")
                             prop:value=move || title.get()
                             on:input=move |ev| title.set(event_target_value(&ev))
                         />
                     </label>
                     <label class="admin-field">
-                        <span class="admin-field-label">"公告正文"</span>
+                        <span class="admin-field-label">{move || i18n.t("admin.broadcast.bodyLabel")}</span>
                         <textarea
                             rows="4"
                             data-testid="admin-broadcast-body"
-                            placeholder="公告内容…"
+                            placeholder=move || i18n.t("admin.broadcast.bodyPlaceholder")
                             prop:value=move || body.get()
                             on:input=move |ev| body.set(event_target_value(&ev))
                         ></textarea>
                     </label>
                     <label class="admin-field">
-                        <span class="admin-field-label">"事件类型 (可选)"</span>
+                        <span class="admin-field-label">{move || i18n.t("admin.broadcast.eventTypeLabel")}</span>
                         <input
                             type="text"
                             data-testid="admin-broadcast-event-type"
@@ -102,14 +104,14 @@ pub fn AdminBroadcastPage() -> impl IntoView {
                         />
                     </label>
                     <CosButton size=CosButtonSize::Sm button_type="submit" test_id="admin-broadcast-submit" disabled=move || busy.get()>
-                        {move || if busy.get() { "发送中…" } else { "发送公告" }}
+                        {move || if busy.get() { i18n.t("admin.broadcast.sending") } else { i18n.t("admin.broadcast.submit") }}
                     </CosButton>
                 </form>
                 {move || {
                     created.get().map(|count| {
                         view! {
                             <p class="admin-success" data-testid="admin-broadcast-result">
-                                {format!("公告已创建，共送达 {count} 个通知端。")}
+                                {i18n.tf("admin.broadcast.success", &[("count", &count.to_string())])}
                             </p>
                         }
                     })

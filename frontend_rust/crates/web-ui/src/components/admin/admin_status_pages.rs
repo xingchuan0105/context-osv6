@@ -6,7 +6,7 @@ use web_sdk::{AdminDegradationStatus, AdminHealthStatus, AdminRagHealthStatus, A
 /// 只读状态行的统一渲染：`(标签, 值)` 列表。
 #[component]
 pub fn AdminStatList(
-    rows: Signal<Vec<(&'static str, String)>>,
+    rows: Signal<Vec<(String, String)>>,
     list_test_id: &'static str,
     empty_test_id: &'static str,
 ) -> impl IntoView {
@@ -18,7 +18,7 @@ pub fn AdminStatList(
         <div class="admin-stat-list" data-testid=list_test_id>
             <For
                 each=move || rows.get()
-                key=|row| row.0
+                key=|row| row.0.clone()
                 children=move |row| {
                     view! {
                         <div class="admin-stat-row" data-testid="admin-stat-row">
@@ -34,6 +34,7 @@ pub fn AdminStatList(
 
 #[component]
 pub fn AdminHealthPage() -> impl IntoView {
+    let i18n = use_i18n();
     let token = expect_context::<RwSignal<String>>();
     let state = AdminPageState::new();
     provide_context(state);
@@ -62,9 +63,9 @@ pub fn AdminHealthPage() -> impl IntoView {
         health.get()
             .map(|h| {
                 vec![
-                    ("服务状态", h.status),
-                    ("版本", h.version),
-                    ("运行时长 (秒)", h.uptime_secs.to_string()),
+                    (i18n.t("admin.health.statStatus"), h.status),
+                    (i18n.t("admin.health.statVersion"), h.version),
+                    (i18n.t("admin.health.statUptime"), h.uptime_secs.to_string()),
                 ]
             })
             .unwrap_or_default()
@@ -74,7 +75,7 @@ pub fn AdminHealthPage() -> impl IntoView {
         <AdminShell title="admin.title.health" test_id="admin-health-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
-                    <h2 class="admin-panel-title">"基础设施与服务健康检查"</h2>
+                    <h2 class="admin-panel-title">{move || i18n.t("admin.health.panelTitle")}</h2>
                 </header>
                 <AdminStatList rows=rows list_test_id="admin-health-stats" empty_test_id="admin-health-empty"/>
             </section>
@@ -84,6 +85,7 @@ pub fn AdminHealthPage() -> impl IntoView {
 
 #[component]
 pub fn AdminRagHealthPage() -> impl IntoView {
+    let i18n = use_i18n();
     let token = expect_context::<RwSignal<String>>();
     let state = AdminPageState::new();
     provide_context(state);
@@ -112,11 +114,11 @@ pub fn AdminRagHealthPage() -> impl IntoView {
         rag.get()
             .map(|r| {
                 vec![
-                    ("失败资料", r.failed_documents.to_string()),
-                    ("排队任务", r.queued_tasks.to_string()),
-                    ("处理中任务", r.processing_tasks.to_string()),
-                    ("死信任务", r.dead_letter_tasks.to_string()),
-                    ("近期护栏事件", r.recent_guard_events.to_string()),
+                    (i18n.t("admin.stats.failedDocuments"), r.failed_documents.to_string()),
+                    (i18n.t("admin.stats.queuedTasks"), r.queued_tasks.to_string()),
+                    (i18n.t("admin.stats.processingTasks"), r.processing_tasks.to_string()),
+                    (i18n.t("admin.stats.deadLetterTasks"), r.dead_letter_tasks.to_string()),
+                    (i18n.t("admin.stats.recentGuardEvents"), r.recent_guard_events.to_string()),
                 ]
             })
             .unwrap_or_default()
@@ -126,7 +128,7 @@ pub fn AdminRagHealthPage() -> impl IntoView {
         <AdminShell title="admin.title.ragHealth" test_id="admin-rag-health-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
-                    <h2 class="admin-panel-title">"RAG 检索质量与降级指标"</h2>
+                    <h2 class="admin-panel-title">{move || i18n.t("admin.ragHealth.panelTitle")}</h2>
                 </header>
                 <AdminStatList rows=rows list_test_id="admin-rag-health-stats" empty_test_id="admin-rag-health-empty"/>
             </section>
@@ -136,6 +138,7 @@ pub fn AdminRagHealthPage() -> impl IntoView {
 
 #[component]
 pub fn AdminWorkersPage() -> impl IntoView {
+    let i18n = use_i18n();
     let token = expect_context::<RwSignal<String>>();
     let state = AdminPageState::new();
     provide_context(state);
@@ -164,11 +167,11 @@ pub fn AdminWorkersPage() -> impl IntoView {
         workers.get()
             .map(|w| {
                 vec![
-                    ("运行模式", w.runtime_mode),
-                    ("排队任务", w.queued_tasks.to_string()),
-                    ("处理中任务", w.processing_tasks.to_string()),
-                    ("死信任务", w.dead_letter_tasks.to_string()),
-                    ("失败资料", w.failed_documents.to_string()),
+                    (i18n.t("admin.stats.runtimeMode"), w.runtime_mode),
+                    (i18n.t("admin.stats.queuedTasks"), w.queued_tasks.to_string()),
+                    (i18n.t("admin.stats.processingTasks"), w.processing_tasks.to_string()),
+                    (i18n.t("admin.stats.deadLetterTasks"), w.dead_letter_tasks.to_string()),
+                    (i18n.t("admin.stats.failedDocuments"), w.failed_documents.to_string()),
                 ]
             })
             .unwrap_or_default()
@@ -178,7 +181,7 @@ pub fn AdminWorkersPage() -> impl IntoView {
         <AdminShell title="admin.title.workers" test_id="admin-workers-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
-                    <h2 class="admin-panel-title">"后台异步队列与 Worker 节点"</h2>
+                    <h2 class="admin-panel-title">{move || i18n.t("admin.workers.panelTitle")}</h2>
                 </header>
                 <AdminStatList rows=rows list_test_id="admin-workers-stats" empty_test_id="admin-workers-empty"/>
             </section>
@@ -188,6 +191,7 @@ pub fn AdminWorkersPage() -> impl IntoView {
 
 #[component]
 pub fn AdminDegradationPage() -> impl IntoView {
+    let i18n = use_i18n();
     let token = expect_context::<RwSignal<String>>();
     let state = AdminPageState::new();
     provide_context(state);
@@ -216,9 +220,9 @@ pub fn AdminDegradationPage() -> impl IntoView {
         degradation.get()
             .map(|d| {
                 vec![
-                    ("失败资料", d.failed_documents.to_string()),
-                    ("近期护栏事件", d.recent_guard_events.to_string()),
-                    ("分享访问事件", d.share_access_events.to_string()),
+                    (i18n.t("admin.stats.failedDocuments"), d.failed_documents.to_string()),
+                    (i18n.t("admin.stats.recentGuardEvents"), d.recent_guard_events.to_string()),
+                    (i18n.t("admin.stats.shareAccessEvents"), d.share_access_events.to_string()),
                 ]
             })
             .unwrap_or_default()
@@ -228,7 +232,7 @@ pub fn AdminDegradationPage() -> impl IntoView {
         <AdminShell title="admin.title.degradation" test_id="admin-degradation-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
-                    <h2 class="admin-panel-title">"服务降级状态观测"</h2>
+                    <h2 class="admin-panel-title">{move || i18n.t("admin.degradation.panelTitle")}</h2>
                 </header>
                 <AdminStatList rows=rows list_test_id="admin-degradation-stats" empty_test_id="admin-degradation-empty"/>
             </section>

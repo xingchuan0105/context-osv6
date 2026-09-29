@@ -5,11 +5,11 @@ use leptos::prelude::*;
 use leptos_router::hooks::query_signal;
 use web_sdk::AdminUsageStats;
 
-fn period_label(period: &str) -> &'static str {
+fn period_label(i18n: crate::i18n::I18n, period: &str) -> String {
     match period {
-        "7d" => "近 7 天",
-        "90d" => "近 90 天",
-        _ => "近 30 天",
+        "7d" => i18n.t("admin.period.7d"),
+        "90d" => i18n.t("admin.period.90d"),
+        _ => i18n.t("admin.period.30d"),
     }
 }
 
@@ -59,7 +59,7 @@ pub fn AdminUsagePage() -> impl IntoView {
         ev.prevent_default();
         let owner = owner_input.get_untracked().trim().to_string();
         if owner.is_empty() {
-            state.set_error("请输入要查询的账户 ID (owner_user_id)。");
+            state.set_error(i18n.t("admin.users.ownerRequired"));
             return;
         }
         let period = period_query.get_untracked().unwrap_or_else(|| "30d".to_string());
@@ -71,14 +71,14 @@ pub fn AdminUsagePage() -> impl IntoView {
         <AdminShell title="admin.title.usage" test_id="admin-usage-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
-                    <h2 class="admin-panel-title">"账户模型用量"</h2>
+                    <h2 class="admin-panel-title">{move || i18n.t("admin.usage.modelTitle")}</h2>
                 </header>
                 <form class="admin-filter-form" on:submit=on_submit>
                     <input
                         type="text"
                         class="admin-filter-input"
                         data-testid="admin-usage-owner"
-                        placeholder="账户 ID (owner_user_id)"
+                        placeholder=move || i18n.t("admin.usage.ownerPlaceholder")
                         prop:value=move || owner_input.get()
                         on:input=move |ev| owner_input.set(event_target_value(&ev))
                     />
@@ -93,46 +93,46 @@ pub fn AdminUsagePage() -> impl IntoView {
                         <option value="90d">{move || i18n.t("admin.period.90d")}</option>
                     </select>
                     <CosButton size=CosButtonSize::Sm button_type="submit" test_id="admin-usage-submit">
-                        "查询用量"
+                        {move || i18n.t("admin.action.viewUsage")}
                     </CosButton>
                 </form>
                 <Show when=move || owner_input.get().is_empty()>
                     <p class="admin-empty" data-testid="admin-usage-empty">
-                        "输入账户 ID 并选择统计周期后查询；也可以从账户详情页进入。"
+                        {move || i18n.t("admin.usage.ownerHint")}
                     </p>
                 </Show>
                 <Show when=move || stats.get().is_some()>
                     <div class="admin-stat-list" data-testid="admin-usage-stats">
                         <div class="admin-stat-row">
-                            <span class="admin-stat-label">"统计周期"</span>
+                            <span class="admin-stat-label">{move || i18n.t("admin.usage.statPeriod")}</span>
                             <span class="admin-stat-value">
                                 {move || {
                                     stats.get()
-                                        .map(|s| period_label(&s.period).to_string())
+                                        .map(|s| period_label(i18n, &s.period))
                                         .unwrap_or_default()
                                 }}
                             </span>
                         </div>
                         <div class="admin-stat-row">
-                            <span class="admin-stat-label">"查询次数"</span>
+                            <span class="admin-stat-label">{move || i18n.t("admin.table.queries")}</span>
                             <span class="admin-stat-value">
                                 {move || stats.get().map(|s| s.query_count).unwrap_or(0)}
                             </span>
                         </div>
                         <div class="admin-stat-row">
-                            <span class="admin-stat-label">"资料数"</span>
+                            <span class="admin-stat-label">{move || i18n.t("admin.table.documents")}</span>
                             <span class="admin-stat-value">
                                 {move || stats.get().map(|s| s.document_count).unwrap_or(0)}
                             </span>
                         </div>
                         <div class="admin-stat-row">
-                            <span class="admin-stat-label">"切片数"</span>
+                            <span class="admin-stat-label">{move || i18n.t("admin.usage.statChunks")}</span>
                             <span class="admin-stat-value">
                                 {move || stats.get().map(|s| s.chunk_count).unwrap_or(0)}
                             </span>
                         </div>
                         <div class="admin-stat-row">
-                            <span class="admin-stat-label">"存储字节数"</span>
+                            <span class="admin-stat-label">{move || i18n.t("admin.usage.statStorageBytes")}</span>
                             <span class="admin-stat-value">
                                 {move || stats.get().map(|s| s.storage_bytes).unwrap_or(0)}
                             </span>

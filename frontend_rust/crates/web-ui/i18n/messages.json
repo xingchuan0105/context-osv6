@@ -31,9 +31,29 @@
     "en": "Usage",
     "zh": "用量查询"
   },
+  "admin.accounts.allTitle": {
+    "en": "All accounts",
+    "zh": "全部账户"
+  },
+  "admin.accounts.empty": {
+    "en": "No accounts yet. Newly registered accounts appear here.",
+    "zh": "暂无账户。新注册的账户将出现在这里。"
+  },
+  "admin.accounts.totalCount": {
+    "en": "{count} accounts",
+    "zh": "共 {count} 个账户"
+  },
+  "admin.action.approve": {
+    "en": "Approve",
+    "zh": "通过"
+  },
   "admin.action.delete": {
     "en": "Delete",
     "zh": "删除"
+  },
+  "admin.action.deleteConfirm": {
+    "en": "Confirm delete",
+    "zh": "确认删除"
   },
   "admin.action.detail": {
     "en": "Detail",
@@ -47,6 +67,78 @@
     "en": "Query",
     "zh": "查询"
   },
+  "admin.action.reject": {
+    "en": "Reject",
+    "zh": "驳回"
+  },
+  "admin.action.viewUsage": {
+    "en": "View usage",
+    "zh": "查询用量"
+  },
+  "admin.action.viewUsers": {
+    "en": "View users",
+    "zh": "查看用户"
+  },
+  "admin.auditLogs.allTime": {
+    "en": "All time",
+    "zh": "全部时间"
+  },
+  "admin.auditLogs.colActor": {
+    "en": "Actor",
+    "zh": "操作者"
+  },
+  "admin.auditLogs.colOwner": {
+    "en": "Owner account",
+    "zh": "归属账户"
+  },
+  "admin.auditLogs.colResource": {
+    "en": "Resource type",
+    "zh": "资源类型"
+  },
+  "admin.auditLogs.colResourceId": {
+    "en": "Resource ID",
+    "zh": "资源 ID"
+  },
+  "admin.auditLogs.colTime": {
+    "en": "Time",
+    "zh": "时间"
+  },
+  "admin.auditLogs.empty": {
+    "en": "No audit entries under the current filters.",
+    "zh": "当前筛选条件下暂无审计记录。"
+  },
+  "admin.auditLogs.exportCsv": {
+    "en": "Export CSV",
+    "zh": "导出 CSV"
+  },
+  "admin.auditLogs.exportFailed": {
+    "en": "Export failed: {error}",
+    "zh": "导出失败：{error}"
+  },
+  "admin.auditLogs.meta": {
+    "en": "{total} entries · Page {page} / {pages}",
+    "zh": "共 {total} 条 · 第 {page} / {pages} 页"
+  },
+  "admin.auditLogs.panelTitle": {
+    "en": "Admin audit logs",
+    "zh": "管理操作审计日志"
+  },
+  "admin.auditLogs.phAction": {
+    "en": "Action",
+    "zh": "操作 (action)"
+  },
+  "admin.auditLogs.phActor": {
+    "en": "Actor",
+    "zh": "操作者"
+  },
+  "admin.auditLogs.phQuery": {
+    "en": "Keyword",
+    "zh": "关键词"
+  },
+  "admin.auditLogs.phResource": {
+    "en": "Resource type",
+    "zh": "资源类型"
+  },
   "admin.auditLogs.sectionSubtitle": {
     "en": "Trace admin activity by action, resource, and actor.",
     "zh": "按动作、资源和执行者追踪后台操作。"
@@ -59,6 +151,10 @@
     "en": "← Back to chats",
     "zh": "← 返回对话"
   },
+  "admin.billing.panelTitle": {
+    "en": "Platform billing overview",
+    "zh": "全平台计费账单概览"
+  },
   "admin.billing.sectionSubtitle": {
     "en": "Review plan mix, collection status, and billing risks.",
     "zh": "查看计划分布、收款状态和账单风险。"
@@ -66,6 +162,22 @@
   "admin.billing.sectionTitle": {
     "en": "Billing overview",
     "zh": "账单概览"
+  },
+  "admin.billing.statActive": {
+    "en": "Active subscriptions",
+    "zh": "生效订阅"
+  },
+  "admin.billing.statCanceled": {
+    "en": "Canceled subscriptions",
+    "zh": "已取消订阅"
+  },
+  "admin.billing.statPastDue": {
+    "en": "Past-due subscriptions",
+    "zh": "逾期订阅"
+  },
+  "admin.billing.statUnpaid": {
+    "en": "Unpaid subscriptions",
+    "zh": "未支付订阅"
   },
   "admin.blockAction": {
     "en": "Block",
@@ -75,9 +187,29 @@
     "en": "Body",
     "zh": "正文"
   },
+  "admin.broadcast.bodyPlaceholder": {
+    "en": "Announcement body…",
+    "zh": "公告内容…"
+  },
   "admin.broadcast.error": {
     "en": "Broadcast failed",
     "zh": "广播失败"
+  },
+  "admin.broadcast.eventTypeLabel": {
+    "en": "Event type (optional)",
+    "zh": "事件类型 (可选)"
+  },
+  "admin.broadcast.panelDesc": {
+    "en": "The notice is pushed to online users over the notification channel; an empty event_type falls back to admin.broadcast.",
+    "zh": "公告通过通知通道下发给在线用户；event_type 留空时使用默认 admin.broadcast。"
+  },
+  "admin.broadcast.panelTitle": {
+    "en": "Platform-wide broadcast",
+    "zh": "全平台系统公告广播"
+  },
+  "admin.broadcast.requiredFields": {
+    "en": "Title and body are both required.",
+    "zh": "标题与正文均为必填。"
   },
   "admin.broadcast.sending": {
     "en": "Sending…",
@@ -107,6 +239,14 @@
     "en": "Title",
     "zh": "标题"
   },
+  "admin.broadcast.titlePlaceholder": {
+    "en": "e.g. Scheduled maintenance notice",
+    "zh": "例如：服务升级通知"
+  },
+  "admin.degradation.panelTitle": {
+    "en": "Service degradation status",
+    "zh": "服务降级状态观测"
+  },
   "admin.degradation.sectionSubtitle": {
     "en": "Review active throttle policies, triggers, and blast radius.",
     "zh": "查看当前限速策略、触发原因和影响范围。"
@@ -131,6 +271,94 @@
     "en": "Export",
     "zh": "导出"
   },
+  "admin.featureFlags.colCategory": {
+    "en": "Category",
+    "zh": "分类"
+  },
+  "admin.featureFlags.colCurrent": {
+    "en": "Current",
+    "zh": "当前"
+  },
+  "admin.featureFlags.colDescription": {
+    "en": "Description",
+    "zh": "说明"
+  },
+  "admin.featureFlags.colEffective": {
+    "en": "Effective",
+    "zh": "生效中"
+  },
+  "admin.featureFlags.colEnabled": {
+    "en": "Enabled",
+    "zh": "已启用"
+  },
+  "admin.featureFlags.colFlag": {
+    "en": "Flag",
+    "zh": "开关"
+  },
+  "admin.featureFlags.colPending": {
+    "en": "Pending",
+    "zh": "待复核"
+  },
+  "admin.featureFlags.colReason": {
+    "en": "Reason",
+    "zh": "理由"
+  },
+  "admin.featureFlags.colRequested": {
+    "en": "Requested",
+    "zh": "申请"
+  },
+  "admin.featureFlags.colReview": {
+    "en": "Review",
+    "zh": "复核"
+  },
+  "admin.featureFlags.empty": {
+    "en": "No feature flags configured.",
+    "zh": "暂无功能开关配置。"
+  },
+  "admin.featureFlags.fieldKey": {
+    "en": "Flag key",
+    "zh": "开关 Key"
+  },
+  "admin.featureFlags.fieldReason": {
+    "en": "Reason",
+    "zh": "变更理由"
+  },
+  "admin.featureFlags.fieldTarget": {
+    "en": "Target state",
+    "zh": "目标状态"
+  },
+  "admin.featureFlags.flagCount": {
+    "en": "{count} flags",
+    "zh": "{count} 个开关"
+  },
+  "admin.featureFlags.keyPlaceholder": {
+    "en": "e.g. rag.offline",
+    "zh": "例如：rag.offline"
+  },
+  "admin.featureFlags.panelTitle": {
+    "en": "Feature flags",
+    "zh": "功能灰度开关"
+  },
+  "admin.featureFlags.reasonPlaceholder": {
+    "en": "Describe the reason for the change",
+    "zh": "说明变更原因"
+  },
+  "admin.featureFlags.requestSubmitted": {
+    "en": "Change request {id} submitted, pending review.",
+    "zh": "变更请求 {id} 已提交，等待复核。"
+  },
+  "admin.featureFlags.requestsEmpty": {
+    "en": "No change requests.",
+    "zh": "暂无变更请求。"
+  },
+  "admin.featureFlags.requestsTitle": {
+    "en": "Change requests",
+    "zh": "变更请求"
+  },
+  "admin.featureFlags.requiredFields": {
+    "en": "Flag key and reason are both required.",
+    "zh": "开关 Key 与变更理由均为必填。"
+  },
   "admin.featureFlags.sectionSubtitle": {
     "en": "Manage flag state, change requests, and review flow.",
     "zh": "管理开关状态、变更请求和审核流。"
@@ -138,6 +366,18 @@
   "admin.featureFlags.sectionTitle": {
     "en": "Feature flags",
     "zh": "功能开关"
+  },
+  "admin.featureFlags.submitBtn": {
+    "en": "Submit request",
+    "zh": "提交请求"
+  },
+  "admin.featureFlags.submitDesc": {
+    "en": "Flag state is not edited directly; an admin reviews and applies the request.",
+    "zh": "开关状态不直接改写；提交请求后由管理员复核执行。"
+  },
+  "admin.featureFlags.submitTitle": {
+    "en": "Submit a change request",
+    "zh": "提交变更请求"
   },
   "admin.feedback.col.kind": {
     "en": "Type",
@@ -207,6 +447,10 @@
     "en": "Sign in",
     "zh": "前往登录"
   },
+  "admin.health.panelTitle": {
+    "en": "Infrastructure and service health",
+    "zh": "基础设施与服务健康检查"
+  },
   "admin.health.sectionSubtitle": {
     "en": "Check service status, throttle signals, and recovery hints.",
     "zh": "检查服务状态、限速信号和恢复建议。"
@@ -214,6 +458,18 @@
   "admin.health.sectionTitle": {
     "en": "System health",
     "zh": "系统健康"
+  },
+  "admin.health.statStatus": {
+    "en": "Service status",
+    "zh": "服务状态"
+  },
+  "admin.health.statUptime": {
+    "en": "Uptime (seconds)",
+    "zh": "运行时长 (秒)"
+  },
+  "admin.health.statVersion": {
+    "en": "Version",
+    "zh": "版本"
   },
   "admin.loadError": {
     "en": "Failed to load admin data.",
@@ -303,6 +559,18 @@
     "en": "No data yet.",
     "zh": "暂无数据。"
   },
+  "admin.overview.desc": {
+    "en": "Operations console: one entry for accounts, users, usage, billing, and system operations.",
+    "zh": "平台运营控制台：账户、用户、用量、计费与系统运维的统一入口。"
+  },
+  "admin.overview.filterBlocked": {
+    "en": "Show blocked only",
+    "zh": "筛选封禁"
+  },
+  "admin.overview.searchPlaceholder": {
+    "en": "Search accounts",
+    "zh": "搜索账户"
+  },
   "admin.pageSubtitle": {
     "en": "Review accounts, usage, health, and system-wide operational signals.",
     "zh": "查看账户、用量、健康与系统级运营数据。"
@@ -314,6 +582,10 @@
   "admin.pager.page": {
     "en": "Page {page} / {pages}",
     "zh": "第 {page} / {pages} 页"
+  },
+  "admin.pager.pageOnly": {
+    "en": "Page {page}",
+    "zh": "第 {page} 页"
   },
   "admin.pager.prev": {
     "en": "Prev",
@@ -335,9 +607,25 @@
     "en": "Last 90 days",
     "zh": "近 90 天"
   },
+  "admin.ragHealth.panelTitle": {
+    "en": "Retrieval quality and degradation metrics",
+    "zh": "RAG 检索质量与降级指标"
+  },
   "admin.refreshAction": {
     "en": "Refresh",
     "zh": "刷新"
+  },
+  "admin.role.financeAdmin": {
+    "en": "Finance admin",
+    "zh": "财务管理员"
+  },
+  "admin.role.opsAdmin": {
+    "en": "Ops admin",
+    "zh": "运维管理员"
+  },
+  "admin.role.superAdmin": {
+    "en": "Super admin",
+    "zh": "超级管理员"
   },
   "admin.searchLabel": {
     "en": "Search",
@@ -350,6 +638,42 @@
   "admin.shellTitle": {
     "en": "Admin",
     "zh": "后台管理"
+  },
+  "admin.state.off": {
+    "en": "Off",
+    "zh": "关"
+  },
+  "admin.state.on": {
+    "en": "On",
+    "zh": "开"
+  },
+  "admin.stats.deadLetterTasks": {
+    "en": "Dead-letter tasks",
+    "zh": "死信任务"
+  },
+  "admin.stats.failedDocuments": {
+    "en": "Failed documents",
+    "zh": "失败资料"
+  },
+  "admin.stats.processingTasks": {
+    "en": "Processing tasks",
+    "zh": "处理中任务"
+  },
+  "admin.stats.queuedTasks": {
+    "en": "Queued tasks",
+    "zh": "排队任务"
+  },
+  "admin.stats.recentGuardEvents": {
+    "en": "Recent guard events",
+    "zh": "近期护栏事件"
+  },
+  "admin.stats.runtimeMode": {
+    "en": "Runtime mode",
+    "zh": "运行模式"
+  },
+  "admin.stats.shareAccessEvents": {
+    "en": "Share access events",
+    "zh": "分享访问事件"
   },
   "admin.status.active": {
     "en": "Active",
@@ -375,9 +699,25 @@
     "en": "Account",
     "zh": "账户"
   },
+  "admin.table.accountId": {
+    "en": "Account ID",
+    "zh": "账户 ID"
+  },
+  "admin.table.accountName": {
+    "en": "Account name",
+    "zh": "账户名"
+  },
   "admin.table.createdAt": {
     "en": "Created at",
     "zh": "创建时间"
+  },
+  "admin.table.documents": {
+    "en": "Documents",
+    "zh": "资料数"
+  },
+  "admin.table.email": {
+    "en": "Email",
+    "zh": "邮箱"
   },
   "admin.table.lastActive": {
     "en": "Last active",
@@ -387,6 +727,10 @@
     "en": "Plan",
     "zh": "计划"
   },
+  "admin.table.queries": {
+    "en": "Queries",
+    "zh": "查询数"
+  },
   "admin.table.requests": {
     "en": "Requests",
     "zh": "请求数"
@@ -394,6 +738,10 @@
   "admin.table.status": {
     "en": "Status",
     "zh": "状态"
+  },
+  "admin.table.userId": {
+    "en": "User ID",
+    "zh": "用户 ID"
   },
   "admin.table.users": {
     "en": "Users",
@@ -454,6 +802,58 @@
   "admin.unblockAction": {
     "en": "Unblock",
     "zh": "解除封禁"
+  },
+  "admin.usage.modelTitle": {
+    "en": "Account model usage",
+    "zh": "账户模型用量"
+  },
+  "admin.usage.ownerHint": {
+    "en": "Enter an account ID and pick a period to query, or open one from the account detail page.",
+    "zh": "输入账户 ID 并选择统计周期后查询；也可以从账户详情页进入。"
+  },
+  "admin.usage.ownerPlaceholder": {
+    "en": "Account ID (owner_user_id)",
+    "zh": "账户 ID (owner_user_id)"
+  },
+  "admin.usage.statChunks": {
+    "en": "Chunks",
+    "zh": "切片数"
+  },
+  "admin.usage.statPeriod": {
+    "en": "Period",
+    "zh": "统计周期"
+  },
+  "admin.usage.statStorageBytes": {
+    "en": "Storage bytes",
+    "zh": "存储字节数"
+  },
+  "admin.users.empty": {
+    "en": "No users in this account, or the account ID is invalid.",
+    "zh": "该账户下暂无用户，或账户 ID 无效。"
+  },
+  "admin.users.listTitle": {
+    "en": "Users in account",
+    "zh": "账户内用户列表"
+  },
+  "admin.users.ownerHint": {
+    "en": "Enter an account ID to list its users, or open one from the account detail page.",
+    "zh": "请输入账户 ID 查询该账户下的用户；也可以从账户详情页进入。"
+  },
+  "admin.users.ownerPlaceholder": {
+    "en": "Enter account ID (owner_user_id)",
+    "zh": "输入账户 ID (owner_user_id)"
+  },
+  "admin.users.ownerRequired": {
+    "en": "Enter the account ID (owner_user_id) to query.",
+    "zh": "请输入要查询的账户 ID (owner_user_id)。"
+  },
+  "admin.users.query": {
+    "en": "Query users",
+    "zh": "查询用户"
+  },
+  "admin.workers.panelTitle": {
+    "en": "Background queue and worker nodes",
+    "zh": "后台异步队列与 Worker 节点"
   },
   "admin.workers.sectionSubtitle": {
     "en": "Review queue health, capacity, and failing workers.",
@@ -2566,6 +2966,98 @@
   "help.legalAction": {
     "en": "All terms",
     "zh": "全部条款"
+  },
+  "helpWrite.back": {
+    "en": "← Help center",
+    "zh": "← 返回帮助中心"
+  },
+  "helpWrite.pageTitle": {
+    "en": "Long-form and prompt writing tips · Context OS",
+    "zh": "长文与提示词编写建议 · Context OS"
+  },
+  "helpWrite.s1h": {
+    "en": "Long-form writing: structure and sections",
+    "zh": "长文写作：分段与结构"
+  },
+  "helpWrite.s1l1": {
+    "en": "Prefer heading hierarchies — headings are used as semantic boundaries by the chunker.",
+    "zh": "优先使用标题层级组织内容，标题会被切片器用作语义边界。"
+  },
+  "helpWrite.s1l2": {
+    "en": "Avoid mixing multiple topics in one paragraph; keep tables and lists atomic.",
+    "zh": "避免在一段中混杂多个主题；表格与清单尽量保持原子化。"
+  },
+  "helpWrite.s1l3": {
+    "en": "When referencing across sections, name the source section so answers can trace back.",
+    "zh": "跨章节引用时写明出处章节名，便于回答时回溯。"
+  },
+  "helpWrite.s1p": {
+    "en": "Chunk quality decides retrieval quality when you import long documents. Split by semantic units: one idea per paragraph, conclusion first, then reasoning and details.",
+    "zh": "长文导入项目时，切分质量直接决定检索效果。建议按语义单元分段：一个段落只讲一件事，段首先给结论，再展开论证与细节。"
+  },
+  "helpWrite.s2h": {
+    "en": "How to feed context",
+    "zh": "上下文投喂方式"
+  },
+  "helpWrite.s2l1": {
+    "en": "In-chat pasting suits one-off discussion; sources suit factual content you retrieve repeatedly.",
+    "zh": "会话内粘贴适合一次性讨论；资料适合反复检索的事实性内容。"
+  },
+  "helpWrite.s2l2": {
+    "en": "After uploading, use the right-side sources and notes rail to confirm chunks are ready.",
+    "zh": "上传后可用项目右侧资料与笔记轨确认切片是否就绪。"
+  },
+  "helpWrite.s2p": {
+    "en": "When pasting long text into a chat, give a one-line summary before the full text. For material you reuse, upload it as a project source instead of pasting it repeatedly.",
+    "zh": "对话中粘贴长文时，建议先给一句摘要再贴全文；长期使用的资料应上传到项目资料，而不是反复粘贴在会话里。"
+  },
+  "helpWrite.s3h": {
+    "en": "Prompt-writing tips",
+    "zh": "提示词编写建议"
+  },
+  "helpWrite.s3l1": {
+    "en": "Role and goal: the assistant's role and the outcome this task should reach.",
+    "zh": "角色与目标：说明助手扮演的角色与本次任务要达成的结果。"
+  },
+  "helpWrite.s3l2": {
+    "en": "Constraints and boundaries: what not to do, plus hard limits like length and language.",
+    "zh": "约束与边界：明确不要做什么、输出长度与语言等硬约束。"
+  },
+  "helpWrite.s3l3": {
+    "en": "Material and provenance: paste or point to the source passages to rely on.",
+    "zh": "素材与出处：粘贴或指明需要依据的资料片段。"
+  },
+  "helpWrite.s3l4": {
+    "en": "Output format: specify the structure (headings, lists, tables) so the result is usable directly.",
+    "zh": "输出格式：指定结构（如小标题、列表、表格）便于直接使用。"
+  },
+  "helpWrite.s3p": {
+    "en": "A stable prompt usually has four parts, in this order:",
+    "zh": "稳定的提示词通常包含四个部分，顺序建议如下："
+  },
+  "helpWrite.s3p2": {
+    "en": "Asking the model to restate key constraints before answering reduces drift. For factual answers, require citations and separate 'stated in sources' from 'model inference'.",
+    "zh": "让模型先复述关键约束再作答，可以显著减少跑题；对事实性答案，要求标注来源并区分「资料中提到」与「模型推断」。"
+  },
+  "helpWrite.s4h": {
+    "en": "Retrieval and answer quality checklist",
+    "zh": "检索与回答质量自查"
+  },
+  "helpWrite.s4l1": {
+    "en": "If an answer lacks grounding, check whether the sources were uploaded and indexed.",
+    "zh": "答案缺少依据时，检查资料是否已上传并完成索引。"
+  },
+  "helpWrite.s4l2": {
+    "en": "If retrieval drifts off-topic, add key terms from your sources to the question.",
+    "zh": "检索结果偏题时，尝试在问题中加入资料中的关键术语。"
+  },
+  "helpWrite.s4l3": {
+    "en": "When you need exact numbers, upload the original tables too — avoid letting the model fill in from memory.",
+    "zh": "需要精确数字时，把原始表格一并上传，避免模型凭印象补全。"
+  },
+  "helpWrite.title": {
+    "en": "Long-form and prompt writing tips",
+    "zh": "长文与提示词编写建议"
   },
   "home.seoBulletAgents": {
     "en": "External agents (MCP / API): mint per-project keys and connect the knowledge base to agents like Cursor or Claude over MCP or HTTP API.",

@@ -16,7 +16,7 @@ const FOCUS_KEY: &str = "cos.returnFocus";
 pub fn default_context() -> AppContextRef {
     AppContextRef {
         path: "/chat".to_string(),
-        label: "聊天".to_string(),
+        label: crate::i18n::t_now("nav.chats"),
     }
 }
 
@@ -46,7 +46,7 @@ pub fn last_app_context() -> AppContextRef {
             if path.starts_with("/chat") {
                 return AppContextRef {
                     path: path.to_string(),
-                    label: if label.is_empty() { "聊天".to_string() } else { label.to_string() },
+                    label: if label.is_empty() { crate::i18n::t_now("nav.chats") } else { label.to_string() },
                 };
             }
         }

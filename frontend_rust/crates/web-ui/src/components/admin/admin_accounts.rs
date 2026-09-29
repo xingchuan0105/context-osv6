@@ -81,27 +81,27 @@ pub fn AdminAccountsPage() -> impl IntoView {
         <AdminShell title="admin.title.accounts" test_id="admin-accounts-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
-                    <h2 class="admin-panel-title">"全部账户"</h2>
+                    <h2 class="admin-panel-title">{move || i18n.t("admin.accounts.allTitle")}</h2>
                     <span class="admin-panel-meta" data-testid="admin-accounts-total">
-                        {move || format!("共 {} 个账户", accounts.get().len())}
+                        {move || i18n.tf("admin.accounts.totalCount", &[("count", &accounts.get().len().to_string())])}
                     </span>
                 </header>
                 <Show
                     when=move || state.gate.get() == AdminGateState::Ready && accounts.get().is_empty()
                 >
                     <p class="admin-empty" data-testid="admin-accounts-empty">
-                        "暂无账户。新注册的账户将出现在这里。"
+                        {move || i18n.t("admin.accounts.empty")}
                     </p>
                 </Show>
                 <div class="admin-table-wrap" data-testid="admin-accounts-table">
                     <table class="admin-table">
                         <thead>
                             <tr>
-                                <th>"账户名"</th>
-                                <th>"账户 ID"</th>
+                                <th>{move || i18n.t("admin.table.accountName")}</th>
+                                <th>{move || i18n.t("admin.table.accountId")}</th>
                                 <th>{move || i18n.t("admin.table.users")}</th>
-                                <th>"资料数"</th>
-                                <th>"查询数"</th>
+                                <th>{move || i18n.t("admin.table.documents")}</th>
+                                <th>{move || i18n.t("admin.table.queries")}</th>
                                 <th>{move || i18n.t("admin.filter.statusLabel")}</th>
                                 <th>{move || i18n.t("admin.action.operations")}</th>
                             </tr>
@@ -112,7 +112,7 @@ pub fn AdminAccountsPage() -> impl IntoView {
                                 key=|acc| acc.id.clone()
                                 children=move |acc| {
                                     let detail_href = format!("/admin/accounts/{}", acc.id);
-                                    let status = if acc.blocked { "已封禁" } else { "正常" };
+                                    let status = move || if acc.blocked { i18n.t("admin.status.blocked") } else { i18n.t("admin.status.active") };
                                     view! {
                                         <tr class="admin-table-row" data-testid="admin-account-row">
                                             <td>{acc.name}</td>
@@ -123,7 +123,7 @@ pub fn AdminAccountsPage() -> impl IntoView {
                                             <td>{status}</td>
                                             <td>
                                                 <CosButton size=CosButtonSize::Sm href=detail_href test_id="admin-account-detail-link">
-                                                    "详情"
+                                                    {move || i18n.t("admin.action.detail")}
                                                 </CosButton>
                                             </td>
                                         </tr>
@@ -135,13 +135,13 @@ pub fn AdminAccountsPage() -> impl IntoView {
                 </div>
                 <div class="admin-pager" data-testid="admin-accounts-pager">
                     <CosButton size=CosButtonSize::Sm test_id="admin-accounts-prev" disabled=move || prev_disabled.get() on_click=Callback::new(move |_| page.update(|p| *p = p.saturating_sub(1)))>
-                        "上一页"
+                        {move || i18n.t("admin.pager.prev")}
                     </CosButton>
                     <span class="admin-pager-label" data-testid="admin-accounts-page-label">
-                        {move || format!("第 {} / {} 页", page.get() + 1, total_pages.get())}
+                        {move || i18n.tf("admin.pager.page", &[("page", &(page.get() + 1).to_string()), ("pages", &total_pages.get().to_string())])}
                     </span>
                     <CosButton size=CosButtonSize::Sm test_id="admin-accounts-next" disabled=move || next_disabled.get() on_click=Callback::new(move |_| page.update(|p| *p += 1))>
-                        "下一页"
+                        {move || i18n.t("admin.pager.next")}
                     </CosButton>
                 </div>
             </section>
@@ -252,19 +252,19 @@ pub fn AdminAccountDetailPage() -> impl IntoView {
                             </span>
                         </div>
                         <div class="admin-stat-row">
-                            <span class="admin-stat-label">"资料数"</span>
+                            <span class="admin-stat-label">{move || i18n.t("admin.table.documents")}</span>
                             <span class="admin-stat-value">
                                 {move || account.get().map(|a| a.document_count).unwrap_or(0)}
                             </span>
                         </div>
                         <div class="admin-stat-row">
-                            <span class="admin-stat-label">"查询数"</span>
+                            <span class="admin-stat-label">{move || i18n.t("admin.table.queries")}</span>
                             <span class="admin-stat-value">
                                 {move || account.get().map(|a| a.query_count).unwrap_or(0)}
                             </span>
                         </div>
                         <div class="admin-stat-row">
-                            <span class="admin-stat-label">"创建日期"</span>
+                            <span class="admin-stat-label">{move || i18n.t("admin.table.createdAt")}</span>
                             <span class="admin-stat-value">
                                 {move || account.get().map(|a| fmt_epoch_date(a.created_at)).unwrap_or_default()}
                             </span>
@@ -274,9 +274,9 @@ pub fn AdminAccountDetailPage() -> impl IntoView {
                             <span class="admin-stat-value" data-testid="admin-account-status">
                                 {move || {
                                     if account.get().map(|a| a.blocked).unwrap_or(false) {
-                                        "已封禁"
+                                        i18n.t("admin.status.blocked")
                                     } else {
-                                        "正常"
+                                        i18n.t("admin.status.active")
                                     }
                                 }}
                             </span>
@@ -286,17 +286,17 @@ pub fn AdminAccountDetailPage() -> impl IntoView {
                         <CosButton size=CosButtonSize::Sm test_id="admin-account-block-btn" disabled=move || busy.get() on_click=Callback::new(on_toggle_block)>
                             {move || {
                                 if account.get().map(|a| a.blocked).unwrap_or(false) {
-                                    "解除封禁"
+                                    i18n.t("admin.unblockAction")
                                 } else {
-                                    "封禁账户"
+                                    i18n.t("admin.blockAction")
                                 }
                             }}
                         </CosButton>
                         <CosButton size=CosButtonSize::Sm href=users_href test_id="admin-account-users-link">
-                            "查看用户"
+                            {move || i18n.t("admin.action.viewUsers")}
                         </CosButton>
                         <CosButton size=CosButtonSize::Sm href=usage_href test_id="admin-account-usage-link">
-                            "查询用量"
+                            {move || i18n.t("admin.action.viewUsage")}
                         </CosButton>
                     </div>
                 </section>

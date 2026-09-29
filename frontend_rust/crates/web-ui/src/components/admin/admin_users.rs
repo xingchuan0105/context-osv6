@@ -8,11 +8,11 @@ use leptos::prelude::*;
 use leptos_router::hooks::query_signal;
 use web_sdk::AdminUserInfo;
 
-fn role_label(role: &str) -> String {
+fn role_label(i18n: crate::i18n::I18n, role: &str) -> String {
     match role {
-        "super_admin" => "超级管理员".to_string(),
-        "ops_admin" => "运维管理员".to_string(),
-        "finance_admin" => "财务管理员".to_string(),
+        "super_admin" => i18n.t("admin.role.superAdmin"),
+        "ops_admin" => i18n.t("admin.role.opsAdmin"),
+        "finance_admin" => i18n.t("admin.role.financeAdmin"),
         other => other.to_string(),
     }
 }
@@ -62,7 +62,7 @@ pub fn AdminUsersPage() -> impl IntoView {
         ev.prevent_default();
         let owner = owner_input.get_untracked().trim().to_string();
         if owner.is_empty() {
-            state.set_error("请输入要查询的账户 ID (owner_user_id)。");
+            state.set_error(i18n.t("admin.users.ownerRequired"));
             return;
         }
         set_owner_query.set(Some(owner));
@@ -106,19 +106,19 @@ pub fn AdminUsersPage() -> impl IntoView {
         <AdminShell title="admin.title.users" test_id="admin-users-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
-                    <h2 class="admin-panel-title">"账户内用户列表"</h2>
+                    <h2 class="admin-panel-title">{move || i18n.t("admin.users.listTitle")}</h2>
                 </header>
                 <form class="admin-filter-form" on:submit=on_submit>
                     <input
                         type="text"
                         class="admin-filter-input"
                         data-testid="admin-owner-input"
-                        placeholder="输入账户 ID (owner_user_id)"
+                        placeholder=move || i18n.t("admin.users.ownerPlaceholder")
                         prop:value=move || owner_input.get()
                         on:input=move |ev| owner_input.set(event_target_value(&ev))
                     />
                     <CosButton size=CosButtonSize::Sm button_type="submit" test_id="admin-owner-submit">
-                        "查询用户"
+                        {move || i18n.t("admin.users.query")}
                     </CosButton>
                 </form>
                 <Show
@@ -129,22 +129,22 @@ pub fn AdminUsersPage() -> impl IntoView {
                     }
                 >
                     <p class="admin-empty" data-testid="admin-users-empty">
-                        "该账户下暂无用户，或账户 ID 无效。"
+                        {move || i18n.t("admin.users.empty")}
                     </p>
                 </Show>
                 <Show when=move || owner_input.get().is_empty()>
                     <p class="admin-empty" data-testid="admin-users-no-owner">
-                        "请输入账户 ID 查询该账户下的用户；也可以从账户详情页进入。"
+                        {move || i18n.t("admin.users.ownerHint")}
                     </p>
                 </Show>
                 <div class="admin-table-wrap" data-testid="admin-users-table">
                     <table class="admin-table">
                         <thead>
                             <tr>
-                                <th>"邮箱"</th>
+                                <th>{move || i18n.t("admin.table.email")}</th>
                                 <th>{move || i18n.t("admin.filter.roleLabel")}</th>
-                                <th>"用户 ID"</th>
-                                <th>"创建日期"</th>
+                                <th>{move || i18n.t("admin.table.userId")}</th>
+                                <th>{move || i18n.t("admin.table.createdAt")}</th>
                                 <th>{move || i18n.t("admin.action.operations")}</th>
                             </tr>
                         </thead>
@@ -159,16 +159,16 @@ pub fn AdminUsersPage() -> impl IntoView {
                                     view! {
                                         <tr class="admin-table-row" data-testid="admin-user-row">
                                             <td>{user.email}</td>
-                                            <td>{role_label(&user.role)}</td>
+                                            <td>{role_label(i18n, &user.role)}</td>
                                             <td class="admin-table-mono">{user_id}</td>
                                             <td>{fmt_epoch_date(user.created_at)}</td>
                                             <td>
                                                 <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Danger test_id=format!("admin-user-delete-{}", user_id2) disabled=move || delete_busy.get().is_some() on_click=Callback::new(move |_| on_delete(user_id2.clone()))>
                                                     {move || {
                                                         if confirm_id.get().as_deref() == Some(user_id_label.as_str()) {
-                                                            "确认删除"
+                                                            i18n.t("admin.action.deleteConfirm")
                                                         } else {
-                                                            "删除"
+                                                            i18n.t("admin.action.delete")
                                                         }
                                                     }}
                                                 </CosButton>

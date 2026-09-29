@@ -1,3 +1,4 @@
+use crate::i18n::use_i18n;
 use super::admin_shell::{admin_client, resolve_admin_token, AdminPageState, AdminShell};
 use super::admin_status_pages::AdminStatList;
 use leptos::prelude::*;
@@ -5,6 +6,7 @@ use web_sdk::AdminBillingOverview;
 
 #[component]
 pub fn AdminBillingPage() -> impl IntoView {
+    let i18n = use_i18n();
     let token = expect_context::<RwSignal<String>>();
     let state = AdminPageState::new();
     provide_context(state);
@@ -33,10 +35,10 @@ pub fn AdminBillingPage() -> impl IntoView {
         billing.get()
             .map(|b| {
                 vec![
-                    ("生效订阅", b.active_subscriptions.to_string()),
-                    ("逾期订阅", b.past_due_subscriptions.to_string()),
-                    ("未支付订阅", b.unpaid_subscriptions.to_string()),
-                    ("已取消订阅", b.canceled_subscriptions.to_string()),
+                    (i18n.t("admin.billing.statActive"), b.active_subscriptions.to_string()),
+                    (i18n.t("admin.billing.statPastDue"), b.past_due_subscriptions.to_string()),
+                    (i18n.t("admin.billing.statUnpaid"), b.unpaid_subscriptions.to_string()),
+                    (i18n.t("admin.billing.statCanceled"), b.canceled_subscriptions.to_string()),
                 ]
             })
             .unwrap_or_default()
@@ -46,7 +48,7 @@ pub fn AdminBillingPage() -> impl IntoView {
         <AdminShell title="admin.title.billing" test_id="admin-billing-page">
             <section class="admin-panel">
                 <header class="admin-panel-header">
-                    <h2 class="admin-panel-title">"全平台计费账单概览"</h2>
+                    <h2 class="admin-panel-title">{move || i18n.t("admin.billing.panelTitle")}</h2>
                 </header>
                 <AdminStatList rows=rows list_test_id="admin-billing-stats" empty_test_id="admin-billing-empty"/>
             </section>

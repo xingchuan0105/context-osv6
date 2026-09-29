@@ -75,23 +75,42 @@ fn cjk_in_string_literals(src: &str) -> Vec<String> {
     hits
 }
 
+/// 豁免清单：这些文件的中文是有意为之的内容数据（zh 孪生页 / 双语成对结构），
+/// 英文版本经 /en/* 路由或同文件 en 字段交付。应用代码不得新增 zh 字面量。
+const EXEMPT_DIRS: &[&str] = &["legal", "marketing", "integrations"];
+const EXEMPT_FILES: &[&str] = &[
+    "help/public_content.rs",      // 双语成对的公开页内容数据
+    "help/release_notes_page.rs",  // ReleaseEntry{zh,en} 双语结构
+    "help/help_faq_page.rs",       // zh 页，en 孪生 EnHelpFaqPage
+    "help/help_api_access_page.rs",
+    "help/help_agent_api_page.rs",
+    "help/help_compare_page.rs",
+];
+
 #[test]
-fn shell_and_chat_have_no_hardcoded_chinese_literals() {
+fn components_have_no_hardcoded_chinese_literals() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/components");
-    let mut files = collect_rs(&root.join("shell"));
-    files.extend(collect_rs(&root.join("chat")));
-    files.extend(collect_rs(&root.join("share")));
+    let files = collect_rs(&root);
     let mut leftovers = Vec::new();
     for file in files {
+        let rel = file
+            .strip_prefix(&root)
+            .unwrap()
+            .to_string_lossy()
+            .replace('\\', "/");
+        let top_dir = rel.split('/').next().unwrap_or_default();
+        if EXEMPT_DIRS.contains(&top_dir) || EXEMPT_FILES.contains(&rel.as_str()) {
+            continue;
+        }
         let raw = fs::read_to_string(&file).unwrap_or_default();
         let stripped = strip_comments(&raw);
         for hit in cjk_in_string_literals(&stripped) {
-            leftovers.push(format!("{}: {hit}", file.display()));
+            leftovers.push(format!("{rel}: {hit}"));
         }
     }
     assert!(
         leftovers.is_empty(),
-        "hardcoded Chinese remains in shell/chat:\n{}",
+        "hardcoded Chinese remains in app components (content files exempt):\n{}",
         leftovers.join("\n")
     );
 }
