@@ -995,10 +995,6 @@
     "en": "Enter your registered email",
     "zh": "请输入注册邮箱"
   },
-  "auth.resetNeedPassword": {
-    "en": "Password must be at least 8 characters",
-    "zh": "密码至少需 8 位"
-  },
   "auth.resetNeedSix": {
     "en": "Enter the 6-digit code",
     "zh": "请输入 6 位验证码"
@@ -1170,10 +1166,6 @@
   "authPasswordLabel": {
     "en": "Password",
     "zh": "密码"
-  },
-  "authPasswordMinLengthHint": {
-    "en": "At least 8 characters",
-    "zh": "至少 8 位"
   },
   "authPasswordMinLengthRequired": {
     "en": "Password must be at least 8 characters.",

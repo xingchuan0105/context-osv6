@@ -1,5 +1,5 @@
 use crate::api_base::poc_api_base;
-use crate::components::auth::AuthPasswordField;
+use crate::components::auth::{email_looks_valid, AuthEmailField, AuthPasswordField};
 use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::i18n::{tf_now, t_now, use_i18n};
 use leptos::prelude::*;
@@ -12,6 +12,7 @@ pub fn ResetPasswordRequestPage() -> impl IntoView {
     let i18n = use_i18n();
     let navigate = use_navigate();
     let email = RwSignal::new(String::new());
+    let email_error = RwSignal::new(None::<String>);
     let error = RwSignal::new(None::<String>);
     let loading = RwSignal::new(false);
 
@@ -22,6 +23,10 @@ pub fn ResetPasswordRequestPage() -> impl IntoView {
             let email_val = email.get().trim().to_string();
             if email_val.is_empty() {
                 error.set(Some(t_now("auth.resetNeedEmail")));
+                return;
+            }
+            if !email_looks_valid(&email_val) {
+                email_error.set(Some(t_now("auth.emailInvalid")));
                 return;
             }
             if loading.get() {
@@ -60,18 +65,13 @@ pub fn ResetPasswordRequestPage() -> impl IntoView {
                     <p class="auth-subtitle">{move || i18n.t("auth.resetRequestLead")}</p>
                 </header>
                 <form class="auth-form" on:submit=on_submit>
-                    <div class="auth-field">
-                        <label for="reset-email">{move || i18n.t("authEmailLabel")}</label>
-                        <input
-                            id="reset-email"
-                            type="email"
-                            data-testid="reset-email"
-                            placeholder="you@example.com"
-                            prop:value=move || email.get()
-                            on:input=move |ev| email.set(event_target_value(&ev))
-                            required
-                        />
-                    </div>
+                    <AuthEmailField
+                        id="reset-email"
+                        label_key="authEmailLabel"
+                        test_id="reset-email"
+                        value=email
+                        field_error=email_error
+                    />
                     {move || {
                         error.get().map(|msg| {
                             view! {
@@ -203,8 +203,8 @@ pub fn ResetPasswordConfirmPage() -> impl IntoView {
             let pass_val = new_password.get();
             let ticket_val = ticket.get();
 
-            if pass_val.len() < 8 {
-                error.set(Some(t_now("auth.resetNeedPassword")));
+            if pass_val.chars().count() < 8 {
+                error.set(Some(t_now("authPasswordMinLengthRequired")));
                 return;
             }
             if ticket_val.is_empty() {

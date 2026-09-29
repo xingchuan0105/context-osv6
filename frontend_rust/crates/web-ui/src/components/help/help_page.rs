@@ -98,7 +98,7 @@ const HELP_GROUPS: &[HelpGroup] = &[
                 links: &[("/usage", "help.usageLink")],
             },
             HelpItem {
-                test_id: "help-card-dashboard",
+                test_id: "help-card-project",
                 title: "help.projectTitle",
                 desc: "help.projectDesc",
                 href: "/chat",
@@ -119,6 +119,7 @@ const HELP_GROUPS: &[HelpGroup] = &[
 
 /// 应用内帮助中心（Help ≠ primary nav：不进主导航，仅从弱入口进入）。
 /// 卡片整卡可点（标题链接 stretched-link 铺满卡面），按主题分组，顶部搜索过滤。
+/// 过滤显隐依赖 components.css 的 `[hidden]{display:none}` 兜底规则（压过组容器的 display:flex）。
 #[component]
 pub fn HelpPage() -> impl IntoView {
     let i18n = use_i18n();

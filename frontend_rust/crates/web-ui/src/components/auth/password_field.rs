@@ -4,8 +4,8 @@ use leptos::prelude::*;
 
 /// 密码字段：显示/隐藏切换替代确认密码栏（切换钮可键盘操作，aria-pressed 表态）。
 /// `field_error` 承接失焦校验结果，渲染为字段级 role=alert。
-/// `min_length` 挂默认失焦校验：非空但短于该值时提示 authPasswordMinLengthRequired；
-/// `on_blur` 在默认校验之后追加场景化处理。
+/// `min_length` 挂默认失焦校验：非空但短于该值（按字符数）时提示
+/// authPasswordMinLengthRequired；仅在同时传入 `field_error` 时生效。
 #[component]
 pub fn AuthPasswordField(
     id: &'static str,
@@ -15,7 +15,6 @@ pub fn AuthPasswordField(
     /// 新建密码场景传 "new-password"，登录场景用默认 "current-password"。
     #[prop(default = "current-password")] autocomplete: &'static str,
     #[prop(optional)] min_length: Option<usize>,
-    #[prop(optional)] on_blur: Option<Callback<()>>,
     #[prop(optional)] field_error: Option<RwSignal<Option<String>>>,
 ) -> impl IntoView {
     let i18n = use_i18n();
@@ -42,9 +41,8 @@ pub fn AuthPasswordField(
                     on:blur=move |_| {
                         if let (Some(min), Some(err)) = (min_length, field_error) {
                             let v = value.get_untracked();
-                            err.set((!v.is_empty() && v.len() < min).then(|| crate::i18n::t_now("authPasswordMinLengthRequired")));
+                            err.set((!v.is_empty() && v.chars().count() < min).then(|| crate::i18n::t_now("authPasswordMinLengthRequired")));
                         }
-                        if let Some(cb) = on_blur { cb.run(()); }
                     }
                     required
                 />

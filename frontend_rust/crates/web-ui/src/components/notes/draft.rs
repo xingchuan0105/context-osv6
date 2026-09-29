@@ -47,7 +47,10 @@ pub fn guard(workspace: Signal<String>, dirty: Signal<bool>) -> RwSignal<Option<
         let click = Closure::wrap(Box::new(move |ev: web_sys::MouseEvent| {
             if !dirty.get_untracked() || ev.default_prevented() || ev.button() != 0 || ev.ctrl_key() || ev.meta_key() || ev.shift_key() || ev.alt_key() { return; }
             let Some(link) = ev.target().and_then(|t| t.dyn_into::<web_sys::Element>().ok()).and_then(|el| el.closest("a[href]").ok().flatten()) else { return; };
-            if link.get_attribute("target").as_deref() == Some("_blank") || link.has_attribute("download") { return; }
+            // 与路由器同一豁免口径：任何非空 target（整页/新窗语义）、rel=external、download 都交给浏览器默认行为。
+            let target_nonempty = link.get_attribute("target").map(|t| !t.is_empty()).unwrap_or(false);
+            let rel_external = link.get_attribute("rel").unwrap_or_default().split([' ', '\t']).any(|p| p == "external");
+            if target_nonempty || rel_external || link.has_attribute("download") { return; }
             let Some(window) = web_sys::window() else { return; };
             let Some(href) = link.get_attribute("href") else { return; };
             let Ok(base) = window.location().href() else { return; };

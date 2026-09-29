@@ -46,8 +46,8 @@ pub fn RegisterPage() -> impl IntoView {
                 error.set(Some(t_now("auth.registerNeedFields")));
                 return;
             }
-            if pass_val.len() < 8 {
-                error.set(Some(t_now("auth.resetNeedPassword")));
+            if pass_val.chars().count() < 8 {
+                error.set(Some(t_now("authPasswordMinLengthRequired")));
                 return;
             }
             if !consent.get() {
