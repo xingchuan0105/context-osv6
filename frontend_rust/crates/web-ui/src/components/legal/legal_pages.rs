@@ -395,8 +395,7 @@ pub fn LegalLicensesPageView(locale: &'static str) -> impl IntoView {
                                                 <tr><td class="pub-td">"Backend runtime"</td><td class="pub-td">"Tokio, Axum"</td><td class="pub-td"><span class="license-badge">"MIT / Apache-2.0"</span></td></tr>
                                                 <tr><td class="pub-td">"Vector search"</td><td class="pub-td">"Milvus · pgvector"</td><td class="pub-td"><span class="license-badge">"Apache-2.0 / PostgreSQL"</span></td></tr>
                                                 <tr><td class="pub-td">"Document parsing"</td><td class="pub-td">"markitdown · firecrawl-anydoc"</td><td class="pub-td"><span class="license-badge">"MIT"</span></td></tr>
-                                                <tr><td class="pub-td">"Client shell"</td><td class="pub-td">"Tauri 2"</td><td class="pub-td"><span class="license-badge">"MIT / Apache-2.0"</span></td></tr>
-                                                <tr><td class="pub-td">"AI inference"</td><td class="pub-td">"DeepSeek, DashScope, etc."</td><td class="pub-td"><span class="license-badge">"Commercial API"</span></td></tr>
+                                                                                                <tr><td class="pub-td">"AI inference"</td><td class="pub-td">"DeepSeek, DashScope, etc."</td><td class="pub-td"><span class="license-badge">"Commercial API"</span></td></tr>
                                             }.into_any()
                                         } else {
                                             view! {
@@ -404,8 +403,7 @@ pub fn LegalLicensesPageView(locale: &'static str) -> impl IntoView {
                                                 <tr><td class="pub-td">"后端运行时"</td><td class="pub-td">"Tokio, Axum"</td><td class="pub-td"><span class="license-badge">"MIT / Apache-2.0"</span></td></tr>
                                                 <tr><td class="pub-td">"向量检索"</td><td class="pub-td">"Milvus · pgvector"</td><td class="pub-td"><span class="license-badge">"Apache-2.0 / PostgreSQL"</span></td></tr>
                                                 <tr><td class="pub-td">"文档解析"</td><td class="pub-td">"markitdown · firecrawl-anydoc"</td><td class="pub-td"><span class="license-badge">"MIT"</span></td></tr>
-                                                <tr><td class="pub-td">"客户端壳"</td><td class="pub-td">"Tauri 2"</td><td class="pub-td"><span class="license-badge">"MIT / Apache-2.0"</span></td></tr>
-                                                <tr><td class="pub-td">"AI推理"</td><td class="pub-td">"DeepSeek, DashScope 等"</td><td class="pub-td"><span class="license-badge">"商业API"</span></td></tr>
+                                                                                                <tr><td class="pub-td">"AI推理"</td><td class="pub-td">"DeepSeek, DashScope 等"</td><td class="pub-td"><span class="license-badge">"商业API"</span></td></tr>
                                             }.into_any()
                                         }}
                                     </tbody>
@@ -440,16 +438,6 @@ pub fn LegalLicensesPageView(locale: &'static str) -> impl IntoView {
                                     {if en { "Download Markdown" } else { "下载Markdown" }}
                                 </CosButton>
                             </div>
-                        </section>
-                        <section>
-                            <h2 class="pub-h2">{if en { "Desktop client" } else { "客户端" }}</h2>
-                            <p class="pub-p">
-                                {if en {
-                                    "The client shell uses Tauri 2 (MIT / Apache-2.0). Full installers may bundle portable PostgreSQL, pgvector, and Redis Windows ports (BSD-3-Clause historical ports, not SSPL); see runtime/THIRD_PARTY.txt in the install directory and the Desktop section of the full third-party notices. The About dialog also shows a summary."
-                                } else {
-                                    "客户端壳层使用 Tauri 2（MIT / Apache-2.0）。完整安装包可捆绑便携 PostgreSQL、pgvector 与 Redis Windows 端口（BSD-3-Clause 历史端口，非 SSPL），声明见安装目录 runtime/THIRD_PARTY.txt，以及完整第三方声明中的 Desktop 章节。About 对话框亦可查看摘要。"
-                                }}
-                            </p>
                         </section>
                     </div>
                 </LegalShell>

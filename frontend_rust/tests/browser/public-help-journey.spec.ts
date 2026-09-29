@@ -20,7 +20,7 @@ test.describe('公开帮助页（E4.1）', () => {
 
     await expect(page.getByTestId('help-faq-page')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Context OS 常见问题');
-    await expect(page.getByTestId('help-faq-body').locator('h2')).toHaveCount(13);
+    await expect(page.getByTestId('help-faq-body').locator('h2')).toHaveCount(12);
     await expect(page.getByTestId('help-faq-body')).toContainText('MCP 工具是什么？');
 
     const canonical = page.locator('link[rel="canonical"]');
@@ -40,7 +40,7 @@ test.describe('公开帮助页（E4.1）', () => {
 
     await expect(page.getByTestId('help-compare-page')).toBeVisible();
     await expect(page.getByTestId('help-compare-table')).toBeVisible();
-    await expect(page.getByTestId('help-compare-table').locator('tbody tr')).toHaveCount(6);
+    await expect(page.getByTestId('help-compare-table').locator('tbody tr')).toHaveCount(5);
     await expect(page.getByTestId('help-compare-body')).toContainText('Owner-pays');
 
     expect(errors).toEqual([]);

@@ -9,7 +9,6 @@ const CANONICAL = [
   '/settings',
   '/pricing',
   '/pricing#topup',
-  '/desktop',
   '/help',
   '/help/api-access',
   '/legal',

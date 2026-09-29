@@ -90,13 +90,3 @@ test.describe('拦截墙与支付成功回跳（E3.4）', () => {
   });
 });
 
-test.describe('桌面端购买引导（E3.4）', () => {
-  test('桌面端购买页说明免费客户端与云端升级入口', async ({ page }) => {
-    const errors = collectPageErrors(page);
-    await gotoBilling(page, '/desktop/buy');
-    await expect(page.getByTestId('desktop-buy-page')).toBeVisible();
-    await expect(page.getByTestId('goto-cloud-pricing')).toBeVisible();
-
-    expect(errors).toEqual([]);
-  });
-});

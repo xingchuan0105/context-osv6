@@ -17,11 +17,11 @@ Last updated: 2026-06-13 · Version: 2026-06-13
 
 > This English translation is provided for convenience only. In case of any discrepancy, the Chinese version shall prevail.
 
-Welcome to Context-OS (the "Service," "we," or "us"). Before using the Service, please read and ensure that you fully understand all provisions of these Terms of Service (the "Terms"). By registering for, logging in to, or using the Service, you acknowledge that you have read and understood these Terms and agree to be bound by them.
+Welcome to Context OS (the "Service," "we," or "us"). Before using the Service, please read and ensure that you fully understand all provisions of these Terms of Service (the "Terms"). By registering for, logging in to, or using the Service, you acknowledge that you have read and understood these Terms and agree to be bound by them.
 
 ## 1. Description of the Service
 
-Context-OS is an artificial intelligence-powered knowledge management workspace that provides the following core features:
+Context OS is an artificial intelligence-powered knowledge management workspace that provides the following core features:
 
 - **RAG document processing:** Document understanding and question answering powered by Retrieval-Augmented Generation (RAG)
 - **Document upload and indexing:** Upload support for PDF, text, and other document formats, with automatic parsing, vectorization, and indexing

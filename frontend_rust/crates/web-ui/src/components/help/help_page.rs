@@ -44,13 +44,6 @@ pub fn HelpPage() -> impl IntoView {
                     </p>
                     <CosButton size=CosButtonSize::Sm href="/pricing">"查看套餐"<IconView kind=Icon::ArrowRight size=14/></CosButton>
                 </section>
-                <section class="help-card" data-testid="help-card-desktop">
-                    <h2 class="help-card-title">"桌面客户端"</h2>
-                    <p class="help-card-desc">
-                        "下载并登录桌面客户端，获得本地文件托管与系统级快捷入口。"
-                    </p>
-                    <CosButton size=CosButtonSize::Sm href="/desktop/buy">"获取客户端"<IconView kind=Icon::ArrowRight size=14/></CosButton>
-                </section>
                 <section class="help-card" data-testid="help-card-dashboard">
                     <h2 class="help-card-title">"项目与资料"</h2>
                     <p class="help-card-desc">

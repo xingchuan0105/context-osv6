@@ -2,7 +2,7 @@
 
 _Generated: 2026-09-25 via `scripts/generate-third-party-notices.sh`_
 
-This project (Context-OS / AVRag) is licensed under the [MIT License](LICENSE).
+This project (Context OS / AVRag) is licensed under the [MIT License](LICENSE).
 Third-party components listed below are subject to their own licenses.
 
 ## Commercial deployment checklist
@@ -40,7 +40,7 @@ Baked into `avrag-runtime` (see `deploy/docker/avrag-runtime.Dockerfile`). Not R
 
 | Component | License | Notes |
 |-----------|---------|-------|
-| Tauri 2 + plugins (`desktop/src-tauri`) | MIT OR Apache-2.0 (upstream) | Desktop shell only; product logic is MIT Context-OS code |
+| Tauri 2 + plugins (`desktop/src-tauri`) | MIT OR Apache-2.0 (upstream) | Desktop shell only; product logic is MIT Context OS code |
 | WebView2 (Windows) | Microsoft software license | System/runtime dependency of Tauri on Windows |
 
 ### Bundled portable runtime (optional NSIS `runtime/`)

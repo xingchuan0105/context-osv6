@@ -39,7 +39,6 @@ pub struct FaqCopy {
     pub button_compare: &'static str,
     pub button_api_access: &'static str,
     pub button_pricing: &'static str,
-    pub button_desktop: &'static str,
     pub evidence_title: &'static str,
     pub evidence_pricing: &'static str,
     pub evidence_api_access: &'static str,
@@ -61,7 +60,6 @@ pub const FAQ: FaqCopy = FaqCopy {
     button_compare: "选型对比",
     button_api_access: "API 接入",
     button_pricing: "定价",
-    button_desktop: "免费客户端",
     evidence_title: "证据与进一步阅读",
     evidence_pricing: "定价与充值",
     evidence_api_access: "API 访问（人类）",
@@ -95,7 +93,7 @@ pub const FAQ: FaqCopy = FaqCopy {
         },
         FaqItem {
             question: "套餐档位与可分享名额是什么关系？",
-            answer: "套餐主商品是「可同时开启分享的项目数量」：Free 3 / Plus 10 / Pro 100。客户端与仅自己使用的私有项目始终免费。升级只增加分享名额，不自动等于模型调用额度。",
+            answer: "套餐主商品是「可同时开启分享的项目数量」：Free 3 / Plus 10 / Pro 100。仅自己使用的私有项目始终免费。升级只增加分享名额，不自动等于模型调用额度。",
         },
         FaqItem {
             question: "余额充值与套餐有何区别？",
@@ -108,10 +106,6 @@ pub const FAQ: FaqCopy = FaqCopy {
         FaqItem {
             question: "分享页访客问答谁付费？",
             answer: "分享开启后，访客在公开页上的问答成本由项目所有者承担（Owner-pays），从所有者余额中结算，而不是向访客单独收费。具体以定价页与账单说明为准。",
-        },
-        FaqItem {
-            question: "桌面客户端收费吗？",
-            answer: "桌面客户端按产品叙事为免费使用；本机私有与本机 Agent 场景见客户端页。本机库对外分享需先发布到云端（向量导入、不重灌库），可分享名额仍受套餐档位约束。",
         },
         FaqItem {
             question: "和笔记 AI / 通用 RAG 怎么选？",
@@ -145,7 +139,6 @@ pub struct CompareCopy {
     pub button_faq: &'static str,
     pub button_agents: &'static str,
     pub button_pricing: &'static str,
-    pub button_desktop: &'static str,
     pub positioning_title: &'static str,
     pub positioning: &'static [ComparePositioning],
     pub table_title: &'static str,
@@ -180,7 +173,6 @@ pub const COMPARE: CompareCopy = CompareCopy {
     button_faq: "常见问题",
     button_agents: "Agent 接入",
     button_pricing: "定价",
-    button_desktop: "免费客户端",
     positioning_title: "一句话定位",
     positioning: &[
         ComparePositioning {
@@ -228,12 +220,6 @@ pub const COMPARE: CompareCopy = CompareCopy {
             cos: "套餐（分享名额）与余额（平台模型/检索）分离；自定义模型经自有 Agent（MCP）接入",
             notes: "多为套餐或席位；模型计费因厂商而异",
             rag: "基础设施 + 模型账单自理",
-        },
-        CompareRow {
-            dim: "客户端",
-            cos: "桌面客户端按产品叙事免费；本机私有与本机 Agent 场景见客户端页",
-            notes: "通常与笔记编辑体验绑定",
-            rag: "自选部署形态",
         },
     ],
     fits_title: "更适合选 Context OS 的情况",
@@ -340,7 +326,6 @@ pub struct IntegrationsShared {
     pub index_evidence_line: &'static str,
     pub updated_label: &'static str,
     pub button_agents: &'static str,
-    pub button_desktop: &'static str,
     pub button_pricing: &'static str,
     pub evidence_title: &'static str,
     pub evidence_items: &'static [(&'static str, &'static str)],
@@ -358,7 +343,6 @@ pub const INTEGRATIONS_SHARED: IntegrationsShared = IntegrationsShared {
     index_evidence_line: "本页为集成导航；声明的来源与方法：步骤、端点与错误码均锚定 Agent API 文档（/help/api-access/agents）并对照公开定价页逐条核对。",
     updated_label: "页面说明更新日期：",
     button_agents: "Agent API 文档",
-    button_desktop: "免费客户端",
     button_pricing: "定价",
     evidence_title: "证据与进一步阅读",
     evidence_items: &[
@@ -367,7 +351,7 @@ pub const INTEGRATIONS_SHARED: IntegrationsShared = IntegrationsShared {
         ("产品 FAQ", "/help/faq"),
         ("选型对比", "/help/compare"),
         ("定价与充值", "/pricing"),
-        ("免费桌面客户端", "/desktop"),
+        
     ],
     back_label: "全部集成",
 };
@@ -381,7 +365,7 @@ pub const INTEGRATION_DOCS: &[IntegrationDoc] = &[
         subtitle: "集成 · MCP 总入口",
         intro: &[
             "Context OS 为每个项目提供统一的 MCP HTTP 端点：POST {api_base}/api/v1/mcp，走 JSON-RPC 2.0（initialize / tools/list / tools/call）。项目密钥按 project 隔离，权限只有 index（入库）与 query（检索问答）。",
-            "云端部署的 api_base 是 https://app.contextlm.top；本地桌面客户端运行期间，同一套 MCP / REST 接口面监听在 http://127.0.0.1:18080，工具与权限一致。",
+            "云端部署的 api_base 是 https://app.contextlm.top；本地客户端运行期间，同一套 MCP / REST 接口面监听在 http://127.0.0.1:18080，工具与权限一致。",
         ],
         sections: &[
             IntegrationSection {
@@ -432,7 +416,7 @@ pub const INTEGRATION_DOCS: &[IntegrationDoc] = &[
             IntegrationSection {
                 h2: "本地桌面：stdio 包装器",
                 paragraphs: &[
-                    "桌面客户端运行时提供 context-os-mcp（stdio → HTTP 网关转发，工具与权限与 HTTP 面一致），适合 Cursor、Claude Desktop 等 stdio MCP 客户端。相关环境变量：CONTEXT_OS_API_KEY（项目密钥）、CONTEXT_OS_API_BASE（默认 http://127.0.0.1:18080）、CONTEXT_OS_WORKSPACE_ID。探测命令：context-os-mcp --check 或 context-os status。",
+                    "本地客户端运行时提供 context-os-mcp（stdio → HTTP 网关转发，工具与权限与 HTTP 面一致），适合 Cursor、Claude Desktop 等 stdio MCP 客户端。相关环境变量：CONTEXT_OS_API_KEY（项目密钥）、CONTEXT_OS_API_BASE（默认 http://127.0.0.1:18080）、CONTEXT_OS_WORKSPACE_ID。探测命令：context-os-mcp --check 或 context-os status。",
                 ],
                 bullets: &[],
                 code: None,
@@ -460,7 +444,7 @@ pub const INTEGRATION_DOCS: &[IntegrationDoc] = &[
         subtitle: "集成 · Cursor",
         intro: &[
             "目标：让 Cursor 里的 Agent 能对指定 Context OS 项目做检索问答（workspace.rag_query / workspace.search_query），答案溯源到库内文档。",
-            "两条连接路径：本地 stdio（桌面客户端运行时，配置即贴即用）与云端 MCP HTTP（无需常驻客户端）。两条路径的工具与权限一致。",
+            "两条连接路径：本地 stdio（本地客户端运行时，配置即贴即用）与云端 MCP HTTP（无需常驻客户端）。两条路径的工具与权限一致。",
         ],
         sections: &[
             IntegrationSection {
@@ -473,9 +457,9 @@ pub const INTEGRATION_DOCS: &[IntegrationDoc] = &[
                 table: None,
             },
             IntegrationSection {
-                h2: "方式 A：本地 stdio（已在用桌面客户端时推荐）",
+                h2: "方式 A：本地 stdio（本地客户端在运行时）",
                 paragraphs: &[
-                    "桌面客户端运行期间在本机 18080 端口提供同一套 MCP 接口；用官方 stdio 包装器 context-os-mcp 接入即可。在 Cursor 的 MCP 设置（Settings → MCP & Tools → 新建 server，或直接编辑项目/全局 mcp.json）中添加：",
+                    "本地客户端运行期间在本机 18080 端口提供同一套 MCP 接口；用官方 stdio 包装器 context-os-mcp 接入即可。在 Cursor 的 MCP 设置（Settings → MCP & Tools → 新建 server，或直接编辑项目/全局 mcp.json）中添加：",
                 ],
                 bullets: &[],
                 code: Some((
@@ -485,7 +469,7 @@ pub const INTEGRATION_DOCS: &[IntegrationDoc] = &[
                 table: None,
             },
             IntegrationSection {
-                h2: "方式 B：云端 MCP HTTP（无需桌面客户端）",
+                h2: "方式 B：云端 MCP HTTP（无需本地客户端）",
                 paragraphs: &[
                     "在 Cursor 的 MCP 设置里添加 remote server：URL 填 https://app.contextlm.top/api/v1/mcp，请求头加 Authorization: Bearer <api_key>（值来自 Agent Pack）。",
                 ],
@@ -544,7 +528,7 @@ pub const INTEGRATION_DOCS: &[IntegrationDoc] = &[
                 table: None,
             },
             IntegrationSection {
-                h2: "方式 A：本地 stdio（桌面客户端在运行时）",
+                h2: "方式 A：本地 stdio（本地客户端在运行时）",
                 paragraphs: &[
                     "编辑 Claude Desktop 的配置文件 claude_desktop_config.json（Settings → Developer → Edit Config；菜单名以你的客户端版本为准），加入以下 mcpServers 配置（命令路径换成你本机的 context-os-mcp）：",
                 ],
@@ -586,7 +570,7 @@ pub const INTEGRATION_DOCS: &[IntegrationDoc] = &[
                 h2: "边界与限制",
                 paragraphs: &[],
                 bullets: &[
-                    "方式 A 依赖桌面客户端处于运行状态（stdio 包装器转发到本机 18080 接口面）；不常驻客户端时用方式 B。",
+                    "方式 A 依赖本地客户端处于运行状态（stdio 包装器转发到本机 18080 接口面）；不常驻客户端时用方式 B。",
                     "密钥只有单项目 index / query 权限；分享管理类调用需要用户会话，key 会收到 api_key_forbidden。",
                 ],
                 code: None,
@@ -614,7 +598,6 @@ pub const FAQ_EN: FaqCopy = FaqCopy {
     button_compare: "Compare",
     button_api_access: "API access",
     button_pricing: "Pricing",
-    button_desktop: "Free desktop client",
     evidence_title: "Evidence & further reading",
     evidence_pricing: "Pricing & top-up",
     evidence_api_access: "API access (human)",
@@ -632,7 +615,7 @@ pub const FAQ_EN: FaqCopy = FaqCopy {
         },
         FaqItem {
             question: "What is a RAG knowledge base, and how do you build one?",
-            answer: "RAG (Retrieval-Augmented Generation) is the method underneath AI knowledge bases: a retrieval layer finds passages relevant to the question, and a generation layer has the model answer from those passages, reducing fabrication. With Context OS you don't write retrieval code: upload files or paste URLs to ingest, and parsing, indexing, and retrieval orchestration happen automatically; the desktop client can run fully private on your machine. See the Agent API docs for connecting a library to Cursor, Claude, and other external agents.",
+            answer: "RAG (Retrieval-Augmented Generation) is the method underneath AI knowledge bases: a retrieval layer finds passages relevant to the question, and a generation layer has the model answer from those passages, reducing fabrication. With Context OS you don't write retrieval code: upload files or paste URLs to ingest, and parsing, indexing, and retrieval orchestration happen automatically See the Agent API docs for connecting a library to Cursor, Claude, and other external agents.",
         },
         FaqItem {
             question: "What is MCP?",
@@ -663,10 +646,6 @@ pub const FAQ_EN: FaqCopy = FaqCopy {
             answer: "Once sharing is on, guest Q&A on the public page is billed to the project owner (owner-pays), settled from the owner's wallet — guests are not charged separately. See the pricing page and billing notes for specifics.",
         },
         FaqItem {
-            question: "Is the desktop client free?",
-            answer: "The desktop client is free per the product narrative; see the client page for local-private and local-agent scenarios. Sharing a local library externally requires publishing it to the cloud first (vector import, no re-ingest), and share slots still follow your plan tier.",
-        },
-        FaqItem {
             question: "How do I choose between note AI / general RAG and Context OS?",
             answer: "If you need project-isolated knowledge bases plus sharing plus external agent access (MCP), look at Context OS first. If you mostly write inside a single notes product and use its built-in AI, a notes suite may fit better. See the comparison page for a neutral table.",
         },
@@ -684,7 +663,6 @@ pub const COMPARE_EN: CompareCopy = CompareCopy {
     button_faq: "FAQ",
     button_agents: "Agent access",
     button_pricing: "Pricing",
-    button_desktop: "Free desktop client",
     positioning_title: "One-line positioning",
     positioning: &[
         ComparePositioning {
@@ -733,12 +711,6 @@ pub const COMPARE_EN: CompareCopy = CompareCopy {
             notes: "Mostly plans or seats; model billing varies by vendor",
             rag: "Infrastructure + model bills are yours",
         },
-        CompareRow {
-            dim: "Client",
-            cos: "Desktop client is free per the product narrative; see the client page for local-private and local-agent scenarios",
-            notes: "Usually tied to the notes editing experience",
-            rag: "Choose your own deployment",
-        },
     ],
     fits_title: "When Context OS fits better",
     fits: &[
@@ -784,10 +756,10 @@ pub const API_ACCESS_EN: ApiAccessCopy = ApiAccessCopy {
         "Project API keys only cover uploads, URL imports, and project retrieval for that project. Create the project in the app first, then mint a key here.",
     ],
     automation_title: "For automation",
-    automation_body: "Scripts and coding agents should use a project API key with MCP. On the desktop client, context-os-mcp (stdio) forwards to 127.0.0.1:18080; HTTP POST /api/v1/mcp also works. Copy snippets from project API Access → For agents.",
+    automation_body: "Scripts and coding agents should use a project API key with MCP. On a local client, context-os-mcp (stdio) forwards to 127.0.0.1:18080; HTTP POST /api/v1/mcp also works. Copy snippets from project API Access → For agents.",
     automation_steps: &[
         "Create a project in the UI, open API Access on that project, and mint a key with index/query.",
-        "Desktop: build or stage context-os (includes context-os-mcp), set CONTEXT_OS_API_KEY, then run context-os status.",
+        "Local: build or stage context-os (includes context-os-mcp), set CONTEXT_OS_API_KEY, then run context-os status.",
         "Agents use stdio MCP (command = context-os-mcp); scripts can use context-os ingest/ask; always pass workspace_id.",
         "Share, members, and key management stay on the signed-in user UI only.",
     ],

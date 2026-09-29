@@ -45,7 +45,6 @@ const ROUTES = [
   ['faq', '/help/faq', 'public', false],
   ['mcp', '/integrations/mcp', 'public', false],
   ['legal', '/legal', 'public', false],
-  ['desktop', '/desktop', 'public', false],
   ['pricing-anon', '/pricing', 'public', false],
   ['shared-kb', '/shared/kb/tok-valid-123', 'public', false],
   ['404', '/does-not-exist', 'public', false],

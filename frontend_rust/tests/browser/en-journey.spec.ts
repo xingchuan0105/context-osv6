@@ -42,26 +42,6 @@ test.describe('英文公共站（E4.4）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('/en/desktop 渲染英文文案与 canonical', async ({ page }) => {
-    const errors = collectPageErrors(page, [/Failed to load resource.*404/]);
-    await page.goto('/en/desktop', { waitUntil: 'domcontentloaded' });
-
-    await expect(page.getByTestId('desktop-product-page')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('desktop client');
-    await expect(page.getByTestId('desktop-product-page')).toContainText('Private by default');
-    // 无 JS 时下载清单不拉取，仅断言 CTA 行存在（下载态由 desktop-legal-journey 覆盖）
-    await expect(page.getByTestId('desktop-cta-row').locator('button, a').first()).toBeVisible();
-
-    const canonical = page.locator('link[rel="canonical"]');
-    await expect(canonical).toHaveAttribute('href', '/en/desktop');
-    await expect(page.locator('link[rel="alternate"][hreflang="zh-CN"]')).toHaveAttribute(
-      'href',
-      '/desktop',
-    );
-
-    expect(errors).toEqual([]);
-  });
-
   test('/en/pricing 复用定价组件并挂 en SEO 头', async ({ page }) => {
     const errors = collectPageErrors(page, [/Failed to load resource.*404/]);
     await page.goto('/en/pricing', { waitUntil: 'domcontentloaded' });
@@ -85,11 +65,7 @@ test.describe('英文公共站（E4.4）', () => {
 
     await expect(page.getByTestId('help-faq-page-en')).toBeVisible();
     await expect(page.getByTestId('help-faq-body')).toContainText('What is Context OS?');
-    await expect(page.getByTestId('help-faq-body').locator('h2')).toHaveCount(13);
-    await expect(page.getByRole('link', { name: 'Free desktop client' })).toHaveAttribute(
-      'href',
-      '/desktop',
-    );
+    await expect(page.getByTestId('help-faq-body').locator('h2')).toHaveCount(12);
 
     const canonical = page.locator('link[rel="canonical"]');
     await expect(canonical).toHaveAttribute('href', '/en/help/faq');
@@ -112,7 +88,7 @@ test.describe('英文公共站（E4.4）', () => {
     await page.goto('/en/help/compare', { waitUntil: 'domcontentloaded' });
 
     await expect(page.getByTestId('help-compare-page-en')).toBeVisible();
-    await expect(page.getByTestId('help-compare-table').locator('tbody tr')).toHaveCount(6);
+    await expect(page.getByTestId('help-compare-table').locator('tbody tr')).toHaveCount(5);
     await expect(page.getByTestId('help-compare-body')).toContainText('owner-pays');
 
     await page.goto('/en/help/api-access', { waitUntil: 'domcontentloaded' });
@@ -142,7 +118,7 @@ test.describe('英文公共站（E4.4）', () => {
     await expect(page.getByTestId('legal-center-page-en')).toBeVisible({ timeout: 15_000 });
     await page.getByTestId('legal-card-licenses').click();
     await expect(page.getByTestId('legal-licenses-page-en')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId('licenses-table').locator('tbody tr')).toHaveCount(6);
+    await expect(page.getByTestId('licenses-table').locator('tbody tr')).toHaveCount(5);
 
     expect(errors).toEqual([]);
   });

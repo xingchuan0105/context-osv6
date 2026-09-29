@@ -21,7 +21,7 @@ pub fn IntegrationDocPage(slug: &'static str) -> impl IntoView {
 
 fn doc_seo_title(slug: &str) -> &'static str {
     match slug {
-        "mcp" => "Context OS MCP 接入：把项目知识库暴露给任意 MCP 客户端",
+        "mcp" => "Context OS MCP 接入：把项目资料暴露给任意 MCP 客户端",
         "cursor" => "把 Context OS 知识库接进 Cursor（MCP）",
         "claude-desktop" => "把 Context OS 知识库接进 Claude Desktop（MCP）",
         _ => "Context OS 集成",
@@ -68,7 +68,6 @@ fn render_doc(doc: &'static crate::components::help::public_content::Integration
                     <h1 class="pub-title">{doc.h1}</h1>
                     <div class="cos-btn-row">
                         <CosButton href="/help/api-access/agents">{shared.button_agents}</CosButton>
-                        <CosButton href="/desktop">{shared.button_desktop}</CosButton>
                         <CosButton href="/pricing">{shared.button_pricing}</CosButton>
                         <CosButton href="/integrations">{shared.back_label}</CosButton>
                     </div>

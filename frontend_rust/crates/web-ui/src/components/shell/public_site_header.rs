@@ -51,13 +51,6 @@ pub fn PublicSiteHeader(
                         {t("productChrome.pricing")}
                     </a>
                     <a
-                        href=if en { "/en/desktop" } else { dest::DESKTOP }
-                        class=if active == "desktop" { "mkt-nav-link is-active" } else { "mkt-nav-link" }
-                        data-testid="mkt-nav-desktop"
-                    >
-                        {t("productChrome.client")}
-                    </a>
-                    <a
                         href=dest::MCP
                         class=if active == "mcp" { "mkt-nav-link is-active" } else { "mkt-nav-link" }
                         data-testid="mkt-nav-mcp"

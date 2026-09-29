@@ -14,11 +14,9 @@ for (const width of [390, 768, 1280, 1440]) {
       }, {fixture,theme});
       const errors:string[]=[];
       page.on('pageerror', error => errors.push(error.message));
-      for (const path of ['/admin/accounts','/pricing','/help','/help/faq','/integrations/mcp','/desktop','/activate','/setup','/legal/terms','/en/legal/terms','/upgrade/paywall','/upgrade/success','/desktop/buy']) {
+      for (const path of ['/admin/accounts','/pricing','/help','/help/faq','/integrations/mcp','/legal/terms','/en/legal/terms','/upgrade/paywall','/upgrade/success']) {
         await page.goto(path);
-        if (path === '/activate') await expect(page).toHaveURL(/\/desktop$/);
-        if (path === '/setup') await expect(page).toHaveURL(/\/settings$/);
-        if (path.startsWith('/admin') || path === '/help' || path === '/setup') {
+        if (path.startsWith('/admin') || path === '/help') {
           await expect(page.getByTestId('app-top-bar')).toHaveCount(1);
           await expect(page.getByTestId('product-chrome-footer')).toHaveCount(0);
         } else if (path === '/upgrade/paywall') {

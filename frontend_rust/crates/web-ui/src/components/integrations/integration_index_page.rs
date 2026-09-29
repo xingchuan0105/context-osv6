@@ -25,7 +25,6 @@ pub fn IntegrationIndexPage() -> impl IntoView {
                     <p class="pub-muted">{updated}</p>
                     <div class="cos-btn-row">
                         <CosButton href="/help/api-access/agents">{shared.button_agents}</CosButton>
-                        <CosButton href="/desktop">{shared.button_desktop}</CosButton>
                         <CosButton href="/pricing">{shared.button_pricing}</CosButton>
                     </div>
                 </header>

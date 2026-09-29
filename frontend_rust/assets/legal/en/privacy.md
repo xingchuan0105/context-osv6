@@ -17,7 +17,7 @@ Last updated: 2026-06-13 · Version: 2026-06-13
 
 > This English translation is provided for convenience only. In case of any discrepancy, the Chinese version shall prevail.
 
-Context-OS ("we," "us," or the "Service") takes the protection of your personal information very seriously. This Privacy Policy explains in detail how we collect, use, store, and protect your personal information. Please read this Privacy Policy carefully before using the Service.
+Context OS ("we," "us," or the "Service") takes the protection of your personal information very seriously. This Privacy Policy explains in detail how we collect, use, store, and protect your personal information. Please read this Privacy Policy carefully before using the Service.
 
 ## 1. Information We Collect
 
@@ -212,4 +212,4 @@ If you have any questions, comments, or requests concerning this Privacy Policy,
 
 ---
 
-This Privacy Policy forms part of the Context-OS Terms of Service.
+This Privacy Policy forms part of the Context OS Terms of Service.

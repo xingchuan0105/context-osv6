@@ -9,7 +9,7 @@ use crate::components::auth::{
     ResetPasswordVerifyPage,
 };
 use crate::components::billing::{
-    DesktopBuyPage, EnPricingPage, PaywallPage, UpgradeSuccessPage, ZhPricingPage,
+    EnPricingPage, PaywallPage, UpgradeSuccessPage, ZhPricingPage,
 };
 use crate::components::chat::ChatCanvasModel;
 use crate::components::chat::chat_page::ChatPage;
@@ -26,7 +26,7 @@ use crate::components::legal::{
     LegalProjectLicensePage, LegalTermsPage, LegalThirdPartyPage,
 };
 use crate::components::marketing::{
-    DesktopActivatePage, DesktopPage, DesktopSetupPage, EnDesktopPage, EnHomePage, HomePage,
+    EnHomePage, HomePage,
 };
 use crate::components::settings::{SettingsPage, UsagePage};
 use crate::components::share::{
@@ -110,9 +110,9 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/integrations/mcp") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><IntegrationMcpPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
                 <Route path=path!("/integrations/claude-desktop") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><IntegrationClaudeDesktopPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
                 <Route path=path!("/integrations/cursor") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><IntegrationCursorPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
-                <Route path=path!("/desktop") view=move || view!{<DesktopPage/>}.into_any()/>
-                <Route path=path!("/activate") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><DesktopActivatePage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
-                <Route path=path!("/setup") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><DesktopSetupPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                // ADR-0013：桌面公开面已下线；这两条曾被搜索引擎收录，保留跳转首页。
+                <Route path=path!("/desktop") view=move || view!{<leptos_router::components::Redirect path="/"/>}.into_any()/>
+                <Route path=path!("/en/desktop") view=move || view!{<leptos_router::components::Redirect path="/en"/>}.into_any()/>
                 <Route path=path!("/legal") view=move || view!{<LegalCenterPage/>}.into_any()/>
                 <Route path=path!("/legal/terms") view=move || view!{<LegalTermsPage/>}.into_any()/>
                 <Route path=path!("/legal/privacy") view=move || view!{<LegalPrivacyPage/>}.into_any()/>
@@ -121,7 +121,7 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/legal/licenses/third-party") view=move || view!{<LegalThirdPartyPage/>}.into_any()/>
                 <Route path=path!("/en") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHomePage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
                 <Route path=path!("/en/pricing") view=move || view!{<EnPricingPage/>}.into_any()/>
-                <Route path=path!("/en/desktop") view=move || view!{<EnDesktopPage/>}.into_any()/>
+
                 <Route path=path!("/en/help/faq") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHelpFaqPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
                 <Route path=path!("/en/help/compare") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHelpComparePage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
                 <Route path=path!("/en/help/api-access") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHelpApiAccessPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
@@ -135,7 +135,7 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/pricing") view=move || view!{<ZhPricingPage/>}.into_any()/>
                 <Route path=path!("/upgrade/paywall") view=move || { (|| view! { <crate::components::shell::focus_shell::FocusShell><PaywallPage/></crate::components::shell::focus_shell::FocusShell> })().into_any() }/>
                 <Route path=path!("/upgrade/success") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><UpgradeSuccessPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
-                <Route path=path!("/desktop/buy") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><DesktopBuyPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+
             </Routes>
         </Router>
     }

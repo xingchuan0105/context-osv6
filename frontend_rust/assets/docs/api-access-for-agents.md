@@ -50,7 +50,7 @@ Create workspace keys (product path): `POST /api/v1/workspaces/{workspace_id}/ap
 
 ### Local desktop: stdio wrapper (`context-os-mcp`)
 
-When the **Context-OS desktop client** is running (default API `http://127.0.0.1:18080`), coding agents can use a **stdio** MCP process that forwards to the same HTTP gateway (same tools and permissions).
+When the **Context OS desktop client** is running (default API `http://127.0.0.1:18080`), coding agents can use a **stdio** MCP process that forwards to the same HTTP gateway (same tools and permissions).
 
 | Item | Value |
 | --- | --- |

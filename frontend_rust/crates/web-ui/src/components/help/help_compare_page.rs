@@ -43,7 +43,6 @@ pub fn HelpComparePageView(locale: &'static str) -> impl IntoView {
                             <CosButton href="/help/faq">{c.button_faq}</CosButton>
                             <CosButton href="/help/api-access/agents">{c.button_agents}</CosButton>
                             <CosButton href="/pricing">{c.button_pricing}</CosButton>
-                            <CosButton href="/desktop">{c.button_desktop}</CosButton>
                         }
                         .into_any()
                 />

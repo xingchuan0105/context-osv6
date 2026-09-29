@@ -23,10 +23,6 @@ pub fn PublicFooter() -> impl IntoView {
                 <span aria-hidden="true">"·"</span>
                 <a href=dest::TOPUP>{move || i18n.t("productChrome.topup")}</a>
                 <span aria-hidden="true">"·"</span>
-                <a href=dest::DESKTOP data-testid="product-chrome-desktop">
-                    {move || i18n.t("productChrome.client")}
-                </a>
-                <span aria-hidden="true">"·"</span>
                 <a href=dest::LEGAL>{move || i18n.t("productChrome.legalCenter")}</a>
                 <span aria-hidden="true">"·"</span>
                 <a href=dest::LEGAL_TERMS>{move || i18n.t("productChrome.terms")}</a>
