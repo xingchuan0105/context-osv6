@@ -86,10 +86,24 @@ python3 "$ROOT/scripts/article_html.py" ghost \
   --cdn-prefix "https://blog.contextlm.top/content/images/2026/09/" \
   --output "$PAYLOAD"
 
+# publish.json 可选 "tags": ["English", ...] → 注入 payload，远端写 tags/posts_tags
+python3 - "$PAYLOAD" "$CONFIG" << 'PY'
+import json, sys
+payload_path, cfg_path = sys.argv[1], sys.argv[2]
+with open(payload_path, encoding="utf-8") as f:
+    payload = json.load(f)
+with open(cfg_path, encoding="utf-8") as f:
+    tags = json.load(f).get("tags", [])
+if tags:
+    payload["tags"] = tags
+    with open(payload_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False)
+PY
+
 "${SCP[@]}" "$PAYLOAD" "${VPS_MAIN_USER}@${VPS_MAIN_HOST}:/tmp/post_payload.json"
 
 "${SSH[@]}" python3 - << 'PYREMOTE'
-import json, sqlite3, shutil, subprocess, time, uuid, secrets
+import json, re, sqlite3, shutil, subprocess, time, uuid, secrets
 
 with open('/tmp/post_payload.json', 'r', encoding='utf-8') as f:
     data = json.load(f)
@@ -153,6 +167,25 @@ try:
 
         cur.execute("INSERT OR REPLACE INTO posts_authors (id, post_id, author_id, sort_order) VALUES (?, ?, ?, 0)",
                     (secrets.token_hex(12), post_id, author_id))
+
+    for sort_order, tag_name in enumerate(data.get("tags", [])):
+        tag_slug = re.sub(r"[^a-z0-9]+", "-", tag_name.lower()).strip("-") or tag_name
+        cur.execute("SELECT id FROM tags WHERE slug = ? OR name = ?", (tag_slug, tag_name))
+        row = cur.fetchone()
+        if row:
+            tag_id = row[0]
+        else:
+            tag_id = secrets.token_hex(12)
+            cur.execute("""
+                INSERT INTO tags (id, name, slug, visibility, created_at, created_by, updated_at, updated_by)
+                VALUES (?, ?, ?, 'public', ?, ?, ?, ?)
+            """, (tag_id, tag_name, tag_slug, now_iso, author_id, now_iso, author_id))
+            print(f"Created tag '{tag_name}' ({tag_id})")
+        cur.execute("SELECT id FROM posts_tags WHERE post_id = ? AND tag_id = ?", (post_id, tag_id))
+        if not cur.fetchone():
+            cur.execute("INSERT INTO posts_tags (id, post_id, tag_id, sort_order) VALUES (?, ?, ?, ?)",
+                        (secrets.token_hex(12), post_id, tag_id, sort_order))
+            print(f"Tagged post with '{tag_name}'")
 
     con.commit()
     con.close()
