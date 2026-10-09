@@ -137,6 +137,8 @@ def parse_blocks(md_text: str) -> list[dict]:
             if lines[j].strip() == "---":
                 lines = lines[j + 1:]
                 break
+    while lines and not lines[0].strip():
+        lines = lines[1:]
     if lines and lines[0].strip().startswith("# "):
         lines = lines[1:]
 
