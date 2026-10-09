@@ -170,6 +170,8 @@
     flex: 1;
     padding: 0.625rem;
     border: 1px solid transparent;
+    /* button 全局面板继承的 pill 半径会让分段页签变成胶囊 */
+    border-radius: var(--cos-radius-sm);
     background: transparent;
     color: var(--cos-text-secondary);
     font-size: var(--font-size-control);
@@ -188,6 +190,8 @@
     border-color: transparent;
     background: transparent;
 }
+/* 文件名可视文本与下方状态行共用列左缘；左 padding 会造成 8px 缩进错位 */
+.rail-doc-name { padding-left: 0; }
 
 .dashboard-card-menu {
     align-self: flex-end;

@@ -11,7 +11,8 @@
 .app-context-actions:empty { display: none; }
 .app-context-bar > .app-menu { flex-shrink: 0; }
 .app-context-bar .app-top-bar-capsule { white-space: nowrap; }
-.workbench-panel-entry { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; border: 0; background: transparent; white-space: nowrap; }
+/* 页头入口是文字钮而非 CTA，回收 button 全局继承的 pill 半径避免胶囊感 */
+.workbench-panel-entry { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; border: 0; border-radius: var(--cos-radius-sm); background: transparent; white-space: nowrap; }
 .workbench-panel-entry[aria-expanded="true"] { background: var(--cos-surface-hover); }
 .workbench-pending { color: var(--cos-primary); }
 .app-context-actions .workbench-analyze-link { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
@@ -54,6 +55,8 @@ a.rail-project-name:hover, a.rail-session-open:hover { background: var(--cos-sur
 .app-layout-main { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .app-navigation { width: 248px; flex-shrink: 0; display: flex; flex-direction: column; padding: 0 12px 12px; background: var(--cos-bg-secondary); border-right: 1px solid var(--cos-border); }
 .app-navigation-head { height: 52px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; }
+/* base.css 的全局 button{align-self:flex-start} 会把图标钮钉到顶缘，盖回容器居中 */
+.app-navigation-head .cos-icon-btn { align-self: center; }
 .app-navigation-brand { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px; color: var(--cos-text); text-decoration: none; margin-left: 4px; border-radius: var(--cos-radius-sm); }
 .app-navigation-brand:hover { background: var(--cos-surface-hover); }
 .app-navigation-content { flex: 1; min-height: 0; overflow-y: auto; padding-top: 12px; }
