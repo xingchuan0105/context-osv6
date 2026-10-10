@@ -5,8 +5,8 @@ use contracts::workspaces::{ChatSession, ChatSessionListResponse};
 
 #[cfg(target_arch = "wasm32")]
 use crate::conversation_api::{
-    parse_message_list, parse_session, parse_session_list, session_messages_url, session_url,
-    sessions_url,
+    parse_message_list, parse_session, parse_session_list, session_messages_url,
+    session_truncate_url, session_url, sessions_url,
 };
 #[cfg(target_arch = "wasm32")]
 use crate::session_files::{
@@ -141,6 +141,14 @@ impl BrowserRestClient {
         &self,
         _session_id: &str,
     ) -> Result<ChatMessageListResponse, TransportError> {
+        self.unavailable()
+    }
+
+    pub async fn truncate_messages(
+        &self,
+        _session_id: &str,
+        _from_message_id: i64,
+    ) -> Result<contracts::chat::TruncateMessagesResponse, TransportError> {
         self.unavailable()
     }
 
@@ -772,6 +780,28 @@ impl BrowserRestClient {
             &wasm_request::get_bytes(self, &session_messages_url(&self.base_url, session_id))
                 .await?,
         )
+    }
+
+    /// 编辑并重发：截掉 from_message_id 起（含）之后的服务端历史。
+    pub async fn truncate_messages(
+        &self,
+        session_id: &str,
+        from_message_id: i64,
+    ) -> Result<contracts::chat::TruncateMessagesResponse, TransportError> {
+        let body = serde_json::to_vec(&contracts::chat::TruncateMessagesRequest {
+            from_message_id,
+        })
+        .map_err(TransportError::from)?;
+        let bytes = wasm_request::request_bytes(
+            self,
+            "POST",
+            &session_truncate_url(&self.base_url, session_id),
+            Some(&body),
+            Some("application/json"),
+            true,
+        )
+        .await?;
+        serde_json::from_slice(&bytes).map_err(TransportError::from)
     }
 
     pub async fn create_personal_session(&self) -> Result<ChatSession, TransportError> {

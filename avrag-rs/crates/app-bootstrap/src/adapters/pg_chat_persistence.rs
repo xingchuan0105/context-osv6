@@ -163,6 +163,19 @@ impl MessagePort for PgChatPersistenceAdapter {
             .map_err(map_pg_error)
     }
 
+    async fn truncate_messages(
+        &self,
+        auth: &AuthContext,
+        session_id: Uuid,
+        from_message_id: i64,
+    ) -> Result<i64, AppError> {
+        self.repo
+            .sessions()
+            .truncate_messages(auth, session_id, from_message_id)
+            .await
+            .map_err(map_pg_error)
+    }
+
     async fn search_conversation_history(
         &self,
         auth: &AuthContext,

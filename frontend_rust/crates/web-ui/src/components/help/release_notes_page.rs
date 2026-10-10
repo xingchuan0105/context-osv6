@@ -15,6 +15,19 @@ pub struct ReleaseEntry {
 
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
+        date: "2026-10-10",
+        group_zh: "对话编辑",
+        group_en: "Chat editing",
+        items_zh: &[
+            "用户消息支持「编辑并重发」：修改后以新内容续问，其后历史在服务端真实截断（带丢弃条数确认）",
+            "接口层错误提示可诊断：接口返回页面/非数据、网络不可达分别给出明确文案",
+        ],
+        items_en: &[
+            "Edit & resend on your own messages: resend replaces the turn and truly truncates later history server-side (with a discard-count confirmation)",
+            "Transport errors are now diagnosable: non-JSON endpoints and unreachable backends get distinct messages",
+        ],
+    },
+    ReleaseEntry {
         date: "2026-10-09",
         group_zh: "界面修复与语言覆盖",
         group_en: "UI fixes & locale coverage",

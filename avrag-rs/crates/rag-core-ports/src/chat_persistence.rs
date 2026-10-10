@@ -93,6 +93,18 @@ pub trait MessagePort: Send + Sync {
         turn: AppendChatTurn<'_>,
     ) -> Result<i64, AppError>;
 
+    /// Edit-and-resend seam: delete `from_message_id` (must be role=user) and
+    /// every later message of the session in one transaction. A stream that is
+    /// still in flight when the delete commits may append its turn after the
+    /// truncation point — callers gate editing while streaming; the port does
+    /// not try to detect in-flight turns. Returns rows deleted.
+    async fn truncate_messages(
+        &self,
+        auth: &AuthContext,
+        session_id: Uuid,
+        from_message_id: i64,
+    ) -> Result<i64, AppError>;
+
     async fn search_conversation_history(
         &self,
         auth: &AuthContext,

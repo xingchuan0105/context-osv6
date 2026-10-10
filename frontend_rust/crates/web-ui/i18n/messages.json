@@ -1851,6 +1851,26 @@
     "en": "Transport unavailable",
     "zh": "当前环境不可用"
   },
+  "chat.editCancel": {
+    "en": "Cancel edit",
+    "zh": "取消编辑"
+  },
+  "chat.editPending": {
+    "en": "Editing a message — sending will replace it and discard the {n} messages after it.",
+    "zh": "正在编辑一条消息——发送将以新内容替换它，并丢弃其后 {n} 条消息"
+  },
+  "chat.editResendConfirm": {
+    "en": "This message and the {n} messages after it will be permanently deleted, then your edited text will be resent. This cannot be undone.",
+    "zh": "此消息及其后 {n} 条消息将被永久删除，随后以修改后的内容重新提问。该操作不可撤销。"
+  },
+  "chat.editResendSubmit": {
+    "en": "Truncate and resend",
+    "zh": "截断并重发"
+  },
+  "chat.editResendTitle": {
+    "en": "Edit and resend",
+    "zh": "编辑并重发"
+  },
   "chat.elapsedLabel": {
     "en": "took {t}",
     "zh": "用时 {t}"

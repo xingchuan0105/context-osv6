@@ -393,6 +393,43 @@ impl MessagePort for MemoryChatPersistence {
         Ok(assistant_id)
     }
 
+    async fn truncate_messages(
+        &self,
+        auth: &AuthContext,
+        session_id: Uuid,
+        from_message_id: i64,
+    ) -> Result<i64, AppError> {
+        let key = session_id.to_string();
+        let mut state = self.state.write().await;
+        let session = state
+            .sessions
+            .get(&key)
+            .ok_or_else(|| AppError::not_found("session_not_found", "session not found"))?;
+        if !Self::session_visible(auth, session) {
+            return Err(AppError::not_found(
+                "session_not_found",
+                "session not found",
+            ));
+        }
+        let messages = state.messages.entry(key.clone()).or_default();
+        let pos = messages
+            .iter()
+            .position(|m| m.id == from_message_id)
+            .ok_or_else(|| AppError::not_found("message_not_found", "message not found"))?;
+        if messages[pos].role != "user" {
+            return Err(AppError::validation(
+                "truncate_from_non_user",
+                "truncate target must be a user message",
+            ));
+        }
+        let deleted = (messages.len() - pos) as i64;
+        messages.truncate(pos);
+        if let Some(session) = state.sessions.get_mut(&key) {
+            session.updated_at = now_rfc3339();
+        }
+        Ok(deleted)
+    }
+
     async fn search_conversation_history(
         &self,
         auth: &AuthContext,
@@ -820,5 +857,73 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    #[tokio::test]
+    async fn truncate_messages_drops_from_user_turn_onward() {
+        let state = Arc::new(RwLock::new(MemoryState::default()));
+        let org = Uuid::from_u128(1);
+        let user = Uuid::from_u128(2);
+        let store = MemoryChatPersistence::new(state);
+        let a = auth(org, user);
+        let session = store
+            .create_session(&a, None, Some("s"), "chat", "quick_chat")
+            .await
+            .unwrap();
+        let sid = Uuid::parse_str(&session.id).unwrap();
+        let turn = |q: &'static str, ans: &'static str| AppendChatTurn {
+            user_content: q,
+            assistant_content: ans,
+            assistant_answer_blocks: &[],
+            agent_type: "chat",
+            citations: &[],
+            tool_results: &[],
+            user_turn_metadata: None,
+            user_resolved_query: None,
+            assistant_turn_metadata: None,
+        };
+        store
+            .append_chat_turn(&a, sid, turn("q1", "a1"))
+            .await
+            .unwrap();
+        store
+            .append_chat_turn(&a, sid, turn("q2", "a2"))
+            .await
+            .unwrap();
+        let messages = store.list_messages(&a, sid).await.unwrap();
+        assert_eq!(messages.len(), 4);
+        let second_user = messages[2].id;
+        let first_assistant = messages[1].id;
+
+        // Truncate at the second user turn: it and its answer are dropped.
+        let deleted = store.truncate_messages(&a, sid, second_user).await.unwrap();
+        assert_eq!(deleted, 2);
+        let remaining = store.list_messages(&a, sid).await.unwrap();
+        assert_eq!(remaining.len(), 2);
+        assert_eq!(remaining[1].content, "a1");
+
+        // Non-user boundary rejected; message stays intact.
+        let err = store
+            .truncate_messages(&a, sid, first_assistant)
+            .await
+            .unwrap_err();
+        assert_eq!(err.code(), "truncate_from_non_user");
+
+        // Missing message → not found.
+        assert!(
+            store
+                .truncate_messages(&a, sid, i64::MAX)
+                .await
+                .is_err()
+        );
+
+        // Cross-tenant auth cannot truncate another user's session.
+        assert!(
+            store
+                .truncate_messages(&auth(Uuid::from_u128(99), user), sid, messages[0].id)
+                .await
+                .is_err()
+        );
+        assert_eq!(store.list_messages(&a, sid).await.unwrap().len(), 2);
     }
 }

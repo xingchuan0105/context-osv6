@@ -232,6 +232,67 @@ function cors(res) {
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, PUT, PATCH, DELETE, OPTIONS');
 }
 
+// 编辑并重发夹具：会话消息按 session 持久（GET 读取、truncate 真删）。
+// /admin/reset 一并清空。
+const truncateState = new Map();
+
+function seedHistoryMessages(id) {
+  return [
+    {
+      id: 101,
+      session_id: id,
+      role: 'user',
+      content: '用户历史提问',
+      answer_blocks: [],
+      citations: [],
+      created_at: '2026-09-04T00:00:00Z',
+    },
+    {
+      id: 102,
+      session_id: id,
+      role: 'assistant',
+      content: '这是历史助手的完整回答内容。',
+      answer_blocks: [],
+      citations: [
+        {
+          citation_id: 1,
+          doc_id: 'doc-del',
+          doc_name: '已下线文档',
+          citation_status: 'source_deleted',
+          preview: '旧文档残片',
+          score: 0.8,
+        },
+      ],
+      created_at: '2026-09-04T00:00:01Z',
+    },
+    {
+      id: 103,
+      session_id: id,
+      role: 'user',
+      content: '第二轮历史提问',
+      answer_blocks: [],
+      citations: [],
+      created_at: '2026-09-04T00:00:02Z',
+    },
+    {
+      id: 104,
+      session_id: id,
+      role: 'assistant',
+      content: '第二轮历史回答。',
+      answer_blocks: [],
+      citations: [],
+      created_at: '2026-09-04T00:00:03Z',
+    },
+  ];
+}
+
+function sessionMessagesFor(id, withHistory) {
+  if (!truncateState.has(id)) {
+    truncateState.set(id, withHistory ? seedHistoryMessages(id) : []);
+  }
+  return truncateState.get(id);
+}
+
 function sessionJson(id, title) {
   return {
     id,
@@ -1229,39 +1290,7 @@ const server = http.createServer((req, res) => {
     if (messagesMatch) {
       const id = decodeURIComponent(messagesMatch[1]);
       const withHistory = pathname.includes('/case/feedback') || id === 'sess-history';
-      jsonOk(res, {
-        messages: withHistory
-          ? [
-              {
-                id: 101,
-                session_id: id,
-                role: 'user',
-                content: '用户历史提问',
-                answer_blocks: [],
-                citations: [],
-                created_at: '2026-09-04T00:00:00Z',
-              },
-              {
-                id: 102,
-                session_id: id,
-                role: 'assistant',
-                content: '这是历史助手的完整回答内容。',
-                answer_blocks: [],
-                citations: [
-                  {
-                    citation_id: 1,
-                    doc_id: 'doc-del',
-                    doc_name: '已下线文档',
-                    citation_status: 'source_deleted',
-                    preview: '旧文档残片',
-                    score: 0.8,
-                  },
-                ],
-                created_at: '2026-09-04T00:00:01Z',
-              },
-            ]
-          : [],
-      });
+      jsonOk(res, { messages: sessionMessagesFor(id, withHistory) });
       return;
     }
     const sessionMatch = pathname.match(/\/api\/v1\/chat\/sessions\/([^/]+)$/);
@@ -1284,6 +1313,7 @@ const server = http.createServer((req, res) => {
   }
   if (req.method === 'POST' && url.pathname === '/admin/reset') {
     state.aborted = false;
+    truncateState.clear();
     state.requests = 0;
     state.bytesWritten = 0;
     state.lastAuthorization = null;
@@ -1565,6 +1595,41 @@ const server = http.createServer((req, res) => {
 
   if (req.method === 'POST') {
     const pathname = url.pathname;
+    const truncateMatch = pathname.match(
+      /\/api\/v1\/chat\/sessions\/([^/]+)\/messages\/truncate$/,
+    );
+    if (truncateMatch) {
+      const id = decodeURIComponent(truncateMatch[1]);
+      readBody(req).then((buf) => {
+        let from = null;
+        try {
+          from = JSON.parse(buf.toString('utf8') || '{}').from_message_id;
+        } catch {}
+        const messages = sessionMessagesFor(id, id === 'sess-history');
+        const pos = messages.findIndex((m) => m.id === from);
+        if (pos === -1) {
+          cors(res);
+          res.writeHead(404, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'not_found', message: 'message not found' }));
+          return;
+        }
+        if (messages[pos].role !== 'user') {
+          cors(res);
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(
+            JSON.stringify({
+              error: 'truncate_from_non_user',
+              message: 'truncate target must be a user message',
+            }),
+          );
+          return;
+        }
+        const deleted = messages.length - pos;
+        messages.splice(pos);
+        jsonOk(res, { deleted });
+      });
+      return;
+    }
     if (/\/api\/v1\/notifications\/[^/]+\/read$/.test(pathname)) {
       jsonOk(res, { ok: true });
       return;

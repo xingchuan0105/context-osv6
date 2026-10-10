@@ -89,6 +89,16 @@ impl<'a> AgentApp<'a> {
         self.chat.list_messages(session_id).await
     }
 
+    pub async fn truncate_messages(
+        &self,
+        session_id: &str,
+        from_message_id: i64,
+    ) -> Result<i64, AppError> {
+        self.chat
+            .truncate_messages(session_id, from_message_id)
+            .await
+    }
+
     pub async fn lookup_citation(
         &self,
         session_id: &str,

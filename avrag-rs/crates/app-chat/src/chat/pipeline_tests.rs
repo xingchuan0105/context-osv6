@@ -213,6 +213,16 @@ mod tests {
             self.markers.lock().unwrap().push("persist".to_string());
             self.inner.append_chat_turn(auth, session_id, turn).await
         }
+        async fn truncate_messages(
+            &self,
+            auth: &AuthContext,
+            session_id: Uuid,
+            from_message_id: i64,
+        ) -> Result<i64, AppError> {
+            self.inner
+                .truncate_messages(auth, session_id, from_message_id)
+                .await
+        }
         async fn search_conversation_history(
             &self,
             auth: &AuthContext,
@@ -1061,6 +1071,16 @@ mod tests {
             turn: AppendChatTurn<'_>,
         ) -> Result<i64, AppError> {
             self.inner.append_chat_turn(auth, session_id, turn).await
+        }
+        async fn truncate_messages(
+            &self,
+            auth: &AuthContext,
+            session_id: Uuid,
+            from_message_id: i64,
+        ) -> Result<i64, AppError> {
+            self.inner
+                .truncate_messages(auth, session_id, from_message_id)
+                .await
         }
         async fn search_conversation_history(
             &self,

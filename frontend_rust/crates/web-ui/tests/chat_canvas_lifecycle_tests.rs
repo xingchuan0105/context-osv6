@@ -1092,3 +1092,59 @@ fn attachments_are_reused_only_for_retry_and_cleared_for_next_turn() {
     assert!(!model.has_retry_context());
 }
 
+
+#[test]
+fn truncate_history_from_drops_target_and_later_messages() {
+    let mut canvas = ChatCanvasModel::new();
+    canvas.switch_to_personal_session("sess-1");
+    let epoch = canvas.manager().conversation_epoch;
+    // 两轮持久化历史 + 一条本地未持久化尾巴：从第二轮 user 起全部丢弃。
+    let mut history = history_messages();
+    history.push(ConversationMessage {
+        attachment_names: Vec::new(),
+        id: "13".to_string(),
+        session_id: Some("sess-1".to_string()),
+        message_id: Some(13),
+        role: MessageRole::User,
+        content: "第二轮提问".to_string(),
+        answer_blocks: Vec::new(),
+        reasoning: None,
+        thinking_secs: None,
+        activities: Vec::new(),
+        citations: Vec::new(),
+        tool_results: Vec::new(),
+        degrade_reasons: Vec::new(),
+        guarded: false,
+        created_at: "2026-09-04T00:00:02Z".to_string(),
+    });
+    history.push(ConversationMessage {
+        attachment_names: Vec::new(),
+        id: "local-tail".to_string(),
+        session_id: Some("sess-1".to_string()),
+        message_id: None,
+        role: MessageRole::Assistant,
+        content: "本地追加的助手消息".to_string(),
+        answer_blocks: Vec::new(),
+        reasoning: None,
+        thinking_secs: None,
+        activities: Vec::new(),
+        citations: Vec::new(),
+        tool_results: Vec::new(),
+        degrade_reasons: Vec::new(),
+        guarded: false,
+        created_at: "2026-09-04T00:00:03Z".to_string(),
+    });
+    assert!(canvas.apply_history("sess-1", epoch, None, history));
+    assert_eq!(canvas.manager().active.messages.len(), 4);
+
+    // 目标缺失：未持久化消息不能作为截断点。
+    assert_eq!(canvas.truncate_history_from(999), None);
+    assert_eq!(canvas.manager().active.messages.len(), 4);
+
+    let dropped = canvas.truncate_history_from(13).unwrap();
+    assert_eq!(dropped, 2);
+    let remaining = &canvas.manager().active.messages;
+    assert_eq!(remaining.len(), 2);
+    assert_eq!(remaining[0].message_id, Some(11));
+    assert_eq!(remaining[1].message_id, Some(12));
+}

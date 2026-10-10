@@ -21,6 +21,10 @@ pub enum PgStorageError {
     Serde(#[from] serde_json::Error),
     #[error("{0}")]
     NotFound(String),
+    /// Caller-supplied identifiers exist but violate a domain rule (e.g.
+    /// truncating at a non-user message). Maps to AppError::validation.
+    #[error("{1}")]
+    Validation(&'static str, String),
 }
 
 #[derive(Debug, Clone)]

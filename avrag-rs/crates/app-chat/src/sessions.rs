@@ -233,6 +233,20 @@ impl ChatContext {
         pg.list_messages(&self.auth, session_id).await
     }
 
+    /// Edit-and-resend: drop the user message `from_message_id` and everything
+    /// after it. The caller then streams a fresh turn through execute_chat.
+    pub async fn truncate_messages(
+        &self,
+        session_id: &str,
+        from_message_id: i64,
+    ) -> Result<i64, AppError> {
+        let pg = self.require_chat_persistence()?;
+        let session_id =
+            parse_uuid_or_app_error(session_id, "session_not_found", "session not found")?;
+        pg.truncate_messages(&self.auth, session_id, from_message_id)
+            .await
+    }
+
     pub async fn execute_chat(&self, req: ChatRequest) -> Result<ChatResponse, AppError> {
         if req.query.trim().is_empty() {
             return Err(AppError::validation("query_required", "query is required"));

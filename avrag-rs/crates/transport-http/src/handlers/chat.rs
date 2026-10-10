@@ -595,6 +595,30 @@ pub(crate) async fn get_chat_messages_handler(
     }
 }
 
+/// Edit-and-resend seam: delete the user message `from_message_id` and every
+/// later message in the session; the client then streams a fresh turn.
+pub(crate) async fn truncate_chat_messages_handler(
+    Extension(RequestState(state)): Extension<RequestState>,
+    Path(session_id): Path<String>,
+    Json(req): Json<contracts::chat::TruncateMessagesRequest>,
+) -> Response {
+    if let Err(error) = authorize_session_access(&state, &session_id).await {
+        return app_error_response(error);
+    }
+    match state
+        .agent()
+        .truncate_messages(&session_id, req.from_message_id)
+        .await
+    {
+        Ok(deleted) => (
+            StatusCode::OK,
+            Json(contracts::chat::TruncateMessagesResponse { deleted }),
+        )
+            .into_response(),
+        Err(error) => app_error_response(error),
+    }
+}
+
 pub(crate) async fn citation_lookup_handler(
     Extension(RequestState(state)): Extension<RequestState>,
     Json(req): Json<CitationLookupRequest>,

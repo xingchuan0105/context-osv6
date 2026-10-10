@@ -44,6 +44,10 @@ pub(crate) fn router() -> Router<AppState> {
             get(handlers::get_chat_messages_handler),
         )
         .route(
+            "/chat/sessions/{session_id}/messages/truncate",
+            post(handlers::truncate_chat_messages_handler),
+        )
+        .route(
             "/chat/sessions/{session_id}/messages/{message_id}/feedback",
             post(handlers::message_feedback_handler),
         )

@@ -305,6 +305,20 @@ impl ChatCanvasModel {
             .is_some_and(|m| m.attachment_names.is_empty() || !self.retry_attachments.is_empty())
     }
 
+    /// 编辑并重发：服务端截断成功后同步本地视图——从该持久化消息起全部丢弃。
+    /// 返回实际丢弃条数；找不到目标消息（历史未加载/已截断）返回 None。
+    pub fn truncate_history_from(&mut self, message_id: i64) -> Option<usize> {
+        let pos = self
+            .manager
+            .active
+            .messages
+            .iter()
+            .position(|m| m.message_id == Some(message_id))?;
+        let dropped = self.manager.active.messages.len() - pos;
+        self.manager.active.messages.truncate(pos);
+        Some(dropped)
+    }
+
     /// Transport 层失败（HTTP 非 2xx、断流、坏帧、取消）进入可恢复终态。
     /// 与 on_event 相同的 scope 校验：旧流的迟到失败不能改写新 turn；
     /// 已达终态的 turn 不被覆盖。

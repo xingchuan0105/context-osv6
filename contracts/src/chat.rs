@@ -725,6 +725,19 @@ pub struct MessageFeedbackRequest {
     pub rating: MessageFeedbackRating,
 }
 
+/// POST /api/v1/chat/sessions/{session_id}/messages/truncate — edit-and-resend
+/// 的支撑操作：删除 from_message_id 起（含）之后全部消息。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TruncateMessagesRequest {
+    /// 截断起点：必须是该会话内一条 role=user 的持久化消息。
+    pub from_message_id: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TruncateMessagesResponse {
+    pub deleted: i64,
+}
+
 /// POST /api/v1/asr — platform voice input (chat composer dictation).
 /// Audio is metered and forwarded to the platform ASR provider; it is not
 /// persisted.

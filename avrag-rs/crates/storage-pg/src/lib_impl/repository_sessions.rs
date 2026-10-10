@@ -308,6 +308,67 @@ impl SessionRepository {
         Ok(assistant_row.try_get::<i64, _>("id")?)
     }
 
+    /// Edit-and-resend seam: in one transaction delete `from_message_id`
+    /// (must be role=user) plus every later message of the session.
+    /// The `for update` session lock serializes the delete against a
+    /// concurrently committing `append_chat_turn`; a still-in-flight stream
+    /// may append afterwards — the port does not track in-flight turns.
+    pub async fn truncate_messages(
+        &self,
+        context: &AuthContext,
+        session_id: Uuid,
+        from_message_id: i64,
+    ) -> Result<i64, PgStorageError> {
+        let mut tx = self.pool.begin(context).await?;
+        let locked = sqlx::query_scalar::<_, i32>(
+            "select 1 from chat_sessions where id = $1 and owner_user_id = $2 for update",
+        )
+        .bind(session_id)
+        .bind(context.user_id().into_uuid())
+        .fetch_optional(tx.inner())
+        .await?;
+        if locked.is_none() {
+            return Err(PgStorageError::NotFound("session not found".to_string()));
+        }
+        let role = sqlx::query_scalar::<_, String>(
+            "select role from chat_messages where session_id = $1 and id = $2 and owner_user_id = $3",
+        )
+        .bind(session_id)
+        .bind(from_message_id)
+        .bind(context.user_id().into_uuid())
+        .fetch_optional(tx.inner())
+        .await?;
+        match role.as_deref() {
+            None => {
+                return Err(PgStorageError::NotFound("message not found".to_string()));
+            }
+            Some("user") => {}
+            Some(_) => {
+                return Err(PgStorageError::Validation(
+                    "truncate_from_non_user",
+                    "truncate target must be a user message".to_string(),
+                ));
+            }
+        }
+        let result = sqlx::query(
+            "delete from chat_messages where session_id = $1 and id >= $2 and owner_user_id = $3",
+        )
+        .bind(session_id)
+        .bind(from_message_id)
+        .bind(context.user_id().into_uuid())
+        .execute(tx.inner())
+        .await?;
+        sqlx::query(
+            "update chat_sessions set updated_at = now() where id = $1 and owner_user_id = $2",
+        )
+        .bind(session_id)
+        .bind(context.user_id().into_uuid())
+        .execute(tx.inner())
+        .await?;
+        tx.commit().await?;
+        Ok(result.rows_affected() as i64)
+    }
+
     pub async fn record_usage_event(
         &self,
         context: &AuthContext,

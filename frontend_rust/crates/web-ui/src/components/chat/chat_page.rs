@@ -108,6 +108,12 @@ pub fn ChatPage(
     let delete_session_pending = RwSignal::new(None::<PendingDeleteSession>);
     // 删除失败错误留在确认框内呈现——遮罩之后的 rail 错误条对用户不可见。
     let delete_session_error = RwSignal::new(None::<String>);
+    // 编辑并重发（IxD-2）：点「编辑」记录目标持久化消息并回填输入框；
+    // 发送时先弹确认框，截断服务端历史后再走正常发送流。
+    let pending_edit = RwSignal::new(None::<i64>);
+    let edit_confirm = RwSignal::new(None::<i64>);
+    let edit_busy = RwSignal::new(false);
+    let edit_error = RwSignal::new(None::<String>);
     let rail_action_busy = RwSignal::new(false);
     let rail_action_error = RwSignal::new(None::<String>);
     let (panel_param, set_panel_param) = query_signal::<String>("panel");
@@ -514,9 +520,11 @@ pub fn ChatPage(
         }
     };
 
-    let send = {
+    // perform_send 与 send 分离：send 先拦截「编辑并重发」挂起态，
+    // 确认截断成功后回调 perform_send 走统一发送流。
+    let perform_send = Callback::new({
         let navigate = navigate.clone();
-        move |()| {
+        move |_: ()| {
             let Some(turn) = try_prepare_turn(&composer.get()) else {
                 return;
             };
@@ -525,6 +533,14 @@ pub fn ChatPage(
             follow_bottom.set(true);
             spawn_chat_stream(model, turn, current_token(), navigate.clone(), Some(workspaces_gen), elapsed_secs);
         }
+    });
+
+    let send = move |()| {
+        if let Some(mid) = pending_edit.get_untracked() {
+            edit_confirm.set(Some(mid));
+            return;
+        }
+        perform_send.run(());
     };
 
     let stop = move |_| {
@@ -669,6 +685,17 @@ pub fn ChatPage(
             m.live_turn().status,
             TurnStatus::Cancelled | TurnStatus::Error { .. }
         ))
+    });
+    // 编辑入口仅对已持久化消息开放；流式/历史加载/embedded 页内禁用——
+    // embedded 不挂载确认对话框（与下方 !embedded 分支同域），且
+    // 截断与在途 append 无互斥，竞态期间先禁入口（残留竞态见端口注释）。
+    let can_edit = Signal::derive(move || {
+        !embedded && !is_streaming() && !history_loading.get()
+    });
+    // 会话切换即放弃未发送的编辑意图（目标消息属于旧会话）。
+    Effect::new(move |_| {
+        let _ = model.with(|m| m.manager().conversation_epoch);
+        pending_edit.set(None);
     });
 
     // 会话行：个人区与项目嵌套区共用。pin 直接翻转；rename/delete 走对话框；
@@ -1127,6 +1154,9 @@ pub fn ChatPage(
                                 last_assistant_id,
                                 can_retry,
                                 live_needs_retry,
+                                pending_edit,
+                                can_edit,
+                                !embedded,
                             )
                         }
                     />
@@ -1334,6 +1364,28 @@ pub fn ChatPage(
                     }
                     fallback=move || {
                         view! {
+                            {move || pending_edit.get().map(|mid| {
+                                let trailing = model.with(|m| {
+                                    let msgs = &m.manager().active.messages;
+                                    msgs.iter()
+                                        .position(|x| x.message_id == Some(mid))
+                                        .map(|p| msgs.len() - p - 1)
+                                        .unwrap_or(0)
+                                });
+                                view! {
+                                    <p class="chat-composer-hint" data-testid="edit-pending-hint">
+                                        {i18n.tf("chat.editPending", &[("n", &trailing.to_string())])}
+                                        <button
+                                            type="button"
+                                            class="chat-edit-cancel"
+                                            data-testid="cancel-edit"
+                                            on:click=move |_| pending_edit.set(None)
+                                        >
+                                            {i18n.t("chat.editCancel")}
+                                        </button>
+                                    </p>
+                                }
+                            })}
                             <ChatComposer
                                 value=composer
                                 streaming=Signal::derive(is_streaming)
@@ -1599,6 +1651,67 @@ pub fn ChatPage(
                         </CosButton>
                     </div>
                 </AppDialog>
+                // 编辑并重发确认：服务端截断成功后才更新本地视图并重发；
+                // 失败留在框内，历史保持不变。
+                <AppDialog
+                    open=Signal::derive(move || edit_confirm.get().is_some())
+                    title_key="chat.editResendTitle"
+                    test_id="edit-resend-dialog"
+                    on_close=Callback::new(move |_| {
+                        edit_error.set(None);
+                        edit_confirm.set(None);
+                    })
+                >
+                    <p class="chat-error">{move || {
+                        let trailing = edit_confirm.get().and_then(|mid| {
+                            model.with(|m| {
+                                let msgs = &m.manager().active.messages;
+                                msgs.iter()
+                                    .position(|x| x.message_id == Some(mid))
+                                    .map(|p| msgs.len() - p - 1)
+                            })
+                        }).unwrap_or(0);
+                        i18n.tf("chat.editResendConfirm", &[("n", &trailing.to_string())])
+                    }}</p>
+                    {move || edit_error.get().map(|message| {
+                        view! { <p role="alert" class="chat-error" data-testid="edit-resend-error">{message}</p> }
+                    })}
+                    <div class="cos-btn-row">
+                        <CosButton on_click=Callback::new(move |_| {
+                            edit_error.set(None);
+                            edit_confirm.set(None);
+                        })>
+                            {move || i18n.t("commonCancel")}
+                        </CosButton>
+                        <CosButton kind=CosButtonKind::Danger test_id="edit-resend-confirm" disabled=move || edit_busy.get() on_click=Callback::new(move |_| {
+                                let Some(mid) = edit_confirm.get_untracked() else { return; };
+                                let Some(sid) = model.with_untracked(|m| m.manager().active.session_id.clone()) else { return; };
+                                let tok = token.get_untracked();
+                                if tok.is_empty() { return; }
+                                edit_busy.set(true);
+                                edit_error.set(None);
+                                leptos::task::spawn_local(async move {
+                                    let result = BrowserRestClient::new(&poc_api_base(), Some(tok))
+                                        .truncate_messages(&sid, mid)
+                                        .await;
+                                    edit_busy.set(false);
+                                    match result {
+                                        Ok(_) => {
+                                            model.update(|m| {
+                                                m.truncate_history_from(mid);
+                                            });
+                                            pending_edit.set(None);
+                                            edit_confirm.set(None);
+                                            perform_send.run(());
+                                        }
+                                        Err(err) => edit_error.set(Some(crate::errors::describe_transport(&err))),
+                                    }
+                                });
+                            })>
+                            {move || i18n.t("chat.editResendSubmit")}
+                        </CosButton>
+                    </div>
+                </AppDialog>
             })}
         </div>
         </div>
@@ -1664,6 +1777,9 @@ fn message_view(
     last_assistant_id: Signal<Option<String>>,
     can_regenerate: Signal<bool>,
     live_needs_retry: Signal<bool>,
+    pending_edit: RwSignal<Option<i64>>,
+    can_edit: Signal<bool>,
+    allow_edit: bool,
 ) -> impl IntoView {
     let active_cite = expect_context::<RwSignal<Option<String>>>();
     let role = match message.role {
@@ -1745,12 +1861,25 @@ fn message_view(
                 }
                 .into_any()
             }}
-            {is_user.then(|| {
-                view! {
-                    <CosButton size=CosButtonSize::Sm test_id="edit-user-message" on_click=Callback::new(move |_| composer.set(edit_text.clone()))>
-                        {move || i18n.t("workspaceChatActionEdit")}
-                    </CosButton>
-                }
+            // 编辑并重发：仅持久化的用户消息可编辑；embedded 曲面隐藏入口，
+            // 流式/历史加载期禁用。点击回填输入框并记录 pending_edit，
+            // 发送时被确认框拦截（真截断，非预填）。
+            {(is_user && allow_edit).then(|| {
+                message.message_id.map(|mid| {
+                    view! {
+                        <CosButton
+                            size=CosButtonSize::Sm
+                            test_id="edit-user-message"
+                            disabled=move || !can_edit.get()
+                            on_click=Callback::new(move |_| {
+                                pending_edit.set(Some(mid));
+                                composer.set(edit_text.clone());
+                            })
+                        >
+                            {move || i18n.t("workspaceChatActionEdit")}
+                        </CosButton>
+                    }
+                })
             })}
             {notice_view(message.degrade_reasons.clone(), message.guarded)}
             {tool_cards_view(message.tool_results.clone())}
