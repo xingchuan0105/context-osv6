@@ -253,7 +253,7 @@ fn normalize_base(raw: &str) -> String {
 pub fn unreachable_message(api_base: &str, detail: &str) -> String {
     format!(
         "Context-OS local API is not reachable at {api_base} ({detail}). \
-Start the Context-OS desktop client (or avrag-api on this host) and confirm \
+Start the Context-OS desktop client (or context-os-api on this host) and confirm \
 AVRAG_API_ADDR / CONTEXT_OS_API_BASE. Default local base is {DEFAULT_API_BASE}."
     )
 }
@@ -305,7 +305,7 @@ mod tests {
     fn unreachable_mentions_default_and_start_client() {
         let msg = unreachable_message("http://127.0.0.1:18080", "connection refused");
         assert!(msg.contains("connection refused"));
-        assert!(msg.contains("desktop client") || msg.contains("avrag-api"));
+        assert!(msg.contains("desktop client") || msg.contains("context-os-api"));
         assert!(msg.contains(DEFAULT_API_BASE));
     }
 

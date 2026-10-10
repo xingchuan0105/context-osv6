@@ -35,7 +35,7 @@ pub(crate) use pipeline::helpers::ParseRunOutputs;
 
 pub async fn run() -> Result<()> {
     let _ = dotenvy::dotenv();
-    telemetry::init("avrag-worker")?;
+    telemetry::init("context-os-worker")?;
     spawn_health_listener(worker_health_port());
     let mut config = AppConfig::from_env();
     apply_e2e_object_store_overrides(&mut config);
@@ -59,11 +59,11 @@ pub async fn run() -> Result<()> {
 
     info!(
         runtime_mode = worker_runtime_mode(&config.database_url),
-        heartbeat_secs, poll_secs, "avrag worker skeleton started"
+        heartbeat_secs, poll_secs, "context-os worker skeleton started"
     );
 
     if let Some(database_url) = database_url {
-        // Migrations run exclusively through the `avrag-migrate` binary; the
+        // Migrations run exclusively through the `context-os-migrate` binary; the
         // worker pool holds no DDL or migration-ledger privileges.
         let bootstrap = BootstrapRepository::connect(&database_url).await?;
         let repo = PgAppRepository {

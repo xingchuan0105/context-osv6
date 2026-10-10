@@ -424,7 +424,7 @@ Total crates: **684**
 - async-stream
 - async-stream-impl
 - atoi
-- avrag-api
+- context-os-api
 - avrag-billing
 - avrag-cache-redis
 - avrag-chatmemory
@@ -432,7 +432,7 @@ Total crates: **684**
 - avrag-duckdb-store
 - avrag-guardrails
 - avrag-llm
-- avrag-migrate
+- context-os-migrate
 - avrag-rag-core
 - avrag-rag-core-ports
 - avrag-retrieval-data-plane
@@ -440,7 +440,7 @@ Total crates: **684**
 - avrag-share
 - avrag-storage-pg
 - avrag-storage-pgvector
-- avrag-worker
+- context-os-worker
 - axum
 - axum-core
 - axum-extra

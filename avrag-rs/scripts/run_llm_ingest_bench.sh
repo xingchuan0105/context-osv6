@@ -47,7 +47,7 @@ for MODEL in "${MODELS[@]}"; do
   INGESTION_TRIPLET_ENABLED="${BENCH_TRIPLET_ENABLED:-1}" \
   INGESTION_TRIPLET_TOKEN_BUDGET="${INGESTION_TRIPLET_TOKEN_BUDGET:-3000}" \
   BENCH_OUT_DIR="$OUT" \
-  cargo test -p avrag-worker --lib llm_bench -- --ignored --nocapture \
+  cargo test -p context-os-worker --lib llm_bench -- --ignored --nocapture \
     >"$OUT/run.log" 2>&1 || echo "bench $MODEL FAILED (see $OUT/run.log)"
   grep -o 'BENCH_RESULT=.*' "$OUT/run.log" | tail -1 | sed 's/^BENCH_RESULT=//' \
     >"$OUT/result.json" || true

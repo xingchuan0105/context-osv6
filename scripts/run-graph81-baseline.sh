@@ -114,7 +114,7 @@ echo "[graph81] DENSE_BACKEND=${DENSE_BACKEND:-} RETRIEVAL_GRAPH_AUGMENT=${RETRI
 echo "[graph81] log=$LOG"
 
 cd "$ROOT"
-(cd avrag-rs && CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS}" cargo build -p avrag-worker 2>&1 | tail -5)
+(cd avrag-rs && CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS}" cargo build -p context-os-worker 2>&1 | tail -5)
 
 bash scripts/test-full149.sh 2>&1 | tee "$LOG"
 echo "[graph81] done baseline=$BASELINE log=$LOG"

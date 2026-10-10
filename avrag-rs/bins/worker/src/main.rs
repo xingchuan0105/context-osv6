@@ -2,5 +2,5 @@
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    avrag_worker::run().await
+    context_os_worker::run().await
 }

@@ -51,7 +51,7 @@ bash scripts/product-dev-up.sh   # 仓库根
 # 或单独（worker 依赖 PATH 上的解析器：lit CLI（PDF）、anydoc-extract（Office 等）、markitdown（文本/代码））：
 cd avrag-rs
 mkdir -p .dev-logs
-RUST_LOG=info,avrag_worker=info cargo run -p avrag-worker 2>&1 | tee -a .dev-logs/worker.log
+RUST_LOG=info,context_os_worker=info cargo run -p context-os-worker 2>&1 | tee -a .dev-logs/worker.log
 ```
 
 | 依赖 | 说明 |
@@ -170,7 +170,7 @@ order by dead_letter_count desc;
 
 ```bash
 cargo test --manifest-path crates/ingestion/Cargo.toml
-cargo check -p avrag-worker
+cargo check -p context-os-worker
 ```
 
 ## 服务器部署提醒

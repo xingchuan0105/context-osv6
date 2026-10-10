@@ -29,7 +29,7 @@ BUILD_TIMEOUT_SECS="${E2E_BUILD_TIMEOUT_SECS:-1800}"
 SMOKE_TIMEOUT_SECS="${E2E_SMOKE_TIMEOUT_SECS:-1800}"
 BOOK_TIMEOUT_SECS="${E2E_BOOK_TIMEOUT_SECS:-3600}"
 
-timeout "$BUILD_TIMEOUT_SECS" cargo build -p avrag-worker -p app --features product-e2e --tests
+timeout "$BUILD_TIMEOUT_SECS" cargo build -p context-os-worker -p app --features product-e2e --tests
 
 # LiteParse + office staging E2E 已退役（2026-07-31 markitdown 唯一解析器）。
 # 原 liteparse_pdf_e2e / office_*_staging_e2e 测试已删除。

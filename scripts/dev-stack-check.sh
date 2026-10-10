@@ -88,7 +88,7 @@ case "$http_code" in
     ;;
   000)
     echo "[dev-stack-check] FAIL cannot reach ${API_BASE}"
-    echo "[PYRAMID] next= start avrag-api (product-dev-up) or set API_BASE"
+    echo "[PYRAMID] next= start context-os-api (product-dev-up) or set API_BASE"
     exit 1
     ;;
   5*)
@@ -97,8 +97,8 @@ case "$http_code" in
     else
       echo "[dev-stack-check] FAIL login ${http_code} (schema/binary skew or DB error)"
     fi
-    echo "[PYRAMID] next= cd avrag-rs && cargo build -p avrag-api -p avrag-worker && restart processes"
-    echo "[PYRAMID] detail= do not run Playwright REUSE against stale target/debug/avrag-api"
+    echo "[PYRAMID] next= cd avrag-rs && cargo build -p context-os-api -p context-os-worker && restart processes"
+    echo "[PYRAMID] detail= do not run Playwright REUSE against stale target/debug/context-os-api"
     echo "[PYRAMID] detail= if API fails to start: check migrations applied (AVRAG_RUN_MIGRATIONS) then api.log"
     exit 1
     ;;

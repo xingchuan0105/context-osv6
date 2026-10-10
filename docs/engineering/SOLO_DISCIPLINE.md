@@ -71,7 +71,7 @@ bash scripts/test-l1.sh 2>&1 | tee /tmp/l1.log | bash scripts/pyramid-triage.sh
 # 文档卡在 processing / 假 completed
 bash scripts/ingest-doc-dump.sh <document_uuid>
 # worker 日志
-rg 'stage=' /tmp/avrag-worker.log | rg <document_uuid>
+rg 'stage=' /tmp/context-os-worker.log | rg <document_uuid>
 ```
 
 ---

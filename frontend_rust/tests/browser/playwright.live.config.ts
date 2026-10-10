@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url));
 const frontendRustRoot = join(here, '..', '..');
 
-// 18080 在 avrag-api 默认 CORS 白名单内；3001/3200 不在。
+// 18080 在 context-os-api 默认 CORS 白名单内；3001/3200 不在。
 const WEB_PORT = Number(process.env.POC_LIVE_WEB_PORT || 18080);
 const WEB_BASE = `http://127.0.0.1:${WEB_PORT}`;
 

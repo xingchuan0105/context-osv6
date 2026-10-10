@@ -3,7 +3,7 @@
 ## 启动 API
 
 ```bash
-cargo run -p avrag-api
+cargo run -p context-os-api
 ```
 
 正式前端位于 `../frontend_next`：
@@ -15,7 +15,7 @@ pnpm typecheck
 pnpm dev
 ```
 
-`../frontend_rust` 不再由 `avrag-api` 服务，仅保留为历史工程。
+`../frontend_rust` 不再由 `context-os-api` 服务，仅保留为历史工程。
 
 推荐先启动本地依赖：
 

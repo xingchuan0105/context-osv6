@@ -96,9 +96,9 @@ ensure_built() {
     return 0
   fi
   if [[ "$BUILD" != "1" ]]; then
-    die "missing $name for triple=$TRIPLE (set STAGE_BUILD=1 to cargo build --release --target $TRIPLE -p avrag-api -p avrag-worker -p avrag-migrate -p context-os)"
+    die "missing $name for triple=$TRIPLE (set STAGE_BUILD=1 to cargo build --release --target $TRIPLE -p context-os-api -p context-os-worker -p context-os-migrate -p context-os)"
   fi
-  log "building release avrag-api + avrag-worker + avrag-migrate + context-os (target=$TRIPLE, jobs=${CARGO_BUILD_JOBS:-2})…"
+  log "building release context-os-api + context-os-worker + context-os-migrate + context-os (target=$TRIPLE, jobs=${CARGO_BUILD_JOBS:-2})…"
   (
     cd "$AVRAG_DIR"
     export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
@@ -109,17 +109,17 @@ ensure_built() {
     fi
     rustup target add "$TRIPLE" >/dev/null 2>&1 || true
     if [[ "$CROSS" == "1" ]]; then
-      cargo build --release --target "$TRIPLE" -p avrag-api -p avrag-worker -p avrag-migrate -p context-os
+      cargo build --release --target "$TRIPLE" -p context-os-api -p context-os-worker -p context-os-migrate -p context-os
     else
-      cargo build --release -p avrag-api -p avrag-worker -p avrag-migrate -p context-os
+      cargo build --release -p context-os-api -p context-os-worker -p context-os-migrate -p context-os
     fi
   )
   find_built "$name" || die "still missing $name after build (triple=$TRIPLE). Check cross-linker (mingw) and crate windows support."
 }
 
-API_SRC="$(ensure_built avrag-api)"
-WORKER_SRC="$(ensure_built avrag-worker)"
-MIGRATE_SRC="$(ensure_built avrag-migrate)"
+API_SRC="$(ensure_built context-os-api)"
+WORKER_SRC="$(ensure_built context-os-worker)"
+MIGRATE_SRC="$(ensure_built context-os-migrate)"
 MCP_SRC="$(ensure_built context-os-mcp)"
 CLI_SRC="$(ensure_built context-os)"
 

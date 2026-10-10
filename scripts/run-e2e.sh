@@ -39,7 +39,7 @@ missing=0
 check_tcp  "PostgreSQL (5432)" "127.0.0.1" 5432 || missing=1
 check_tcp  "Redis (6379)"      "127.0.0.1" 6379 || missing=1
 check_http "MinIO (9000)"       "http://127.0.0.1:9000/minio/health/live" || missing=1
-check_http "avrag-api (8080)"   "http://127.0.0.1:8080/health" || missing=1
+check_http "context-os-api (8080)"   "http://127.0.0.1:8080/health" || missing=1
 
 if [[ $missing -eq 1 ]]; then
   echo ""
@@ -50,11 +50,11 @@ if [[ $missing -eq 1 ]]; then
   echo "  # 启动 MinIO"
   echo "  docker run -d --name minio -p 9000:9000 -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_SECRET=minioadmin minio/minio server /data"
   echo ""
-  echo "  # 启动 avrag-api"
-  echo "  cd avrag-rs && cargo run --release --bin avrag-api"
+  echo "  # 启动 context-os-api"
+  echo "  cd avrag-rs && cargo run --release --bin context-os-api"
   echo ""
-  echo "  # 启动 avrag-worker (负责 ingestion)"
-  echo "  cd avrag-rs && cargo run --release --bin avrag-worker"
+  echo "  # 启动 context-os-worker (负责 ingestion)"
+  echo "  cd avrag-rs && cargo run --release --bin context-os-worker"
   echo ""
   echo "服务全部就绪后重新运行本脚本。"
   exit 1

@@ -6,8 +6,8 @@
 #   realistic_corpus_full_eval
 # Excluded: triplet_benchmark_* — needs dedicated env (see scripts/benchmark_triplet_models.sh).
 #
-# MUST stop product-dev-up avrag-worker first (preflight asserts no external workers).
-#   pkill -x avrag-worker   # only if you intend to stop dev stack
+# MUST stop product-dev-up context-os-worker first (preflight asserts no external workers).
+#   pkill -x context-os-worker   # only if you intend to stop dev stack
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=pyramid-lib.sh
@@ -23,7 +23,7 @@ echo "==> L3 rag_quality_prod (skip triplet_benchmark; external worker must be s
 cargo test -p app --test product_e2e --features product-e2e llm_real::rag_quality_prod -- \
   --ignored --test-threads=1 --nocapture --skip triplet_benchmark \
   || pyramid_fail L3-full-quality S6 \
-    "stop host avrag-worker; E2E_MODE=nightly cargo test -p app --test product_e2e llm_real::rag_quality_prod -- --ignored --test-threads=1 --skip triplet_benchmark" \
+    "stop host context-os-worker; E2E_MODE=nightly cargo test -p app --test product_e2e llm_real::rag_quality_prod -- --ignored --test-threads=1 --skip triplet_benchmark" \
     "quality release gate (triplet: scripts/benchmark_triplet_models.sh)"
 
 pyramid_ok L3-full-quality

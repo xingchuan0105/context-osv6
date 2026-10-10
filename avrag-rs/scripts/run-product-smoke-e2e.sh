@@ -97,12 +97,12 @@ CARGO_LOCKED=(--locked)
 echo "== Pre-build shared artifacts (avoid parallel cargo lock contention) =="
 # Build only the product_e2e binary (+ worker). Do not `cargo build -p app --tests`
 # (builds every integration test binary); stale contracts elsewhere must not block smoke.
-cargo build "${CARGO_LOCKED[@]}" -p avrag-worker
+cargo build "${CARGO_LOCKED[@]}" -p context-os-worker
 cargo build "${CARGO_LOCKED[@]}" -p app --features product-e2e --test product_e2e
 
 echo "== Paddle image routing + worker metadata contracts =="
 cargo test "${CARGO_LOCKED[@]}" -p ingestion image_file_routing_uses_paddle_ocr_image_route --quiet
-cargo test "${CARGO_LOCKED[@]}" -p avrag-worker paddle_image_route_metadata_contract --quiet
+cargo test "${CARGO_LOCKED[@]}" -p context-os-worker paddle_image_route_metadata_contract --quiet
 
 echo "== Non-RAG smoke + unit tests (parallel) =="
 parallel_pids=()

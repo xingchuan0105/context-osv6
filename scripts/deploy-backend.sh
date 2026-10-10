@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build avrag-api + avrag-worker + avrag-migrate and deploy artifacts to VPS.
+# Build context-os-api + context-os-worker + context-os-migrate and deploy artifacts to VPS.
 # Source of truth: local git tree. VPS receives bins/migrations/prompts only.
 # Deploy order: build → upload → run one-shot migration container → swap API/worker.
 # Any migration failure leaves the previous binaries running (no partial deploy).
@@ -57,16 +57,16 @@ NO_RESTART="${NO_RESTART:-0}"
 
 echo "deploy-backend: rev=${RELEASE_ID}"
 
-API_BIN="$AVRAG_DIR/target/release/avrag-api"
-WORKER_BIN="$AVRAG_DIR/target/release/avrag-worker"
-MIGRATE_BIN="$AVRAG_DIR/target/release/avrag-migrate"
+API_BIN="$AVRAG_DIR/target/release/context-os-api"
+WORKER_BIN="$AVRAG_DIR/target/release/context-os-worker"
+MIGRATE_BIN="$AVRAG_DIR/target/release/context-os-migrate"
 
 if [[ "$ASSETS_ONLY" != "1" ]]; then
   if [[ "$SKIP_BUILD" != "1" ]]; then
-    echo "deploy-backend: cargo build --release -p avrag-api -p avrag-worker -p avrag-migrate"
+    echo "deploy-backend: cargo build --release -p context-os-api -p context-os-worker -p context-os-migrate"
     (
       cd "$AVRAG_DIR"
-      cargo build --release -p avrag-api -p avrag-worker -p avrag-migrate
+      cargo build --release -p context-os-api -p context-os-worker -p context-os-migrate
     )
   else
     echo "deploy-backend: SKIP_BUILD=1 (using existing release bins)"

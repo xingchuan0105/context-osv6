@@ -270,7 +270,7 @@ Vitest 配套：`tests/workspace/query-library-*.test.ts`、`workspace-history-p
 ### Billing (Playwright `billing` project)
 
 - **master push 自动门禁**（PR-4，2026-06-29）：`frontend-journey.yml` 的 `billing-e2e` job 与 `journey-e2e` 并行，自动跑 `e2e/specs/billing/paywall-flow.spec.ts` + `usage-dashboard.spec.ts`（`--project=billing`），env `PRICING_REVAMP_ROLLOUT=100` + `NEXT_PUBLIC_PRICING_REVAMP_ENABLED=1` + `E2E_RESET_SECRET`，timeout 30min，失败上传 `playwright-billing-report` 并阻断（与 journey 同级）。
-- 不需 Milvus（billing 无 RAG 路径，`MilvusDataPlane::new` 懒构造）；CI 未设 `DATABASE_URL` → avrag-api in-memory 启动，`/health` 始终 200。
+- 不需 Milvus（billing 无 RAG 路径，`MilvusDataPlane::new` 懒构造）；CI 未设 `DATABASE_URL` → context-os-api in-memory 启动，`/health` 始终 200。
 - 完整 `--project=billing`（含 `pricing-page` / `usage-meter` / `usage-settings` / `dark-mode`，排除 `visual-regression`）仍走 manual：`playwright-extended-e2e.yml`（`suite: billing`，`--project=billing --project=billing-visual`）。
 - `visual-regression` / `cross-browser` 保持 manual（`playwright-extended-e2e.yml`），不进 master 自动门禁。
 

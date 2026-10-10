@@ -1,5 +1,5 @@
 [package]
-name = "avrag-migrate"
+name = "context-os-migrate"
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true

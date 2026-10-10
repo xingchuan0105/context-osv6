@@ -61,10 +61,10 @@ tmux new-session -d -s "${SESSION}" -n minio \
   "MINIO_ROOT_USER='${MINIO_ROOT_USER:-minioadmin}' MINIO_ROOT_PASSWORD='${MINIO_ROOT_PASSWORD:-minioadmin}' exec minio server '${MINIO_DATA_DIR}' --address '${MINIO_API_ADDR}' --console-address '${MINIO_CONSOLE_ADDR}'"
 
 tmux new-window -t "${SESSION}" -n api \
-  "cd '${AVRAG_DIR}' && set -a && source .env && set +a && export CARGO_TARGET_DIR='${CARGO_TARGET_DIR}' && exec cargo run -p avrag-api 2>&1 | tee -a '${DEV_LOG_DIR}/api.log'"
+  "cd '${AVRAG_DIR}' && set -a && source .env && set +a && export CARGO_TARGET_DIR='${CARGO_TARGET_DIR}' && exec cargo run -p context-os-api 2>&1 | tee -a '${DEV_LOG_DIR}/api.log'"
 
 tmux new-window -t "${SESSION}" -n worker \
-  "cd '${AVRAG_DIR}' && set -a && source .env && set +a && export CARGO_TARGET_DIR='${CARGO_TARGET_DIR}' && export RUST_LOG=\"\${RUST_LOG:-info,avrag_worker=info}\" && exec cargo run -p avrag-worker 2>&1 | tee -a '${DEV_LOG_DIR}/worker.log'"
+  "cd '${AVRAG_DIR}' && set -a && source .env && set +a && export CARGO_TARGET_DIR='${CARGO_TARGET_DIR}' && export RUST_LOG=\"\${RUST_LOG:-info,context_os_worker=info}\" && exec cargo run -p context-os-worker 2>&1 | tee -a '${DEV_LOG_DIR}/worker.log'"
 
 tmux new-window -t "${SESSION}" -n web \
   "cd '${FE_DIR}' && exec cargo leptos watch 2>&1 | tee -a '${DEV_LOG_DIR}/web.log'"

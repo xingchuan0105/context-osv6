@@ -694,7 +694,7 @@ mod windows_impl {
             }
         }
         Err(InterpreterError::PythonNotFound(
-            "no usable python on Windows (set AVRAG_SANDBOX_PYTHON or bundle python/python.exe next to avrag-api.exe)"
+            "no usable python on Windows (set AVRAG_SANDBOX_PYTHON or bundle python/python.exe next to context-os-api.exe)"
                 .to_string(),
         ))
     }

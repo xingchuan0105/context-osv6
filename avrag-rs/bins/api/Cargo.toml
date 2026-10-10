@@ -1,5 +1,5 @@
 [package]
-name = "avrag-api"
+name = "context-os-api"
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true

@@ -11,7 +11,7 @@ use anyhow::{Context, Result};
 #[tokio::main]
 async fn main() -> Result<()> {
     let _ = dotenvy::dotenv();
-    telemetry::init("avrag-migrate")?;
+    telemetry::init("context-os-migrate")?;
 
     // Migrator-only context: the owner DSN may still own tenant tables on
     // pre-rollout databases, so environment-class guard problems are exempt
@@ -31,9 +31,9 @@ async fn main() -> Result<()> {
         .await
         .context("connect migration database")?;
 
-    tracing::info!(target: "avrag_migrate", "running migrations");
+    tracing::info!(target: "context_os_migrate", "running migrations");
     bootstrap.migrate().await.context("run migrations")?;
 
-    tracing::info!(target: "avrag_migrate", "migrations complete");
+    tracing::info!(target: "context_os_migrate", "migrations complete");
     Ok(())
 }

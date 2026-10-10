@@ -679,48 +679,38 @@ pub async fn redis_ping(url: &str) -> bool {
 
 /// Find the compiled worker binary path.
 ///
-/// Tries `target/debug/avrag-worker` first, then falls back to `cargo build -p avrag-worker`.
+/// Tries `target/debug/context-os-worker` first, then falls back to `cargo build -p context-os-worker`.
 pub async fn find_worker_binary() -> anyhow::Result<std::path::PathBuf> {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let workspace_root = manifest_dir.join("../..");
     let target_dir = std::env::var("CARGO_TARGET_DIR")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|_| workspace_root.join("target"));
-    let candidate = target_dir.join("debug/avrag-worker");
+    let candidate = target_dir.join("debug/context-os-worker");
     if candidate.exists() {
         return Ok(candidate);
     }
 
-    let legacy = manifest_dir.join("../../../target/debug/avrag-worker");
-    if legacy.exists() {
-        return Ok(legacy);
-    }
-
     let status = tokio::process::Command::new("cargo")
-        .args(["build", "-p", "avrag-worker"])
+        .args(["build", "-p", "context-os-worker"])
         .current_dir(&workspace_root)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status()
         .await?;
     if !status.success() {
-        anyhow::bail!("cargo build -p avrag-worker failed");
+        anyhow::bail!("cargo build -p context-os-worker failed");
     }
 
     let target_dir = std::env::var("CARGO_TARGET_DIR")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|_| workspace_root.join("target"));
-    let candidate = target_dir.join("debug/avrag-worker");
+    let candidate = target_dir.join("debug/context-os-worker");
     if candidate.exists() {
         return Ok(candidate);
     }
 
-    let legacy = manifest_dir.join("../../../target/debug/avrag-worker");
-    if legacy.exists() {
-        return Ok(legacy);
-    }
-
-    anyhow::bail!("avrag-worker binary not found after build")
+    anyhow::bail!("context-os-worker binary not found after build")
 }
 
 // ---------------------------------------------------------------------------

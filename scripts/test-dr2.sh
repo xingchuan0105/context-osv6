@@ -166,7 +166,7 @@ else
     else
       L3_JOURNEY_STATUS=FAIL
       echo "[PYRAMID] FAIL layer=L3-thin-ui signal=S3"
-      echo "[PYRAMID] next= bash scripts/test-l3-ui-smoke.sh  # rebuild avrag-api if login 500"
+      echo "[PYRAMID] next= bash scripts/test-l3-ui-smoke.sh  # rebuild context-os-api if login 500"
       if [[ "$REQUIRE_L3" == "1" ]]; then
         write_report FAIL
         exit 1

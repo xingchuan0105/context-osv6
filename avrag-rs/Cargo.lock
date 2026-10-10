@@ -559,24 +559,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
-name = "avrag-api"
-version = "0.1.0"
-dependencies = [
- "any_spawner",
- "anyhow",
- "app",
- "axum",
- "axum-extra",
- "dotenvy",
- "telemetry",
- "tokio",
- "tracing",
- "transport-http",
- "utoipa",
- "utoipa-swagger-ui",
-]
-
-[[package]]
 name = "avrag-billing"
 version = "0.1.0"
 dependencies = [
@@ -697,19 +679,6 @@ dependencies = [
  "tree-sitter-rust",
  "tree-sitter-typescript",
  "uuid",
-]
-
-[[package]]
-name = "avrag-migrate"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "app-core",
- "avrag-storage-pg",
- "dotenvy",
- "telemetry",
- "tokio",
- "tracing",
 ]
 
 [[package]]
@@ -852,42 +821,6 @@ dependencies = [
  "serde_json",
  "sqlx",
  "thiserror 2.0.18",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "avrag-worker"
-version = "0.1.0"
-dependencies = [
- "analytics",
- "anyhow",
- "app-billing",
- "app-bootstrap",
- "app-core",
- "async-trait",
- "avrag-billing",
- "avrag-cache-redis",
- "avrag-llm",
- "avrag-rag-core-ports",
- "avrag-retrieval-data-plane",
- "avrag-storage-pg",
- "avrag-storage-pgvector",
- "base64",
- "chrono",
- "common",
- "contracts",
- "dotenvy",
- "hex",
- "ingestion",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "sqlx",
- "telemetry",
- "tempfile",
  "tokio",
  "tracing",
  "uuid",
@@ -1860,6 +1793,73 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "context-os-api"
+version = "0.1.0"
+dependencies = [
+ "any_spawner",
+ "anyhow",
+ "app",
+ "axum",
+ "axum-extra",
+ "dotenvy",
+ "telemetry",
+ "tokio",
+ "tracing",
+ "transport-http",
+ "utoipa",
+ "utoipa-swagger-ui",
+]
+
+[[package]]
+name = "context-os-migrate"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "app-core",
+ "avrag-storage-pg",
+ "dotenvy",
+ "telemetry",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "context-os-worker"
+version = "0.1.0"
+dependencies = [
+ "analytics",
+ "anyhow",
+ "app-billing",
+ "app-bootstrap",
+ "app-core",
+ "async-trait",
+ "avrag-billing",
+ "avrag-cache-redis",
+ "avrag-llm",
+ "avrag-rag-core-ports",
+ "avrag-retrieval-data-plane",
+ "avrag-storage-pg",
+ "avrag-storage-pgvector",
+ "base64",
+ "chrono",
+ "common",
+ "contracts",
+ "dotenvy",
+ "hex",
+ "ingestion",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "sqlx",
+ "telemetry",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]

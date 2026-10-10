@@ -1,11 +1,11 @@
 //! Preflight guards for product E2E smoke ingest safety.
 
-/// Panic when non-test avrag-worker processes are running.
+/// Panic when non-test context-os-worker processes are running.
 pub fn assert_no_external_workers() {
     let output = std::process::Command::new("pgrep")
-        .args(["-af", "avrag-worker"])
+        .args(["-af", "context-os-worker"])
         .output()
-        .unwrap_or_else(|error| panic!("failed to run pgrep -af avrag-worker: {error}"));
+        .unwrap_or_else(|error| panic!("failed to run pgrep -af context-os-worker: {error}"));
 
     if !output.status.success() {
         // pgrep exits 1 when no process matched.
@@ -26,10 +26,10 @@ pub fn assert_no_external_workers() {
             continue;
         }
         // Only real worker binaries (debug/release or bare name as argv0).
-        let is_worker_bin = line.contains("target/debug/avrag-worker")
-            || line.contains("target/release/avrag-worker")
+        let is_worker_bin = line.contains("target/debug/context-os-worker")
+            || line.contains("target/release/context-os-worker")
             || line.split_whitespace().any(|tok| {
-                tok == "avrag-worker" || tok.ends_with("/avrag-worker")
+                tok == "context-os-worker" || tok.ends_with("/context-os-worker")
             });
         if !is_worker_bin {
             continue;
@@ -43,9 +43,9 @@ pub fn assert_no_external_workers() {
     }
 
     panic!(
-        "[product_e2e preflight] found external avrag-worker process(es):\n{}\n\
+        "[product_e2e preflight] found external context-os-worker process(es):\n{}\n\
          Stop them before smoke ingest to avoid queue races.\n\
-         Suggested fix: pkill -f avrag-worker",
+         Suggested fix: pkill -f context-os-worker",
         offenders.join("\n")
     );
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start/stop/status for Context-OS Client product processes (avrag-api + avrag-worker)
+# Start/stop/status for Context-OS Client product processes (context-os-api + context-os-worker)
 # against the local data plane (desktop/runtime/client.env).
 #
 # API listens on 127.0.0.1:18080 by default (offset from product-dev 8080).
@@ -104,18 +104,18 @@ find_bin() {
 
 ensure_bins() {
   local api_bin worker_bin
-  if api_bin="$(find_bin avrag-api)" && worker_bin="$(find_bin avrag-worker)"; then
+  if api_bin="$(find_bin context-os-api)" && worker_bin="$(find_bin context-os-worker)"; then
     echo "$api_bin|$worker_bin"
     return 0
   fi
-  log "binaries missing — building avrag-api + avrag-worker (release, jobs=${CARGO_BUILD_JOBS:-2})…"
+  log "binaries missing — building context-os-api + context-os-worker (release, jobs=${CARGO_BUILD_JOBS:-2})…"
   (
     cd "$AVRAG_DIR"
     export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
-    cargo build --release -p avrag-api -p avrag-worker
+    cargo build --release -p context-os-api -p context-os-worker
   )
-  api_bin="$(find_bin avrag-api)" || die "avrag-api binary not found after build"
-  worker_bin="$(find_bin avrag-worker)" || die "avrag-worker binary not found after build"
+  api_bin="$(find_bin context-os-api)" || die "context-os-api binary not found after build"
+  worker_bin="$(find_bin context-os-worker)" || die "context-os-worker binary not found after build"
   echo "$api_bin|$worker_bin"
 }
 
@@ -140,7 +140,7 @@ load_env() {
   # Migrations already applied by stack ensure; avoid double work on every API boot.
   export AVRAG_RUN_MIGRATIONS="${AVRAG_RUN_MIGRATIONS_PRODUCT:-false}"
   export REDIS_ADDR="${CLIENT_REDIS_HOST:-127.0.0.1}:${CLIENT_REDIS_PORT:-6380}"
-  export RUST_LOG="${RUST_LOG:-info,avrag_api=info,avrag_worker=info}"
+  export RUST_LOG="${RUST_LOG:-info,context_os_api=info,context_os_worker=info}"
 }
 
 wait_api() {
@@ -177,7 +177,7 @@ start_procs() {
     api_bin="${bins%%|*}"
     worker_bin="${bins##*|}"
 
-    log "starting avrag-api → $AVRAG_API_ADDR ($api_bin)"
+    log "starting context-os-api → $AVRAG_API_ADDR ($api_bin)"
     (
       cd "$AVRAG_DIR"
       set -a
@@ -189,7 +189,7 @@ start_procs() {
       export AVRAG_API_ADDR AVRAG_PUBLIC_BASE_URL AVRAG_OBJECT_ROOT
       export AVRAG_RUN_MIGRATIONS="${AVRAG_RUN_MIGRATIONS_PRODUCT:-false}"
       export REDIS_ADDR="${CLIENT_REDIS_HOST:-127.0.0.1}:${CLIENT_REDIS_PORT:-6380}"
-      export RUST_LOG="${RUST_LOG:-info,avrag_api=info}"
+      export RUST_LOG="${RUST_LOG:-info,context_os_api=info}"
       # Re-assert data plane after monorepo .env (client wins).
       # shellcheck disable=SC1090
       set -a; source "$ENV_FILE"; set +a
@@ -208,7 +208,7 @@ start_procs() {
     local bins2 worker_bin2
     bins2="$(ensure_bins)"
     worker_bin2="${bins2##*|}"
-    log "starting avrag-worker ($worker_bin2)"
+    log "starting context-os-worker ($worker_bin2)"
     (
       cd "$AVRAG_DIR"
       set -a
@@ -220,7 +220,7 @@ start_procs() {
       export AVRAG_API_ADDR AVRAG_PUBLIC_BASE_URL AVRAG_OBJECT_ROOT
       export AVRAG_RUN_MIGRATIONS="${AVRAG_RUN_MIGRATIONS_PRODUCT:-false}"
       export REDIS_ADDR="${CLIENT_REDIS_HOST:-127.0.0.1}:${CLIENT_REDIS_PORT:-6380}"
-      export RUST_LOG="${RUST_LOG:-info,avrag_worker=info}"
+      export RUST_LOG="${RUST_LOG:-info,context_os_worker=info}"
       set -a; source "$ENV_FILE"; set +a
       export AVRAG_API_ADDR AVRAG_PUBLIC_BASE_URL AVRAG_OBJECT_ROOT
       export AVRAG_RUN_MIGRATIONS="${AVRAG_RUN_MIGRATIONS_PRODUCT:-false}"

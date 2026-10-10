@@ -4,7 +4,7 @@ import { LIVE_API_BASE, obtainLiveJwt } from './live-auth';
 
 const LIVE_ENABLED = process.env.LIVE_BACKEND === '1';
 
-test.skip(!LIVE_ENABLED, 'set LIVE_BACKEND=1 to run against a live avrag-api');
+test.skip(!LIVE_ENABLED, 'set LIVE_BACKEND=1 to run against a live context-os-api');
 
 function collectPageErrors(page: Page, allow: RegExp[] = []) {
   const errors: string[] = [];
@@ -29,7 +29,7 @@ async function gotoLive(page: Page, path: string, token?: string) {
   await page.goto(path, { waitUntil: 'domcontentloaded' });
 }
 
-test.describe('G5 live smoke（真实 avrag-api）', () => {
+test.describe('G5 live smoke（真实 context-os-api）', () => {
   test('J0 真实 Quick Chat 一轮', async ({ page, request }) => {
     const errors = collectPageErrors(page);
     const token = await obtainLiveJwt(request);

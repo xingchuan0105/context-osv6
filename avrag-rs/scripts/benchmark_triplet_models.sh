@@ -106,8 +106,8 @@ run_model() {
 }
 
 failures=0
-echo "Building avrag-worker (triplet LLM client) ..."
-cargo build -p avrag-worker -q
+echo "Building context-os-worker (triplet LLM client) ..."
+cargo build -p context-os-worker -q
 
 for spec in "${MODELS[@]}"; do
   if ! run_model "$spec"; then

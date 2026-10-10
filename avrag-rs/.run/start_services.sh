@@ -20,9 +20,9 @@ if [[ -n "${FORCE_ANSWER_LLM_TIMEOUT_MS:-}" ]]; then
   export ANSWER_LLM_TIMEOUT_MS="$FORCE_ANSWER_LLM_TIMEOUT_MS"
 fi
 
-nohup cargo run -p avrag-api > .run/api.log 2>&1 &
+nohup cargo run -p context-os-api > .run/api.log 2>&1 &
 echo $! > .run/api.pid
-nohup cargo run -p avrag-worker > .run/worker.log 2>&1 &
+nohup cargo run -p context-os-worker > .run/worker.log 2>&1 &
 echo $! > .run/worker.pid
 
 echo "started api=$(cat .run/api.pid) worker=$(cat .run/worker.pid) answer_timeout=${ANSWER_LLM_TIMEOUT_MS:-unset}"
