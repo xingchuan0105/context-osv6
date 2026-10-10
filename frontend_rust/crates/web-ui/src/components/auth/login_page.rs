@@ -78,7 +78,7 @@ pub fn LoginPage() -> impl IntoView {
                         navigate(&target, NavigateOptions::default());
                     }
                     Err(err) => {
-                        error.set(Some(tf_now("auth.loginFailedDetail", &[("error", &err.to_string())])));
+                        error.set(Some(tf_now("auth.loginFailedDetail", &[("error", &crate::errors::describe_transport(&err))])));
                     }
                 }
                 loading.set(false);

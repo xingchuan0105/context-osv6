@@ -81,7 +81,7 @@ fn SubscriptionCard() -> impl IntoView {
                     loading.set(false);
                 }
                 Err(err) => {
-                    error.set(Some(tf_now("usage.loadFailed", &[("error", &err.to_string())])));
+                    error.set(Some(tf_now("usage.loadFailed", &[("error", &crate::errors::describe_transport(&err))])));
                     loading.set(false);
                 }
             }
@@ -169,7 +169,7 @@ fn WalletCard() -> impl IntoView {
                     loading.set(false);
                 }
                 Err(err) => {
-                    error.set(Some(tf_now("usage.loadFailed", &[("error", &err.to_string())])));
+                    error.set(Some(tf_now("usage.loadFailed", &[("error", &crate::errors::describe_transport(&err))])));
                     loading.set(false);
                 }
             }
@@ -240,7 +240,7 @@ fn UsageSection() -> impl IntoView {
                     loading.set(false);
                 }
                 (Err(err), _, _) | (_, Err(err), _) | (_, _, Err(err)) => {
-                    error.set(Some(tf_now("usage.loadFailed", &[("error", &err.to_string())])));
+                    error.set(Some(tf_now("usage.loadFailed", &[("error", &crate::errors::describe_transport(&err))])));
                     loading.set(false);
                 }
             }

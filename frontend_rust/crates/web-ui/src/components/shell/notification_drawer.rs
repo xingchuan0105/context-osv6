@@ -56,7 +56,7 @@ impl Notifications {
                     state.items.set(resp.notifications);
                     state.fetched.set(true);
                 }
-                Err(err) => state.error.set(Some(err.to_string())),
+                Err(err) => state.error.set(Some(crate::errors::describe_transport(&err))),
             }
             state.loading.set(false);
         });
@@ -76,7 +76,7 @@ impl Notifications {
                         row.read_at = Some("read".to_string());
                     }
                 }),
-                Err(err) => state.error.set(Some(err.to_string())),
+                Err(err) => state.error.set(Some(crate::errors::describe_transport(&err))),
             }
         });
     }

@@ -53,7 +53,7 @@ pub fn TopupPage() -> impl IntoView {
             let client = BrowserRestClient::new(&poc_api_base(), Some(tok));
             match client.get_wallet_balance().await {
                 Ok(w) => wallet.set(Some(w)),
-                Err(err) => load_error.set(Some(err.to_string())),
+                Err(err) => load_error.set(Some(crate::errors::describe_transport(&err))),
             }
             match client.list_topup_packs().await {
                 Ok(list) => {
@@ -62,7 +62,7 @@ pub fn TopupPage() -> impl IntoView {
                     }
                     packs.set(list);
                 }
-                Err(err) => load_error.set(Some(err.to_string())),
+                Err(err) => load_error.set(Some(crate::errors::describe_transport(&err))),
             }
             loading.set(false);
         });
@@ -109,7 +109,7 @@ pub fn TopupPage() -> impl IntoView {
                     }
                 }
                 Err(err) => {
-                    submit_error.set(Some(err.to_string()));
+                    submit_error.set(Some(crate::errors::describe_transport(&err)));
                     pay_state.set("failed".into());
                 }
             }

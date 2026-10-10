@@ -85,7 +85,7 @@ pub fn RegisterPage() -> impl IntoView {
                         navigate("/chat", NavigateOptions::default());
                     }
                     Err(err) => {
-                        error.set(Some(tf_now("auth.registerFailedDetail", &[("error", &err.to_string())])));
+                        error.set(Some(tf_now("auth.registerFailedDetail", &[("error", &crate::errors::describe_transport(&err))])));
                     }
                 }
                 loading.set(false);

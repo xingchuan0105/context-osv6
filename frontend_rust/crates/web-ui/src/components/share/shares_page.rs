@@ -59,7 +59,7 @@ pub fn SharesPage() -> impl IntoView {
                     loading.set(false);
                 }
                 Err(err) => {
-                    error.set(Some(err.to_string()));
+                    error.set(Some(crate::errors::describe_transport(&err)));
                     loading.set(false);
                 }
             }

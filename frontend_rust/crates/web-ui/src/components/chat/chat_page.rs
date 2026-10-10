@@ -388,7 +388,7 @@ pub fn ChatPage(
             }
             match result {
                 Ok(list) => workspaces.set(list.workspaces),
-                Err(err) => workspaces_error.set(Some(err.to_string())),
+                Err(err) => workspaces_error.set(Some(crate::errors::describe_transport(&err))),
             }
             workspaces_loading.set(false);
         });
@@ -728,7 +728,7 @@ pub fn ChatPage(
                                 rail_action_busy.set(false);
                                 match result {
                                     Ok(_) => spawn_refresh_sessions(model, Some(tok), None, Some(workspaces_gen)),
-                                    Err(err) => rail_action_error.set(Some(err.to_string())),
+                                    Err(err) => rail_action_error.set(Some(crate::errors::describe_transport(&err))),
                                 }
                             });
                         })/>
@@ -809,7 +809,7 @@ pub fn ChatPage(
                                                 NavigateOptions { scroll: false, ..Default::default() },
                                             );
                                         }
-                                        Err(err) => rail_action_error.set(Some(err.to_string())),
+                                        Err(err) => rail_action_error.set(Some(crate::errors::describe_transport(&err))),
                                     }
                                 });
                                 }
@@ -1452,7 +1452,7 @@ pub fn ChatPage(
                                             project_store.refresh_gen.update(|n| *n += 1);
                                             rename_project.set(None);
                                         }
-                                        Err(err) => rail_action_error.set(Some(err.to_string())),
+                                        Err(err) => rail_action_error.set(Some(crate::errors::describe_transport(&err))),
                                     }
                                 });
                             })>
@@ -1494,7 +1494,7 @@ pub fn ChatPage(
                                                 navigate("/chat", NavigateOptions { scroll: false, ..Default::default() });
                                             }
                                         }
-                                        Err(err) => rail_action_error.set(Some(err.to_string())),
+                                        Err(err) => rail_action_error.set(Some(crate::errors::describe_transport(&err))),
                                     }
                                 });
                             })>
@@ -1536,7 +1536,7 @@ pub fn ChatPage(
                                             spawn_refresh_sessions(model, Some(tok), None, Some(workspaces_gen));
                                             rename_session.set(None);
                                         }
-                                        Err(err) => rail_action_error.set(Some(err.to_string())),
+                                        Err(err) => rail_action_error.set(Some(crate::errors::describe_transport(&err))),
                                     }
                                 });
                             })>
@@ -1591,7 +1591,7 @@ pub fn ChatPage(
                                                 navigate(&dest, NavigateOptions { scroll: false, ..Default::default() });
                                             }
                                         }
-                                        Err(err) => delete_session_error.set(Some(err.to_string())),
+                                        Err(err) => delete_session_error.set(Some(crate::errors::describe_transport(&err))),
                                     }
                                 });
                             })>
@@ -2209,7 +2209,7 @@ fn spawn_refresh_sessions(
                 if let Some((error, loading)) = report {
                     error.set(Some(crate::i18n::tf_now(
                         "chat.loadSessionFailed",
-                        &[("error", &err.to_string())],
+                        &[("error", &crate::errors::describe_transport(&err))],
                     )));
                     loading.set(false);
                 }

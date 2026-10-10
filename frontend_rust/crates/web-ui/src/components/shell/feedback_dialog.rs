@@ -42,7 +42,7 @@ pub fn FeedbackDialog(open: RwSignal<bool>) -> impl IntoView {
                     sent.set(true);
                     message.set(String::new());
                 }
-                Err(err) => error.set(Some(err.to_string())),
+                Err(err) => error.set(Some(crate::errors::describe_transport(&err))),
             }
             sending.set(false);
         });

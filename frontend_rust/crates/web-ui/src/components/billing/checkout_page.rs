@@ -54,7 +54,7 @@ pub fn CheckoutPage() -> impl IntoView {
             let client = BrowserRestClient::new(&poc_api_base(), tok);
             match client.get_billing_plans().await {
                 Ok(resp) => plans.set(resp.plans),
-                Err(err) => error.set(Some(err.to_string())),
+                Err(err) => error.set(Some(crate::errors::describe_transport(&err))),
             }
             loading.set(false);
         });
@@ -119,7 +119,7 @@ pub fn CheckoutPage() -> impl IntoView {
                     }
                 }
                 Err(err) => {
-                    error.set(Some(err.to_string()));
+                    error.set(Some(crate::errors::describe_transport(&err)));
                     pay_state.set("failed".into());
                 }
             }

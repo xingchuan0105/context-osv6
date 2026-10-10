@@ -215,7 +215,7 @@ pub fn SearchPalette(
                                 Default::default(),
                             );
                         }
-                        Err(err) => palette_error.set(Some(err.to_string())),
+                        Err(err) => palette_error.set(Some(crate::errors::describe_transport(&err))),
                     }
                 });
             }

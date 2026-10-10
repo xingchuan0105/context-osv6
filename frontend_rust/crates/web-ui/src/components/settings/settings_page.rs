@@ -194,7 +194,7 @@ fn ProfilePanel() -> impl IntoView {
                                 web_sdk::write_browser_auth(&web_sdk::PersistedAuth { token: tok, user });
                                 toaster.push(t_now("settings.profileSaved"));
                             }
-                            Err(err) => error.set(Some(i18n.tf("settings.profileSaveFailed", &[("error", &err.to_string())]))),
+                            Err(err) => error.set(Some(i18n.tf("settings.profileSaveFailed", &[("error", &crate::errors::describe_transport(&err))]))),
                         }
                         busy.set(false);
                     });

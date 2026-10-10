@@ -58,7 +58,7 @@ pub fn InvitePage() -> impl IntoView {
                                             let client = web_sdk::BrowserRestClient::new(&crate::api_base::poc_api_base(), Some(tok));
                                             match client.accept_workspace_invite(&wid, &mid).await {
                                                 Ok(()) => navigate(&format!("/chat/p/{wid}"), NavigateOptions::default()),
-                                                Err(err) => error.set(Some(i18n.tf("invite.failed", &[("error", &err.to_string())]))),
+                                                Err(err) => error.set(Some(i18n.tf("invite.failed", &[("error", &crate::errors::describe_transport(&err))]))),
                                             }
                                             busy.set(false);
                                         });

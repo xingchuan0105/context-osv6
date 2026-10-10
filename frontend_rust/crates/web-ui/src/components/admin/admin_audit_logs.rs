@@ -152,7 +152,7 @@ pub fn AdminAuditLogsPage() -> impl IntoView {
         leptos::task::spawn_local(async move {
             match admin_client(&tok).get_admin_audit_logs_csv(&query).await {
                 Ok(bytes) => trigger_csv_download(&bytes, "audit-logs.csv"),
-                Err(err) => state.set_error(i18n.tf("admin.auditLogs.exportFailed", &[("error", &err.to_string())])),
+                Err(err) => state.set_error(i18n.tf("admin.auditLogs.exportFailed", &[("error", &crate::errors::describe_transport(&err))])),
             }
         });
     };

@@ -2775,6 +2775,14 @@
     "en": "Name",
     "zh": "名称"
   },
+  "errors.endpointMismatch": {
+    "en": "Endpoint returned a non-data response (HTTP {status}). The backend URL may be unset or pointing at the web server — check it and retry.",
+    "zh": "接口返回非数据响应（HTTP {status}）——后端地址可能未配置或指向了页面服务，请检查后重试。"
+  },
+  "errors.networkFailed": {
+    "en": "Network request failed. Check your connection or the backend service and retry.",
+    "zh": "网络连接失败，请检查网络或后端服务后重试。"
+  },
   "feedback.kind.bug": {
     "en": "Report a bug",
     "zh": "报告问题"

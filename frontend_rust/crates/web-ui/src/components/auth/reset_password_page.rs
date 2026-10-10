@@ -48,7 +48,7 @@ pub fn ResetPasswordRequestPage() -> impl IntoView {
                         );
                     }
                     Err(err) => {
-                        error.set(Some(tf_now("auth.resetSendFailedDetail", &[("error", &err.to_string())])));
+                        error.set(Some(tf_now("auth.resetSendFailedDetail", &[("error", &crate::errors::describe_transport(&err))])));
                     }
                 }
                 loading.set(false);
@@ -132,7 +132,7 @@ pub fn ResetPasswordVerifyPage() -> impl IntoView {
                         );
                     }
                     Err(err) => {
-                        error.set(Some(tf_now("auth.resetVerifyFailedDetail", &[("error", &err.to_string())])));
+                        error.set(Some(tf_now("auth.resetVerifyFailedDetail", &[("error", &crate::errors::describe_transport(&err))])));
                     }
                 }
                 loading.set(false);
@@ -230,7 +230,7 @@ pub fn ResetPasswordConfirmPage() -> impl IntoView {
                         });
                     }
                     Err(err) => {
-                        error.set(Some(tf_now("auth.resetFailedDetail", &[("error", &err.to_string())])));
+                        error.set(Some(tf_now("auth.resetFailedDetail", &[("error", &crate::errors::describe_transport(&err))])));
                     }
                 }
                 loading.set(false);

@@ -151,7 +151,7 @@ fn AppRailContent(
                             Ok(resp) => {
                                 navigate(&format!("/chat/p/{}?panel=sources", resp.workspace.id), Default::default());
                             }
-                            Err(err) => rail_error.set(Some(err.to_string())),
+                            Err(err) => rail_error.set(Some(crate::errors::describe_transport(&err))),
                         }
                     });
                 }>

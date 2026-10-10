@@ -298,7 +298,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
             if wid_signal.try_get_untracked().as_deref() != Some(wid2.as_str()) { return; }
             match result {
                 Ok(s) => settings.set(Some(s)),
-                Err(err) => settings_error.set(Some(err.to_string())),
+                Err(err) => settings_error.set(Some(crate::errors::describe_transport(&err))),
             }
             settings_loading.set(false);
         });
@@ -351,7 +351,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                 .await;
             match result {
                 Ok(resp) => analytics.set(Some(resp)),
-                Err(err) => analytics_error.set(Some(err.to_string())),
+                Err(err) => analytics_error.set(Some(crate::errors::describe_transport(&err))),
             }
             analytics_loading.set(false);
         });
@@ -445,7 +445,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
             };
             match run.await {
                 Ok(()) => refresh_settings(wid),
-                Err(err) => action_error.set(Some(err.to_string())),
+                Err(err) => action_error.set(Some(crate::errors::describe_transport(&err))),
             }
             busy.set(false);
         });
@@ -479,7 +479,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                     action_msg.set(Some(crate::i18n::t_now("shareCenter.regenerateSuccess")));
                     refresh_settings(wid);
                 }
-                Err(err) => action_error.set(Some(err.to_string())),
+                Err(err) => action_error.set(Some(crate::errors::describe_transport(&err))),
             }
             busy.set(false);
         });
@@ -543,7 +543,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                         members.set(Some(resp.members));
                     }
                 }
-                Err(err) => invite_error.set(Some(err.to_string())),
+                Err(err) => invite_error.set(Some(crate::errors::describe_transport(&err))),
             }
             busy.set(false);
         });
@@ -562,7 +562,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                         members.set(Some(resp.members));
                     }
                 }
-                Err(err) => action_error.set(Some(err.to_string())),
+                Err(err) => action_error.set(Some(crate::errors::describe_transport(&err))),
             }
             busy.set(false);
         });

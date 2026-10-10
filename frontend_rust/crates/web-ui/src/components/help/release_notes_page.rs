@@ -15,6 +15,21 @@ pub struct ReleaseEntry {
 
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
+        date: "2026-10-09",
+        group_zh: "界面修复与语言覆盖",
+        group_en: "UI fixes & locale coverage",
+        items_zh: &[
+            "管理后台整面中英双语；帮助中心长文指南补齐英文版",
+            "修复分享、帮助、用量等页面主内容被挤出视口的布局回归",
+            "顶栏图标垂直对齐、文档名与状态行左缘对齐，分段页签与页头入口圆角收敛",
+        ],
+        items_en: &[
+            "Admin console is fully bilingual; the long-form help guide now ships in English",
+            "Fixed a layout regression that pushed main content below the viewport on share, help and usage pages",
+            "Top-bar icons are vertically centered; file names align with status rows; segmented tabs and header entries use softer corners",
+        ],
+    },
+    ReleaseEntry {
         date: "2026-09-29",
         group_zh: "信息架构与导航",
         group_en: "IA & navigation",

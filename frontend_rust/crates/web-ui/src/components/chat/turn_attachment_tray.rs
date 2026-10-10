@@ -103,7 +103,7 @@ pub fn TurnAttachmentTray(
                         Err(err) => {
                             error.set(Some(i18n.tf(
                                 "chat.attachmentFailed",
-                                &[("name", &file.name()), ("error", &err.to_string())],
+                                &[("name", &file.name()), ("error", &crate::errors::describe_transport(&err))],
                             )));
                             break;
                         }

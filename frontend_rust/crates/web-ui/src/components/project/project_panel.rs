@@ -128,7 +128,7 @@ fn run_project_action(
                 success.run(());
                 store.refresh_gen.update(|n| *n += 1);
             }
-            Err(err) => store.action_error.set(Some(err.to_string())),
+            Err(err) => store.action_error.set(Some(crate::errors::describe_transport(&err))),
         }
     });
 }
@@ -241,7 +241,7 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                     store.documents.set(docs);
                     store.notes.set(ws_notes);
                 }
-                Err(err) => store.load_error.set(Some(err.to_string())),
+                Err(err) => store.load_error.set(Some(crate::errors::describe_transport(&err))),
             }
             store.loading.set(false);
         });
@@ -318,7 +318,7 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
             }
             match result {
                 Ok(data) => store.preview.set(Some(data.content)),
-                Err(err) => store.preview_error.set(Some(err.to_string())),
+                Err(err) => store.preview_error.set(Some(crate::errors::describe_transport(&err))),
             }
             store.preview_loading.set(false);
         });
