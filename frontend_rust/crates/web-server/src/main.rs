@@ -64,6 +64,18 @@ async fn main() {
                 .precompressed_br(),
         );
 
+    // /style/* 无内容指纹，禁启发式缓存：每次协商验证，未变更走 304
+    let style = ServiceBuilder::new()
+        .layer(SetResponseHeaderLayer::overriding(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("no-cache"),
+        ))
+        .service(
+            ServeDir::new(site_root.join("style"))
+                .precompressed_gzip()
+                .precompressed_br(),
+        );
+
     let app = Router::new()
         .route("/healthz", get(healthz))
         .route("/llms.txt", get(llms_txt))
@@ -73,6 +85,7 @@ async fn main() {
             get(third_party_notices_md),
         )
         .nest_service("/pkg", pkg)
+        .nest_service("/style", style)
         .leptos_routes(&leptos_options, routes, {
             let options = leptos_options.clone();
             move || shell(options.clone())
