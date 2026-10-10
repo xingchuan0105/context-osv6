@@ -32,6 +32,9 @@ pub enum TransportError {
     Cancelled,
     #[error("Transport unavailable: {0}")]
     Unavailable(String),
+    /// 服务端应用层错误文案（信封 success:false / 错误体 message），原样面向用户。
+    #[error("{0}")]
+    Server(String),
 }
 
 #[cfg(target_arch = "wasm32")]

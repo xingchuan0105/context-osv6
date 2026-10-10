@@ -739,7 +739,7 @@ mod wasm_request {
         let text = JsFuture::from(promise)
             .await
             .map_err(network_error)?;
-        text.as_string().ok_or_else(|| TransportError::Network("response body was not text".into()))
+        text.as_string().ok_or_else(|| TransportError::Framing("response body was not text".into()))
     }
 
     fn network_error(value: wasm_bindgen::JsValue) -> TransportError {

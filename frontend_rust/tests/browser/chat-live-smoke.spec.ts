@@ -5,7 +5,7 @@ import { LIVE_API_BASE, obtainLiveJwt } from './live-auth';
 const LIVE_ENABLED = process.env.LIVE_BACKEND === '1';
 const API_BASE = LIVE_API_BASE;
 
-test.skip(!LIVE_ENABLED, 'set LIVE_BACKEND=1 to run against a live avrag-api');
+test.skip(!LIVE_ENABLED, 'set LIVE_BACKEND=1 to run against a live context-os-api');
 
 async function gotoChat(page: Page, apiBase: string, path = '/chat') {
   await page.addInitScript((base) => {
@@ -46,7 +46,9 @@ test.describe('live backend smoke', () => {
     await seedNextAuth(page, token);
     await gotoChat(page, API_BASE);
 
-    await page.getByTestId('composer-input').fill('只回答：pong');
+    // 需要足够长的回答让 live-answer 流式窗口可观测：
+    // 「只回答：pong」会在首个 token 与 done 间极速完成，轮询只能见到空气泡。
+    await page.getByTestId('composer-input').fill('用三句话解释为什么会下雨。');
     await page.getByTestId('send-button').click();
 
     await expect(page).toHaveURL(/\/chat\/[0-9a-fA-F-]{8,}$/, { timeout: 60_000 });

@@ -75,7 +75,9 @@ test('real long answer grows before completion and survives history reload', asy
   await expect.poll(async () => (await page.getByTestId('live-answer').innerText()).length, {timeout:20000}).toBeGreaterThan(firstLength+80);
   await expect(page.getByTestId('stop-button')).toBeVisible();
   await expect(page.getByTestId('live-answer')).toHaveCount(0, {timeout:150000});
-  const answer = await assistantAnswer(page).innerText();
+  // 只取正文容器：innerText 含角色名/操作行（复制/赞/踩/重新生成），
+  // 而 reload 后操作行的拼接形式不同，会污染尾部切片断言。
+  const answer = await assistantAnswer(page).locator('.chat-message-content').innerText();
   expect(answer.split(/\s+/).length).toBeGreaterThan(1000);
   const events = (await stream.text()).split('\n').filter(line => line.startsWith('data:')).map(line => JSON.parse(line.slice(5)));
   expect(events.filter(event => event.event === 'error')).toEqual([]);
@@ -145,7 +147,10 @@ test('real workspace note persists and uploaded source becomes searchable', asyn
   await page.getByTestId('composer-input').fill('According to the source, where was the Cedar equipment inspected?');
   await page.getByTestId('send-button').click();
   await expect(assistantAnswer(page)).toContainText('Amber Dock', {timeout:120000});
-  const nested = page.locator('.rail-project-sessions');
+  // .rail-project-sessions 每个项目各渲染一份（折叠的列表只是 hidden，
+  // 子项仍在 DOM）。按 data-project-id 收窄到本工作区的嵌套列表。
+  const workspaceId = new URL(url).pathname.split('/').at(-1)!;
+  const nested = page.locator(`.rail-project[data-project-id="${workspaceId}"] .rail-project-sessions`);
   await expect(nested.getByTestId('session-item')).toHaveCount(1);
   await page.screenshot({path:`${evidence}/workspace-answer.png`});
   await page.reload({waitUntil:'networkidle'});

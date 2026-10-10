@@ -12,7 +12,8 @@ pub const ROUTE_FAMILIES: &[RouteFamily] = &[
     RouteFamily { id: "chat", href: "/chat" },
     RouteFamily { id: "settings", href: "/settings" },
 
-    RouteFamily { id: "billing", href: "/settings?tab=billing" },
+    // 计费 tab 已从设置移除（PRODUCT_IA 2026-09-29）；套餐/钱包/用量归 /usage。
+    RouteFamily { id: "billing", href: "/usage" },
     RouteFamily { id: "pricing", href: "/pricing" },
     RouteFamily { id: "topup", href: "/topup" },
     RouteFamily { id: "help", href: "/help" },

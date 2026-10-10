@@ -15,6 +15,17 @@ pub struct ReleaseEntry {
 
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
+        date: "2026-10-11",
+        group_zh: "分享中心",
+        group_en: "Share center",
+        items_zh: &[
+            "分享中心对接真实服务契约：链接/统计/访问日志恢复读取，开链、复制、撤销全链路可用",
+        ],
+        items_en: &[
+            "Share center now speaks the real service contract: link, analytics, and access logs load again; enable, copy, and revoke work end to end",
+        ],
+    },
+    ReleaseEntry {
         date: "2026-10-10",
         group_zh: "对话编辑",
         group_en: "Chat editing",

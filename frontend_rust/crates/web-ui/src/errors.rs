@@ -10,6 +10,7 @@ pub fn describe_transport(err: &TransportError) -> String {
             tf_now("errors.endpointMismatch", &[("status", &status.to_string())])
         }
         TransportError::Network(_) => t_now("errors.networkFailed"),
+        TransportError::Server(_) => err.to_string(),
         _ => err.to_string(),
     }
 }

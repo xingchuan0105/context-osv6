@@ -703,6 +703,11 @@ test.describe('浏览器聊天旅程（Gate C/D）', () => {
 });
 
 test.describe('Chat 呈现（E5.3 / G5.3）', () => {
+  test.beforeEach(async ({ request }) => {
+    // 持久化 fixture 的消息库跨用例累积，编辑重发断言依赖干净的会话历史。
+    await request.post(`${FIXTURE_BASE}/admin/reset`);
+  });
+
   test('空态 hero、紧凑输入区与移动会话抽屉', async ({ page }) => {
     const errors = collectPageErrors(page);
     await gotoChat(page, FIXTURE_BASE);
@@ -761,6 +766,67 @@ test.describe('Chat 呈现（E5.3 / G5.3）', () => {
 
     await page.getByTestId('edit-user-message').click();
     await expect(page.getByTestId('composer-input')).toHaveValue('呈现对齐');
+    expect(errors).toEqual([]);
+  });
+
+  test('编辑并重发：确认框给出丢弃条数，服务端截断后改写轮次入库', async ({ page, request }) => {
+    const errors = collectPageErrors(page);
+    await gotoChat(page, `${FIXTURE_BASE}/case/e53`);
+    await page.getByTestId('composer-input').fill('原始提问');
+    await page.getByTestId('send-button').click();
+    await expect(assistantAnswer(page)).toBeVisible({ timeout: 15_000 });
+
+    // 流落终后服务端 id 回填，刚发送的用户消息出现编辑入口
+    await expect(page.getByTestId('edit-user-message')).toBeVisible();
+    await page.getByTestId('edit-user-message').click();
+    await expect(page.getByTestId('edit-pending-hint')).toBeVisible();
+    await expect(page.getByTestId('composer-input')).toHaveValue('原始提问');
+
+    // 改写后发送被确认框拦截：丢弃目标消息及其后 1 条回答
+    await page.getByTestId('composer-input').fill('改写后提问');
+    await page.getByTestId('send-button').click();
+    const dialog = page.getByTestId('edit-resend-dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('其后 1 条');
+    await expect(dialog).toContainText('不可撤销');
+    await page.getByTestId('edit-resend-confirm').click();
+
+    // 服务端截断成功才本地同步并重发；终态只剩改写轮次
+    await expect(assistantAnswer(page)).toBeVisible({ timeout: 15_000 });
+    const messages = page.locator("[data-testid='chat-message']");
+    await expect(messages).toHaveCount(2);
+    await expect(messages.nth(0)).toHaveAttribute('data-role', 'user');
+    await expect(messages.nth(0)).toContainText('改写后提问');
+    await expect(messages.nth(1)).toHaveAttribute('data-role', 'assistant');
+
+    // fixture 持久层确认：原始轮次已删除，仅余改写后的一对消息
+    await expect(page).toHaveURL(/\/chat\/sess-e53-1$/);
+    const wire = await (
+      await request.get(`${FIXTURE_BASE}/api/v1/chat/sessions/sess-e53-1/messages`)
+    ).json();
+    expect(wire.messages).toHaveLength(2);
+    expect(wire.messages[0].role).toBe('user');
+    expect(wire.messages[0].content).toBe('改写后提问');
+    expect(wire.messages[1].role).toBe('assistant');
+    expect(errors).toEqual([]);
+  });
+
+  test('编辑意图可取消，放弃后不拦截发送、历史不变', async ({ page, request }) => {
+    const errors = collectPageErrors(page);
+    await gotoChat(page, `${FIXTURE_BASE}/case/e53`);
+    await page.getByTestId('composer-input').fill('第一条');
+    await page.getByTestId('send-button').click();
+    await expect(assistantAnswer(page)).toBeVisible({ timeout: 15_000 });
+
+    await page.getByTestId('edit-user-message').click();
+    await expect(page.getByTestId('edit-pending-hint')).toBeVisible();
+    await page.getByTestId('cancel-edit').click();
+    await expect(page.getByTestId('edit-pending-hint')).toHaveCount(0);
+
+    await page.getByTestId('composer-input').fill('第二条');
+    await page.getByTestId('send-button').click();
+    await expect(page.getByTestId('edit-resend-dialog')).toBeHidden();
+    await expect(page.locator("[data-testid='chat-message']")).toHaveCount(4);
     expect(errors).toEqual([]);
   });
 

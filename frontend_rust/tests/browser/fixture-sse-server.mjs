@@ -87,11 +87,22 @@ let workspaceNotesState = [
 ];
 
 // 分享中心夹具：settings/members 可变状态，POST/PUT/DELETE 端点驱动。
+// 形状对齐 avrag-rs GET /share/settings：多 token + members + 限额字段。
 let shareSettingsState = {
-  share_token: 'tok-valid-123',
-  access_level: 'read_only',
-  expires_at: null,
+  access_level: 'link',
   allow_download: true,
+  anon_question_limit: 10,
+  member_question_limit: null,
+  share_tokens: [
+    {
+      token: 'tok-valid-123',
+      access_level: 'read',
+      expires_at: null,
+      revoked_at: null,
+      access_count: 3,
+    },
+  ],
+  members: [],
 };
 let membersState = [
   {
@@ -293,6 +304,48 @@ function sessionMessagesFor(id, withHistory) {
   return truncateState.get(id);
 }
 
+function sessionWithHistory(id) {
+  return id === 'sess-history';
+}
+
+// 成功轮次落库：新发消息要能被 GET /messages 读到（前端流落终后按此回填 id）。
+// 用户消息 id 走独立计数器，助手 id 沿用事件里发出的 message_id（前后一致）。
+let nextMessageId = 900;
+
+function persistTurn(sessionId, assistantId, assistantContent) {
+  const query = state.lastChatBody && state.lastChatBody.query;
+  const list = sessionMessagesFor(sessionId, sessionWithHistory(sessionId));
+  const now = new Date().toISOString();
+  list.push({
+    id: nextMessageId++,
+    session_id: sessionId,
+    role: 'user',
+    content: typeof query === 'string' ? query : '',
+    answer_blocks: [],
+    citations: [],
+    created_at: now,
+  });
+  list.push({
+    id: assistantId,
+    session_id: sessionId,
+    role: 'assistant',
+    content: assistantContent,
+    answer_blocks: [],
+    citations: [],
+    created_at: now,
+  });
+}
+
+// 罐装流的 done 元数据（session/message_id/answer）从 wire 解析一次，供落库用。
+const fixtureDone = (() => {
+  const m = /event: done\ndata: (.+)\n/.exec(wire);
+  try {
+    return JSON.parse(m[1]);
+  } catch {
+    return null;
+  }
+})();
+
 function sessionJson(id, title) {
   return {
     id,
@@ -374,6 +427,9 @@ function streamFixture(req, res, url) {
     if (i >= pieces.length) {
       finished = true;
       clearInterval(timer);
+      if (fixtureDone) {
+        persistTurn(fixtureDone.session_id, fixtureDone.message_id, fixtureDone.payload.answer);
+      }
       res.end();
       return;
     }
@@ -441,6 +497,7 @@ function streamMarkdown(req, res) {
       },
     })}\n\n`,
   );
+  persistTurn('sess-md-1', 41, body);
   res.end();
 }
 
@@ -485,6 +542,7 @@ function streamShortOk(req, res, sessionId) {
       },
     })}\n\n`,
   );
+  persistTurn(sessionId, 51, '已收到。');
   res.end();
 }
 
@@ -547,6 +605,7 @@ function streamProgress(req, res) {
       },
     })}\n\n`,
   );
+  persistTurn('sess-prog-1', 61, body);
   res.end();
 }
 
@@ -610,6 +669,7 @@ function streamCitations(req, res) {
       },
     })}\n\n`,
   );
+  persistTurn('sess-cite-1', 51, body);
   res.end();
 }
 
@@ -697,6 +757,7 @@ function streamE53(req, res) {
       },
     })}\n\n`,
   );
+  persistTurn('sess-e53-1', 71, body);
   res.end();
 }
 
@@ -1154,29 +1215,24 @@ const server = http.createServer((req, res) => {
     }
     const shareLogsMatch = pathname.match(/\/api\/v1\/workspaces\/([^/]+)\/share\/access-logs$/);
     if (shareLogsMatch) {
-      jsonOk(res, {
-        logs: [
-          {
-            id: 'l1',
-            visitor_id: 'visitor-88',
-            accessed_at: '2026-09-05T00:00:00Z',
-            action: 'view',
-          },
-        ],
-      });
+      jsonOk(res, [
+        {
+          id: 'l1',
+          workspace_id: 'ws-materials',
+          share_token: 'tok-valid-123',
+          action: 'view',
+          accessed_at: 1756965600,
+        },
+      ]);
       return;
     }
     const shareAnalyticsMatch = pathname.match(/\/api\/v1\/workspaces\/([^/]+)\/share\/analytics$/);
     if (shareAnalyticsMatch) {
-      jsonOk(res, {
-        total_views: 45,
-        total_unique_visitors: 18,
-        views_by_day: {
-          '2026-09-01': 10,
-          '2026-09-02': 15,
-          '2026-09-03': 20,
-        },
-      });
+      jsonOk(res, [
+        { token: 'tok-valid-123', access_level: 'read', total_views: 20, last_accessed_at: 1757224800, created_at: '2026-09-03T00:00:00Z' },
+        { token: 'tok-old-2', access_level: 'read', total_views: 15, last_accessed_at: 1756886400, created_at: '2026-09-02T00:00:00Z' },
+        { token: 'tok-old-1', access_level: 'read', total_views: 10, last_accessed_at: 1756800000, created_at: '2026-09-01T00:00:00Z' },
+      ]);
       return;
     }
     if (pathname.endsWith('/api/v1/documents') && url.searchParams.has('workspace_id')) {
@@ -1314,6 +1370,7 @@ const server = http.createServer((req, res) => {
   if (req.method === 'POST' && url.pathname === '/admin/reset') {
     state.aborted = false;
     truncateState.clear();
+    nextMessageId = 900;
     state.requests = 0;
     state.bytesWritten = 0;
     state.lastAuthorization = null;
@@ -1364,10 +1421,20 @@ const server = http.createServer((req, res) => {
       },
     ];
     shareSettingsState = {
-      share_token: 'tok-valid-123',
-      access_level: 'read_only',
-      expires_at: null,
+      access_level: 'link',
       allow_download: true,
+      anon_question_limit: 10,
+      member_question_limit: null,
+      share_tokens: [
+        {
+          token: 'tok-valid-123',
+          access_level: 'read',
+          expires_at: null,
+          revoked_at: null,
+          access_count: 3,
+        },
+      ],
+      members: [],
     };
     membersState = [
       {
@@ -1534,7 +1601,14 @@ const server = http.createServer((req, res) => {
     }
     const shareTokenDelete = url.pathname.match(/\/api\/v1\/workspaces\/([^/]+)\/share\/([^/]+)$/);
     if (shareTokenDelete) {
-      shareSettingsState.share_token = '';
+      // 后端 revoke 语义：标记 revoked_at；无存活 token 时 access_level 回落 private。
+      const tok = decodeURIComponent(shareTokenDelete[2]);
+      for (const t of shareSettingsState.share_tokens) {
+        if (t.token === tok) t.revoked_at = new Date().toISOString();
+      }
+      if (!shareSettingsState.share_tokens.some((t) => t.revoked_at === null)) {
+        shareSettingsState.access_level = 'private';
+      }
       jsonOk(res, {});
       return;
     }
@@ -1638,10 +1712,16 @@ const server = http.createServer((req, res) => {
     if (shareCreateMatch) {
       readBody(req).then((buf) => {
         const body = JSON.parse(buf.toString('utf8') || '{}');
-        shareSettingsState.share_token = `tok-${Date.now()}`;
-        shareSettingsState.access_level = 'read_only';
-        shareSettingsState.expires_at = body.expires_at || null;
-        jsonOk(res, { share_token: shareSettingsState.share_token });
+        const token = `tok-${Date.now()}`;
+        // 后端 create_share_link 只追加 token；access_level 由后续 PUT settings 设置。
+        shareSettingsState.share_tokens.push({
+          token,
+          access_level: 'read',
+          expires_at: body.expires_at || null,
+          revoked_at: null,
+          access_count: 0,
+        });
+        jsonOk(res, { share_token: token });
       });
       return;
     }

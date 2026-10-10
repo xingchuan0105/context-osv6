@@ -1144,7 +1144,9 @@ pub fn ChatPage(
                     </Show>
                     <For
                         each=move || model.with(|m| m.manager().active.messages.clone())
-                        key=|message| message.id.clone()
+                        // message_id 参与 key：流落终回填持久化 id（None→Some）时行重建，
+                        // 「编辑并重发」入口随新快照出现（For 不追踪字段级变更）。
+                        key=|message| (message.id.clone(), message.message_id)
                         children=move |message| {
                             message_view(
                                 message,
@@ -2305,7 +2307,31 @@ fn spawn_chat_stream(
                 });
             }
         }
-        if !is_shared { spawn_refresh_sessions(model, token, None, ws_gen); }
+        if !is_shared {
+            spawn_refresh_sessions(model, token.clone(), None, ws_gen);
+            spawn_backfill_message_ids(model, token);
+        }
+    });
+}
+
+/// 流式落终后回填当前会话的服务端消息 id：流协议只回传助手消息 id，
+/// 「编辑并重发」入口要求用户消息持有持久化 id——不发这个回填请求，
+/// 本会话内刚发送的用户消息永远等不到编辑入口。
+fn spawn_backfill_message_ids(model: RwSignal<ChatCanvasModel>, token: Option<String>) {
+    let Some(token) = token.filter(|value| !value.is_empty()) else {
+        return;
+    };
+    let Some(session_id) = model.with(|m| m.manager().active.session_id.clone()) else {
+        return;
+    };
+    let epoch = model.with(|m| m.manager().conversation_epoch);
+    leptos::task::spawn_local(async move {
+        let client = BrowserRestClient::new(&poc_api_base(), Some(token));
+        if let Ok(list) = client.list_messages(&session_id).await {
+            model.update(|m| {
+                m.backfill_message_ids(&session_id, epoch, &list.messages);
+            });
+        }
     });
 }
 

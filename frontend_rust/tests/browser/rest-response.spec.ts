@@ -22,9 +22,12 @@ test('enabling a public share sends the explicit read-only JSON contract', async
   let enabled = false;
   await page.route('**/share/settings', route => {
     if (route.request().method() === 'PUT') { enabled = true; }
+    // avrag-rs wire 形状：多 token + 限额字段，无 share_token/expires_at 顶层字段。
     return route.fulfill({json: enabled
-      ? {share_token:'read-only-test', access_level:'read_only', expires_at:null, allow_download:false}
-      : {share_token:'', access_level:'private', expires_at:null, allow_download:false}});
+      ? {access_level:'link', allow_download:false, anon_question_limit:10, member_question_limit:null,
+         share_tokens:[{token:'read-only-test', access_level:'read', expires_at:null, revoked_at:null, access_count:0}], members:[]}
+      : {access_level:'private', allow_download:false, anon_question_limit:10, member_question_limit:null,
+         share_tokens:[], members:[]}});
   });
   let body:unknown;
   let contentType = '';

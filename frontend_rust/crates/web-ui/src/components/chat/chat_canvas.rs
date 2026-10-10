@@ -305,6 +305,46 @@ impl ChatCanvasModel {
             .is_some_and(|m| m.attachment_names.is_empty() || !self.retry_attachments.is_empty())
     }
 
+    /// 流式落终后回填服务端消息 id：编辑入口依赖持久化 `message_id`，而流协议
+    /// 只回传助手消息 id，刚发送的用户消息在重载历史前没有 id。尾部对齐——
+    /// 从末尾向前按 (role, content) 配对，失配即停；新一轮已开始（本地尾部有
+    /// 未持久化消息）时首对即失配，安全空转。返回实际回填数。
+    pub fn backfill_message_ids(
+        &mut self,
+        session_id: &str,
+        epoch: u64,
+        wire: &[contracts::chat::ChatMessage],
+    ) -> usize {
+        if self.manager.conversation_epoch != epoch
+            || self.manager.active.session_id.as_deref() != Some(session_id)
+        {
+            return 0;
+        }
+        let mut filled = 0;
+        for (local, remote) in self
+            .manager
+            .active
+            .messages
+            .iter_mut()
+            .rev()
+            .zip(wire.iter().rev())
+        {
+            let role = match remote.role.as_str() {
+                "user" => MessageRole::User,
+                "assistant" => MessageRole::Assistant,
+                _ => break,
+            };
+            if role != local.role || remote.content != local.content {
+                break;
+            }
+            if local.message_id.is_none() {
+                local.message_id = Some(remote.id);
+                filled += 1;
+            }
+        }
+        filled
+    }
+
     /// 编辑并重发：服务端截断成功后同步本地视图——从该持久化消息起全部丢弃。
     /// 返回实际丢弃条数；找不到目标消息（历史未加载/已截断）返回 None。
     pub fn truncate_history_from(&mut self, message_id: i64) -> Option<usize> {
@@ -396,5 +436,6 @@ fn transport_error_code(error: &TransportError) -> &'static str {
         TransportError::Serialization(_) => "serialization",
         TransportError::Cancelled => "cancelled",
         TransportError::Unavailable(_) => "unavailable",
+        TransportError::Server(_) => "server",
     }
 }

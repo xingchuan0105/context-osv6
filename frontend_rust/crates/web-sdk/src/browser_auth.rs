@@ -240,7 +240,7 @@ mod wasm {
         if !(200..=299).contains(&status) {
             let error_msg = extract_error_message(&body);
             if !error_msg.is_empty() {
-                return Err(TransportError::Network(error_msg));
+                return Err(TransportError::Server(error_msg));
             }
             return Err(TransportError::from_http_status(status, body));
         }
@@ -253,7 +253,7 @@ mod wasm {
                 .and_then(|e| e.as_str())
                 .unwrap_or("failed")
                 .to_string();
-            return Err(TransportError::Network(msg));
+            return Err(TransportError::Server(msg));
         }
         let data_val = env.get("data").cloned().unwrap_or(serde_json::Value::Null);
         serde_json::from_value(data_val).map_err(|e| TransportError::Framing(e.to_string()))
@@ -294,7 +294,7 @@ mod wasm {
                         .map(str::to_string)
                 })
                 .unwrap_or_else(|| body.clone());
-            return Err(TransportError::Network(error_msg));
+            return Err(TransportError::Server(error_msg));
         }
         let env: serde_json::Value = serde_json::from_str(&body)
             .map_err(|e| TransportError::Framing(format!("invalid json: {e}")))?;
@@ -305,7 +305,7 @@ mod wasm {
                 .and_then(|e| e.as_str())
                 .unwrap_or("failed")
                 .to_string();
-            return Err(TransportError::Network(msg));
+            return Err(TransportError::Server(msg));
         }
         Ok(())
     }
