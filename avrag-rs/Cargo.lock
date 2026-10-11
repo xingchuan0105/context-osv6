@@ -63,6 +63,7 @@ dependencies = [
  "avrag-guardrails",
  "avrag-llm",
  "avrag-rag-core",
+ "avrag-rag-core-ports",
  "avrag-retrieval-data-plane",
  "avrag-search",
  "chrono",

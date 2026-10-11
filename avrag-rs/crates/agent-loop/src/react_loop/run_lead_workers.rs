@@ -115,30 +115,79 @@ impl ReActLoop {
         let mut plan_used_host_fallback = false;
         let mut n_base_tool_briefs = 0usize;
 
-        // D5: a confident whole-document ask on a single mounted doc takes the
-        // deterministic read path — fixed `doc_read` windows, no Lead plan and
-        // no worker SaC budget. Anything ambiguous stays on the worker path.
-        let digest_target =
-            match classify_retrieval_intent(&request.query, caps.rag, &plan_ctx.doc_scope) {
-                RetrievalIntent::DocDigest(doc_id) => {
-                    let title = plan_ctx
-                        .doc_scope
-                        .first()
-                        .map(|d| d.title.clone())
-                        .unwrap_or_default();
-                    Some((doc_id, title))
-                }
-                RetrievalIntent::General => None,
-            };
-        let digest_path = digest_target.is_some();
+        // D5: Jev intent verdict → host dispatch. A confident whole-document
+        // ask takes the deterministic `doc_read` walk (single or per-doc);
+        // everything else stays on the Lead plan + worker SaC path. The
+        // verdict is one `noul` batch — the same judge the facet runtime
+        // rides — so a failed or absent judge degrades to the status quo.
+        let jev = self
+            .deps
+            .rag_runtime
+            .as_ref()
+            .and_then(|r| r.jev());
+        let verdict = classify_retrieval_intent(
+            jev.as_ref(),
+            auth,
+            &request.query,
+            caps.rag,
+            caps.search,
+            &plan_ctx.doc_scope,
+        )
+        .await;
+        let title_of = |id: &str| {
+            plan_ctx
+                .doc_scope
+                .iter()
+                .find(|d| d.doc_id == id)
+                .map(|d| d.title.clone())
+                .unwrap_or_default()
+        };
+        let digest_docs: Vec<(String, String)> = match &verdict.intent {
+            RetrievalIntent::DocDigest(id) => vec![(id.clone(), title_of(id))],
+            RetrievalIntent::PerDocDigest(ids) => ids
+                .iter()
+                .map(|id| (id.clone(), title_of(id)))
+                .collect(),
+            RetrievalIntent::General => Vec::new(),
+        };
+        let digest_path = !digest_docs.is_empty();
 
-        if let Some((doc_id, doc_title)) = digest_target {
-            let outcome = self
-                .run_doc_digest_read(auth, request, &doc_id, &doc_title, cancel, sink, &mut run_log)
-                .await;
-            pack_gate_events.push(pack_gate_json(&outcome));
-            apply_wave_outcomes(state, &mut packs, vec![outcome], 0, &mut run_log);
+        if digest_path {
+            // Per-doc walks run sequentially — same deterministic read, one
+            // pack per doc; synthesis sees them side by side. A judged web
+            // need without an active WEB channel lands on each pack as a
+            // coverage gap: the body was read, the external leg never ran.
+            let web_gap = (verdict.web_needed && !caps.search)
+                .then_some("needs_web_channel:inactive");
+            let mut outcomes = Vec::with_capacity(digest_docs.len());
+            for (i, (doc_id, doc_title)) in digest_docs.iter().enumerate() {
+                outcomes.push(
+                    self.run_doc_digest_read(
+                        auth,
+                        request,
+                        doc_id,
+                        doc_title,
+                        i,
+                        web_gap,
+                        cancel,
+                        sink,
+                        &mut run_log,
+                    )
+                    .await,
+                );
+            }
+            for o in &outcomes {
+                pack_gate_events.push(pack_gate_json(o));
+            }
+            apply_wave_outcomes(state, &mut packs, outcomes, 0, &mut run_log);
         } else {
+        // Verdict rides the plan channel: Lead sees the judged shape
+        // (web need / fell_back) as a host observation, not a self-report.
+        if verdict.web_needed {
+            state.messages.push(ChatMessage::user(
+                prompt_assets::intent_verdict_web_observation(caps.search),
+            ));
+        }
         // Lead LLM plan → retrieval + base_tools briefs.
         // Empty retrieval = BASE-only short path. LLM fail → host_fb.
         // Budget is **rounds** (mode max_iterations); no synthesis token reserve.
@@ -297,6 +346,11 @@ impl ReActLoop {
                 signals: Some(json!({
                     "lead_workers": true,
                     "doc_digest_path": digest_path,
+                    "intent_verdict": {
+                        "probs": verdict.probs,
+                        "web_needed": verdict.web_needed,
+                        "fell_back": verdict.fell_back,
+                    },
                     "n_packs": packs.len(),
                     "rebrief_used": rebrief_used,
                     "coverage_summary": cov_summary,
@@ -695,11 +749,19 @@ impl ReActLoop {
         request: &AgentRequest,
         doc_id: &str,
         doc_title: &str,
+        seq: usize,
+        extra_gap: Option<&str>,
         cancel: &CancellationToken,
         sink: &dyn AgentEventSink,
         run_log: &mut super::run_log::RunEventLog,
     ) -> WorkerOutcome {
         use super::run_log::RunEventKind;
+        // Per-doc walks need distinct sub-task ids so packs stay separate.
+        let sub_task_id = if seq == 0 {
+            "doc_digest".to_string()
+        } else {
+            format!("doc_digest_{seq}")
+        };
         let started = Instant::now();
 
         crate::progress::emit_work_fact(
@@ -792,7 +854,7 @@ impl ReActLoop {
         let n = evidence.len();
         let tool_ok = count_tool_ok(&results);
         let traversal_complete = !failed && offset >= total_chars;
-        let gaps = if traversal_complete {
+        let mut gaps = if traversal_complete {
             String::new()
         } else if failed {
             "doc_digest:read_failed".to_string()
@@ -802,6 +864,12 @@ impl ReActLoop {
             // Char-ceiling stop: read DIGEST_MAX_WINDOWS × DIGEST_READ_LEN.
             "doc_digest:truncated_at_char_cap".to_string()
         };
+        if let Some(extra) = extra_gap {
+            if !gaps.is_empty() {
+                gaps.push_str("; ");
+            }
+            gaps.push_str(extra);
+        }
         let coverage = match (traversal_complete, n) {
             (true, e) if e > 0 => Coverage::Sufficient,
             (_, e) if e > 0 => Coverage::Partial,
@@ -809,7 +877,7 @@ impl ReActLoop {
         };
         let pack = EvidencePack {
             schema_version: "evidence_pack_v1".into(),
-            sub_task_id: "doc_digest".into(),
+            sub_task_id: sub_task_id.clone(),
             channel: "rag".into(),
             evidence,
             coverage,
@@ -833,7 +901,7 @@ impl ReActLoop {
 
         run_log.push(RunEventKind::WorkerCompleted {
             wave: 0,
-            sub_task_id: "doc_digest".into(),
+            sub_task_id,
             channel: "rag".into(),
             objective: truncate_preview(request.query.trim(), 60),
             n_evidence: n,
@@ -2252,6 +2320,56 @@ mod tests {
         }
     }
 
+    /// Verdict stub: the judge is a trait — the e2e drives the matrix cells
+    /// directly instead of stubbing HTTP.
+    struct StubJev {
+        probs: std::collections::BTreeMap<String, f64>,
+    }
+
+    #[async_trait::async_trait]
+    impl avrag_rag_core_ports::jev::JevPort for StubJev {
+        async fn evaluate(
+            &self,
+            _auth: &contracts::auth_runtime::AuthContext,
+            _feature: &str,
+            _stage: &str,
+            _state: serde_json::Value,
+            _questions: &std::collections::BTreeMap<
+                String,
+                avrag_rag_core_ports::jev::NoulQuestion,
+            >,
+        ) -> Result<
+            avrag_rag_core_ports::jev::JevResponse,
+            avrag_rag_core_ports::jev::JevError,
+        > {
+            Ok(avrag_rag_core_ports::jev::JevResponse {
+                model: "stub".into(),
+                answers: self.probs.clone(),
+                input_tokens: 0,
+                output_tokens: 0,
+            })
+        }
+    }
+
+    fn stub_llm() -> avrag_llm::LlmClient {
+        avrag_llm::LlmClient::new(avrag_llm::ModelProviderConfig {
+            base_url: "http://127.0.0.1:1".to_string(), // unreachable on purpose
+            api_key: String::new(),
+            model: "test".to_string(),
+            timeout_ms: 500,
+            api_style: None,
+            dimensions: None,
+            enable_thinking: None,
+            enable_cache: None,
+            rpm_limit: None,
+            tpm_limit: None,
+        })
+    }
+
+    fn probs(pairs: &[(&str, f64)]) -> std::collections::BTreeMap<String, f64> {
+        pairs.iter().map(|(k, v)| (k.to_string(), *v)).collect()
+    }
+
     #[tokio::test]
     async fn doc_digest_walk_reads_body_sequentially_without_route() {
         use crate::events::{AgentEvent, CollectingSink};
@@ -2261,24 +2379,18 @@ mod tests {
         // Two-window body: > one 64K read, < the 8-window cap.
         let body_len = 100_000i64;
         let plane = Arc::new(DigestPlane::new(doc_id, body_len));
+        let jev: Arc<dyn avrag_rag_core_ports::jev::JevPort> = Arc::new(StubJev {
+            probs: probs(&[("grain_whole", 0.9), ("scope_single", 0.9)]),
+        });
 
         let mut loop_ = ReActLoop::new(
-            Arc::new(avrag_llm::LlmClient::new(avrag_llm::ModelProviderConfig {
-                base_url: "http://127.0.0.1:1".to_string(), // unreachable on purpose
-                api_key: String::new(),
-                model: "test".to_string(),
-                timeout_ms: 500,
-                api_style: None,
-                dimensions: None,
-                enable_thinking: None,
-                enable_cache: None,
-                rpm_limit: None,
-                tpm_limit: None,
-            })),
+            Arc::new(stub_llm()),
             Arc::new(agent_tools::capability::CapabilityRegistry::standard()),
         );
+        let config = avrag_rag_core::test_doubles::test_rag_config()
+            .with_jev(Some(jev));
         loop_.deps.rag_runtime = Some(Arc::new(avrag_rag_core::RagRuntime::with_data_plane(
-            avrag_rag_core::test_doubles::test_rag_config(),
+            config,
             plane.clone(),
         )));
 
@@ -2367,23 +2479,17 @@ mod tests {
 
         let doc_id = uuid::Uuid::new_v4();
         let plane = Arc::new(DigestPlane::new(doc_id, 100_000));
+        let jev: Arc<dyn avrag_rag_core_ports::jev::JevPort> = Arc::new(StubJev {
+            probs: probs(&[("grain_partial", 0.9), ("scope_single", 0.9)]),
+        });
         let mut loop_ = ReActLoop::new(
-            Arc::new(avrag_llm::LlmClient::new(avrag_llm::ModelProviderConfig {
-                base_url: "http://127.0.0.1:1".to_string(),
-                api_key: String::new(),
-                model: "test".to_string(),
-                timeout_ms: 500,
-                api_style: None,
-                dimensions: None,
-                enable_thinking: None,
-                enable_cache: None,
-                rpm_limit: None,
-                tpm_limit: None,
-            })),
+            Arc::new(stub_llm()),
             Arc::new(agent_tools::capability::CapabilityRegistry::standard()),
         );
+        let config = avrag_rag_core::test_doubles::test_rag_config()
+            .with_jev(Some(jev));
         loop_.deps.rag_runtime = Some(Arc::new(avrag_rag_core::RagRuntime::with_data_plane(
-            avrag_rag_core::test_doubles::test_rag_config(),
+            config,
             plane.clone(),
         )));
 

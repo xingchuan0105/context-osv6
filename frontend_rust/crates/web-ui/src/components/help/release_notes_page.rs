@@ -19,12 +19,12 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
         group_zh: "检索可靠性",
         group_en: "Retrieval reliability",
         items_zh: &[
-            "对单篇已勾选资料问「这篇讲了什么」「总结这篇」时，检索改为整文顺序直读——不再先走标签路由，整文类提问不再绕路空转",
+            "对勾选资料问「这篇讲了什么」「这几篇各讲什么」时，检索由语义判定改走整文顺序直读（单篇或多至四篇逐篇），不再先走标签路由，整文类提问不再绕路空转",
             "修复阅读文档正文时证据丢失的问题：检索代理读取的正文窗口此前不会计入证据，导致长文问题被误报「未找到」；现在已读内容如实进入回答并可引用",
             "检索在步数预算耗尽时不再空手而归：已读到的内容按部分覆盖交付，并在内部工作日志中标注遍历未完成",
         ],
         items_en: &[
-            "Asking \"what is this about\" or \"summarize\" on a single selected document now reads the body straight through — no tag routing, so whole-document questions stop burning rounds on empty routes",
+            "Asking \"what is this about\" or \"summarize each\" on selected documents now routes by a semantic verdict to a straight-through body read (one doc, or per-doc up to four) — no tag routing, so whole-document questions stop burning rounds on empty routes",
             "Fixed read-window evidence being dropped: document bodies the retrieval agent read were never counted as evidence, so long-document questions were wrongly reported as \"nothing found\"; read content now feeds the answer and stays citable",
             "Retrieval stopped by the step budget no longer returns empty-handed: collected evidence ships as partial coverage, flagged in the internal work log as an incomplete traversal",
         ],

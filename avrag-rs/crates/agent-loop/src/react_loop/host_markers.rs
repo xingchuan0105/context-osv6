@@ -224,6 +224,11 @@ pub const HOST_OBSERVATION_MARKERS: &[HostMarker] = &[
         emitted_at: "prompts/loop/rebrief-wave.tmpl.md",
     },
     HostMarker {
+        tag: "[intent_verdict]",
+        forbidden_in_final: true,
+        emitted_at: "prompts/loop/intent-verdict-web.tmpl.md",
+    },
+    HostMarker {
         tag: "[rag_worker_sac]",
         forbidden_in_final: true,
         emitted_at: "prompts/loop/rag-worker-sac.tmpl.md",

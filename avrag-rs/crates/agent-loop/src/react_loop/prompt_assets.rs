@@ -401,6 +401,23 @@ pub fn retrieval_worklog_observation(query: &str, log: &super::run_log::RunEvent
     )
 }
 
+/// Host intent-verdict observation injected into the Lead plan channel when
+/// the judge marks the query as needing external info. `web_active` selects
+/// the merge hint (dual channel) vs. the needs-web gap (RAG only).
+pub fn intent_verdict_web_observation(web_active: bool) -> String {
+    subst(
+        trim_body(loop_prompt!("intent-verdict-web.tmpl.md")),
+        &[(
+            "web_note",
+            if web_active {
+                "WEB 通道本轮可用：网络结论与知识库证据需合并对齐，不可互相替代。"
+            } else {
+                "WEB 通道本轮未开启：如实汇报该问题需要联网检索（当前仅知识库），不可假装覆盖。"
+            },
+        )],
+    )
+}
+
 /// After Lead+Workers retrieve: environment fact before product synthesis.
 /// Appends `[coverage_gotcha_synth]` at recency (not the retrieve-window gotcha).
 pub fn lead_workers_handoff_to_synthesis(n_packs: usize) -> String {
