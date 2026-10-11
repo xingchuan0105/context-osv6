@@ -76,13 +76,33 @@ async fn roundtrip(database_url: &str, scratch: &str) -> Result<(), String> {
         .fetch_one(&pool)
         .await
         .map_err(|e| e.to_string())?;
-    let expected = migrator.iter().count() as i64;
+    // Migrator::iter() 对可逆迁移 up/down 各产一条；_sqlx_migrations 只记 up。
+    let expected = migrator
+        .iter()
+        .filter(|m| m.migration_type.is_up_migration())
+        .count() as i64;
     if applied != expected {
         return Err(format!("applied {applied} != declared {expected}"));
     }
 
-    // 最新一步回滚再上前：验证最近改的迁移（最容易出错的）down 可用。
-    migrator.undo(&pool, 1).await.map_err(|e| format!("down: {e}"))?;
+    // 回滚到下界再上回：验证 down.sql 链可用。
+    // 下界取「最高的故意中止型 down」——如 0056_remove_org_tenant 的 down 文件
+    // 内含 RAISE EXCEPTION 绊线（数据销毁不可回滚，仓库有意为之），undo 越过
+    // 它必然中止。该探测对新增绊线自动自适应；无绊线时下界为 0（全量回滚）。
+    let tripwire_floor = migrator
+        .iter()
+        .filter(|m| m.migration_type.is_down_migration())
+        .filter(|m| {
+            let sql = m.sql.to_ascii_uppercase();
+            sql.contains("RAISE EXCEPTION") || sql.contains("IRREVERSIBLE")
+        })
+        .map(|m| m.version)
+        .max()
+        .unwrap_or(0);
+    migrator
+        .undo(&pool, tripwire_floor)
+        .await
+        .map_err(|e| format!("down: {e}"))?;
     migrator
         .run(&pool)
         .await
