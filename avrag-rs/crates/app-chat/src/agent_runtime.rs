@@ -11,9 +11,50 @@ use crate::agents;
 use crate::context::ChatContext;
 use app_documents::build_docscope_metadata;
 
+/// Walk assistant turns newest→oldest; the first that actually ran the agent
+/// (`progress` or `resume_state` present in turn_metadata) owns the cursor.
+/// Turns without either key — clarify prompts, pre-agent errors — never ran
+/// retrieval, so they're transparent: they neither produce nor consume a
+/// resume cursor. A real turn without `resume_state` means the breakpoint
+/// was completed or never created → `None`, and older cursors stay obsolete.
+fn resume_cursor_from(
+    messages: &[contracts::chat::ChatMessage],
+) -> Option<serde_json::Value> {
+    messages
+        .iter()
+        .rev()
+        .filter(|m| m.role == "assistant")
+        .find(|m| {
+            m.turn_metadata.as_ref().is_some_and(|meta| {
+                meta.get("progress").is_some() || meta.get("resume_state").is_some()
+            })
+        })
+        .and_then(|m| {
+            m.turn_metadata
+                .as_ref()?
+                .get("resume_state")
+                .cloned()
+                .filter(|v| !v.is_null())
+        })
+}
+
 impl ChatContext {
     pub fn agent_service(&self) -> Option<Arc<UnifiedAgentService>> {
         self.orchestrator.agent_service()
+    }
+
+    /// Last assistant turn's persisted `resume_state` cursor for a session —
+    /// `None` on missing session id, unreadable store, or no cursor. Used both
+    /// by request building (metadata injection) and by the doc-scope clarify
+    /// gate (a resumable turn must not be told to "select documents" again).
+    pub async fn last_assistant_resume_state(
+        &self,
+        session_id: Option<&str>,
+    ) -> Option<serde_json::Value> {
+        let session_uuid = Uuid::parse_str(session_id?).ok()?;
+        let pg = self.storage.chat_persistence()?;
+        let stored = pg.list_messages(&self.auth, session_uuid).await.ok()?;
+        Some(resume_cursor_from(&stored)?)
     }
 
     pub async fn load_docscope_metadata(
@@ -111,15 +152,9 @@ impl ChatContext {
             return (Vec::new(), None);
         };
 
-        // The last assistant turn owns the cursor; an earlier one is stale
-        // (the follow-up turn already consumed or obsoleted it).
-        let resume_state = stored
-            .iter()
-            .rev()
-            .find(|m| m.role == "assistant")
-            .and_then(|m| m.turn_metadata.as_ref())
-            .and_then(|meta| meta.get("resume_state").cloned())
-            .filter(|v| !v.is_null());
+        // The last agent-run assistant turn owns the cursor; non-agent
+        // replies (clarify, errors) are transparent and don't consume it.
+        let resume_state = resume_cursor_from(&stored);
 
         let current_query = req.query.trim();
         let history: Vec<ChatTurnInput> = stored
@@ -175,6 +210,24 @@ impl ChatContext {
         });
         let (messages, resume_state) = self.resolve_agent_messages(req).await;
         let mut metadata = BTreeMap::new();
+        // Empty explicit scope + a stored cursor: the cursor is the effective
+        // scope — restore it so downstream doc_scope gates and scope filters
+        // see host facts, not a blank turn (D4).
+        let doc_scope = if doc_scope.is_empty() {
+            resume_state
+                .as_ref()
+                .and_then(|state| state.get("docs"))
+                .and_then(|docs| docs.as_array())
+                .map(|docs| {
+                    docs.iter()
+                        .filter_map(|d| d.get("doc_id")?.as_str().map(str::to_string))
+                        .collect::<Vec<_>>()
+                })
+                .filter(|restored| !restored.is_empty())
+                .unwrap_or(doc_scope)
+        } else {
+            doc_scope
+        };
         if let Some(state) = resume_state {
             metadata.insert("resume_state".to_string(), state);
         }

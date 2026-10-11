@@ -201,19 +201,21 @@ pub async fn classify(
 
     verdict.web_needed = p("channel_web") >= INTENT_THETA;
 
-    // Conversation-scoped asks are not document asks at all — a resolved
-    // verdict, not a fallback.
-    if p("scope_conversation") >= INTENT_THETA {
-        return verdict;
-    }
-
-    // Resume asks preempt grain dispatch only when a stored cursor exists;
-    // with none, "继续" is just a query and lands wherever its grain scores.
+    // Resume asks preempt both grain dispatch and the conversation veto:
+    // "继续" is inherently conversation-shaped, so the conversation signal
+    // always rides high on it — the stored cursor (host fact) is what makes
+    // the resume reading trustworthy, not the question's phrasing.
     if p("action_resume") >= INTENT_THETA {
         if let Some(state) = resume_state {
             verdict.intent = RetrievalIntent::Resume(state.clone());
             return verdict;
         }
+    }
+
+    // Conversation-scoped asks are not document asks at all — a resolved
+    // verdict, not a fallback.
+    if p("scope_conversation") >= INTENT_THETA {
+        return verdict;
     }
 
     // Read-more resolution (user ruling, 裁决1): `whole` at threshold takes

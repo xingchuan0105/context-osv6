@@ -179,9 +179,19 @@ preflight/Lead 层增加确定性意图分类（不信任模型自报，同 pack
   `assistant_turn_metadata` 透传。前端：`ChatTurnState.resume_state`
   → `ConversationMessage`（live Done 载荷 + 历史 turn_metadata 双源），
   最后一条助手消息渲染「继续检索」按钮，绕过 composer 直发本地化续接
-  query（`chat.resumeQuery`）。验收：`agent-loop --lib` 467/467（续接
-  偏移续读完成 / 仍截断推进新游标 / 非续接不误触）；web-ui reducer
-  fixture +2 用例；`app-chat --lib` 95/95；`contracts chat_json` 12/12。
+  query（`chat.resumeQuery`）。
+  真链修补（960K 文档两轮验证暴露）：① clarify 门让行——
+  `last_assistant_resume_state`（仅 docs 非空游标）绕过「请选择资料」；
+  ② `AgentKind::Rag` 的 missing_doc_scope 门——`build_agent_request`
+  用游标 docs 恢复 `doc_scope` 事实；③ JEV 判定序——`action_resume`
+  先于 `scope_conversation`（「继续」天然带对话域分 0.57，后置否决必截胡）；
+  ④ 游标归属——clarify/错误轮无 `progress` 键不遮蔽游标，最近的
+  agent 轮才拥有它；⑤ 锚点结转——worker 路径续接未完成时 incoming
+  cursor 的 docs 向新游标结转（走完的文档才脱离锚点）。
+  验收：`agent-loop --lib` 467/467；web-ui reducer fixture +2 用例；
+  `app-chat --lib` 95/95；`contracts chat_json` 12/12；真链两轮
+  （960K 文档截断@512K→「继续」空挂载续读 512K→960K 完成，
+  resume_state 正确消费为 null）。
 - **W5（中-大）**：D2 NOTIFY→SSE 推送，面板去轮询化。
 
 建议按 W1→W2→W3→W4→W5 顺序；W1/W2 可同批。

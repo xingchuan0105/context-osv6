@@ -382,6 +382,31 @@ impl ReActLoop {
         // Resumable state for the NEXT turn's metadata: digest cursors carry
         // concrete doc+offset; exhausted worker packs contribute gap text so
         // a continue turn can hand the remaining scope back to the Lead.
+        // Carry the incoming cursor's docs forward: a resumed turn that left
+        // work unfinished keeps its doc anchor, otherwise the next "继续"
+        // loses scope. Docs walked to completion this turn drop out.
+        if let Some(stored) = &stored_resume {
+            if let Some(arr) = stored.get("docs").and_then(|d| d.as_array()) {
+                for d in arr {
+                    let Some(id) = d.get("doc_id").and_then(|v| v.as_str()) else {
+                        continue;
+                    };
+                    let walked = digest_docs.iter().any(|(wid, ..)| wid == id);
+                    let still_open = resume_docs.iter().any(|(rid, ..)| rid == id);
+                    if walked || still_open {
+                        continue;
+                    }
+                    resume_docs.push((
+                        id.to_string(),
+                        d.get("title")
+                            .and_then(|t| t.as_str())
+                            .unwrap_or_default()
+                            .to_string(),
+                        d.get("next_offset").and_then(|v| v.as_u64()).unwrap_or(0),
+                    ));
+                }
+            }
+        }
         let resume_gap_bits: Vec<String> = packs
             .iter()
             .filter(|p| p.gaps.contains("budget_exhausted:traversal_incomplete"))

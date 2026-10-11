@@ -77,7 +77,16 @@ pub(crate) async fn dispatch_agent_mode(
     let agent_type_label = caps.agent_type_label();
 
     // Doc-scope clarify only when RAG capability is on (not pure chat / search-only).
-    if caps.rag && request.doc_scope.is_empty() {
+    // A persisted resume cursor with doc anchors carries its own scope —
+    // "继续" must reach the agent, not bounce off the select-documents prompt
+    // (D4). A hint-only cursor (docs:[]) restores nothing, so clarify stands.
+    let has_resume_scope = request.doc_scope.is_empty()
+        && state
+            .last_assistant_resume_state(request.session_id.as_deref())
+            .await
+            .and_then(|state| state.get("docs")?.as_array().cloned())
+            .is_some_and(|docs| !docs.is_empty());
+    if caps.rag && request.doc_scope.is_empty() && !has_resume_scope {
         let message = crate::i18n::clarify::need_doc_scope(request.language.as_deref()).to_string();
         let mut execution = state
             .execute_clarify_mode_core(request, session, &message)
