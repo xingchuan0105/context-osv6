@@ -1,0 +1,17 @@
+{
+  "endpoint": "GET /api/auth/me",
+  "fixturePath": "/api/auth/me",
+  "recordedAt": "2026-10-11T03:24:50.555Z",
+  "body": {
+    "success": true,
+    "data": {
+      "token": "",
+      "user": {
+        "id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "email": "e2e-test@example.com",
+        "full_name": "E2E Test User",
+        "public_profile_enabled": false
+      }
+    }
+  }
+}

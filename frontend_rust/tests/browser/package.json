@@ -4,7 +4,15 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Phase 0 browser vertical-slice acceptance tests (Playwright)",
+  "scripts": {
+    "test": "playwright test",
+    "test:live": "LIVE_BACKEND=1 playwright test --config playwright.live.config.ts",
+    "test:contract": "playwright test contract.spec.ts",
+    "record:golden": "node tools/record-golden.mjs",
+    "update-snapshots": "playwright test visual.spec.ts --update-snapshots"
+  },
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "1.53.0"
   }
 }

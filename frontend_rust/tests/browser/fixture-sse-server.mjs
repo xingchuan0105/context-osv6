@@ -11,6 +11,9 @@
 // - GET  /case/sessions-empty|error|slow/api/v1/chat/sessions → 会话栏三态
 // - /case/files/*                → Session files 签名上传（W2.4）
 // - /case/files-busy/*           → 列表里有一条 processing，发送闸
+// - POST /case/flaky/api/v1/chat → 首次返回 503 JSON 错误，随后正常（验证错误→重试链路）
+// - POST /replay/<name>/api/v1/chat → 按 fixtures/replay/<name>.json 录制的真实切分点回放 SSE
+// - ?hangafter=N                 → 第 N 块后停摆，POST /admin/resume-stream 继续（确定性取消）
 // - GET  /admin/state            → { aborted, requests, bytesWritten, lastChatBody }
 // - POST /admin/reset            → 重置上述状态
 // CORS 全放行（页面与夹具不同源，Authorization 头触发预检）。
@@ -37,11 +40,37 @@ const state = {
   lastAuthorization: null,
   lastChatBody: null,
 };
+// hangafter 停摆/恢复：流在 N 块后停笔，/admin/resume-stream 放行。
+// 供「流停在确定位置再点停止」类用例脱离 LLM 时延。
+let streamResumed = false;
+// flaky 用例的剩余失败次数（/admin/reset 归位）。
+let flakyRemaining = 1;
+// 动态会话：persistTurn 落库的新会话在此登记，GET /sessions 与种子合并返回。
+const liveSessions = new Map();
 const filesState = { file: null, events: [] };
 let secretsState = [];
 let preferencesState = {
-  dashboard: { favorite_workspace_ids: [] },
-  notifications: { email_enabled: true, product_enabled: true, security_enabled: true },
+  dashboard: {
+    favorite_workspace_ids: [],
+    workspace_drafts: [],
+    workspace_preferences: [],
+    workspace_notes: [],
+  },
+  notifications: {
+    email_enabled: true,
+    product_enabled: true,
+    security_enabled: true,
+    weekly_digest_enabled: false,
+    quiet_hours_start: null,
+    quiet_hours_end: null,
+  },
+  agent_memory: {
+    active: [],
+    superseded: [],
+    blocked: [],
+    daily_log: [],
+    last_consolidated_at: null,
+  },
 };
 let workspacesState = [
   {
@@ -53,6 +82,7 @@ let workspacesState = [
     description: '特种合金与复合材料',
     created_at: '2026-09-01T00:00:00Z',
     updated_at: '2026-09-04T00:00:00Z',
+    last_active_at: '2026-09-04T00:00:00Z',
     document_count: 1,
     status_summary: {},
     // ws-materials 已分享：与 /api/v1/share/quota 的 used=1 保持一致。
@@ -243,6 +273,24 @@ function cors(res) {
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, PUT, PATCH, DELETE, OPTIONS');
 }
 
+// 消息 turn_metadata 对齐线上形状（golden: capabilities + context_snapshot）。
+const TURN_METADATA = {
+  capabilities: [],
+  context_snapshot: {
+    conversation_history_boundary: { persisted_messages: 0 },
+    created_at: '2026-09-04T00:00:00Z',
+    effective_model: 'fixture-model',
+    effective_provider: 'fixture',
+    model_role: 'quick_chat',
+    session_binding_versions: [],
+    snapshot_id: 'snap-fixture',
+    thinking_enabled: false,
+    web_enabled: false,
+    workspace_binding_versions: [],
+    workspace_id_at_send: null,
+  },
+};
+
 // 编辑并重发夹具：会话消息按 session 持久（GET 读取、truncate 真删）。
 // /admin/reset 一并清空。
 const truncateState = new Map();
@@ -255,7 +303,12 @@ function seedHistoryMessages(id) {
       role: 'user',
       content: '用户历史提问',
       answer_blocks: [],
+      agent_id: null,
+      agent_name: null,
+      agent_icon: null,
       citations: [],
+      tool_results: [],
+      turn_metadata: TURN_METADATA,
       created_at: '2026-09-04T00:00:00Z',
     },
     {
@@ -264,6 +317,11 @@ function seedHistoryMessages(id) {
       role: 'assistant',
       content: '这是历史助手的完整回答内容。',
       answer_blocks: [],
+      agent_id: null,
+      agent_name: null,
+      agent_icon: null,
+      tool_results: [],
+      turn_metadata: TURN_METADATA,
       citations: [
         {
           citation_id: 1,
@@ -282,6 +340,11 @@ function seedHistoryMessages(id) {
       role: 'user',
       content: '第二轮历史提问',
       answer_blocks: [],
+      agent_id: null,
+      agent_name: null,
+      agent_icon: null,
+      tool_results: [],
+      turn_metadata: TURN_METADATA,
       citations: [],
       created_at: '2026-09-04T00:00:02Z',
     },
@@ -291,6 +354,11 @@ function seedHistoryMessages(id) {
       role: 'assistant',
       content: '第二轮历史回答。',
       answer_blocks: [],
+      agent_id: null,
+      agent_name: null,
+      agent_icon: null,
+      tool_results: [],
+      turn_metadata: TURN_METADATA,
       citations: [],
       created_at: '2026-09-04T00:00:03Z',
     },
@@ -314,6 +382,13 @@ let nextMessageId = 900;
 
 function persistTurn(sessionId, assistantId, assistantContent) {
   const query = state.lastChatBody && state.lastChatBody.query;
+  if (sessionId && !liveSessions.has(sessionId) && !SESSION_SEED_IDS.has(sessionId)) {
+    liveSessions.set(sessionId, {
+      ...sessionJson(sessionId, typeof query === 'string' ? query.slice(0, 40) : null),
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+  }
   const list = sessionMessagesFor(sessionId, sessionWithHistory(sessionId));
   const now = new Date().toISOString();
   list.push({
@@ -322,7 +397,12 @@ function persistTurn(sessionId, assistantId, assistantContent) {
     role: 'user',
     content: typeof query === 'string' ? query : '',
     answer_blocks: [],
+    agent_id: null,
+    agent_name: null,
+    agent_icon: null,
     citations: [],
+    tool_results: [],
+    turn_metadata: TURN_METADATA,
     created_at: now,
   });
   list.push({
@@ -331,6 +411,11 @@ function persistTurn(sessionId, assistantId, assistantContent) {
     role: 'assistant',
     content: assistantContent,
     answer_blocks: [],
+    agent_id: null,
+    agent_name: null,
+    agent_icon: null,
+    tool_results: [],
+    turn_metadata: TURN_METADATA,
     citations: [],
     created_at: now,
   });
@@ -354,10 +439,27 @@ function sessionJson(id, title) {
     title: title || null,
     agent_type: 'chat',
     model_role: 'quick_chat',
+    pinned: false,
     created_at: '2026-09-04T00:00:00Z',
     updated_at: '2026-09-04T00:00:00Z',
   };
 }
+
+function seedSessions() {
+  return [
+    sessionJson('sess-900', '夹具会话'),
+    sessionJson('sess-md-1', 'Markdown 渲染会话'),
+    {
+      ...sessionJson('sess-ws-901', '合金强度分析'),
+      workspace_id: 'ws-materials',
+      workspace_name: '材料研发',
+      scope_kind: 'workspace',
+      agent_type: 'rag',
+      model_role: 'agent',
+    },
+  ];
+}
+const SESSION_SEED_IDS = new Set(['sess-900', 'sess-md-1', 'sess-ws-901']);
 
 function busyFileRow() {
   return {
@@ -407,6 +509,9 @@ function watchAbort(req, res, isDone) {
 function streamFixture(req, res, url) {
   const mode = url.searchParams.get('split') || 'chunks';
   const n = Math.max(1, Number(url.searchParams.get('n') || 113));
+  const hangAt = url.searchParams.has('hangafter')
+    ? Math.max(0, Number(url.searchParams.get('hangafter')))
+    : null;
   const pieces = mode === 'bytes'
     ? (() => {
         const out = [];
@@ -416,12 +521,19 @@ function streamFixture(req, res, url) {
     : chunks.map((c) => Buffer.from(c, 'utf8'));
 
   sseHead(res);
+  streamResumed = false;
   let finished = false;
   watchAbort(req, res, () => finished);
+  // 字节档按块宽缩放节拍：n=1 全流 2 万余块，固定 15ms 要 5 分钟，
+  // 压到 1ms 地板；n=113 与历史节奏一致（≈15ms）。
+  const tickMs = mode === 'bytes' ? Math.max(1, Math.round((CHUNK_DELAY_MS * n) / 113)) : CHUNK_DELAY_MS;
   let i = 0;
   const timer = setInterval(() => {
     if (res.writableEnded || res.destroyed) {
       clearInterval(timer);
+      return;
+    }
+    if (hangAt !== null && i >= hangAt && !streamResumed) {
       return;
     }
     if (i >= pieces.length) {
@@ -441,6 +553,41 @@ function streamFixture(req, res, url) {
       // 一直为 true。这里补一帧结束符，两边都看到完整 last event。
       writePiece(res, '\n\n');
     }
+  }, tickMs);
+}
+
+// 按 fixtures/replay/<name>.json 回放真实录制流：chunks 保留录制时的 TCP
+// 切分点（base64），done 元数据用于落库回填，与真实后端行为对齐。
+function streamReplay(req, res, name) {
+  let file;
+  try {
+    file = JSON.parse(readFileSync(join(here, '..', 'fixtures', 'replay', `${name}.json`), 'utf8'));
+  } catch {
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'replay_missing', message: `no recorded stream: ${name}` }));
+    return;
+  }
+  const pieces = (file.chunks || []).map((c) => Buffer.from(c, 'base64'));
+  sseHead(res);
+  let finished = false;
+  watchAbort(req, res, () => finished);
+  let i = 0;
+  const timer = setInterval(() => {
+    if (res.writableEnded || res.destroyed) {
+      clearInterval(timer);
+      return;
+    }
+    if (i >= pieces.length) {
+      finished = true;
+      clearInterval(timer);
+      if (file.session_id && file.message_id && typeof file.answer === 'string') {
+        persistTurn(file.session_id, file.message_id, file.answer);
+      }
+      res.end();
+      return;
+    }
+    writePiece(res, pieces[i]);
+    i += 1;
   }, CHUNK_DELAY_MS);
 }
 
@@ -950,7 +1097,12 @@ const server = http.createServer((req, res) => {
         success: true,
         data: {
           token: '',
-          user: { id: 'fixture-user', email: 'poc@example.com', full_name: 'PoC' },
+          user: {
+            id: 'fixture-user',
+            email: 'poc@example.com',
+            full_name: 'PoC',
+            public_profile_enabled: false,
+          },
           reset_ticket: null,
         },
         error: null,
@@ -968,8 +1120,8 @@ const server = http.createServer((req, res) => {
     if (pathname.endsWith('/api/v1/notifications')) {
       jsonOk(res, {
         notifications: [
-          { id: 'ntf-1', owner_user_id: 'fixture-user', user_id: 'fixture-user', event_type: 'share.view', title: '分享链接被访问', body: '材料研发知识库的分享页有新的访客。', data: {}, read_at: null, created_at: '2026-09-29T08:00:00Z', updated_at: '2026-09-29T08:00:00Z' },
-          { id: 'ntf-2', owner_user_id: 'fixture-user', user_id: 'fixture-user', event_type: 'system', title: '索引完成', body: '合金强度报告的索引已完成。', data: {}, read_at: '2026-09-28T10:00:00Z', created_at: '2026-09-28T10:00:00Z', updated_at: '2026-09-28T10:00:00Z' },
+          { id: 'ntf-1', owner_user_id: 'fixture-user', user_id: 'fixture-user', event_type: 'share.view', title: '分享链接被访问', body: '材料研发知识库的分享页有新的访客。', data: { workspace_id: 'ws-materials' }, read_at: null, created_at: '2026-09-29T08:00:00Z', updated_at: '2026-09-29T08:00:00Z' },
+          { id: 'ntf-2', owner_user_id: 'fixture-user', user_id: 'fixture-user', event_type: 'system', title: '索引完成', body: '合金强度报告的索引已完成。', data: { workspace_id: 'ws-materials' }, read_at: '2026-09-28T10:00:00Z', created_at: '2026-09-28T10:00:00Z', updated_at: '2026-09-28T10:00:00Z' },
         ],
       });
       return;
@@ -1070,16 +1222,22 @@ const server = http.createServer((req, res) => {
     }
     if (pathname.endsWith('/api/v1/billing/plans')) {
       jsonOk(res, {
+        ok: true,
+        data: {
+        current_plan_id: 'free',
         plans: [
           {
             plan_id: 'free',
             name: '免费体验版',
             description: '个人基础问答',
+            price_label: 'Free',
             price_label_cny: '¥0',
             price_label_usd: '$0',
             interval: 'month',
             checkout_available: false,
             current: true,
+            max_shared_workspaces: 3,
+            quotas: [{ metric_type: 'chunk_count', soft_limit: 30000, hard_limit: 800000 }],
           },
           {
             plan_id: 'plus',
@@ -1088,6 +1246,9 @@ const server = http.createServer((req, res) => {
             price_label_cny: '¥39/月',
             price_label_usd: '$5.9/月',
             interval: 'month',
+            price_label: 'paid',
+            max_shared_workspaces: 30,
+            quotas: [{ metric_type: 'chunk_count', soft_limit: 300000, hard_limit: 8000000 }],
             checkout_available: true,
             current: false,
           },
@@ -1098,6 +1259,9 @@ const server = http.createServer((req, res) => {
             price_label_cny: '¥99/月',
             price_label_usd: '$14.9/月',
             interval: 'month',
+            price_label: 'paid',
+            max_shared_workspaces: 30,
+            quotas: [{ metric_type: 'chunk_count', soft_limit: 300000, hard_limit: 8000000 }],
             checkout_available: true,
             current: false,
           },
@@ -1108,6 +1272,9 @@ const server = http.createServer((req, res) => {
             price_label_cny: '¥390/年',
             price_label_usd: '$59/年',
             interval: 'year',
+            price_label: 'paid',
+            max_shared_workspaces: 30,
+            quotas: [{ metric_type: 'chunk_count', soft_limit: 300000, hard_limit: 8000000 }],
             checkout_available: true,
             current: false,
           },
@@ -1118,19 +1285,25 @@ const server = http.createServer((req, res) => {
             price_label_cny: '¥990/年',
             price_label_usd: '$149/年',
             interval: 'year',
+            price_label: 'paid',
+            max_shared_workspaces: 30,
+            quotas: [{ metric_type: 'chunk_count', soft_limit: 300000, hard_limit: 8000000 }],
             checkout_available: true,
             current: false,
           },
         ],
-        current_plan_id: 'free',
+        },
       });
       return;
     }
     if (pathname.endsWith('/api/v1/billing/wallet')) {
       jsonOk(res, {
-        user_id: 'fixture-user',
-        balance_fen: 2500,
-        lifetime_paid_topup_fen: 5000,
+        ok: true,
+        data: {
+          user_id: 'fixture-user',
+          balance_fen: 2500,
+          lifetime_paid_topup_fen: 5000,
+        },
       });
       return;
     }
@@ -1150,6 +1323,8 @@ const server = http.createServer((req, res) => {
     }
     if (pathname.endsWith('/api/v1/billing/usage/window')) {
       jsonOk(res, {
+        ok: true,
+        data: {
         plan_id: 'free',
         margin_multiplier: 2,
         rolling_5h: {
@@ -1170,6 +1345,7 @@ const server = http.createServer((req, res) => {
         },
         soft_limit_hit: { rolling_5h: false, rolling_7d: false },
         hard_limit_hit: { rolling_5h: false, rolling_7d: false },
+        },
       });
       return;
     }
@@ -1304,40 +1480,7 @@ const server = http.createServer((req, res) => {
       const authed = Boolean(req.headers.authorization);
       jsonOk(res, {
         sessions: authed
-          ? [
-              {
-                id: 'sess-900',
-                owner_user_id: 'fixture-user',
-                scope_kind: 'personal',
-                title: '夹具会话',
-                agent_type: 'chat',
-                model_role: 'quick_chat',
-                created_at: '2026-09-04T00:00:00Z',
-                updated_at: '2026-09-04T00:00:00Z',
-              },
-              {
-                id: 'sess-md-1',
-                owner_user_id: 'fixture-user',
-                scope_kind: 'personal',
-                title: 'Markdown 渲染会话',
-                agent_type: 'chat',
-                model_role: 'quick_chat',
-                created_at: '2026-09-04T00:00:00Z',
-                updated_at: '2026-09-04T00:00:00Z',
-              },
-              {
-                id: 'sess-ws-901',
-                owner_user_id: 'fixture-user',
-                workspace_id: 'ws-materials',
-                workspace_name: '材料研发',
-                scope_kind: 'workspace',
-                title: '合金强度分析',
-                agent_type: 'rag',
-                model_role: 'agent',
-                created_at: '2026-09-04T00:00:00Z',
-                updated_at: '2026-09-04T00:00:00Z',
-              },
-            ]
+          ? [...liveSessions.values()].reverse().concat(seedSessions())
           : [],
       });
       return;
@@ -1367,10 +1510,29 @@ const server = http.createServer((req, res) => {
       return;
     }
   }
+  if (req.method === 'POST' && url.pathname === '/admin/resume-stream') {
+    streamResumed = true;
+    jsonOk(res, { resumed: true });
+    return;
+  }
+  if (req.method === 'POST' && url.pathname === '/admin/flaky') {
+    readBody(req).then((body) => {
+      try {
+        flakyRemaining = Math.max(0, Number(JSON.parse(body.toString('utf8') || '{}').n ?? 1));
+      } catch {
+        flakyRemaining = 1;
+      }
+      jsonOk(res, { flakyRemaining });
+    });
+    return;
+  }
   if (req.method === 'POST' && url.pathname === '/admin/reset') {
     state.aborted = false;
     truncateState.clear();
     nextMessageId = 900;
+    streamResumed = false;
+    flakyRemaining = 1;
+    liveSessions.clear();
     state.requests = 0;
     state.bytesWritten = 0;
     state.lastAuthorization = null;
@@ -1389,6 +1551,7 @@ const server = http.createServer((req, res) => {
         description: '特种合金与复合材料',
         created_at: '2026-09-01T00:00:00Z',
         updated_at: '2026-09-04T00:00:00Z',
+        last_active_at: '2026-09-04T00:00:00Z',
         document_count: 1,
         status_summary: {},
         shared: true,
@@ -1754,6 +1917,7 @@ const server = http.createServer((req, res) => {
           description: body.description || '',
           created_at: '2026-09-05T00:00:00Z',
           updated_at: '2026-09-05T00:00:00Z',
+          last_active_at: '2026-09-05T00:00:00Z',
           document_count: 0,
           status_summary: {},
           shared: false,
@@ -2139,6 +2303,21 @@ const server = http.createServer((req, res) => {
         streamShortOk(req, res, 'sess-history');
         return;
       }
+      if (url.pathname === '/case/flaky/api/v1/chat') {
+        if (flakyRemaining > 0) {
+          flakyRemaining -= 1;
+          res.writeHead(503, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'service_unavailable', message: 'server busy, retry later' }));
+          return;
+        }
+        streamFixture(req, res, url);
+        return;
+      }
+      const replayMatch = url.pathname.match(/^\/replay\/([a-z0-9-]+)\/api\/v1\/chat$/);
+      if (replayMatch) {
+        streamReplay(req, res, replayMatch[1]);
+        return;
+      }
       if (url.pathname === '/api/v1/chat') {
         streamFixture(req, res, url);
         return;
@@ -2148,6 +2327,13 @@ const server = http.createServer((req, res) => {
       if (bytesMatch) {
         const byteUrl = new URL(`${url.origin}/api/v1/chat?split=bytes&n=${bytesMatch[1]}`);
         streamFixture(req, res, byteUrl);
+        return;
+      }
+      // /hang/:n/api/v1/chat — 第 n 块后停摆，POST /admin/resume-stream 放行
+      const hangMatch = url.pathname.match(/^\/hang\/(\d+)\/api\/v1\/chat$/);
+      if (hangMatch) {
+        const hangUrl = new URL(`${url.origin}/api/v1/chat?hangafter=${hangMatch[1]}`);
+        streamFixture(req, res, hangUrl);
         return;
       }
       res.writeHead(404, { 'Content-Type': 'application/json' });

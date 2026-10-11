@@ -1,11 +1,17 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seedNextAuth } from './auth-seed';
 import { LIVE_API_BASE, obtainLiveJwt } from './live-auth';
+import { cleanupRunData } from './live-scope';
 
 const LIVE_ENABLED = process.env.LIVE_BACKEND === '1';
 const API_BASE = LIVE_API_BASE;
 
 test.skip(!LIVE_ENABLED, 'set LIVE_BACKEND=1 to run against a live context-os-api');
+
+// Quick Chat 会产生真实会话，本批数据收尾清理。
+test.afterAll(async ({ request }) => {
+  await cleanupRunData(request);
+});
 
 async function gotoChat(page: Page, apiBase: string, path = '/chat') {
   await page.addInitScript((base) => {

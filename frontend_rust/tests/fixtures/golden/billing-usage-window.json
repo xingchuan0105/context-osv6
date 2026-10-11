@@ -1,0 +1,36 @@
+{
+  "endpoint": "GET /api/v1/billing/usage/window",
+  "fixturePath": "/api/v1/billing/usage/window",
+  "recordedAt": "2026-10-11T03:24:50.667Z",
+  "body": {
+    "data": {
+      "plan_id": "free",
+      "margin_multiplier": 2,
+      "rolling_5h": {
+        "used": 396,
+        "limit": 0,
+        "used_tokens_approx": 198000,
+        "limit_tokens_approx": 0,
+        "percentage": 0,
+        "reset_at": "2026-10-11T04:41:22.305723Z"
+      },
+      "rolling_7d": {
+        "used": 569,
+        "limit": 0,
+        "used_tokens_approx": 284500,
+        "limit_tokens_approx": 0,
+        "percentage": 0,
+        "reset_at": "2026-10-17T16:03:27.898165Z"
+      },
+      "soft_limit_hit": {
+        "rolling_5h": false,
+        "rolling_7d": false
+      },
+      "hard_limit_hit": {
+        "rolling_5h": false,
+        "rolling_7d": false
+      }
+    },
+    "ok": true
+  }
+}

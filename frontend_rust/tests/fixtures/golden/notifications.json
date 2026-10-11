@@ -1,0 +1,1657 @@
+{
+  "endpoint": "GET /api/v1/notifications",
+  "fixturePath": "/api/v1/notifications",
+  "recordedAt": "2026-10-11T03:24:50.676Z",
+  "body": {
+    "notifications": [
+      {
+        "id": "dbcdb08e-f8d0-43bd-823c-68aa6b6ded5c",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "share.enabled",
+        "title": "已开启分享",
+        "body": "工作区已对外分享。访客的模型用量将记入你的余额或自定义服务商。",
+        "data": {
+          "workspace_id": "48871e8b-2adf-4fce-9728-e20bdd15c0ea"
+        },
+        "read_at": null,
+        "created_at": "2026-10-10T23:52:22.116414+00:00",
+        "updated_at": "2026-10-10T23:52:22.116414+00:00"
+      },
+      {
+        "id": "43406785-8b1e-4e3d-bdb5-fbc100069461",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "share.enabled",
+        "title": "已开启分享",
+        "body": "工作区已对外分享。访客的模型用量将记入你的余额或自定义服务商。",
+        "data": {
+          "workspace_id": "b8e75c1a-c067-492c-ab3b-8e31c514dd76"
+        },
+        "read_at": null,
+        "created_at": "2026-10-10T21:37:28.613031+00:00",
+        "updated_at": "2026-10-10T21:37:28.613031+00:00"
+      },
+      {
+        "id": "4de98aee-2432-422c-9cf6-cc9a0b9dbf56",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "share.enabled",
+        "title": "已开启分享",
+        "body": "工作区已对外分享。访客的模型用量将记入你的余额或自定义服务商。",
+        "data": {
+          "workspace_id": "894ee3aa-2836-4bc1-a488-f7090b35ea33"
+        },
+        "read_at": null,
+        "created_at": "2026-10-10T21:35:04.885524+00:00",
+        "updated_at": "2026-10-10T21:35:04.885524+00:00"
+      },
+      {
+        "id": "8204a21b-3834-4a24-a28a-734396ff03e3",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "share.enabled",
+        "title": "已开启分享",
+        "body": "工作区已对外分享。访客的模型用量将记入你的余额或自定义服务商。",
+        "data": {
+          "workspace_id": "64535ae7-11ce-44b1-a5d7-4edf931feaf4"
+        },
+        "read_at": null,
+        "created_at": "2026-09-09T08:00:40.423998+00:00",
+        "updated_at": "2026-09-09T08:00:40.423998+00:00"
+      },
+      {
+        "id": "5c70efac-08e4-40c1-98fb-2981fcd03a24",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "share.enabled",
+        "title": "已开启分享",
+        "body": "工作区已对外分享。访客的模型用量将记入你的余额或自定义服务商。",
+        "data": {
+          "workspace_id": "565240ac-0f1c-4b79-bc4a-7953ca757483"
+        },
+        "read_at": null,
+        "created_at": "2026-09-09T07:25:14.444125+00:00",
+        "updated_at": "2026-09-09T07:25:14.444125+00:00"
+      },
+      {
+        "id": "7b961d37-3626-4e53-a9eb-91eed68363b9",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "share.enabled",
+        "title": "已开启分享",
+        "body": "工作区已对外分享。访客的模型用量将记入你的余额或自定义服务商。",
+        "data": {
+          "workspace_id": "0e742a58-7d70-461c-b58a-33930280fc21"
+        },
+        "read_at": null,
+        "created_at": "2026-09-09T07:00:55.368545+00:00",
+        "updated_at": "2026-09-09T07:00:55.368545+00:00"
+      },
+      {
+        "id": "b6548c73-cbd8-4d78-82cd-811665896afd",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "share.enabled",
+        "title": "已开启分享",
+        "body": "工作区已对外分享。访客的模型用量将记入你的余额或自定义服务商。",
+        "data": {
+          "workspace_id": "3d1a21e4-b5dc-45fe-9024-ebf257d0d627"
+        },
+        "read_at": null,
+        "created_at": "2026-09-09T06:57:49.859004+00:00",
+        "updated_at": "2026-09-09T06:57:49.859004+00:00"
+      },
+      {
+        "id": "4a665161-1e52-4ab8-94b8-38580e9c3e5b",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "文档入库完成",
+        "body": "一份文档已完成入库，可以用于检索与问答。",
+        "data": {
+          "document_id": "9a3b4dd4-b984-4055-ab99-92f010a99b3f",
+          "status": "Completed",
+          "task_id": "0f7d77e5-ad54-4b3a-bc12-85bbe76f54d8"
+        },
+        "read_at": null,
+        "created_at": "2026-08-19T14:11:01.516649+00:00",
+        "updated_at": "2026-08-19T14:11:01.516649+00:00"
+      },
+      {
+        "id": "e85402a5-a2c4-488a-8c26-8ac902d72dea",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "RAG mode degraded",
+        "body": "RAG mode used a degraded retrieval or synthesis path.",
+        "data": {
+          "agent_type": "write",
+          "reasons": [
+            "validation_warning"
+          ],
+          "session_id": "157297a4-b77d-4dff-a805-e3529657f35c"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:46:57.723531+00:00",
+        "updated_at": "2026-07-13T04:46:57.723531+00:00"
+      },
+      {
+        "id": "0fee10af-459e-490e-81c7-52026a229e3e",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "68d7d551-a8b2-49e6-acb7-7ee139c6af96",
+          "status": "Completed",
+          "task_id": "5e182a0d-ddb3-4884-bb77-1850841f8f64"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:42:20.325246+00:00",
+        "updated_at": "2026-07-13T04:42:20.325246+00:00"
+      },
+      {
+        "id": "eac84204-bd16-4341-9f2b-5510df634030",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "RAG mode degraded",
+        "body": "RAG mode used a degraded retrieval or synthesis path.",
+        "data": {
+          "agent_type": "rag",
+          "reasons": [
+            "scan_data"
+          ],
+          "session_id": "82517cd8-199e-4830-a7b4-1d56c23f1cf4"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:41:52.318853+00:00",
+        "updated_at": "2026-07-13T04:41:52.318853+00:00"
+      },
+      {
+        "id": "d5d98ddc-197b-49f5-9171-40b4ca94c028",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "15accdc5-4419-48b1-af1e-138997ba59a9",
+          "status": "Completed",
+          "task_id": "fc27417e-8e25-41a2-a3e5-2fcc8291fede"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:41:29.179744+00:00",
+        "updated_at": "2026-07-13T04:41:29.179744+00:00"
+      },
+      {
+        "id": "d8ca8acc-79e0-44fd-97ac-f84ec0d39547",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "367dab0a-a550-42cc-b159-afdba803e727",
+          "status": "Completed",
+          "task_id": "511af6e9-683d-40d8-ba85-3f0c9f9e95b1"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:39:36.763042+00:00",
+        "updated_at": "2026-07-13T04:39:36.763042+00:00"
+      },
+      {
+        "id": "e7d7e8e4-10c0-45ae-8f18-b9ce588d7c24",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "7dba4c20-6672-4b5e-b4b7-0c60525912dd",
+          "status": "Completed",
+          "task_id": "bd611411-4527-47d7-b164-72b00b57687f"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:39:04.678941+00:00",
+        "updated_at": "2026-07-13T04:39:04.678941+00:00"
+      },
+      {
+        "id": "c6f43954-2f82-4868-9c7b-67993ce7a57d",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "4ac5904f-327c-4ffa-84da-aa9ec88e5b4f",
+          "status": "Completed",
+          "task_id": "1bec33dd-dfe4-4983-8e47-2f2f74ad4d0d"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:17:31.318272+00:00",
+        "updated_at": "2026-07-13T04:17:31.318272+00:00"
+      },
+      {
+        "id": "ffa8c45b-9c5f-48f4-8eae-72c4fdb3dacf",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "8215d32e-afdc-43b9-b717-cfe058a3b0ac",
+          "status": "Completed",
+          "task_id": "9eec6ce8-e717-47b0-bef6-6e1abd69305b"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:15:59.474272+00:00",
+        "updated_at": "2026-07-13T04:15:59.474272+00:00"
+      },
+      {
+        "id": "3a6151cb-417d-4918-8cb4-fe829e02dd22",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "1ebe485e-af9e-4214-8303-309b30f2eff5",
+          "status": "Completed",
+          "task_id": "e9531853-ac7c-4e17-991e-063279c20fb1"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:15:34.638914+00:00",
+        "updated_at": "2026-07-13T04:15:34.638914+00:00"
+      },
+      {
+        "id": "cc84bbe1-447d-4ce2-888b-8d62ce44d5be",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "4b93bd63-9224-4c82-81a8-f493ce9155b1",
+          "status": "Completed",
+          "task_id": "54eca924-fcca-44a1-8221-34f1f7bbea4d"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:15:08.562005+00:00",
+        "updated_at": "2026-07-13T04:15:08.562005+00:00"
+      },
+      {
+        "id": "2a965ec8-0126-4a18-b84e-67a177e967f3",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "RAG mode degraded",
+        "body": "RAG mode used a degraded retrieval or synthesis path.",
+        "data": {
+          "agent_type": "write",
+          "reasons": [
+            "content_guard",
+            "validation_warning"
+          ],
+          "session_id": "145eb8a6-b5b8-4155-8c39-7965ac97c751"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:14:00.014561+00:00",
+        "updated_at": "2026-07-13T04:14:00.014561+00:00"
+      },
+      {
+        "id": "32c754f6-3b32-4329-b22b-dc807f61fb7b",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "RAG mode degraded",
+        "body": "RAG mode used a degraded retrieval or synthesis path.",
+        "data": {
+          "agent_type": "rag",
+          "reasons": [
+            "scan_data"
+          ],
+          "session_id": "b2279b54-f731-4b06-bc53-8a25f6efcb4c"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:10:00.421763+00:00",
+        "updated_at": "2026-07-13T04:10:00.421763+00:00"
+      },
+      {
+        "id": "130bd039-56f2-4977-8da7-4818791f6cfd",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "39ccaab1-d352-410e-aaff-5638dfb28b3d",
+          "status": "Completed",
+          "task_id": "0683c15b-ae45-4b2f-9b97-13ec8636e21f"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:09:29.370038+00:00",
+        "updated_at": "2026-07-13T04:09:29.370038+00:00"
+      },
+      {
+        "id": "8a19b9cd-7667-4ff1-b384-9c6865ceda70",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "8532a9a8-77e0-46b8-8613-3e135dc3979e",
+          "status": "Completed",
+          "task_id": "edbaa79e-f386-4b42-a16b-5a6984e43251"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:07:59.081559+00:00",
+        "updated_at": "2026-07-13T04:07:59.081559+00:00"
+      },
+      {
+        "id": "c412bd2e-1dae-49b3-80f1-8d5d05020740",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "db901330-45f1-49c2-b179-dbe995f084a2",
+          "status": "Completed",
+          "task_id": "957e4380-d27b-44e6-8523-17cdd0f90e37"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:07:12.632979+00:00",
+        "updated_at": "2026-07-13T04:07:12.632979+00:00"
+      },
+      {
+        "id": "4d0b4d90-255b-451a-b840-f974dc03a6cd",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "69eb43e7-d35d-4ce4-bb39-db6a1d3076f5",
+          "status": "Completed",
+          "task_id": "e8e6fa47-d73b-4582-a5b1-8545763f2442"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:06:27.405739+00:00",
+        "updated_at": "2026-07-13T04:06:27.405739+00:00"
+      },
+      {
+        "id": "ff0ca709-e131-4dbd-96ac-a21e58ed5bc4",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "12c217ca-5e1a-4a7a-a667-212a9a9709f7",
+          "status": "Completed",
+          "task_id": "3df64bcf-3c52-477a-81df-ef31a95535fb"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:06:02.188751+00:00",
+        "updated_at": "2026-07-13T04:06:02.188751+00:00"
+      },
+      {
+        "id": "f05bf6a4-8b5c-4583-a0f9-2740a5b95e02",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "Search mode degraded",
+        "body": "Search mode could not complete a real provider-backed search.",
+        "data": {
+          "agent_type": "search",
+          "reasons": [
+            "tool_unavailable"
+          ],
+          "session_id": "9375dcc3-0de0-44ad-a473-93300cebb2f5"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T04:00:43.387377+00:00",
+        "updated_at": "2026-07-13T04:00:43.387377+00:00"
+      },
+      {
+        "id": "9965fb43-ba78-4d4a-a594-69745e225bfe",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "3d731c27-5a12-40e5-a2ce-359389a57f29",
+          "status": "Completed",
+          "task_id": "ecc197fb-b41b-480f-9126-b3abc31928fa"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T03:59:07.115175+00:00",
+        "updated_at": "2026-07-13T03:59:07.115175+00:00"
+      },
+      {
+        "id": "ce9ec657-a2f8-4f1d-8fd5-8bde17a7081b",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "66c255d5-0e70-4968-8a78-6481ea359f8d",
+          "status": "Completed",
+          "task_id": "ec0b5a5c-c340-4619-9de6-ab910f302a8e"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T03:56:38.876378+00:00",
+        "updated_at": "2026-07-13T03:56:38.876378+00:00"
+      },
+      {
+        "id": "18beb3e8-31dd-4a38-8591-e0f20c9aba6f",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "ddef09e6-af51-4266-b2ef-bde2cdd08cf0",
+          "status": "Completed",
+          "task_id": "1a19556b-5627-4aa5-9310-448f92ca7291"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T03:55:34.461085+00:00",
+        "updated_at": "2026-07-13T03:55:34.461085+00:00"
+      },
+      {
+        "id": "97fd6ae3-a4d1-4bb7-984f-5e31550386e9",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "4b0409ba-2e8a-49a2-a126-1834882f9174",
+          "status": "Completed",
+          "task_id": "6b2638c3-b98b-4a61-8b13-88e466e5820a"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T03:55:13.382930+00:00",
+        "updated_at": "2026-07-13T03:55:13.382930+00:00"
+      },
+      {
+        "id": "27dd9576-4ec3-4d7c-9593-6a88f6122009",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "519a6dfa-4926-43e7-85ec-e2f39d7666fe",
+          "status": "Completed",
+          "task_id": "9ec0ba0d-8bc0-4d85-9eb6-fc3f8e0a783c"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T03:54:55.794729+00:00",
+        "updated_at": "2026-07-13T03:54:55.794729+00:00"
+      },
+      {
+        "id": "a18c9a7b-2706-48c9-b3fd-b8e8cb121a4c",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "3de1bcc0-d825-4a92-9354-ef4a5f423abd",
+          "status": "Completed",
+          "task_id": "e214961b-1dea-49b8-9e6f-f51ff33316c3"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T03:54:32.191013+00:00",
+        "updated_at": "2026-07-13T03:54:32.191013+00:00"
+      },
+      {
+        "id": "2bb60437-d21b-48f2-862d-7f4163778d5e",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "df129573-1500-498f-9e11-9865ef73512d",
+          "status": "Completed",
+          "task_id": "13dca32e-8470-4849-9675-0aea86c9d84c"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T03:53:57.503620+00:00",
+        "updated_at": "2026-07-13T03:53:57.503620+00:00"
+      },
+      {
+        "id": "89f905ab-9f83-4e98-be99-7aa619c83593",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "d49df6f8-aaf9-4bbd-915f-efa19de41568",
+          "status": "Completed",
+          "task_id": "801035b8-c4fa-45f0-a373-35cef69ccf8c"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T03:53:37.141424+00:00",
+        "updated_at": "2026-07-13T03:53:37.141424+00:00"
+      },
+      {
+        "id": "3109b402-092a-439c-8bc2-77ff667ce608",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "c03c45e4-3a32-49e9-96a8-fb19273ba1c0",
+          "status": "Completed",
+          "task_id": "1e019c8e-b76f-41a6-8915-e50760420d2c"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T03:53:06.320039+00:00",
+        "updated_at": "2026-07-13T03:53:06.320039+00:00"
+      },
+      {
+        "id": "4d882215-89b7-4739-90d0-d8f85b1afcac",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "61fe446d-4ba8-4ec3-a47f-410302872e13",
+          "status": "Completed",
+          "task_id": "1721e260-468c-4e36-a945-5afb2a6e21a8"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T03:52:41.645422+00:00",
+        "updated_at": "2026-07-13T03:52:41.645422+00:00"
+      },
+      {
+        "id": "641fe14f-c245-4098-a4cd-7362b8e36ba0",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "236ee18a-5d6a-4a3d-8da9-ae79a807c478",
+          "status": "Completed",
+          "task_id": "785903c0-51bb-48ea-ab8f-0ac8dbcf9cf4"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T03:52:00.924952+00:00",
+        "updated_at": "2026-07-13T03:52:00.924952+00:00"
+      },
+      {
+        "id": "ba60bfa8-8fbe-43e0-a07e-7add6aed2ca9",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "f7d18865-9e15-4638-9cb8-01f3bf223d44",
+          "status": "Completed",
+          "task_id": "0702fb2d-39de-40ec-8bd9-e0611ea9b8b3"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T03:51:40.598610+00:00",
+        "updated_at": "2026-07-13T03:51:40.598610+00:00"
+      },
+      {
+        "id": "2179a93f-2059-4a0c-b0b1-7720975f694a",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "e06b6902-308b-45f8-bb20-7aeb075b439e",
+          "status": "Completed",
+          "task_id": "53417471-54e0-4030-aeeb-3deb481d487c"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T03:51:25.944553+00:00",
+        "updated_at": "2026-07-13T03:51:25.944553+00:00"
+      },
+      {
+        "id": "72312030-649a-4a57-b488-f2f6f7ee7b34",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "95d5d6c8-dfdf-4a24-8759-b958545a255b",
+          "status": "Completed",
+          "task_id": "cae58384-9483-4628-a5be-1698a6104ff4"
+        },
+        "read_at": null,
+        "created_at": "2026-07-13T03:51:08.212951+00:00",
+        "updated_at": "2026-07-13T03:51:08.212951+00:00"
+      },
+      {
+        "id": "bf81c5af-debc-455f-96b3-51db9e8e33bb",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "370b1aab-a7ad-42ae-9d1b-32f86580a8eb",
+          "status": "Completed",
+          "task_id": "b10cbfc9-b8d8-44bb-a961-444130aa10c5"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T09:26:10.459304+00:00",
+        "updated_at": "2026-06-08T09:26:10.459304+00:00"
+      },
+      {
+        "id": "2b54fcce-0298-43c3-8512-9ca177faa040",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "926bbbc1-7c20-4dd6-8f97-51e785fb9c72",
+          "status": "Completed",
+          "task_id": "3c6e3f8d-d5c6-47a2-8985-1f5fdea9fd16"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T09:25:11.669353+00:00",
+        "updated_at": "2026-06-08T09:25:11.669353+00:00"
+      },
+      {
+        "id": "15288f7b-33fb-4574-a7b9-1359cab0e890",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "9fea9c81-4bb7-453b-8849-c125e4d1c22a",
+          "status": "Completed",
+          "task_id": "eccf0ebb-0e85-4848-a86f-e3ccce360c33"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T09:23:34.674931+00:00",
+        "updated_at": "2026-06-08T09:23:34.674931+00:00"
+      },
+      {
+        "id": "f44a1454-bd4c-4544-879e-5ea8465e7092",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "4b747dfb-105b-4c93-8f02-3ef42994a5f5",
+          "status": "Completed",
+          "task_id": "d0041984-eeb5-45ba-94c1-26b194a7e6c2"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T09:21:36.689135+00:00",
+        "updated_at": "2026-06-08T09:21:36.689135+00:00"
+      },
+      {
+        "id": "9adb3443-1037-4f56-b9e4-d906e5406de7",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "eebfd6ee-dd92-46b2-8f3f-375e2ac82d89",
+          "status": "Completed",
+          "task_id": "d54f0ecd-9f2e-421b-9540-cd2951032ef4"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T07:35:36.979433+00:00",
+        "updated_at": "2026-06-08T07:35:36.979433+00:00"
+      },
+      {
+        "id": "abd43597-0b2f-4a36-a2dc-481806f1d20c",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "Search mode degraded",
+        "body": "Search mode could not complete a real provider-backed search.",
+        "data": {
+          "agent_type": "search",
+          "reasons": [
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)",
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)",
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)"
+          ],
+          "session_id": "81473a02-eed9-44d7-9a4e-ee62242a4c01"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T07:34:34.064864+00:00",
+        "updated_at": "2026-06-08T07:34:34.064864+00:00"
+      },
+      {
+        "id": "a574336e-f9e0-45c1-9d70-5043513e86bb",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "b231a5f5-53bb-4ffe-a983-7e42d76dddfa",
+          "status": "Completed",
+          "task_id": "85f47749-bf77-4d58-ac23-ae67ea67ec23"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T07:32:09.571133+00:00",
+        "updated_at": "2026-06-08T07:32:09.571133+00:00"
+      },
+      {
+        "id": "cf3529e6-b12b-4ed9-b596-30ce0dff0995",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "2d63a4cc-1f81-48d4-840e-de822a230f78",
+          "status": "Completed",
+          "task_id": "134c7216-b98d-45ba-b01e-a03150affaa5"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T07:31:12.587396+00:00",
+        "updated_at": "2026-06-08T07:31:12.587396+00:00"
+      },
+      {
+        "id": "92185f91-5add-4ccf-87fd-8681060ab433",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "bda29359-4ae0-4f19-96d9-90f4e54b0ae9",
+          "status": "Completed",
+          "task_id": "8a743dcf-029f-494d-9143-ae1f6aafc328"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T07:30:16.187040+00:00",
+        "updated_at": "2026-06-08T07:30:16.187040+00:00"
+      },
+      {
+        "id": "4996b132-2cde-4875-ba89-26c1ded7568e",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "98e1a738-020b-4fcf-89ca-f9d223b47b63",
+          "status": "Completed",
+          "task_id": "cd773ea5-4aad-465e-87df-ad9191d815e4"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T07:29:08.028298+00:00",
+        "updated_at": "2026-06-08T07:29:08.028298+00:00"
+      },
+      {
+        "id": "fdfca378-2c37-4f98-972a-1370504434df",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "Search mode degraded",
+        "body": "Search mode could not complete a real provider-backed search.",
+        "data": {
+          "agent_type": "search",
+          "reasons": [
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)",
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)",
+            "error sending request for url (https://api.search.brave.com/res/v1/news/search?q=Tokyo+weather+today+2025&count=10)"
+          ],
+          "session_id": "1c502050-677d-4890-a0d3-bf1822c61a4b"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T06:22:57.896696+00:00",
+        "updated_at": "2026-06-08T06:22:57.896696+00:00"
+      },
+      {
+        "id": "1ddcc7e3-d1a4-49f5-9d9a-e41a959cbb1c",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "2dbcc85d-8bc2-4b6f-88a0-5763951ce64f",
+          "status": "Completed",
+          "task_id": "5f7be1b7-90bb-42ab-9a05-c6c86ca1e69c"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T06:20:40.767117+00:00",
+        "updated_at": "2026-06-08T06:20:40.767117+00:00"
+      },
+      {
+        "id": "5a4a675c-f119-45b1-a9aa-cb48fd70938d",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "d684b499-5657-47b5-a7f0-d1fe8803c955",
+          "status": "Completed",
+          "task_id": "1d3f005a-6c98-445b-8026-546c0428a99a"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T06:19:48.590805+00:00",
+        "updated_at": "2026-06-08T06:19:48.590805+00:00"
+      },
+      {
+        "id": "1280c396-20da-4962-baa0-93534dd1bf31",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "35c837c4-d465-411f-880c-65cd0368582e",
+          "status": "Completed",
+          "task_id": "8563fff1-790b-4aab-9953-fb2d258ad1a6"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T06:18:27.391358+00:00",
+        "updated_at": "2026-06-08T06:18:27.391358+00:00"
+      },
+      {
+        "id": "de079a57-5bcf-4062-a6c3-1b5a224fb8ee",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "844852f2-18b2-44ac-b69d-0b7a9212e164",
+          "status": "Completed",
+          "task_id": "4224b3ef-dbf6-4bf0-aada-379eaf81c6e5"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T06:16:40.211835+00:00",
+        "updated_at": "2026-06-08T06:16:40.211835+00:00"
+      },
+      {
+        "id": "875bf4b4-678b-44aa-8334-efc01a296497",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "Search mode degraded",
+        "body": "Search mode could not complete a real provider-backed search.",
+        "data": {
+          "agent_type": "search",
+          "reasons": [
+            "error sending request for url (https://api.search.brave.com/res/v1/news/search?q=latest+Rust+release+version+2025&count=10)",
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)",
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)"
+          ],
+          "session_id": "10957db6-e690-4fdf-a5f5-cb19d52f6d88"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T06:15:54.521637+00:00",
+        "updated_at": "2026-06-08T06:15:54.521637+00:00"
+      },
+      {
+        "id": "3057f312-660f-4e1f-a905-be738b86f573",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "ea2a5657-cfb5-4cdf-b9e5-32aa0372ab23",
+          "status": "Completed",
+          "task_id": "53ee7e40-b7bc-4f08-94ac-9e1b8f595d8a"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T06:13:07.602943+00:00",
+        "updated_at": "2026-06-08T06:13:07.602943+00:00"
+      },
+      {
+        "id": "0360048f-5a7f-4492-8fa8-9763b721d149",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "Search mode degraded",
+        "body": "Search mode could not complete a real provider-backed search.",
+        "data": {
+          "agent_type": "search",
+          "reasons": [
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)",
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)"
+          ],
+          "session_id": "9bd9a754-9d73-4e57-aa4e-f1decaa0cfbc"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T06:12:14.924087+00:00",
+        "updated_at": "2026-06-08T06:12:14.924087+00:00"
+      },
+      {
+        "id": "cd633043-b94f-4b8b-b562-c1a6165869df",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "Search mode degraded",
+        "body": "Search mode could not complete a real provider-backed search.",
+        "data": {
+          "agent_type": "search",
+          "reasons": [
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)",
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)",
+            "error sending request for url (https://api.search.brave.com/res/v1/news/search?q=Tokyo+weather+forecast&count=10)"
+          ],
+          "session_id": "1ea09c76-3809-4e74-8810-c1c1e5288156"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T06:02:48.371315+00:00",
+        "updated_at": "2026-06-08T06:02:48.371315+00:00"
+      },
+      {
+        "id": "cdbb7cbe-dd97-45fa-a34b-c0679ce3a156",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "17963842-55e7-4a9c-be76-0705c6a796af",
+          "status": "Completed",
+          "task_id": "f1bf39c0-3179-471b-88af-d9ad88afa1ad"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T06:00:20.039476+00:00",
+        "updated_at": "2026-06-08T06:00:20.039476+00:00"
+      },
+      {
+        "id": "cc1a3c5f-625b-4e0d-a23d-03bd9718c421",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "bdfe1fef-485e-44fb-8cb3-3474ab36f3f3",
+          "status": "Completed",
+          "task_id": "6492d3c1-0701-4134-9ccb-b1e8552e4337"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:59:21.646557+00:00",
+        "updated_at": "2026-06-08T05:59:21.646557+00:00"
+      },
+      {
+        "id": "ff83f0fb-9b5f-4617-b8b5-0ca5506e2e05",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "bfdf8c5b-93a0-4ed3-bcf3-4d8b9db502e7",
+          "status": "Completed",
+          "task_id": "032fa069-828f-4c2b-9edb-87e1db1b2d23"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:48:07.125331+00:00",
+        "updated_at": "2026-06-08T05:48:07.125331+00:00"
+      },
+      {
+        "id": "e7950307-0f90-4d77-acad-16ded96ee630",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "dcb10dd3-a53b-4645-92a2-644e366ee926",
+          "status": "Completed",
+          "task_id": "b34671b7-481c-4700-884e-0219604a1eb7"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:45:04.303466+00:00",
+        "updated_at": "2026-06-08T05:45:04.303466+00:00"
+      },
+      {
+        "id": "6e885fc4-2737-4246-96f9-ad6386a846b6",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "Search mode degraded",
+        "body": "Search mode could not complete a real provider-backed search.",
+        "data": {
+          "agent_type": "search",
+          "reasons": [
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)",
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)"
+          ],
+          "session_id": "0f1b95a9-e319-4dc3-9908-7ef5ab35a6f2"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:42:57.737352+00:00",
+        "updated_at": "2026-06-08T05:42:57.737352+00:00"
+      },
+      {
+        "id": "9cc5bfee-56e0-49ac-ac63-3404ce768595",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "c1669c70-aa13-453c-a99a-f66fada16218",
+          "status": "Completed",
+          "task_id": "f0878e88-6b6a-425e-8d18-cc39357d56b5"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:40:56.300864+00:00",
+        "updated_at": "2026-06-08T05:40:56.300864+00:00"
+      },
+      {
+        "id": "89ac9973-bde9-415a-be1f-b61d822795ac",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "0534844a-fe74-4f26-b8f9-b3ee496ffe32",
+          "status": "Completed",
+          "task_id": "f08ab37f-3a68-4eec-881b-a8cbb73d05fd"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:39:51.906724+00:00",
+        "updated_at": "2026-06-08T05:39:51.906724+00:00"
+      },
+      {
+        "id": "a385d218-f10f-471c-8886-6995bcde3947",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "41b82f26-353d-4e11-9f85-ff57f2646a71",
+          "status": "Completed",
+          "task_id": "bd28447c-1585-44bc-ab9b-b0e5fb18eb98"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:30:59.773834+00:00",
+        "updated_at": "2026-06-08T05:30:59.773834+00:00"
+      },
+      {
+        "id": "7a29d7ef-9cf5-4a9a-8bb4-e9e91128abb3",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "9bea2615-b610-4f3d-9c32-d7bb54486e02",
+          "status": "Completed",
+          "task_id": "07b10541-113d-4d26-8d51-f37fb0d05904"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:27:59.621171+00:00",
+        "updated_at": "2026-06-08T05:27:59.621171+00:00"
+      },
+      {
+        "id": "80d6bd85-6213-43e1-b8a7-6f706302460f",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "Search mode degraded",
+        "body": "Search mode could not complete a real provider-backed search.",
+        "data": {
+          "agent_type": "search",
+          "reasons": [
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)",
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)"
+          ],
+          "session_id": "12f95396-5637-42b7-8317-b8c92e7f19a0"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:25:08.464622+00:00",
+        "updated_at": "2026-06-08T05:25:08.464622+00:00"
+      },
+      {
+        "id": "f52622e1-04c2-4d29-8155-350d91e00733",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "b6e6f417-e1b2-4da9-a4a9-404036605a00",
+          "status": "Completed",
+          "task_id": "310acbe2-14e2-4518-abeb-af8d800ecef7"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:23:20.158945+00:00",
+        "updated_at": "2026-06-08T05:23:20.158945+00:00"
+      },
+      {
+        "id": "e3fafd9d-d790-4826-9d5e-4d04b79e93be",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "b937b21d-0a5f-43b1-982f-d9c714bb8ac1",
+          "status": "Completed",
+          "task_id": "ec58cf5b-9d9f-46fc-9d2e-ee28bc3f6ba0"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:22:29.978302+00:00",
+        "updated_at": "2026-06-08T05:22:29.978302+00:00"
+      },
+      {
+        "id": "1f30afc8-1ac4-4268-a2bd-cf5e4fbc2302",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "a99f88fd-7dc2-48fa-9f6f-048114e8959f",
+          "status": "Completed",
+          "task_id": "e3e4e333-3905-45a7-a717-f26c7f421826"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:21:25.959637+00:00",
+        "updated_at": "2026-06-08T05:21:25.959637+00:00"
+      },
+      {
+        "id": "cf5dc18f-46ab-4402-af1f-d1f642026750",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "24d3a785-3c11-461d-8966-b9b0e6dc5e17",
+          "status": "Completed",
+          "task_id": "5e0818ab-50e3-44a5-a89b-86a8920e7309"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:20:19.159230+00:00",
+        "updated_at": "2026-06-08T05:20:19.159230+00:00"
+      },
+      {
+        "id": "e0a8586e-6c8d-466e-8ef3-099389acb3b7",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "61ab2ec0-8819-49f8-b1a3-7f1c2591b41d",
+          "status": "Completed",
+          "task_id": "7cbc39c9-24f9-438b-9589-9434aadf1862"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:14:32.992950+00:00",
+        "updated_at": "2026-06-08T05:14:32.992950+00:00"
+      },
+      {
+        "id": "6a9e56a5-a6dd-4ddf-8027-93c176624c23",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "bee77190-d517-42c5-b5fd-30ab8c3bdeb3",
+          "status": "Completed",
+          "task_id": "ce5031db-6f2b-4b67-bc77-a3f5e9091ceb"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:12:29.400434+00:00",
+        "updated_at": "2026-06-08T05:12:29.400434+00:00"
+      },
+      {
+        "id": "0ea3b88b-4adf-49f7-9cf2-0b46e2368df2",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "Search mode degraded",
+        "body": "Search mode could not complete a real provider-backed search.",
+        "data": {
+          "agent_type": "search",
+          "reasons": [
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)",
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)"
+          ],
+          "session_id": "113b4fe3-52d9-4a2f-a0bf-711ee837a91c"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:08:08.602495+00:00",
+        "updated_at": "2026-06-08T05:08:08.602495+00:00"
+      },
+      {
+        "id": "713a6b96-1d36-4cab-a73a-3c8fb9c088c9",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "Search mode degraded",
+        "body": "Search mode could not complete a real provider-backed search.",
+        "data": {
+          "agent_type": "search",
+          "reasons": [
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)",
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)",
+            "error sending request for url (https://api.search.brave.com/res/v1/news/search?q=%E4%B8%9C%E4%BA%AC+%E5%A4%A9%E6%B0%94+%E4%BB%8A%E5%A4%A9&count=10)"
+          ],
+          "session_id": "e6193da1-6c61-4c8b-9443-c0aacbc1fa4e"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:07:47.708170+00:00",
+        "updated_at": "2026-06-08T05:07:47.708170+00:00"
+      },
+      {
+        "id": "bd690e18-302a-43e1-a9a4-03b6ae10fe57",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "a5958c94-b90a-462d-bbf1-ebbb54acb7c7",
+          "status": "Completed",
+          "task_id": "a12eb98f-5243-4835-8e43-fafee5c301c1"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:07:08.988460+00:00",
+        "updated_at": "2026-06-08T05:07:08.988460+00:00"
+      },
+      {
+        "id": "416e0d5d-439a-4aba-b729-0c6b386651ad",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "e0d873ac-7aee-4617-b65e-0eac761f394c",
+          "status": "Completed",
+          "task_id": "273ea9b9-43d3-4e36-af51-0cf9c579d20d"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:06:09.932736+00:00",
+        "updated_at": "2026-06-08T05:06:09.932736+00:00"
+      },
+      {
+        "id": "f9eade72-3138-4185-9cde-627dc4a67b56",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "92c483d5-0711-49af-8948-1ae0eaebe327",
+          "status": "Completed",
+          "task_id": "aee0cc5f-d354-4f54-8087-f8a567266e47"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:03:01.017789+00:00",
+        "updated_at": "2026-06-08T05:03:01.017789+00:00"
+      },
+      {
+        "id": "6e608362-7404-43d7-a115-8555c1dfda06",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "Search mode degraded",
+        "body": "Search mode could not complete a real provider-backed search.",
+        "data": {
+          "agent_type": "search",
+          "reasons": [
+            "error sending request for url (https://api.search.brave.com/res/v1/news/search?q=latest+Rust+release+version+2025&count=10)",
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)",
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)",
+            "error sending request for url (https://api.search.brave.com/res/v1/llm/context)"
+          ],
+          "session_id": "84d01a5c-f45b-4c30-847c-89a384e3a5d9"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:02:23.400264+00:00",
+        "updated_at": "2026-06-08T05:02:23.400264+00:00"
+      },
+      {
+        "id": "d1519344-aa08-4175-af7c-f09df9697db2",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "8ac07c1b-4dc2-4c1f-987d-26c8ac950df6",
+          "status": "Completed",
+          "task_id": "ccfbd490-1817-426a-a433-2372f78e8565"
+        },
+        "read_at": null,
+        "created_at": "2026-06-08T05:01:28.030641+00:00",
+        "updated_at": "2026-06-08T05:01:28.030641+00:00"
+      },
+      {
+        "id": "abc885be-a7d9-4690-b1b1-f3196b624bcc",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "RAG mode degraded",
+        "body": "RAG mode used a degraded retrieval or synthesis path.",
+        "data": {
+          "agent_type": "rag",
+          "reasons": [
+            "no results after broadening query variants"
+          ],
+          "session_id": "deb52686-08fe-4fc0-8234-ba0d5aa5ae47"
+        },
+        "read_at": null,
+        "created_at": "2026-06-06T05:00:03.983848+00:00",
+        "updated_at": "2026-06-06T05:00:03.983848+00:00"
+      },
+      {
+        "id": "d6112136-de06-4666-b02b-4e3bafdd451e",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "73dcf3d3-84b1-418a-bb0a-29e326a6b9b3",
+          "status": "Completed",
+          "task_id": "700a043b-cb56-4442-93a9-a37fc9b151e9"
+        },
+        "read_at": null,
+        "created_at": "2026-06-06T04:59:53.598191+00:00",
+        "updated_at": "2026-06-06T04:59:53.598191+00:00"
+      },
+      {
+        "id": "1437b4d7-d539-4f35-9f68-92c5cc0ddaec",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "9ae376cc-a564-4ac9-bf48-41e44a7df1ff",
+          "status": "Completed",
+          "task_id": "5bf7114a-2400-4d74-9a68-ee2e3322c149"
+        },
+        "read_at": null,
+        "created_at": "2026-06-06T04:58:33.813659+00:00",
+        "updated_at": "2026-06-06T04:58:33.813659+00:00"
+      },
+      {
+        "id": "f4385689-0805-4b0c-8ebf-3839c3501065",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "82e3b9a9-302a-4fd4-94a0-a0e676176392",
+          "status": "Completed",
+          "task_id": "b0b39002-cb7c-4fe7-bc9f-c962926722da"
+        },
+        "read_at": null,
+        "created_at": "2026-06-05T06:40:00.911074+00:00",
+        "updated_at": "2026-06-05T06:40:00.911074+00:00"
+      },
+      {
+        "id": "02ebe83c-af48-4232-b743-e8780c512ca5",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "Search mode degraded",
+        "body": "Search mode could not complete a real provider-backed search.",
+        "data": {
+          "agent_type": "search",
+          "reasons": [
+            "no results after broadening query variants"
+          ],
+          "session_id": "2b328cf7-ef2c-450a-aa25-33d1e0eb344f"
+        },
+        "read_at": null,
+        "created_at": "2026-06-05T06:39:50.282581+00:00",
+        "updated_at": "2026-06-05T06:39:50.282581+00:00"
+      },
+      {
+        "id": "131c87a9-c3d5-4f2f-b331-12f3a2c67470",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "c8f5b687-7968-4966-a27f-2c51a2a1d685",
+          "status": "Completed",
+          "task_id": "cd37d560-d900-4333-87bd-bf58fd62f800"
+        },
+        "read_at": null,
+        "created_at": "2026-06-05T06:38:46.119348+00:00",
+        "updated_at": "2026-06-05T06:38:46.119348+00:00"
+      },
+      {
+        "id": "5916d11e-b5c9-47cf-86c8-feab6984d7de",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "16a3c939-3438-4bdf-b68c-6ae78922b517",
+          "status": "Completed",
+          "task_id": "adcb3042-78ec-4467-b643-50bd6ca33097"
+        },
+        "read_at": null,
+        "created_at": "2026-06-05T06:37:40.520726+00:00",
+        "updated_at": "2026-06-05T06:37:40.520726+00:00"
+      },
+      {
+        "id": "a8617e9a-5763-45c9-900a-0d5c3b53120b",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "RAG mode degraded",
+        "body": "RAG mode used a degraded retrieval or synthesis path.",
+        "data": {
+          "agent_type": "rag",
+          "reasons": [
+            "no results after broadening query variants"
+          ],
+          "session_id": "744c9d34-2042-4354-b56a-8cddf98b2759"
+        },
+        "read_at": null,
+        "created_at": "2026-06-05T06:34:57.315457+00:00",
+        "updated_at": "2026-06-05T06:34:57.315457+00:00"
+      },
+      {
+        "id": "19b37f5b-b4e7-40e5-8691-531d27d0403d",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "b9be0f26-1d6b-4817-b16e-6beed83bbf0c",
+          "status": "Completed",
+          "task_id": "05c56980-f763-4554-8680-c867e4307a00"
+        },
+        "read_at": null,
+        "created_at": "2026-06-05T06:34:46.119087+00:00",
+        "updated_at": "2026-06-05T06:34:46.119087+00:00"
+      },
+      {
+        "id": "1698d34a-f9e8-42e2-81f8-93ba7d5544d0",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "78c04a93-2e2b-4816-9510-11529ea99461",
+          "status": "Completed",
+          "task_id": "2383ddcf-53a6-4be5-9c1d-f215bae81e5c"
+        },
+        "read_at": null,
+        "created_at": "2026-06-05T06:33:21.323135+00:00",
+        "updated_at": "2026-06-05T06:33:21.323135+00:00"
+      },
+      {
+        "id": "9046c41e-71ba-4071-8c00-62ca5318d860",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "dbe28509-ac81-4f49-a74e-8a6a10cd2549",
+          "status": "Completed",
+          "task_id": "9f24d15d-6a20-4ee4-b52f-9dd29c50d8ee"
+        },
+        "read_at": null,
+        "created_at": "2026-06-05T06:31:48.939883+00:00",
+        "updated_at": "2026-06-05T06:31:48.939883+00:00"
+      },
+      {
+        "id": "c5d13356-ec26-43d6-9d32-5fee2eb6e4db",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "Search mode degraded",
+        "body": "Search mode could not complete a real provider-backed search.",
+        "data": {
+          "agent_type": "search",
+          "reasons": [
+            "no results after broadening query variants"
+          ],
+          "session_id": "69ac3fa3-29b8-43b6-9b29-08a2edf40d36"
+        },
+        "read_at": null,
+        "created_at": "2026-06-05T06:31:38.623356+00:00",
+        "updated_at": "2026-06-05T06:31:38.623356+00:00"
+      },
+      {
+        "id": "865125e6-5559-4be3-a2f7-cf924c1288d3",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "Search mode degraded",
+        "body": "Search mode could not complete a real provider-backed search.",
+        "data": {
+          "agent_type": "search",
+          "reasons": [
+            "no results after broadening query variants"
+          ],
+          "session_id": "41782bf9-74ea-451f-bad0-3c95faa5cc97"
+        },
+        "read_at": null,
+        "created_at": "2026-06-05T06:26:33.408202+00:00",
+        "updated_at": "2026-06-05T06:26:33.408202+00:00"
+      },
+      {
+        "id": "629731d1-3eac-464d-81ee-bbdeb5036d46",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.failed",
+        "title": "Document ingestion failed",
+        "body": "A document failed ingestion and needs attention.",
+        "data": {
+          "document_id": "5bc7f07d-730d-4e32-a979-68314a7de3f6",
+          "status": "Failed",
+          "task_id": "6c76b047-154b-4779-8b50-01ff614a482e"
+        },
+        "read_at": null,
+        "created_at": "2026-06-04T02:28:45.736157+00:00",
+        "updated_at": "2026-06-04T02:28:45.736157+00:00"
+      },
+      {
+        "id": "31e45bf2-84d1-4cd5-90a3-e98fff798f5d",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "3d359330-bc2d-4bd0-a0b2-694763bb8948",
+          "status": "Completed",
+          "task_id": "50d0d37c-ea69-4b9d-bbc1-9cf5b8c50a75"
+        },
+        "read_at": null,
+        "created_at": "2026-06-04T02:24:27.105972+00:00",
+        "updated_at": "2026-06-04T02:24:27.105972+00:00"
+      },
+      {
+        "id": "19438697-4c84-42b9-90f4-0c7f901720be",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "Search mode degraded",
+        "body": "Search mode could not complete a real provider-backed search.",
+        "data": {
+          "agent_type": "search",
+          "reasons": [
+            "no results after broadening query variants"
+          ],
+          "session_id": "bb3cbc49-9675-49b5-bc77-38b93ef435ac"
+        },
+        "read_at": null,
+        "created_at": "2026-06-04T02:24:20.132442+00:00",
+        "updated_at": "2026-06-04T02:24:20.132442+00:00"
+      },
+      {
+        "id": "6d6710f9-2d46-459d-a2d4-b9d830e57143",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "ingestion.success",
+        "title": "Document ingestion completed",
+        "body": "A document finished ingestion and is ready for retrieval.",
+        "data": {
+          "document_id": "7026bf81-69fb-464a-a143-80d637479b73",
+          "status": "Completed",
+          "task_id": "70aeda5b-11ab-44d6-93ca-59c98d97116d"
+        },
+        "read_at": null,
+        "created_at": "2026-06-04T02:23:47.303935+00:00",
+        "updated_at": "2026-06-04T02:23:47.303935+00:00"
+      },
+      {
+        "id": "33cfaebe-a057-43de-a4a0-06e0bcbbae4a",
+        "owner_user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+        "event_type": "system.degrade",
+        "title": "Search mode degraded",
+        "body": "Search mode could not complete a real provider-backed search.",
+        "data": {
+          "agent_type": "search",
+          "reasons": [
+            "no results after broadening query variants"
+          ],
+          "session_id": "ceb246f2-fed9-4b9c-b012-fdf6ce7c5d58"
+        },
+        "read_at": null,
+        "created_at": "2026-06-04T02:21:57.906851+00:00",
+        "updated_at": "2026-06-04T02:21:57.906851+00:00"
+      }
+    ]
+  }
+}

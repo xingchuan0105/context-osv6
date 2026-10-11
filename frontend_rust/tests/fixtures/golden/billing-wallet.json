@@ -1,0 +1,13 @@
+{
+  "endpoint": "GET /api/v1/billing/wallet",
+  "fixturePath": "/api/v1/billing/wallet",
+  "recordedAt": "2026-10-11T03:24:50.651Z",
+  "body": {
+    "data": {
+      "user_id": "85a637ba-05dd-45a3-8eba-31fdea122ebf",
+      "balance_fen": 1816,
+      "lifetime_paid_topup_fen": 0
+    },
+    "ok": true
+  }
+}

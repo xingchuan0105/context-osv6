@@ -1,0 +1,6 @@
+{
+  "endpoint": "GET /api/v1/workspaces/9be61170-0aba-4f09-8483-900e53d82120/share/access-logs",
+  "fixturePath": "/api/v1/workspaces/ws-materials/share/access-logs",
+  "recordedAt": "2026-10-11T03:24:50.640Z",
+  "body": []
+}

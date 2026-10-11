@@ -1,0 +1,89 @@
+{
+  "endpoint": "GET /api/v1/chat/sessions/ac84c0fc-3ae2-4a88-b4c6-9150d403346f/messages",
+  "fixturePath": "/api/v1/chat/sessions/sess-history/messages",
+  "recordedAt": "2026-10-11T03:24:50.583Z",
+  "body": {
+    "messages": [
+      {
+        "id": 2301,
+        "session_id": "ac84c0fc-3ae2-4a88-b4c6-9150d403346f",
+        "role": "user",
+        "content": "Reply with exactly: golden ok",
+        "answer_blocks": [],
+        "agent_id": null,
+        "agent_name": null,
+        "agent_icon": null,
+        "citations": [],
+        "tool_results": [],
+        "turn_metadata": {
+          "capabilities": [],
+          "context_snapshot": {
+            "conversation_history_boundary": {
+              "persisted_messages": 0
+            },
+            "created_at": "2026-10-11T03:24:50.520040690+00:00",
+            "effective_model": "qwen3.8-flash",
+            "effective_provider": "dashscope",
+            "model_role": "quick_chat",
+            "session_binding_versions": [],
+            "snapshot_id": "7d38a86d-0749-4519-a037-470553f123ce",
+            "thinking_enabled": null,
+            "web_enabled": false,
+            "workspace_binding_versions": [],
+            "workspace_id_at_send": null
+          }
+        },
+        "created_at": "2026-10-11T03:24:50.520383+00:00"
+      },
+      {
+        "id": 2302,
+        "session_id": "ac84c0fc-3ae2-4a88-b4c6-9150d403346f",
+        "role": "assistant",
+        "content": "golden ok",
+        "answer_blocks": [
+          {
+            "type": "text",
+            "text": "golden ok",
+            "citations": []
+          }
+        ],
+        "agent_id": "chat",
+        "agent_name": "知识库助手",
+        "agent_icon": "📚",
+        "citations": [],
+        "tool_results": [],
+        "turn_metadata": {
+          "capabilities": [],
+          "progress": {
+            "activities": [
+              {
+                "counts": {},
+                "detail": "Reply with exactly: golden ok",
+                "id": "act-0",
+                "phase": "accept:understand",
+                "sources_preview": [],
+                "timestamp": null,
+                "title": "progress.understand"
+              },
+              {
+                "counts": {},
+                "detail": "Reply with exactly: golden ok",
+                "id": "act-1",
+                "phase": "accept:understand",
+                "sources_preview": [],
+                "timestamp": null,
+                "title": "progress.understand"
+              }
+            ],
+            "collapsed": false,
+            "mode": "chat"
+          },
+          "turn_evidence": {
+            "segments": []
+          }
+        },
+        "created_at": "2026-10-11T03:24:50.520383+00:00"
+      }
+    ]
+  }
+}

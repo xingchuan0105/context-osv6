@@ -1,0 +1,10 @@
+{
+  "endpoint": "GET /api/v1/share/quota",
+  "fixturePath": "/api/v1/share/quota",
+  "recordedAt": "2026-10-11T03:24:50.646Z",
+  "body": {
+    "used": 3,
+    "max": 3,
+    "plan_id": "free"
+  }
+}

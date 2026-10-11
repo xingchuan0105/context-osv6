@@ -1,0 +1,13 @@
+{
+  "endpoint": "GET /api/v1/workspaces/9be61170-0aba-4f09-8483-900e53d82120/share/settings",
+  "fixturePath": "/api/v1/workspaces/ws-materials/share/settings",
+  "recordedAt": "2026-10-11T03:24:50.628Z",
+  "body": {
+    "access_level": "link",
+    "allow_download": false,
+    "anon_question_limit": 10,
+    "member_question_limit": null,
+    "share_tokens": [],
+    "members": []
+  }
+}

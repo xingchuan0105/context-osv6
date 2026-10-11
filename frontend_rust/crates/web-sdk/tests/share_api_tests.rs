@@ -116,6 +116,58 @@ fn share_analytics_and_logs_parse_wire_arrays() {
 }
 
 #[test]
+fn share_settings_wire_robustness() {
+    // 后端新增字段不破坏前端（serde 忽略未知键）。
+    let extra = web_sdk::parse_share_settings(
+        br#"{"access_level":"link","allow_download":true,"share_tokens":[],"members":[],"future_field":{"nested":[1]},"another":"x"}"#,
+    )
+    .expect("extra fields");
+    assert_eq!(extra.access_level, "link");
+
+    // 全部撤销 → 回落首个 token，过期/撤销态仍可展示。
+    let all_revoked = web_sdk::parse_share_settings(
+        br#"{"access_level":"link","allow_download":true,"share_tokens":[{"token":"tok-old","expires_at":null,"revoked_at":"2026-01-01T00:00:00Z"}],"members":[]}"#,
+    )
+    .expect("all revoked");
+    assert_eq!(all_revoked.share_token, "tok-old");
+
+    // share_tokens 键缺省 → 空 token，不报错。
+    let missing = web_sdk::parse_share_settings(
+        br#"{"access_level":"private","allow_download":false}"#,
+    )
+    .expect("missing tokens key");
+    assert!(missing.share_token.is_empty());
+
+    // 键序无关。
+    let shuffled = web_sdk::parse_share_settings(
+        br#"{"members":[],"share_tokens":[{"revoked_at":null,"expires_at":"2030-01-01T00:00:00Z","token":"tok-z","access_count":0,"access_level":"read"}],"allow_download":false,"access_level":"link"}"#,
+    )
+    .expect("shuffled");
+    assert_eq!(shuffled.share_token, "tok-z");
+    assert_eq!(shuffled.expires_at.as_deref(), Some("2030-01-01T00:00:00Z"));
+}
+
+#[test]
+fn share_wire_arrays_edge_cases() {
+    let analytics = web_sdk::parse_share_analytics(br#"[]"#).expect("empty analytics");
+    assert_eq!(analytics.total_views, 0);
+    assert!(analytics.views_by_day.is_empty());
+
+    let logs = web_sdk::parse_access_logs(br#"[]"#).expect("empty logs");
+    assert!(logs.logs.is_empty());
+
+    // created_at 缺失 → unknown 桶，不丢数据。
+    let no_date =
+        web_sdk::parse_share_analytics(br#"[{"total_views":2}]"#).expect("no created_at");
+    assert_eq!(no_date.views_by_day.get("unknown"), Some(&2));
+
+    // 形状不符/非法 JSON → Err，不 panic。
+    assert!(web_sdk::parse_share_settings(br#"{"access_level":1}"#).is_err());
+    assert!(web_sdk::parse_share_analytics(br#"{"total_views":1}"#).is_err());
+    assert!(web_sdk::parse_access_logs(b"not json").is_err());
+}
+
+#[test]
 fn shared_workspace_requires_a_successful_envelope() {
     assert!(matches!(parse_shared_workspace(br#"{"success":false,"error":"Invalid or expired share token"}"#), Err(TransportError::Unavailable(_))));
     assert!(matches!(parse_shared_workspace(br#"{"success":true,"data":null}"#), Err(TransportError::EmptyBody)));

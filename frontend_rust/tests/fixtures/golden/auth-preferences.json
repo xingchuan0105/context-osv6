@@ -1,0 +1,169 @@
+{
+  "endpoint": "GET /api/auth/preferences",
+  "fixturePath": "/api/auth/preferences",
+  "recordedAt": "2026-10-11T03:24:50.561Z",
+  "body": {
+    "dashboard": {
+      "favorite_workspace_ids": [],
+      "workspace_drafts": [],
+      "workspace_preferences": [],
+      "workspace_notes": [
+        {
+          "note_id": "375a2248-92dc-47fc-910c-7a5f37d25e79",
+          "workspace_id": "0e7e9848-2d50-4300-abff-5af603ed6e71",
+          "title": "Acceptance note",
+          "content": "The note belongs to this workspace.",
+          "created_at": "2026-09-09T06:53:29.551788017+00:00",
+          "updated_at": "2026-09-09T06:53:29.551788017+00:00",
+          "promoted_document_id": null,
+          "promoted_at": null
+        },
+        {
+          "note_id": "fdb77abb-e016-4bc2-a772-c6b1ed26ff2c",
+          "workspace_id": "5d847dd8-ac8d-4c42-b830-2a123547daad",
+          "title": "Acceptance note",
+          "content": "The note belongs to this workspace.",
+          "created_at": "2026-09-09T06:56:57.234560139+00:00",
+          "updated_at": "2026-09-09T06:56:57.234560139+00:00",
+          "promoted_document_id": null,
+          "promoted_at": null
+        },
+        {
+          "note_id": "be298b26-571e-4f30-ac96-d63d1328fc51",
+          "workspace_id": "54fb94d9-d816-4964-95f4-ded178871e56",
+          "title": "Acceptance note",
+          "content": "The note belongs to this workspace.",
+          "created_at": "2026-09-09T07:04:00.517333312+00:00",
+          "updated_at": "2026-09-09T07:04:00.517333312+00:00",
+          "promoted_document_id": null,
+          "promoted_at": null
+        },
+        {
+          "note_id": "2125758d-ce81-4401-8b37-5a1cabbc1479",
+          "workspace_id": "92c7f0d7-f907-4876-a90d-ab21544c823d",
+          "title": "Acceptance note",
+          "content": "The note belongs to this workspace.",
+          "created_at": "2026-09-09T07:22:47.905419039+00:00",
+          "updated_at": "2026-09-09T07:22:47.905419039+00:00",
+          "promoted_document_id": null,
+          "promoted_at": null
+        },
+        {
+          "note_id": "4cd963d9-4728-45cf-92e3-a23417575fa8",
+          "workspace_id": "155de75b-2c9d-4e17-aa04-a2e19b4d215c",
+          "title": "Acceptance note",
+          "content": "The note belongs to this workspace.",
+          "created_at": "2026-09-09T07:51:58.236916041+00:00",
+          "updated_at": "2026-09-09T07:51:58.236916041+00:00",
+          "promoted_document_id": null,
+          "promoted_at": null
+        },
+        {
+          "note_id": "764a1425-0302-4e37-9a39-410aae5eff9b",
+          "workspace_id": "e23db9f0-367d-4a1b-b72c-a58800c32865",
+          "title": "Acceptance note",
+          "content": "The note belongs to this workspace.",
+          "created_at": "2026-09-09T07:56:46.441505659+00:00",
+          "updated_at": "2026-09-09T07:56:46.441505659+00:00",
+          "promoted_document_id": null,
+          "promoted_at": null
+        },
+        {
+          "note_id": "3b877eeb-9fd2-4c1b-b308-05aec29e91f6",
+          "workspace_id": "a9301316-7a75-4fed-8def-b93f1bcfc446",
+          "title": "Acceptance note",
+          "content": "The note belongs to this workspace.",
+          "created_at": "2026-09-09T08:35:51.777902903+00:00",
+          "updated_at": "2026-09-09T08:35:51.777902903+00:00",
+          "promoted_document_id": null,
+          "promoted_at": null
+        },
+        {
+          "note_id": "8bd21961-0602-43da-b5b7-a6593dc9409e",
+          "workspace_id": "2e983f53-1a5f-4fe7-bfa0-385e5f9e6f16",
+          "title": "Acceptance note",
+          "content": "The note belongs to this workspace.",
+          "created_at": "2026-10-10T16:04:56.756641226+00:00",
+          "updated_at": "2026-10-10T16:04:56.756641226+00:00",
+          "promoted_document_id": null,
+          "promoted_at": null
+        },
+        {
+          "note_id": "caea55c7-968f-47ae-97bf-9c6cd076a6fd",
+          "workspace_id": "d50c835e-8e40-4968-8d5d-c32494ffb6cc",
+          "title": "Acceptance note",
+          "content": "The note belongs to this workspace.",
+          "created_at": "2026-10-10T21:36:21.296668538+00:00",
+          "updated_at": "2026-10-10T21:36:21.296668538+00:00",
+          "promoted_document_id": null,
+          "promoted_at": null
+        },
+        {
+          "note_id": "12e46dff-9f21-4351-8ae6-886f9eb837ca",
+          "workspace_id": "ec4e8255-3611-48df-a000-bac8c5e74066",
+          "title": "Acceptance note",
+          "content": "The note belongs to this workspace.",
+          "created_at": "2026-10-10T23:41:30.022335231+00:00",
+          "updated_at": "2026-10-10T23:41:30.022335231+00:00",
+          "promoted_document_id": null,
+          "promoted_at": null
+        },
+        {
+          "note_id": "c277206c-73e8-4476-bcd7-ef0c02aacb5b",
+          "workspace_id": "a32aeccc-0ae5-4c20-bc3c-f76ed5391e08",
+          "title": "Acceptance note",
+          "content": "The note belongs to this workspace.",
+          "created_at": "2026-10-10T23:44:01.608600341+00:00",
+          "updated_at": "2026-10-10T23:44:01.608600341+00:00",
+          "promoted_document_id": null,
+          "promoted_at": null
+        },
+        {
+          "note_id": "14699e59-d0f3-426a-af1c-87e4de09eacb",
+          "workspace_id": "7e6ff5e7-36fd-4a1b-bf3c-95be7c82ec78",
+          "title": "Acceptance note",
+          "content": "The note belongs to this workspace.",
+          "created_at": "2026-10-10T23:50:10.961266905+00:00",
+          "updated_at": "2026-10-10T23:50:10.961266905+00:00",
+          "promoted_document_id": null,
+          "promoted_at": null
+        },
+        {
+          "note_id": "2e658c6f-3335-49de-8da4-c7aca6cc0ed0",
+          "workspace_id": "e714fa8e-75fb-46a1-ba7e-e8c80b7c16fc",
+          "title": "Acceptance note",
+          "content": "The note belongs to this workspace.",
+          "created_at": "2026-10-10T23:52:37.064691645+00:00",
+          "updated_at": "2026-10-10T23:52:37.064691645+00:00",
+          "promoted_document_id": null,
+          "promoted_at": null
+        },
+        {
+          "note_id": "e4d5656d-d6c9-4a08-a62e-d382e9d920bc",
+          "workspace_id": "e7ad5696-643c-426c-8897-2ef89e32a726",
+          "title": "Acceptance note",
+          "content": "The note belongs to this workspace.",
+          "created_at": "2026-10-10T23:55:10.809761484+00:00",
+          "updated_at": "2026-10-10T23:55:10.809761484+00:00",
+          "promoted_document_id": null,
+          "promoted_at": null
+        }
+      ]
+    },
+    "notifications": {
+      "email_enabled": true,
+      "product_enabled": true,
+      "security_enabled": true,
+      "weekly_digest_enabled": false,
+      "quiet_hours_start": null,
+      "quiet_hours_end": null
+    },
+    "agent_memory": {
+      "active": [],
+      "superseded": [],
+      "blocked": [],
+      "daily_log": [],
+      "last_consolidated_at": null
+    }
+  }
+}

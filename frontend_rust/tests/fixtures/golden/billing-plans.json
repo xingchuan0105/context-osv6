@@ -1,0 +1,258 @@
+{
+  "endpoint": "GET /api/v1/billing/plans",
+  "fixturePath": "/api/v1/billing/plans",
+  "recordedAt": "2026-10-11T03:24:50.656Z",
+  "body": {
+    "data": {
+      "current_plan_id": "free",
+      "plans": [
+        {
+          "checkout_available": false,
+          "current": true,
+          "description": "Up to 3 share-enabled workspaces; private use free.",
+          "interval": "month",
+          "max_shared_workspaces": 3,
+          "name": "Free",
+          "plan_id": "free",
+          "price_label": "Free",
+          "price_label_cny": "",
+          "price_label_usd": "",
+          "quotas": [
+            {
+              "hard_limit": 800000,
+              "metric_type": "chunk_count",
+              "soft_limit": 300000
+            },
+            {
+              "hard_limit": 500000,
+              "metric_type": "embedding_tokens",
+              "soft_limit": 100000
+            },
+            {
+              "hard_limit": 100000,
+              "metric_type": "llm_input_tokens",
+              "soft_limit": 50000
+            },
+            {
+              "hard_limit": 50000,
+              "metric_type": "llm_output_tokens",
+              "soft_limit": 25000
+            },
+            {
+              "hard_limit": 500,
+              "metric_type": "pages_processed",
+              "soft_limit": 100
+            },
+            {
+              "hard_limit": 16106127360,
+              "metric_type": "retained_content_bytes",
+              "soft_limit": 8589934592
+            },
+            {
+              "hard_limit": 16106127360,
+              "metric_type": "storage_bytes",
+              "soft_limit": 8589934592
+            }
+          ]
+        },
+        {
+          "checkout_available": true,
+          "current": false,
+          "description": "Up to 10 share-enabled workspaces (monthly).",
+          "interval": "month",
+          "max_shared_workspaces": 10,
+          "name": "Plus",
+          "plan_id": "plus",
+          "price_label": "¥49.00 / 月 · $3.19 / 月",
+          "price_label_cny": "¥49.00 / 月",
+          "price_label_usd": "$3.19 / 月",
+          "quotas": [
+            {
+              "hard_limit": 6000000,
+              "metric_type": "chunk_count",
+              "soft_limit": 3000000
+            },
+            {
+              "hard_limit": 10000000,
+              "metric_type": "embedding_tokens",
+              "soft_limit": 5000000
+            },
+            {
+              "hard_limit": 1000000,
+              "metric_type": "llm_input_tokens",
+              "soft_limit": 500000
+            },
+            {
+              "hard_limit": 500000,
+              "metric_type": "llm_output_tokens",
+              "soft_limit": 250000
+            },
+            {
+              "hard_limit": 10000,
+              "metric_type": "pages_processed",
+              "soft_limit": 5000
+            },
+            {
+              "hard_limit": 171798691840,
+              "metric_type": "retained_content_bytes",
+              "soft_limit": 85899345920
+            },
+            {
+              "hard_limit": 171798691840,
+              "metric_type": "storage_bytes",
+              "soft_limit": 85899345920
+            }
+          ]
+        },
+        {
+          "checkout_available": true,
+          "current": false,
+          "description": "Plus share quota, billed yearly (~10 months price).",
+          "interval": "year",
+          "max_shared_workspaces": 10,
+          "name": "Plus (annual)",
+          "plan_id": "plus_annual",
+          "price_label": "¥490.00 / 年 · $31.90 / 年",
+          "price_label_cny": "¥490.00 / 年",
+          "price_label_usd": "$31.90 / 年",
+          "quotas": [
+            {
+              "hard_limit": 6000000,
+              "metric_type": "chunk_count",
+              "soft_limit": 3000000
+            },
+            {
+              "hard_limit": 10000000,
+              "metric_type": "embedding_tokens",
+              "soft_limit": 5000000
+            },
+            {
+              "hard_limit": 1000000,
+              "metric_type": "llm_input_tokens",
+              "soft_limit": 500000
+            },
+            {
+              "hard_limit": 500000,
+              "metric_type": "llm_output_tokens",
+              "soft_limit": 250000
+            },
+            {
+              "hard_limit": 10000,
+              "metric_type": "pages_processed",
+              "soft_limit": 5000
+            },
+            {
+              "hard_limit": 171798691840,
+              "metric_type": "retained_content_bytes",
+              "soft_limit": 85899345920
+            },
+            {
+              "hard_limit": 171798691840,
+              "metric_type": "storage_bytes",
+              "soft_limit": 85899345920
+            }
+          ]
+        },
+        {
+          "checkout_available": true,
+          "current": false,
+          "description": "Up to 100 share-enabled workspaces (monthly).",
+          "interval": "month",
+          "max_shared_workspaces": 100,
+          "name": "Pro",
+          "plan_id": "pro",
+          "price_label": "¥129.00 / 月 · $5.99 / 月",
+          "price_label_cny": "¥129.00 / 月",
+          "price_label_usd": "$5.99 / 月",
+          "quotas": [
+            {
+              "hard_limit": 30000000,
+              "metric_type": "chunk_count",
+              "soft_limit": 15000000
+            },
+            {
+              "hard_limit": null,
+              "metric_type": "embedding_tokens",
+              "soft_limit": null
+            },
+            {
+              "hard_limit": null,
+              "metric_type": "llm_input_tokens",
+              "soft_limit": null
+            },
+            {
+              "hard_limit": null,
+              "metric_type": "llm_output_tokens",
+              "soft_limit": null
+            },
+            {
+              "hard_limit": null,
+              "metric_type": "pages_processed",
+              "soft_limit": null
+            },
+            {
+              "hard_limit": 644245094400,
+              "metric_type": "retained_content_bytes",
+              "soft_limit": 322122547200
+            },
+            {
+              "hard_limit": 644245094400,
+              "metric_type": "storage_bytes",
+              "soft_limit": 322122547200
+            }
+          ]
+        },
+        {
+          "checkout_available": true,
+          "current": false,
+          "description": "Pro share quota, billed yearly (~10 months price).",
+          "interval": "year",
+          "max_shared_workspaces": 100,
+          "name": "Pro (annual)",
+          "plan_id": "pro_annual",
+          "price_label": "¥1290.00 / 年 · $59.90 / 年",
+          "price_label_cny": "¥1290.00 / 年",
+          "price_label_usd": "$59.90 / 年",
+          "quotas": [
+            {
+              "hard_limit": 30000000,
+              "metric_type": "chunk_count",
+              "soft_limit": 15000000
+            },
+            {
+              "hard_limit": null,
+              "metric_type": "embedding_tokens",
+              "soft_limit": null
+            },
+            {
+              "hard_limit": null,
+              "metric_type": "llm_input_tokens",
+              "soft_limit": null
+            },
+            {
+              "hard_limit": null,
+              "metric_type": "llm_output_tokens",
+              "soft_limit": null
+            },
+            {
+              "hard_limit": null,
+              "metric_type": "pages_processed",
+              "soft_limit": null
+            },
+            {
+              "hard_limit": 644245094400,
+              "metric_type": "retained_content_bytes",
+              "soft_limit": 322122547200
+            },
+            {
+              "hard_limit": 644245094400,
+              "metric_type": "storage_bytes",
+              "soft_limit": 322122547200
+            }
+          ]
+        }
+      ]
+    },
+    "ok": true
+  }
+}

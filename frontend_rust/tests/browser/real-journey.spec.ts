@@ -1,9 +1,15 @@
 import {test, expect, type Page, type APIRequestContext} from '@playwright/test';
 import {LIVE_API_BASE, obtainLiveJwt} from './live-auth';
+import {cleanupRunData, trackWorkspace} from './live-scope';
 import {seedNextAuth} from './auth-seed';
 import {mkdirSync} from 'node:fs';
 
 test.skip(process.env.LIVE_BACKEND !== '1', 'Real backend requires explicit opt-in');
+
+// 本批创建的工作区/会话在收尾删除：共享测试账号上的残留会污染计数断言。
+test.afterAll(async ({request}) => {
+  await cleanupRunData(request);
+});
 
 // Done 后答案由 appended message 承载（live-answer 仅在流式/取消/错误时存在）。
 const assistantAnswer = (page: Page) =>
@@ -22,7 +28,9 @@ async function newWorkspace(page:Page, request:APIRequestContext) {
   await page.getByTestId('new-project-button').click();
   await expect(page).toHaveURL(/\/chat\/p\/[0-9a-f-]+/);
   await expect(page.locator('.app-context-title')).not.toHaveText('');
-  return page.url();
+  const url = page.url();
+  trackWorkspace(url);
+  return url;
 }
 
 test('real UI login and Excel/PPT attachments enter only the current turn', async ({page, request}) => {
