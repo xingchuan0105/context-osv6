@@ -3,11 +3,12 @@ use web_sdk::{
     progress_summary_label,
 };
 
-fn entry(title: &str, detail: Option<&str>) -> ActivityEntry {
+fn entry(phase: &str, title: &str, detail: Option<&str>, hits: Option<usize>) -> ActivityEntry {
     ActivityEntry {
-        phase: "compose".to_string(),
+        phase: phase.to_string(),
         title: title.to_string(),
         detail: detail.map(str::to_string),
+        hits,
     }
 }
 
@@ -57,17 +58,74 @@ fn summary_labels_match_terminal_state() {
 }
 
 #[test]
-fn consecutive_duplicate_steps_collapse() {
+fn non_contract_titles_are_dropped() {
+    // tee 只放行 progress.* 键；落到客户端的自由文本（budget_exhausted 等
+    // 内部诊断）不进用户面。
     let entries = [
-        entry("检索", Some("q1")),
-        entry("检索", Some("q1")),
-        entry("检索", Some("q2")),
-        entry("撰写", None),
-        entry("撰写", None),
+        entry("budget_exhausted", "iteration budget exhausted", None, None),
+        entry("accept:understand", "progress.understand", Some("问题"), None),
+    ];
+    let shown = activities_for_display(&entries);
+    assert_eq!(shown.len(), 1);
+    assert_eq!(shown[0].title, "progress.understand");
+}
+
+#[test]
+fn same_phase_run_pairs_merge_into_one_row() {
+    // 一次调用的 running/done 变体是同一动作的两个状态，不占两行。
+    let entries = [
+        entry(
+            "act:retrieve_keyword",
+            "progress.retrieve_keyword.running",
+            Some("数字化转型"),
+            None,
+        ),
+        entry(
+            "act:retrieve_keyword",
+            "progress.retrieve_keyword.done",
+            Some("数字化转型"),
+            Some(12),
+        ),
+    ];
+    let shown = activities_for_display(&entries);
+    assert_eq!(shown.len(), 1);
+    assert_eq!(shown[0].title, "progress.retrieve_keyword.done");
+    assert_eq!(shown[0].hits, Some(12));
+    assert_eq!(shown[0].repeat, 1);
+}
+
+#[test]
+fn repeated_calls_of_same_kind_show_repeat_count() {
+    // 三次检索各发 running/done 对 → 合并为一行 ×3，取最新 detail/hits。
+    let mut entries = Vec::new();
+    for (q, hits) in [("q1", 3usize), ("q2", 5), ("q3", 8)] {
+        entries.push(entry(
+            "act:retrieve_semantic",
+            "progress.retrieve_semantic.running",
+            Some(q),
+            None,
+        ));
+        entries.push(entry(
+            "act:retrieve_semantic",
+            "progress.retrieve_semantic.done",
+            Some(q),
+            Some(hits),
+        ));
+    }
+    let shown = activities_for_display(&entries);
+    assert_eq!(shown.len(), 1);
+    assert_eq!(shown[0].repeat, 3);
+    assert_eq!(shown[0].detail.as_deref(), Some("q3"));
+    assert_eq!(shown[0].hits, Some(8));
+}
+
+#[test]
+fn different_phases_stay_separate() {
+    let entries = [
+        entry("accept:understand", "progress.understand", Some("q"), None),
+        entry("act:delegate_rag", "progress.delegate_rag", Some("目标"), None),
+        entry("compose:compose_answer", "progress.compose_answer", None, None),
     ];
     let shown = activities_for_display(&entries);
     assert_eq!(shown.len(), 3);
-    assert_eq!(shown[0].detail.as_deref(), Some("q1"));
-    assert_eq!(shown[1].detail.as_deref(), Some("q2"));
-    assert_eq!(shown[2].title, "撰写");
 }

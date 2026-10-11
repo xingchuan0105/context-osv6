@@ -93,6 +93,29 @@ test.describe('确定性流式控制', () => {
   });
 });
 
+test.describe('流式中交互', () => {
+  // W0 回归：复位 Effect 曾跟随整个 model 信号，流式中每个事件都把手动态
+  // 打回默认展开——用户点收起后下一事件即回弹。/steps/:ms 逐帧事件流 +
+  // 拉宽节拍让「点击后仍有后续事件」这一窗口确定性成立。
+  test('流式中收起进度条，后续事件不再回弹', async ({ page }) => {
+    await gotoChat(page, `${FIXTURE_BASE}/steps/400`);
+    await send(page, '收起后事件继续');
+    const bar = page.getByTestId('thinking-bar');
+    await expect(bar).toHaveAttribute('data-collapsed', 'false', { timeout: 15_000 });
+    await page.getByTestId('progress-toggle').click();
+    await expect(bar).toHaveAttribute('data-collapsed', 'true');
+    // 之后仍有若干事件到达（400ms/帧 × 余下帧）；采样期间不得回弹，
+    // 终态 Done 后 live 条卸载（count=0）即结束采样。
+    for (let i = 0; i < 20; i++) {
+      if ((await bar.count()) === 0) break;
+      expect(await bar.getAttribute('data-collapsed')).toBe('true');
+      await page.waitForTimeout(150);
+    }
+    // 流确实走完：终态答案出现
+    await expect(answerBody(page)).toContainText('这是分步流的答案', { timeout: 15_000 });
+  });
+});
+
 test.describe('录制回放', () => {
   const replayFile = join(here, '..', 'fixtures', 'replay', 'quick-chat.json');
   test.skip(!existsSync(replayFile), 'run tools/record-golden.mjs first');

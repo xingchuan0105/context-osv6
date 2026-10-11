@@ -1875,6 +1875,10 @@
     "en": "took {t}",
     "zh": "用时 {t}"
   },
+  "chat.activityFallback": {
+    "en": "Working",
+    "zh": "处理中"
+  },
   "chat.feedbackDown": {
     "en": "Mark not helpful",
     "zh": "踩回答"
@@ -4234,6 +4238,10 @@
   "progress.understand": {
     "en": "Understanding your question",
     "zh": "正在理解问题"
+  },
+  "progress.reason_preview": {
+    "en": "Reasoning",
+    "zh": "思考"
   },
   "progress.write_draft": {
     "en": "Drafting the article",

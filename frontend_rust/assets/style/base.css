@@ -344,7 +344,7 @@ img {
     animation: cos-shimmer 1.4s var(--ease-standard) infinite;
 }
 
-.chat-thinking[data-collapsed="false"] .chat-thinking-steps li:last-child .chat-activity-phase::before {
+.chat-thinking[data-collapsed="false"] .chat-thinking-steps li:last-child .chat-activity-title::before {
     content: "";
     display: inline-block;
     width: 0.45rem;

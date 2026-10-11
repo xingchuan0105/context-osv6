@@ -1,5 +1,5 @@
 {"event":"start","request_id":"req-long-900","session_id":"sess-900"}
-{"event":"activity","request_id":"req-long-900","phase":"compose","title":"组织长篇回答","detail":"按章节展开主题","counts":{"sections":7},"sources_preview":[],"timestamp":"2026-09-04T09:00:00Z"}
+{"event":"activity","request_id":"req-long-900","phase":"compose:compose_answer","title":"progress.compose_answer","detail":"按章节展开主题","counts":{"sections":7},"sources_preview":[],"timestamp":"2026-09-04T09:00:00Z"}
 {"event":"trace","request_id":"req-long-900","stage":"plan","status":"ok","detail":{"outline":7}}
 {"event":"answer_start","request_id":"req-long-900","session_id":"sess-900","message_id":9,"agent_type":"chat"}
 {"event":"reasoning_summary_delta","request_id":"req-long-900","message_id":9,"content":"先梳理背压、窗口、状态三条主线，再给出工程纪律建议。"}

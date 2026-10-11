@@ -21,8 +21,11 @@ impl TurnStatus {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ActivityEntry {
     pub phase: String,
+    /// WorkFact 契约：`progress.*` i18n 键；非键文本属内部诊断，不进用户面。
     pub title: String,
     pub detail: Option<String>,
+    /// counts["hits"]——命中数由宿主下发，供视图层本地化渲染。
+    pub hits: Option<usize>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -117,12 +120,14 @@ pub fn reduce_chat_event(state: &mut ChatTurnState, event: ChatEvent) -> bool {
             phase,
             title,
             detail,
+            counts,
             ..
         } => {
             state.activities.push(ActivityEntry {
                 phase,
                 title,
                 detail,
+                hits: counts.get("hits").copied(),
             });
         }
         ChatEvent::AnswerStart {

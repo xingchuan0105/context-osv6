@@ -78,7 +78,9 @@ pub use preferences::{
     DashboardPreferences, NotificationPreferences, UserPreferences, parse_preferences,
     preferences_url,
 };
-pub use progress::{activities_for_display, progress_folded, progress_summary_label};
+pub use progress::{
+    DisplayActivity, activities_for_display, progress_folded, progress_summary_label,
+};
 
 pub use scope::{
     Capability, capabilities_to_wire, derive_agent_type_label, mode_line, normalize_capabilities,

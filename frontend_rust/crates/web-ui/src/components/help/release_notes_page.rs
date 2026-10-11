@@ -16,6 +16,19 @@ pub struct ReleaseEntry {
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
         date: "2026-10-11",
+        group_zh: "思考过程",
+        group_en: "Thinking panel",
+        items_zh: &[
+            "修复思考过程条流式期间无法收起的问题：手动开合不再被后续事件回弹",
+            "过程步骤改为概述式文案（如「正在检索项目文档」「命中 12 条」），不再上屏内部阶段标识；连续同类动作合并计数",
+        ],
+        items_en: &[
+            "Fixed the thinking bar refusing to stay collapsed mid-stream: manual toggles no longer bounce back on the next event",
+            "Progress steps now read as summaries (e.g. \"Retrieving project documents\", \"12 hits\") instead of internal stage ids; consecutive same-kind actions collapse into one counted row",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-10-11",
         group_zh: "可读性",
         group_en: "Readability",
         items_zh: &[

@@ -290,7 +290,7 @@ test.describe('进度与推理终态折叠（W2）', () => {
     expect((await thinking.textContent()) || '').toContain('因果链已对齐');
     await thinking.locator('summary').click();
     await expect(thinking).toHaveJSProperty('open', true);
-    await expect(thinking.locator('.chat-thinking-steps')).toContainText('组织短答');
+    await expect(thinking.locator('.chat-thinking-steps')).toContainText('正在整理回答');
     expect(errors).toEqual([]);
   });
 });
@@ -587,7 +587,7 @@ test.describe('浏览器聊天旅程（Gate C/D）', () => {
     const thinking = finalMessage.locator('.chat-thinking');
     await thinking.locator('summary').click();
     await expect(thinking).toHaveJSProperty('open', true);
-    await expect(thinking.locator('.chat-thinking-steps')).toContainText('组织长篇回答');
+    await expect(thinking.locator('.chat-thinking-steps')).toContainText('正在整理回答');
     const liveAnswer = finalMessage.locator('.chat-message-content');
     await expect(liveAnswer).toContainText('退化成早已演练过的常规操作。');
     // Done 后推理摘要 / 来源卡折叠进消息本体
@@ -597,7 +597,7 @@ test.describe('浏览器聊天旅程（Gate C/D）', () => {
     const sourceChars = Number(await liveAnswer.getAttribute('data-source-chars'));
     expect(sourceChars).toBeGreaterThanOrEqual(3000);
     // 主气泡只含模型答案：不含 activity/trace 文案
-    await expect(liveAnswer).not.toContainText('组织长篇回答');
+    await expect(liveAnswer).not.toContainText('正在整理回答');
     await expect(liveAnswer).not.toContainText('plan');
 
     // Bearer 头只在 token 非空时注入

@@ -516,11 +516,6 @@ citations */
     color: var(--cos-accent);
 }
 
-.chat-activity-phase {
-    color: var(--cos-text-subtle);
-    margin-right: 0.375rem;
-}
-
 .chat-activity-detail {
     margin-left: 0.375rem;
 }

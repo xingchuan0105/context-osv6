@@ -19,7 +19,7 @@ use leptos_router::params::Params;
 use std::collections::HashSet;
 use web_sdk::{
     BrowserHttpTransport, BrowserRestClient, Capability, ChatClient, CitationView,
-    SourceCard, activities_for_display, capabilities_to_wire,
+    DisplayActivity, SourceCard, activities_for_display, capabilities_to_wire,
     progress_folded, render_assistant_answer,
 };
 
@@ -186,10 +186,15 @@ pub fn ChatPage(
             }
         });
     }
+    // 只在「进入 Streaming」的跳变沿复位用户手动态。若直接跟随 model 信号，
+    // 流式期间每个事件都会重跑此 Effect 把手动收起打回默认展开。
+    let mut progress_was_streaming = false;
     Effect::new(move |_| {
-        if model.with(|m| matches!(m.live_turn().status, TurnStatus::Streaming)) {
+        let streaming = model.with(|m| matches!(m.live_turn().status, TurnStatus::Streaming));
+        if streaming && !progress_was_streaming {
             progress_manual.set(None);
         }
+        progress_was_streaming = streaming;
     });
 
     // 附件超限提示随输入/附件删减实时清除；只清不置位——置位语义
@@ -1200,15 +1205,14 @@ pub fn ChatPage(
                                     </button>
                                     {open.then(|| view! {
                                         <div class="chat-thinking-body">
-                                            {(!turn.activities.is_empty()).then(|| view! {
+                                            {(!activities_for_display(&turn.activities).is_empty()).then(|| view! {
                                                 <ul class="chat-thinking-steps" data-testid="activity-steps">
                                                     {activities_for_display(&turn.activities)
                                                         .into_iter()
-                                                        .map(|entry| view! {
+                                                        .map(|row| view! {
                                                             <li>
-                                                                <span class="chat-activity-phase">{entry.phase}</span>
-                                                                <span class="chat-activity-title">{entry.title}</span>
-                                                                {entry.detail.map(|detail| view! {
+                                                                <span class="chat-activity-title">{activity_label(i18n, &row)}</span>
+                                                                {activity_detail(i18n, &row).map(|detail| view! {
                                                                     <span class="chat-activity-detail">{detail}</span>
                                                                 })}
                                                             </li>
@@ -1826,15 +1830,14 @@ fn message_view(
                             <span class="chat-thinking-label">{label}</span>
                         </summary>
                         <div class="chat-thinking-body">
-                            {(!thinking_activities.is_empty()).then(|| view! {
+                            {(!activities_for_display(&thinking_activities).is_empty()).then(|| view! {
                                 <ul class="chat-thinking-steps">
-                                    {thinking_activities
+                                    {activities_for_display(&thinking_activities)
                                         .into_iter()
-                                        .map(|entry| view! {
+                                        .map(|row| view! {
                                             <li>
-                                                <span class="chat-activity-phase">{entry.phase}</span>
-                                                <span class="chat-activity-title">{entry.title}</span>
-                                                {entry.detail.map(|detail| view! {
+                                                <span class="chat-activity-title">{activity_label(i18n, &row)}</span>
+                                                {activity_detail(i18n, &row).map(|detail| view! {
                                                     <span class="chat-activity-detail">{detail}</span>
                                                 })}
                                             </li>
@@ -1912,6 +1915,39 @@ fn message_view(
             })}
         </article>
     }
+}
+
+/// 活动行标签：title 是后端 WorkFact 的 progress.* i18n 键，查不到时回退
+/// 通用文案（不上屏内部 id）；同相动作合并计数 ×N。
+fn activity_label(i18n: crate::i18n::I18n, row: &DisplayActivity) -> String {
+    let mut label = match i18n.t(&row.title) {
+        translated if translated == row.title => i18n.t("chat.activityFallback"),
+        translated => translated,
+    };
+    if row.repeat > 1 {
+        label = format!("{label} ×{}", row.repeat);
+    }
+    label
+}
+
+/// 活动行子句：detail（查询片段/任务目标）+ hits 按契约模板组合，
+/// 例如「数字化转型 观点」· 命中 12 条。
+fn activity_detail(i18n: crate::i18n::I18n, row: &DisplayActivity) -> Option<String> {
+    let hits = row.hits.map(|v| v.to_string());
+    let key = match (row.detail.as_deref(), row.hits) {
+        (Some(_), Some(_)) => "progress.detail.queryWithHits",
+        (Some(_), None) => "progress.detail.query",
+        (None, Some(_)) => "progress.detail.hitsOnly",
+        (None, None) => return None,
+    };
+    let mut pairs: Vec<(&str, &str)> = Vec::new();
+    if let Some(query) = row.detail.as_deref() {
+        pairs.push(("query", query));
+    }
+    if let Some(n) = hits.as_deref() {
+        pairs.push(("n", n));
+    }
+    Some(i18n.tf(key, &pairs))
 }
 
 fn status_line(model: &ChatCanvasModel) -> String {

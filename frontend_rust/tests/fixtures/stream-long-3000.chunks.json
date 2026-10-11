@@ -4,7 +4,7 @@
     "event",
     ": start\ndata: {\"event\":\"start\",\"request_id\":\"req-long-900\",\"session_id\":\"sess-900\"}\n\nevent: activity\ndata: {\"event\":\"act",
     "i",
-    "vity\",\"request_id\":\"req-long-900\",\"phase\":\"compose\",\"title\":\"组织长篇回答\",\"detail\":\"按",
+    "vity\",\"request_id\":\"req-long-900\",\"phase\":\"compose:compose_answer\",\"title\":\"progress.compose_answer\",\"detail\":\"按",
     "章节展开主题\",\"counts\":{\"sections\":7},\"sources_preview\":[],\"timestamp\":\"2026-09-04T09:00:00Z\"}\n\nevent: trace\r\ndata: {\"event\":\"trace\",\"request_id\":\"req-long-900\",\"stage\":\"plan\",\"status\":\"ok\",\"detail\":{\"outline\":7}}\r\n\r\n: keep-alive\n\nevent: answer_start\ndata:",
     " {\"event\":\"an",
     "swer_start\",\"request_id\":\"req-long-900\",\"session_id\":\"sess-900\",",

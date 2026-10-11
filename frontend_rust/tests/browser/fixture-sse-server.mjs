@@ -506,27 +506,57 @@ function watchAbort(req, res, isDone) {
   req.on('aborted', mark);
 }
 
+// stream=steps：每条 SSE 完整成帧的短流，配合 ?tick= 拉宽事件窗口，
+// 供「流式中交互」（如进度条收起不得回弹）做确定性断言。
+function stepsPieces() {
+  const ev = (o) => `event: ${o.event}\ndata: ${JSON.stringify(o)}\n\n`;
+  const answer = '这是分步流的答案。';
+  return [
+    ev({ event: 'start', request_id: 'req-steps-1', session_id: 'sess-steps-1' }),
+    ev({ event: 'activity', request_id: 'req-steps-1', phase: 'accept:understand', title: 'progress.understand', detail: '收起回归', counts: {}, sources_preview: [], timestamp: null }),
+    ev({ event: 'activity', request_id: 'req-steps-1', phase: 'act:retrieve_semantic', title: 'progress.retrieve_semantic.running', detail: '主题', counts: {}, sources_preview: [], timestamp: null }),
+    ev({ event: 'activity', request_id: 'req-steps-1', phase: 'act:retrieve_semantic', title: 'progress.retrieve_semantic.done', detail: '主题', counts: { hits: 12 }, sources_preview: [], timestamp: null }),
+    ev({ event: 'activity', request_id: 'req-steps-1', phase: 'act:delegate_rag', title: 'progress.delegate_rag', detail: '整理要点', counts: {}, sources_preview: [], timestamp: null }),
+    ev({ event: 'reasoning_summary_delta', request_id: 'req-steps-1', message_id: 71, content: '先检索相关片段。' }),
+    ev({ event: 'reasoning_summary_delta', request_id: 'req-steps-1', message_id: 71, content: '再组织答案。' }),
+    ev({ event: 'answer_start', request_id: 'req-steps-1', session_id: 'sess-steps-1', message_id: 71, agent_type: 'chat' }),
+    ev({ event: 'token', request_id: 'req-steps-1', message_id: 71, content: '这是' }),
+    ev({ event: 'token', request_id: 'req-steps-1', message_id: 71, content: '分步流的答案。' }),
+    ev({ event: 'done', request_id: 'req-steps-1', session_id: 'sess-steps-1', message_id: 71, payload: { session_id: 'sess-steps-1', message_id: 71, agent_type: 'chat', answer, final_message: answer, answer_blocks: [{ type: 'text', text: answer, citations: [] }], citations: [], sources: [], trace: { mode: 'chat' }, degrade_trace: [], tool_results: [] } }),
+  ].map((s) => Buffer.from(s, 'utf8'));
+}
+
 function streamFixture(req, res, url) {
   const mode = url.searchParams.get('split') || 'chunks';
   const n = Math.max(1, Number(url.searchParams.get('n') || 113));
   const hangAt = url.searchParams.has('hangafter')
     ? Math.max(0, Number(url.searchParams.get('hangafter')))
     : null;
-  const pieces = mode === 'bytes'
-    ? (() => {
-        const out = [];
-        for (let i = 0; i < wireBytes.length; i += n) out.push(wireBytes.subarray(i, i + n));
-        return out;
-      })()
-    : chunks.map((c) => Buffer.from(c, 'utf8'));
+  const stepsMode = url.searchParams.get('stream') === 'steps';
+  const pieces = stepsMode
+    ? stepsPieces()
+    : mode === 'bytes'
+      ? (() => {
+          const out = [];
+          for (let i = 0; i < wireBytes.length; i += n) out.push(wireBytes.subarray(i, i + n));
+          return out;
+        })()
+      : chunks.map((c) => Buffer.from(c, 'utf8'));
+  const doneMeta = stepsMode
+    ? { session_id: 'sess-steps-1', message_id: 71, payload: { answer: '这是分步流的答案。' } }
+    : fixtureDone;
 
   sseHead(res);
   streamResumed = false;
   let finished = false;
   watchAbort(req, res, () => finished);
   // 字节档按块宽缩放节拍：n=1 全流 2 万余块，固定 15ms 要 5 分钟，
-  // 压到 1ms 地板；n=113 与历史节奏一致（≈15ms）。
-  const tickMs = mode === 'bytes' ? Math.max(1, Math.round((CHUNK_DELAY_MS * n) / 113)) : CHUNK_DELAY_MS;
+  // 压到 1ms 地板；n=113 与历史节奏一致（≈15ms）。?tick=ms 覆盖节拍，
+  // 供「流式中交互」类用例拉宽事件窗口。
+  const tickOverride = url.searchParams.has('tick')
+    ? Math.max(1, Number(url.searchParams.get('tick')))
+    : CHUNK_DELAY_MS;
+  const tickMs = mode === 'bytes' ? Math.max(1, Math.round((tickOverride * n) / 113)) : tickOverride;
   let i = 0;
   const timer = setInterval(() => {
     if (res.writableEnded || res.destroyed) {
@@ -539,8 +569,8 @@ function streamFixture(req, res, url) {
     if (i >= pieces.length) {
       finished = true;
       clearInterval(timer);
-      if (fixtureDone) {
-        persistTurn(fixtureDone.session_id, fixtureDone.message_id, fixtureDone.payload.answer);
+      if (doneMeta) {
+        persistTurn(doneMeta.session_id, doneMeta.message_id, doneMeta.payload.answer);
       }
       res.end();
       return;
@@ -713,8 +743,8 @@ function streamProgress(req, res) {
     res,
     `event: activity\ndata: ${JSON.stringify({
       request_id: 'req-prog-1',
-      phase: 'compose',
-      title: '组织短答',
+      phase: 'compose:compose_answer',
+      title: 'progress.compose_answer',
       detail: '先列要点',
     })}\n\n`,
   );
@@ -2334,6 +2364,20 @@ const server = http.createServer((req, res) => {
       if (hangMatch) {
         const hangUrl = new URL(`${url.origin}/api/v1/chat?hangafter=${hangMatch[1]}`);
         streamFixture(req, res, hangUrl);
+        return;
+      }
+      // /tick/:ms/api/v1/chat — 每块间隔 ms 毫秒，供流式中交互用例
+      const tickMatch = url.pathname.match(/^\/tick\/(\d+)\/api\/v1\/chat$/);
+      if (tickMatch) {
+        const tickUrl = new URL(`${url.origin}/api/v1/chat?tick=${tickMatch[1]}`);
+        streamFixture(req, res, tickUrl);
+        return;
+      }
+      // /steps/:ms/api/v1/chat — 分步事件流（完整 SSE 帧 + tick 间隔）
+      const stepsMatch = url.pathname.match(/^\/steps\/(\d+)\/api\/v1\/chat$/);
+      if (stepsMatch) {
+        const stepsUrl = new URL(`${url.origin}/api/v1/chat?stream=steps&tick=${stepsMatch[1]}`);
+        streamFixture(req, res, stepsUrl);
         return;
       }
       res.writeHead(404, { 'Content-Type': 'application/json' });
