@@ -1,0 +1,142 @@
+# 检索降级语义、整文路径与解析状态事件——设计计划
+
+状态：草案（待裁决实施顺序） — 2026-10-11
+
+关联：ADR-0012（jev-wiki 检索运行时）、ADR-0009（retrieval bridge）、
+docs/plans/2026-09-24-online-retrieval-runtime-upgrade.md、
+外部参照 https://holon.run/zh-CN/blog/event-driven-kernel （事件驱动内核）。
+
+## 1. 触发证据
+
+2026-10-11 手工验收会话 `7b56119b-10af-4a96-bc2e-5254d8df5664`，文档
+`f313c902`（METR 论文 PDF，130 chunk）：
+
+1. 用户上传 → 面板「解析中」持续 30.2s。实测拆解：上传校验 0.35s、
+   解析本体 ~3s、`facet_compile` 阶段 130 次 JEV LLM 判定 26.5s。
+   后端无错误；用户观感为「解析不成功」。
+2. 用户问「这篇文章讲的是什么」→ 3 个 rag worker 全部
+   `iteration_budget_exhausted`（rounds=3/3）；
+   `route` 调用每次返回 0 chunk（泛化 query 匹配不到 facet 标签）；
+   worker 退化为 `doc_read` 小窗翻页，**实际读到了 ~24 chunk 真实正文**；
+   预算耗尽时证据未入 EvidencePack（`n_hits=0` ×3，insufficient ×3）；
+   合成层据空包如实回答「知识库没有吐出任何正文片段」——
+   与事实（已读 24 chunk）矛盾，假阴性 + 死胡同。
+
+## 2. 问题分解
+
+| 编号 | 问题 | 性质 |
+|---|---|---|
+| P1 | 解析 30s 期间 UI 只有静态「解析中」，无阶段/进度信息 | UX 反馈粒度 |
+| P2 | worker 预算耗尽时丢弃已收集证据，产出空 pack | 正确性（假阴性） |
+| P3 | insufficient 降级态不可续接，用户无法从断点让 agent 继续 | 产品语义 |
+| P4 | 「整文理解」类 query 走 route→小窗翻页，无全量读取路径 | 检索策略缺失 |
+| P5 | 思考过程条：流式期间收起无效（强制回弹）；活动项直透内部 stage id 与诊断串，推理原文全量上屏 | UX 交互 bug + 信息粒度 |
+
+## 3. 设计决策（草案，逐项裁决）
+
+### D1 解析进度显式化（P1，近期）
+
+`documents` 增加 `stage`（materialize/index/facet_compile/terminal）与
+`stage_progress`（如 facet 编译 78/130）两列，worker 各 stage 完成即写。
+前端面板轮询（现有 5s，保留）渲染「facet 编译中 78/130」而非死标签。
+迁移：新增迁移一对 + worker stage 写点 + 契约字段 + 面板文案。
+
+### D2 文档状态事件推送（P1，正确解法）
+
+PG `LISTEN/NOTIFY`：worker 在 stage 迁移时 `pg_notify('doc_status', …)`；
+API 增加 `GET /api/v1/documents/{id}/status/stream`（SSE，复用现有
+transport 栈）订阅 NOTIFY 并转发；前端面板订阅替代轮询。
+工作状态的推进是事件，不是被问出来的——与参照文章「中断替代忙等」一致。
+D1 先行（D2 消费同一组字段），D2 落地后轮询仅作降级。
+
+### D3 预算耗尽证据打捞（P2，最小改动最先做）
+
+worker 在 `iteration_budget_exhausted` 收尾时：把 scratchpad 中已收集的
+evidence（doc_read 返回的 chunk 均带 source 坐标）打包进 EvidencePack，
+`coverage=partial`，`gaps` 注明「轮次耗尽，已读 N/M」。`apply_pack_gate`
+无需放行例外——partial 本来就不是 sufficient。
+效果：本例从「空包→答不出」变为「已读 24/130 块，摘要如下」。
+
+### D4 降级态可续接（P3）
+
+`turn_metadata` 增加 `resume_state`：断点游标（已读 offset 列表、
+覆盖区段、剩余范围、累计 token/rounds）。用户发「继续」时（新 turn），
+preflight 检测上一 turn 的 resume_state → 注入 worker brief 作为
+「已完成工作清单+续跑范围」，budget 记为新轮次但范围收缩为剩余部分。
+合成层在 partial 回答尾部给出结构化继续点（不写进正文散文，走
+progress/activity 通道，前端渲染为「继续检索」按钮或「继续」快捷输入）。
+与文章的工作状态正交化同构：检索进度是持久 WorkItem，不是内存栈。
+
+### D5 检索意图完备性框架（P4，host 侧门控）
+
+preflight/Lead 层增加确定性意图分类（不信任模型自报，同 pack_gate 哲学）：
+
+| 意图 | 识别特征 | 路径 |
+|---|---|---|
+| doc_digest 整文理解 | 单文档挂载/选择 + 泛化指代（讲什么/总结/梳理） | `doc_metadata`→`doc_read` 全窗（len≤64K 顺序读完），跳过 route |
+| point_fact 定点事实 | 实体/术语明确的问句 | `route`/`lexical` → 小窗精读 |
+| exhaustive 全文遍历 | 全称量词（所有/每一处） | `doc_grep` 穷举 → 聚合去重 |
+| survey 跨库综述 | 无挂载或多文档 | `route` 主题扇出 |
+
+- 分类器放 host（规则 + 可选小模型判定），不放进 worker prompt 自决。
+- doc_digest 快路径可绕过 ReAct 直接编排（固定工具序列→synthesis），
+  整文类问题不再消耗迭代预算。
+- 兜底：分类置信度低时落回现有多 worker 路径（保持现状，不劣化）。
+
+### D6 思考过程条的交互与粒度（P5）
+
+**交互 bug**：`web-ui/.../chat_page.rs` 的复位 Effect 依赖整个 `model`
+信号，流式期间每个事件都重跑并把 `progress_manual` 清零——用户在流式中
+点收起，下一事件到达即被强制展开。修法：只在「进入 Streaming」的沿上
+复位（跟踪 `is_streaming` 的布尔跳变或 `turn_generation`），不跟每次
+模型变更。终态/历史侧用原生 `<details>`，已可自由开合，不动。
+
+**粒度收敛**（对齐 coding agent 惯例——用户面只报「在做什么」，不报
+内部调度细节）：
+
+- `phase` 当前直透内部 stage id（`accept:understand`、`act:delegate_rag`、
+  `budget_exhausted`、`synthesis_held_for_judge` 等）。前端建立
+  stage→本地化文案映射表（i18n 键），未登记的阶段归并为通用标签；
+  内部标识不再上屏。
+- `detail` 默认不渲染；仅白名单 phase（如检索命中数、读取进度）允许
+  以「已读 24/130 块」式的计数行出现。诊断细节留在 `Trace`/`Audit`
+  通道（现有，`emit_debug_trace` 已隔离），不进 Activity。
+- 连续同相活动在前端合并为一行加计数（「检索 ×3」），替代目前的
+  仅相邻完全去重（`activities_for_display`）。
+- `reasoning_summary` 保留在折叠区内，默认合拢；终态摘要不写正文、
+  不写答案，仅服务「想看看它怎么想的」的主动展开。
+
+后端事件协议（`AgentEvent::Activity` / `ChatEvent::Activity`）不改形状——
+阶段 taxonomy 已是稳定枚举，收敛只发生在视图层与 i18n。
+
+## 4. 实施阶段（每阶段独立可验收）
+
+- **W0（小，已落地 2026-10-11）**：D6 交互 bug（Effect 沿复位）+ stage→文案映射 + detail
+  白名单 + 同相合并；纯 web-ui/web-sdk 改动，配 progress 单测。
+  实施发现：后端 `progress.*` i18n 键与 `progress.detail.*` 组合模板早已就绪，
+  tee 亦已过滤诊断文本——本阶段只补了视图层消费与交互 bug 修复。
+- **W1（小）**：D3 打捞 + 合成层 partial 汇报文案 + fixture/contract 对齐
+  + web-sdk 与 agent-loop 单测。收益：消灭假阴性死路。
+- **W2（中）**：D1 进度字段 + 面板阶段文案。
+- **W3（中）**：D5 意图分类门控 + doc_digest 全读路径 + e2e 用例
+  （「这篇文章讲什么」对单挂载文档应走全读、不触 route）。
+- **W4（中）**：D4 resume_state + 续接入 + 「继续检索」UX。
+- **W5（中-大）**：D2 NOTIFY→SSE 推送，面板去轮询化。
+
+建议按 W1→W2→W3→W4→W5 顺序；W1/W2 可同批。
+
+## 5. 开放问题
+
+- D5 分类器的判定面：纯规则（正则+挂载态）是否够，还是要小模型打分？
+  倾向先纯规则，召回不足再升级。
+- D4 的「继续」是显式按钮还是自然语言「继续」也要识别？
+  倾向两者都要：按钮发固定 payload；自然语言靠 preflight 匹配上条
+  resume_state。
+- facet_compile 26.5s/130chunk 本身是否值得降本（批量判定/并发限流）？
+  属 worker 侧优化，独立任务，不在本计划内。
+
+## 6. 不做的事
+
+- 不动 ToolCatalog 工具集（doc_read/doc_scan/doc_grep 已够用）。
+- 不动 route/JEV 标签体系本身；本计划是路由层之上加意图门控。
+- 不为「继续」引入跨会话的 agent 常驻进程；断点状态存 turn_metadata。
