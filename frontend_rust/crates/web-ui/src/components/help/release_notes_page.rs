@@ -16,6 +16,19 @@ pub struct ReleaseEntry {
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
         date: "2026-10-11",
+        group_zh: "对话体验",
+        group_en: "Conversation UX",
+        items_zh: &[
+            "回答打字机上屏提速：流式渲染由逐字事件改为按节奏合并刷新，长回答不再逐字卡顿；网络传输的消息块同步加大",
+            "修复「新对话」在项目页内点击无反应的问题：新对话按钮统一回到主对话页（全局动作）；项目内开新对话点击项目名即可",
+        ],
+        items_en: &[
+            "Answer typing is faster: streaming render now coalesces to a cadence instead of repainting per token event, so long answers no longer stutter; streamed message chunks are larger too",
+            "Fixed New chat doing nothing inside a project page: the button now always returns to the main chat page (global action); to start a chat inside a project, click the project name",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-10-11",
         group_zh: "检索可靠性",
         group_en: "Retrieval reliability",
         items_zh: &[

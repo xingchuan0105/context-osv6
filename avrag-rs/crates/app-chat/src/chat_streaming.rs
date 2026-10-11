@@ -6,7 +6,7 @@ use crate::context::ChatContext;
 use agent_loop::events::{AgentEvent, AgentEventSink};
 use contracts::chat::ChatEvent;
 pub const STREAM_PLACEHOLDER_MESSAGE_ID: i64 = 0;
-const STREAM_TOKEN_CHUNK_CHARS: usize = 24;
+const STREAM_TOKEN_CHUNK_CHARS: usize = 64;
 
 pub fn stream_event_message_id(message_id: Option<i64>) -> i64 {
     message_id.unwrap_or(STREAM_PLACEHOLDER_MESSAGE_ID)

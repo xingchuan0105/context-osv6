@@ -449,9 +449,8 @@ pub async fn emit_prose_delivery(
     prose: &str,
     usage: Option<crate::events::AgentUsage>,
 ) {
-    const CHUNK: usize = 24;
     let chars: Vec<char> = prose.chars().collect();
-    for piece in chars.chunks(CHUNK) {
+    for piece in chars.chunks(STREAM_DELTA_COALESCE_CHARS) {
         let text: String = piece.iter().collect();
         let _ = sink.emit(AgentEvent::MessageDelta { text }).await;
     }
@@ -465,6 +464,10 @@ pub async fn emit_prose_delivery(
 
 /// Max non-stream recovery attempts after a failed stream (stream + non-stream×N).
 const SYNTHESIS_NONSTREAM_FALLBACK_ATTEMPTS: u8 = 2;
+
+/// 用户气泡增量聚合粒度：上游 delta 为 1–3 token 级，逐次 emit 会产生大量
+/// SSE 帧；累积 ≥64 字符才下发。尾部残量在流收尾处 flush，Done 前无缺口。
+const STREAM_DELTA_COALESCE_CHARS: usize = 64;
 
 /// One prose completion with **hybrid** delivery (option C):
 ///
@@ -687,7 +690,7 @@ async fn stream_prose_hybrid(
                                     .await;
                                 painted_len = full_answer.len();
                             }
-                        } else if full_answer.len() > painted_len {
+                        } else if full_answer.len() >= painted_len + STREAM_DELTA_COALESCE_CHARS {
                             let tail = full_answer[painted_len..].to_string();
                             painted_len = full_answer.len();
                             let _ = sink
@@ -717,13 +720,13 @@ async fn stream_prose_hybrid(
 
     while let Ok(delta) = delta_rx.try_recv() {
         full_answer.push_str(&delta);
-        if emit_answer_deltas && live && full_answer.len() > painted_len {
-            let tail = full_answer[painted_len..].to_string();
-            painted_len = full_answer.len();
-            let _ = sink
-                .emit(AgentEvent::MessageDelta { text: tail })
-                .await;
-        }
+    }
+    // 收尾残量：未达聚合阈值的尾巴必须落笔，否则 Done 与可见文本之间出现缺口。
+    if emit_answer_deltas && live && full_answer.len() > painted_len {
+        let tail = full_answer[painted_len..].to_string();
+        let _ = sink
+            .emit(AgentEvent::MessageDelta { text: tail })
+            .await;
     }
     while let Ok(reasoning) = reasoning_rx.try_recv() {
         if let Some(text) = reasoning_throttle.take(&reasoning) {
@@ -761,9 +764,8 @@ fn is_first_valid_prose_prefix(s: &str) -> bool {
 }
 
 async fn flush_answer_deltas(sink: &dyn AgentEventSink, prose: &str) {
-    const CHUNK: usize = 24;
     let chars: Vec<char> = prose.chars().collect();
-    for piece in chars.chunks(CHUNK) {
+    for piece in chars.chunks(STREAM_DELTA_COALESCE_CHARS) {
         let text: String = piece.iter().collect();
         let _ = sink.emit(AgentEvent::MessageDelta { text }).await;
     }

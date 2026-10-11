@@ -236,6 +236,54 @@ pub fn ChatPage(
         }
     });
 
+    // 流式答案渲染节流：Token 事件粒度下每事件全量 markdown→inner_html
+    // 重建成本过高、帧率被拖慢——合并到 ≥90ms 一次渲染；非流式/终态
+    // 立即渲染，保证 Done 落定无残帧。
+    let live_render = RwSignal::new(web_sdk::RenderedAnswer {
+        html: String::new(),
+        cards: Vec::new(),
+    });
+    #[cfg(target_arch = "wasm32")]
+    let last_paint = RwSignal::new(0.0f64);
+    #[cfg(target_arch = "wasm32")]
+    let trailing: RwSignal<Option<TimeoutHandle>> = RwSignal::new(None);
+    Effect::new(move |_| {
+        let _len = model.with(|m| m.live_turn().answer_text.len());
+        let _citations = model.with(|m| m.live_turn().citations.len());
+        let status = model.with(|m| m.live_turn().status.clone());
+        #[cfg(target_arch = "wasm32")]
+        {
+            if !matches!(status, TurnStatus::Streaming) {
+                trailing.update(|t| {
+                    if let Some(h) = t.take() {
+                        h.clear();
+                    }
+                });
+                paint_live_render(model, live_render, last_paint);
+            } else if js_sys::Date::now() - last_paint.get_untracked() >= 90.0 {
+                paint_live_render(model, live_render, last_paint);
+            } else if trailing.get_untracked().is_none() {
+                if let Ok(handle) = set_timeout_with_handle(
+                    move || {
+                        trailing.set(None);
+                        paint_live_render(model, live_render, last_paint);
+                    },
+                    std::time::Duration::from_millis(90),
+                ) {
+                    trailing.set(Some(handle));
+                }
+            }
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let _ = status;
+            let rendered = model.with(|m| {
+                render_message_answer(&m.live_turn().answer_text, &m.live_turn().citations)
+            });
+            live_render.set(rendered);
+        }
+    });
+
     // 路由参数 → 会话绑定（仅客户端 Effect 执行）。
     // 与 Next use-chat-session 同规则：参数等于当前流刚确立的 session id 时
     // 是 URL 落地的回显，不得再次切换打断流。
@@ -607,40 +655,27 @@ pub fn ChatPage(
                 .map(|message| message.id.clone())
         })
     });
+    // 全局「新对话」回 /chat（IA wayfinding）：项目上下文由 rail 项目名
+    // 进入（/chat/p/{ws} 本身即该项目的新对话页），按钮不做上下文归属——
+    // 否则在项目页内点击是同 URL 导航，对用户呈无反馈死按钮。
     let start_new = {
         let navigate = navigate.clone();
         move |_| {
             navigation.open.set(false);
-            model.update(|m| {
-                if let Some(ws_id) = route_workspace_id.get_untracked() {
-                    m.switch_to_workspace(&ws_id, None);
-                } else {
-                    m.new_personal_chat(None);
-                }
-            });
+            model.update(|m| m.new_personal_chat(None));
             capabilities.set(Vec::new());
             capabilities_manual.set(false);
             ready_count.set(0);
             history_error.set(None);
             history_loading.set(false);
             history_load_gen.update(|n| *n += 1);
-            if let Some(ws_id) = route_workspace_id.get_untracked() {
-                navigate(
-                    &format!("/chat/p/{ws_id}"),
-                    NavigateOptions {
-                        scroll: false,
-                        ..Default::default()
-                    },
-                );
-            } else {
-                navigate(
-                    "/chat",
-                    NavigateOptions {
-                        scroll: false,
-                        ..Default::default()
-                    },
-                );
-            }
+            navigate(
+                "/chat",
+                NavigateOptions {
+                    scroll: false,
+                    ..Default::default()
+                },
+            );
         }
     };
 
@@ -1275,7 +1310,7 @@ pub fn ChatPage(
                                         .with(|m| m.live_turn().answer_text.chars().count())
                                         .to_string()
                                 }
-                                inner_html=move || live_rendered(&model).html
+                                inner_html=move || live_render.get().html
                                 on:click=move |ev| on_markdown_click(ev, active_cite)
                             ></div>
                         </article>
@@ -1354,7 +1389,7 @@ pub fn ChatPage(
                     </Show>
 
                     <Show when=move || {
-                        !live_rendered(&model).cards.is_empty()
+                        !live_render.get().cards.is_empty()
                             && !model.with(|m| matches!(m.live_turn().status, TurnStatus::Done))
                     }>
                         <section
@@ -1365,7 +1400,7 @@ pub fn ChatPage(
                             <h2>{move || i18n.t("chat.citationsLabel")}</h2>
                             <ul class="chat-cite-cards">
                                 <For
-                                    each=move || live_rendered(&model).cards
+                                    each=move || live_render.get().cards
                                     key=|card| card.key.clone()
                                     children=move |card| source_card_view(card, active_cite)
                                 />
@@ -1997,8 +2032,17 @@ fn status_line(model: &ChatCanvasModel) -> String {
     }
 }
 
-fn live_rendered(model: &RwSignal<ChatCanvasModel>) -> web_sdk::RenderedAnswer {
-    model.with(|m| render_message_answer(&m.live_turn().answer_text, &m.live_turn().citations))
+#[cfg(target_arch = "wasm32")]
+fn paint_live_render(
+    model: RwSignal<ChatCanvasModel>,
+    live_render: RwSignal<web_sdk::RenderedAnswer>,
+    last_paint: RwSignal<f64>,
+) {
+    let rendered = model.with(|m| {
+        render_message_answer(&m.live_turn().answer_text, &m.live_turn().citations)
+    });
+    live_render.set(rendered);
+    last_paint.set(js_sys::Date::now());
 }
 
 fn render_message_answer(text: &str, citations: &[serde_json::Value]) -> web_sdk::RenderedAnswer {
