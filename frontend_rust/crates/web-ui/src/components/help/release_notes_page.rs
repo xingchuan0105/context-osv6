@@ -16,6 +16,17 @@ pub struct ReleaseEntry {
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
         date: "2026-10-11",
+        group_zh: "可读性",
+        group_en: "Readability",
+        items_zh: &[
+            "次级文字对比度提至 WCAG AA：说明、标签、侧栏分区标题等浅灰文字在明暗主题下均达到 4.5:1",
+        ],
+        items_en: &[
+            "Secondary text contrast raised to WCAG AA: captions, labels, and rail section headers now meet 4.5:1 in both light and dark themes",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-10-11",
         group_zh: "分享中心",
         group_en: "Share center",
         items_zh: &[

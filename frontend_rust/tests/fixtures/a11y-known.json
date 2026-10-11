@@ -1,6 +1,6 @@
 {
-  "_comment": "无障碍已知债基线：axe 扫描发现的存量违例按页面+规则+节点数登记。新增违例仍会让 a11y.spec.ts 变红；修复后下调计数（归零即从文件删除该键）。2026-10-11 首录：Grok 风灰字对比度普遍不达 WCAG AA。",
-  "home": { "color-contrast": 14 },
-  "login": { "color-contrast": 7 },
-  "chat": { "color-contrast": 3 }
+  "_comment": "无障碍存量违例基线：axe 发现的违例按页面+规则+节点数记账，新增违例或超数会让 a11y.spec.ts 变红；修复后下调计数，归零删键。2026-10-11：color-contrast 24 节点已通过 design-tokens 的 muted/subtle/badge 令牌修复（light 47/60%→40/42%，dark 51%→58/56%），三页明暗双主题扫描均清零。",
+  "home": {},
+  "login": {},
+  "chat": {}
 }

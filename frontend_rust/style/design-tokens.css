@@ -49,8 +49,9 @@
   --secondary: 48 14% 92%;
   --secondary-foreground: 53 12% 13%;
   --muted: 48 14% 92%;
-  --muted-foreground: 47 6% 47%;
-  --subtle-foreground: 43 7% 60%;
+  /* WCAG AA ≥4.5:1 on #f9f9f6 与纯白卡片双达标；muted<subtle 保持阶梯 */
+  --muted-foreground: 46 6% 40%;
+  --subtle-foreground: 44 7% 42%;
 
   --border: 50 11% 89%;
   --border-strong: 49 10% 79%;
@@ -62,7 +63,7 @@
   --focus-ring: 19 100% 48%;
 
   --badge-background: 48 14% 92%;
-  --badge-foreground: 47 6% 47%;
+  --badge-foreground: 46 6% 40%;
 
   --sidebar: 60 23% 97%;
   --sidebar-foreground: 53 12% 13%;
@@ -326,8 +327,9 @@
     --secondary: 220 10% 11%;
     --secondary-foreground: 0 0% 100%;
     --muted: 220 10% 11%;
-    --muted-foreground: 216 4% 51%;
-    --subtle-foreground: 216 4% 51%;
+    /* AA ≥4.5:1 on 4% 背景与 10% 卡片双达标；muted>subtle 保持阶梯 */
+    --muted-foreground: 216 5% 58%;
+    --subtle-foreground: 216 5% 56%;
 
     --border: 220 8% 14%;
     --border-strong: 213 8% 23%;
@@ -339,7 +341,7 @@
     --focus-ring: 0 0% 100%;
 
     --badge-background: 220 10% 11%;
-    --badge-foreground: 216 4% 51%;
+    --badge-foreground: 216 5% 58%;
 
     --sidebar: 0 0% 3%;
     --sidebar-foreground: 0 0% 100%;
@@ -460,8 +462,9 @@
   --secondary: 220 10% 11%;
   --secondary-foreground: 0 0% 100%;
   --muted: 220 10% 11%;
-  --muted-foreground: 216 4% 51%;
-  --subtle-foreground: 216 4% 51%;
+  /* AA ≥4.5:1 on 4% 背景与 10% 卡片双达标；muted>subtle 保持阶梯 */
+  --muted-foreground: 216 5% 58%;
+  --subtle-foreground: 216 5% 56%;
 
   --border: 220 8% 14%;
   --border-strong: 213 8% 23%;
@@ -473,7 +476,7 @@
   --focus-ring: 0 0% 100%;
 
   --badge-background: 220 10% 11%;
-  --badge-foreground: 216 4% 51%;
+  --badge-foreground: 216 5% 58%;
 
   --sidebar: 0 0% 3%;
   --sidebar-foreground: 0 0% 100%;
