@@ -63,6 +63,27 @@ transport 栈）订阅 NOTIFY 并转发；前端面板订阅替代轮询。
 工作状态的推进是事件，不是被问出来的——与参照文章「中断替代忙等」一致。
 D1 先行（D2 消费同一组字段），D2 落地后轮询仅作降级。
 
+> 实施修正（W5）：通知落点从「逐写点 pg_notify」改为 **DB trigger**
+> （migration 0099）——`documents` 表 AFTER UPDATE 触发器在
+> `status`/`pipeline_stage`/`pipeline_done`/`pipeline_total` 任一变化时
+> `pg_notify('doc_status', {document_id, owner_user_id, status, pipeline_*})`。
+> 一处迁移兜住全部现有与未来写路径（含 complete_upload、worker stage
+> 写、reindex、删除流），避免写点遗漏。行级触发器 payload < 8K 上限。
+>
+> API 端点：`document_status_stream_handler` 先按既有
+> `authorize_document_access` 鉴权，再 `PgListener::connect_with(pool)`
+> `LISTEN doc_status`——**先 LISTEN 后读快照**，PG 会缓冲订阅窗口内的通知，
+> 消除「快照与订阅间漏迁」竞态；首帧 `event: snapshot`（当前态），随后
+> 按 `document_id` 服务端过滤转发 `event: status`，终态事件后发端主动
+> 收流。KeepAlive 15s + `add_sse_headers` 与 chat 流一致。
+>
+> 前端：`web_sdk::open_document_status_stream`（fetch+ReadableStream，
+> 复用 wasm_fetch 的 abort/错误映射，`SseDataParser` 通用 data 帧解析）；
+> 面板为每篇非终态资料维持一条订阅，事件直接写回 `store.documents`
+> 对应文档（status+pipeline_* 原地更新，不再全量 refetch）。订阅失败/
+> 断流且文档仍非终态 → `sse_ok=false` → 原 5s 轮询作为降级路径接管；
+> workspace 切换取消全部订阅并重置 sse_ok。
+
 ### D3 预算耗尽证据打捞（P2，最小改动最先做）
 
 worker 在 `iteration_budget_exhausted` 收尾时：把 scratchpad 中已收集的
@@ -193,6 +214,12 @@ preflight/Lead 层增加确定性意图分类（不信任模型自报，同 pack
   （960K 文档截断@512K→「继续」空挂载续读 512K→960K 完成，
   resume_state 正确消费为 null）。
 - **W5（中-大）**：D2 NOTIFY→SSE 推送，面板去轮询化。
+  验收：`transport-http --lib` 93/93（+2：事件载荷形状、终态集）；
+  `web-sdk --lib` 8/8（+3：SSE 帧解析、分块/UTF-8 边界、多行 data）；
+  web-ui wasm32 check 通过；真链上传观察——snapshot(pending) →
+  queued → processing → parse_validate → ir_project → materialize →
+  index → facet_compile(0→46/46) → completed，终态后服务端收流，
+  全程无轮询。
 
 建议按 W1→W2→W3→W4→W5 顺序；W1/W2 可同批。
 

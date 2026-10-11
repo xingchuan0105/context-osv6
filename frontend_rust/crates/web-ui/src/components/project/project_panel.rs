@@ -9,6 +9,8 @@ use leptos::prelude::*;
 use leptos_router::hooks::{query_signal, use_navigate};
 use leptos_router::NavigateOptions;
 use std::collections::HashSet;
+#[cfg(target_arch = "wasm32")]
+use futures_util::StreamExt;
 use web_sdk::{BrowserRestClient, SESSION_FILE_ACCEPT};
 
 /// 项目（知识库）上下文的全部领域信号：资料/笔记/面板/上传/预览。
@@ -89,6 +91,11 @@ impl Default for ProjectStore {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// 资料状态终态集（与后端 `is_terminal_status` 对齐；deleting 为过渡态）。
+fn is_terminal_doc_status(status: &str) -> bool {
+    matches!(status, "completed" | "failed" | "upload_invalid" | "deleted")
 }
 
 fn current_token(token: RwSignal<String>) -> String {
@@ -263,13 +270,129 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
         }),
     );
 
-    // 处理中资料轮询（5s，空闲时）。
+    // 资料状态推送（D2）：每篇非终态资料一条 SSE 订阅（/status/stream），
+    // 事件直接写回对应文档；订阅失败或断流时 sse_ok=false → 下方轮询兜底。
+    let sse_ok = RwSignal::new(true);
+    #[cfg(target_arch = "wasm32")]
+    let sse_tasks: RwSignal<std::collections::HashMap<String, web_sdk::Cancellation>> =
+        RwSignal::new(std::collections::HashMap::new());
+    #[cfg(target_arch = "wasm32")]
+    let sse_workspace = RwSignal::new(String::new());
+    Effect::new(move |_| {
+        let wid = workspace_id.get();
+        if wid.is_empty() {
+            return;
+        }
+        let docs = store.documents.get();
+        #[cfg(target_arch = "wasm32")]
+        {
+            let switch = sse_workspace.get_untracked() != wid;
+            if switch {
+                sse_workspace.set(wid.clone());
+                sse_ok.set(true);
+            }
+            let active: HashSet<String> = docs
+                .iter()
+                .filter(|doc| !is_terminal_doc_status(&doc.status))
+                .map(|doc| doc.id.clone())
+                .collect();
+            let mut stale = Vec::new();
+            sse_tasks.update(|map| {
+                let stale_ids: Vec<String> = map
+                    .keys()
+                    .filter(|id| switch || !active.contains(*id))
+                    .cloned()
+                    .collect();
+                for id in stale_ids {
+                    if let Some(cancel) = map.remove(&id) {
+                        stale.push(cancel);
+                    }
+                }
+            });
+            for cancel in stale {
+                cancel.cancel();
+            }
+            for id in active {
+                if sse_tasks.with(|map| map.contains_key(&id)) {
+                    continue;
+                }
+                let cancellation = web_sdk::Cancellation::new();
+                sse_tasks.update(|map| {
+                    map.insert(id.clone(), cancellation.clone());
+                });
+                let tok = current_token(token);
+                let base = poc_api_base();
+                leptos::task::spawn_local({
+                    let cancel = cancellation.clone();
+                    async move {
+                        let mut terminal_seen = false;
+                        match web_sdk::open_document_status_stream(
+                            &base,
+                            Some(tok),
+                            &id,
+                            cancel.clone(),
+                        )
+                        .await
+                        {
+                            Ok(stream) => {
+                                futures_util::pin_mut!(stream);
+                                while let Some(item) = stream.next().await {
+                                    match item {
+                                        Ok(event) => {
+                                            terminal_seen = is_terminal_doc_status(&event.status);
+                                            store.documents.update(|docs| {
+                                                if let Some(doc) = docs
+                                                    .iter_mut()
+                                                    .find(|d| d.id == event.document_id)
+                                                {
+                                                    doc.status = event.status.clone();
+                                                    doc.pipeline_stage =
+                                                        event.pipeline_stage.clone();
+                                                    doc.pipeline_done = event.pipeline_done;
+                                                    doc.pipeline_total = event.pipeline_total;
+                                                }
+                                            });
+                                        }
+                                        Err(web_sdk::TransportError::Cancelled) => break,
+                                        Err(_) => {
+                                            sse_ok.set(false);
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                            Err(web_sdk::TransportError::Cancelled) => {}
+                            Err(_) => sse_ok.set(false),
+                        }
+                        sse_tasks.update(|map| {
+                            map.remove(&id);
+                        });
+                        // 流提前结束而文档仍非终态（服务端断流等）→ 交回轮询。
+                        if !terminal_seen && !cancel.is_cancelled() {
+                            let still_active = store.documents.with(|docs| {
+                                docs.iter()
+                                    .any(|d| d.id == id && !is_terminal_doc_status(&d.status))
+                            });
+                            if still_active {
+                                sse_ok.set(false);
+                            }
+                        }
+                    }
+                });
+            }
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        let _ = docs;
+    });
+
+    // 降级轮询（5s，空闲时）：仅在 SSE 不可用时接管。
     Effect::new(move |_| {
         let processing = store
             .documents
-            .with(|docs| docs.iter().any(|doc| !matches!(doc.status.as_str(), "completed" | "failed" | "upload_invalid")));
+            .with(|docs| docs.iter().any(|doc| !is_terminal_doc_status(&doc.status)));
+        let fallback = !sse_ok.get();
         #[cfg(target_arch = "wasm32")]
-        if processing {
+        if processing && fallback {
             if let Ok(handle) = set_interval_with_handle(
                 move || {
                     if !store.busy.get_untracked() && !store.loading.get_untracked() {
@@ -282,7 +405,7 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
             }
         }
         #[cfg(not(target_arch = "wasm32"))]
-        let _ = processing;
+        let _ = (processing, fallback);
     });
 
     // 资料预览（?source= 深链）。

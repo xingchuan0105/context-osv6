@@ -6,6 +6,7 @@ pub mod browser_rest;
 pub mod browser_transport;
 pub mod client;
 pub mod conversation_api;
+pub mod doc_status_stream;
 pub mod feedback_api;
 pub mod fixture_transport;
 pub mod citations;
@@ -101,6 +102,7 @@ pub use share_api::{
     parse_shared_workspace, public_user_shares_url, share_access_logs_url, share_analytics_url,
     share_settings_url, share_url, shared_kb_url,
 };
+pub use doc_status_stream::{DocumentStatusStream, open_document_status_stream};
 pub use transport::{Cancellation, ChatEventStream, ChatTransport, TransportError};
 pub use workspace_api::{
     create_note_json, create_workspace_json, parse_workspace_documents, parse_workspace_list,

@@ -70,6 +70,21 @@ pub struct Document {
     pub updated_at: String,
 }
 
+/// `GET /api/v1/documents/{id}/status/stream` 的事件载荷（D2）。
+/// `event: snapshot`（订阅即发的当前态）与 `event: status`（PG `doc_status`
+/// NOTIFY 透传）共用同一形状；`pipeline_*` 仅在 processing 期间出现。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DocumentStatusEvent {
+    pub document_id: String,
+    pub status: String,
+    #[serde(default)]
+    pub pipeline_stage: Option<String>,
+    #[serde(default)]
+    pub pipeline_done: Option<u32>,
+    #[serde(default)]
+    pub pipeline_total: Option<u32>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DocumentsResponse {
     pub documents: Vec<Document>,

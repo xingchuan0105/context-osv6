@@ -36,9 +36,11 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
         group_zh: "资料处理",
         group_en: "Source ingestion",
         items_zh: &[
+            "资料处理进度改为实时推送：上传后状态与管道阶段变化即时更新，不再需要等待数秒刷新；推送通道不可用时自动退回原有刷新方式",
             "资料上传后不再只显示「处理中」：现在按管道阶段展示进展（解析校验、结构映射、分块写入、索引构建、特征编译），特征编译阶段附带完成计数（如 78/130）",
         ],
         items_en: &[
+            "Ingestion progress is now pushed in real time: status and pipeline-stage changes update instantly after upload instead of waiting for periodic refresh; if the push channel is unavailable the previous refresh behavior resumes automatically",
             "Uploads no longer sit behind a bare \"Processing\": the sources panel now names the pipeline stage (parsing, structuring, chunking, indexing, facet compile) and shows a live count during facet compile (e.g. 78/130)",
         ],
     },

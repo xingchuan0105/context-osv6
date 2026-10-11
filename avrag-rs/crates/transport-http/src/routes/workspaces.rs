@@ -18,6 +18,10 @@ pub(crate) fn router() -> Router<AppState> {
             get(handlers::get_document_status_handler),
         )
         .route(
+            "/documents/{document_id}/status/stream",
+            get(handlers::document_status_stream_handler),
+        )
+        .route(
             "/documents/{document_id}/content",
             get(handlers::get_document_content_handler),
         )

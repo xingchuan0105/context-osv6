@@ -51,7 +51,7 @@ impl ChatTransport for BrowserHttpTransport {
 }
 
 #[cfg(target_arch = "wasm32")]
-mod wasm_fetch {
+pub(crate) mod wasm_fetch {
     use super::BrowserHttpTransport;
     use crate::sse_decoder::events_from_byte_stream;
     use crate::transport::{Cancellation, ChatEventStream, TransportError, extract_error_message};
@@ -255,7 +255,7 @@ mod wasm_fetch {
         }
     }
 
-    struct AbortOnDrop(Option<AbortController>);
+    pub(crate) struct AbortOnDrop(pub(crate) Option<AbortController>);
 
     impl Drop for AbortOnDrop {
         fn drop(&mut self) {
@@ -265,7 +265,7 @@ mod wasm_fetch {
         }
     }
 
-    async fn read_bounded_text(response: &Response) -> String {
+    pub(crate) async fn read_bounded_text(response: &Response) -> String {
         let Ok(promise) = response.text() else {
             return String::new();
         };
@@ -279,7 +279,7 @@ mod wasm_fetch {
             .collect()
     }
 
-    fn is_abort_error(value: &wasm_bindgen::JsValue) -> bool {
+    pub(crate) fn is_abort_error(value: &wasm_bindgen::JsValue) -> bool {
         js_sys::Reflect::get(value, &wasm_bindgen::JsValue::from_str("name"))
             .ok()
             .and_then(|name| name.as_string())
@@ -287,7 +287,7 @@ mod wasm_fetch {
             == Some("AbortError")
     }
 
-    fn describe_js(value: &wasm_bindgen::JsValue) -> String {
+    pub(crate) fn describe_js(value: &wasm_bindgen::JsValue) -> String {
         value
             .as_string()
             .or_else(|| {
@@ -298,7 +298,7 @@ mod wasm_fetch {
             .unwrap_or_else(|| format!("{value:?}"))
     }
 
-    fn network_error(value: wasm_bindgen::JsValue) -> TransportError {
+    pub(crate) fn network_error(value: wasm_bindgen::JsValue) -> TransportError {
         TransportError::Network(describe_js(&value))
     }
 }

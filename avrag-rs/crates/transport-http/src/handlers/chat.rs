@@ -383,7 +383,7 @@ fn chat_failure_event_name(agent_type: &str) -> analytics::ProductEventName {
     }
 }
 
-fn add_sse_headers(response: &mut Response) {
+pub(crate) fn add_sse_headers(response: &mut Response) {
     let headers = response.headers_mut();
     // no-transform: prevent proxies from re-encoding/buffering the event stream
     // (gzip-transforming proxies batch small activity frames — 2026-07-23 UX diag).
