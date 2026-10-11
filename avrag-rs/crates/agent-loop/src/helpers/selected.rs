@@ -19,6 +19,9 @@ pub(crate) const ALIASED_TOOLS: &[&str] = &[
     "index_lookup",
     "doc_grep",
     "doc_read_lines",
+    // doc_read's covered chunks carry real chunk_ids; they join the #n
+    // stream so the read window is citable in Lead synthesis / SELECTED.
+    "doc_read",
 ];
 
 /// Parse `SELECTED:` / `SELECTED：` / `选择:` / `选择：` lines into alias

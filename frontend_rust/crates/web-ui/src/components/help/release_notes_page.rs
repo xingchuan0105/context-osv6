@@ -16,6 +16,19 @@ pub struct ReleaseEntry {
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
         date: "2026-10-11",
+        group_zh: "检索可靠性",
+        group_en: "Retrieval reliability",
+        items_zh: &[
+            "修复阅读文档正文时证据丢失的问题：检索代理读取的正文窗口此前不会计入证据，导致长文问题被误报「未找到」；现在已读内容如实进入回答并可引用",
+            "检索在步数预算耗尽时不再空手而归：已读到的内容按部分覆盖交付，并在内部工作日志中标注遍历未完成",
+        ],
+        items_en: &[
+            "Fixed read-window evidence being dropped: document bodies the retrieval agent read were never counted as evidence, so long-document questions were wrongly reported as \"nothing found\"; read content now feeds the answer and stays citable",
+            "Retrieval stopped by the step budget no longer returns empty-handed: collected evidence ships as partial coverage, flagged in the internal work log as an incomplete traversal",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-10-11",
         group_zh: "思考过程",
         group_en: "Thinking panel",
         items_zh: &[

@@ -746,6 +746,10 @@ impl ReActLoop {
                 LlmUsage::zeroed()
             }
         };
+        // D3: a budget-stopped SaC must still deliver what it already read —
+        // the pack below is built from tool_results regardless, and the gap
+        // marker tells Lead coverage is a partial traversal, not an empty KB.
+        let budget_hit = matches!(&nested, Ok((_, _, _, _, _, be)) if be.any());
 
         let mut tool_results = worker_state.tool_results;
         let evidence = evidence_from_tool_results(&tool_results, alias_offset);
@@ -761,15 +765,7 @@ impl ReActLoop {
             } else {
                 Coverage::Insufficient
             },
-            gaps: if n == 0 {
-                if nested.is_err() {
-                    "rag_sac_error".into()
-                } else {
-                    "rag_sac_empty".into()
-                }
-            } else {
-                String::new()
-            },
+            gaps: worker_pack_gaps(n, nested.is_err(), budget_hit),
             tool_ok_count: 0,
         };
         let (pack, gate) = apply_pack_gate(pack, tool_ok, Some("rag"));
@@ -1365,6 +1361,24 @@ fn build_plan_context(request: &AgentRequest, caps: ActivatedCaps) -> LeadPlanCo
     }
 }
 
+/// Pack `gaps` marker string: empty-evidence reason first, then the
+/// budget-exhaustion flag. `budget_exhausted:traversal_incomplete` with
+/// non-empty evidence tells Lead the corpus may hold more than was read.
+fn worker_pack_gaps(n_evidence: usize, sac_error: bool, budget_hit: bool) -> String {
+    let mut parts: Vec<&str> = Vec::new();
+    if n_evidence == 0 {
+        parts.push(if sac_error {
+            "rag_sac_error"
+        } else {
+            "rag_sac_empty"
+        });
+    }
+    if budget_hit {
+        parts.push("budget_exhausted:traversal_incomplete");
+    }
+    parts.join(";")
+}
+
 // BM25 is AND semantics (lexical.rs: one zero-hit term zeroes the whole
 // query), so a natural-language question must be cut down to content terms.
 // Split on non-alphanumeric boundaries (CJK runs stay one term), drop a small
@@ -1393,6 +1407,11 @@ fn evidence_from_tool_results(trs: &[ToolResult], start_alias: usize) -> Vec<Evi
             .or_else(|| data.get("chunks").and_then(|c| c.as_array()))
             .cloned()
             .unwrap_or_default();
+        // doc_read chunk rows carry coordinates only; the verbatim body is the
+        // top-level `text` window. The first covered chunk's alias stands in
+        // for the window so the pack keeps it citable.
+        let is_doc_read = tr.tool == "doc_read";
+        let mut window_first: Option<(String, String)> = None;
         for c in chunks {
             let chunk_id = c
                 .get("chunk_id")
@@ -1405,6 +1424,9 @@ fn evidence_from_tool_results(trs: &[ToolResult], start_alias: usize) -> Vec<Evi
                 alias_i += 1;
                 format!("#{alias_i}")
             };
+            if is_doc_read && window_first.is_none() && !alias.is_empty() {
+                window_first = Some((alias.clone(), chunk_id.clone()));
+            }
             let text = c
                 .get("text")
                 .or_else(|| c.get("content"))
@@ -1434,6 +1456,32 @@ fn evidence_from_tool_results(trs: &[ToolResult], start_alias: usize) -> Vec<Evi
                 provenance: chunk_id,
                 alias,
             });
+        }
+        if is_doc_read {
+            let text = data
+                .get("text")
+                .and_then(|t| t.as_str())
+                .unwrap_or("")
+                .to_string();
+            if !text.trim().is_empty() {
+                let doc_id = data
+                    .get("doc_id")
+                    .and_then(|t| t.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let (alias, provenance) = window_first.unwrap_or_default();
+                evidence.push(EvidenceItem {
+                    content: text,
+                    source: if doc_id.is_empty() {
+                        format!("doc_read-{}", evidence.len() + 1)
+                    } else {
+                        doc_id
+                    },
+                    score: 0.0,
+                    provenance,
+                    alias,
+                });
+            }
         }
     }
     evidence
@@ -1532,6 +1580,74 @@ mod tests {
         assert_eq!(evidence.len(), 1, "evidence: {evidence:?}");
         assert_eq!(evidence[0].source, "11111111-2222-3333-4444-555555555555");
         assert!(!evidence[0].alias.is_empty(), "alias must be assigned");
+    }
+
+    fn doc_read_tr() -> ToolResult {
+        ToolResult {
+            tool: "doc_read".into(),
+            version: "1.0".into(),
+            status: ToolStatus::Ok,
+            data: Some(json!({
+                "doc_id": "doc-1",
+                "offset": 0,
+                "char_len": 42,
+                "total_chars": 100,
+                "text": "窗口内完整正文",
+                "source_locator": "第 1–2 块",
+                "chunks": [
+                    {"chunk_id": "c1", "offset": 0, "len": 20},
+                    {"chunk_id": "c2", "offset": 20, "len": 22}
+                ]
+            })),
+            trace: None,
+        }
+    }
+
+    #[test]
+    fn evidence_from_tool_results_emits_doc_read_window() {
+        // The failed-turn regression: a budget-stopped worker that only ran
+        // doc_read produced n_hits=0 — covered chunks carry no per-chunk text,
+        // so the window body must become the evidence item.
+        let evidence = evidence_from_tool_results(&[doc_read_tr()], 0);
+        assert_eq!(evidence.len(), 1, "evidence: {evidence:?}");
+        assert_eq!(evidence[0].content, "窗口内完整正文");
+        assert_eq!(evidence[0].source, "doc-1");
+        assert_eq!(evidence[0].alias, "#1", "first covered chunk's alias");
+        assert_eq!(evidence[0].provenance, "c1");
+    }
+
+    #[test]
+    fn doc_read_covered_chunks_consume_alias_numbers() {
+        let lexical = ToolResult {
+            tool: "lexical_retrieval".into(),
+            version: "1.0".into(),
+            status: ToolStatus::Ok,
+            data: Some(json!({
+                "chunks": [{"chunk_id": "c9", "doc_id": "doc-1", "text": "hit", "score": 0.9}]
+            })),
+            trace: None,
+        };
+        let evidence = evidence_from_tool_results(&[doc_read_tr(), lexical.clone()], 0);
+        assert_eq!(evidence.len(), 2);
+        assert_eq!(evidence[0].alias, "#1", "window anchors first covered chunk");
+        assert_eq!(evidence[1].alias, "#3", "two covered chunks consumed #1,#2");
+        // Resolution stream agrees: c1, c2, then c9.
+        let stream = crate::helpers::selected::alias_chunk_ids_in_order(&[
+            doc_read_tr(),
+            lexical,
+        ]);
+        assert_eq!(stream, vec!["c1", "c2", "c9"]);
+    }
+
+    #[test]
+    fn worker_pack_gaps_marks_budget_exhaustion() {
+        assert_eq!(worker_pack_gaps(3, false, true), "budget_exhausted:traversal_incomplete");
+        assert_eq!(
+            worker_pack_gaps(0, false, true),
+            "rag_sac_empty;budget_exhausted:traversal_incomplete"
+        );
+        assert_eq!(worker_pack_gaps(0, true, false), "rag_sac_error");
+        assert_eq!(worker_pack_gaps(3, false, false), "");
     }
 
     #[test]

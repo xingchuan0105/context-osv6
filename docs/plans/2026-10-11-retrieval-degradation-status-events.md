@@ -57,6 +57,10 @@ evidence（doc_read 返回的 chunk 均带 source 坐标）打包进 EvidencePac
 无需放行例外——partial 本来就不是 sufficient。
 效果：本例从「空包→答不出」变为「已读 24/130 块，摘要如下」。
 
+> 实施修正（W1）：pack 本就一直由宿主从 `tool_results` 组装，不依赖
+> worker 收尾轮。真实断点是 `ALIASED_TOOLS` 漏 `doc_read`，读窗证据
+> 从未进入 pack；耗尽只是让它必现。另按 D3 原意补了 gaps 耗尽标记。
+
 ### D4 降级态可续接（P3）
 
 `turn_metadata` 增加 `resume_state`：断点游标（已读 offset 列表、
@@ -115,8 +119,19 @@ preflight/Lead 层增加确定性意图分类（不信任模型自报，同 pack
   白名单 + 同相合并；纯 web-ui/web-sdk 改动，配 progress 单测。
   实施发现：后端 `progress.*` i18n 键与 `progress.detail.*` 组合模板早已就绪，
   tee 亦已过滤诊断文本——本阶段只补了视图层消费与交互 bug 修复。
-- **W1（小）**：D3 打捞 + 合成层 partial 汇报文案 + fixture/contract 对齐
-  + web-sdk 与 agent-loop 单测。收益：消灭假阴性死路。
+- **W1（小，已落地 2026-10-11）**：D3 打捞 + 合成层 partial 汇报 + agent-loop 单测。
+  实施发现根因比原计划更窄：pack 本就由宿主从 `tool_results` 组装，
+  但 `ALIASED_TOOLS` 白名单漏了 `doc_read`——读窗结果（顶层 `text` +
+  无正文的 `chunks` 坐标行）整体被证据提取跳过，与是否耗尽无关。
+  修复：`doc_read` 入白名单（覆盖块真实 chunk_id 并入 `#n` 别名流，
+  `alias_chunk_ids_in_order` 与 evidence 提取共享同一枚举保持一致）；
+  `evidence_from_tool_results` 为读窗产单条窗口证据（content=窗口
+  正文、alias=首个覆盖块别名、provenance=首个覆盖块 chunk_id）；
+  `worker_pack_gaps` 在 BudgetExhaustion 时追加
+  `budget_exhausted:traversal_incomplete`（worklog「缺口」行与 pack
+  JSON 同步呈给 Lead，配合既有 coverage_gotcha_synth 如实汇报）。
+  验收：`agent-loop --lib` 453/453，新增 4 用例（窗口证据、别名消耗、
+  解析流一致、gaps 标记）。
 - **W2（中）**：D1 进度字段 + 面板阶段文案。
 - **W3（中）**：D5 意图分类门控 + doc_digest 全读路径 + e2e 用例
   （「这篇文章讲什么」对单挂载文档应走全读、不触 route）。
