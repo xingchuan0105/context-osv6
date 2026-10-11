@@ -241,7 +241,7 @@ fn build_cors_layer() -> CorsLayer {
         .allow_headers(AllowHeaders::any())
 }
 
-const DEFAULT_CORS_ORIGINS: &str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:8080,http://127.0.0.1:8080,http://127.0.0.1:18080,http://localhost:18080,http://tauri.localhost,https://tauri.localhost";
+const DEFAULT_CORS_ORIGINS: &str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3200,http://127.0.0.1:3200,http://localhost:8080,http://127.0.0.1:8080,http://127.0.0.1:18080,http://localhost:18080,http://tauri.localhost,https://tauri.localhost";
 
 fn parse_cors_origin_list(raw: &str) -> Vec<HeaderValue> {
     raw.split(',')
