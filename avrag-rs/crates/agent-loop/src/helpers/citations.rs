@@ -139,10 +139,16 @@ pub fn build_citations_from_tool_results(tool_results: &[ToolResult]) -> Vec<Cit
                 .and_then(|v| v.as_str())
                 .map(str::to_owned)
                 .unwrap_or_default();
-            // Empty doc_id used to make frontend parseCitation drop the row,
-            // leaving [[cite:chunk_id]] unresolvable. Fall back to chunk_id.
+            // doc_read 的 chunk 项不带 doc_id——真文档 id 在工具结果顶层
+            // `data.doc_id`；两层都空才退回 chunk_id 保证 chip 可解析。
             if doc_id.is_empty() {
-                doc_id = chunk_id.clone();
+                doc_id = result
+                    .data
+                    .as_ref()
+                    .and_then(|data| data.get("doc_id"))
+                    .and_then(|v| v.as_str())
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| chunk_id.clone());
             }
             let mut text = chunk_text_field(item).unwrap_or_default();
             // doc_grep: `total_hits` 是运行时统计(命中行数),不在 chunk 原文里;
@@ -447,6 +453,24 @@ mod tests {
             Some("Oliver Mtukudzi was a Zimbabwean musician whose career spanned")
         );
         assert_eq!(citations[0].page, Some(2));
+    }
+
+    #[test]
+    fn doc_read_chunks_inherit_result_level_doc_id() {
+        // doc_read 的 chunks[] 只有 chunk_id；文档 id 在结果顶层 data.doc_id。
+        // 继承它，前端才能把引用解析到真文档（打开资料预览/显示文件名）。
+        let results = vec![tr(
+            "doc_read",
+            ToolStatus::Ok,
+            Some(serde_json::json!({
+                "doc_id": "d-real",
+                "chunks": [{"chunk_id": "ck1", "offset": 0, "len": 60, "text": "body"}]
+            })),
+        )];
+        let citations = build_citations_from_tool_results(&results);
+        assert_eq!(citations.len(), 1);
+        assert_eq!(citations[0].doc_id, "d-real");
+        assert_eq!(citations[0].chunk_id.as_deref(), Some("ck1"));
     }
 
     #[test]

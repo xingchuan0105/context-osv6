@@ -83,8 +83,10 @@ pub fn ChatPage(
     // 浮钮阈值独立于跟随闩：任一上滚即松闩（不打断阅读），
     // 离底超过一屏才出现「回到最新」。
     let far_from_bottom = RwSignal::new(false);
+    let last_scroll_top = RwSignal::new(0_i32);
     let active_cite = RwSignal::new(None::<String>);
     provide_context(active_cite);
+    provide_context(project_store);
     // None=自动（流式未出答案时展开，之后折叠）；Some 为用户显式选择。
     let progress_manual = RwSignal::new(None::<bool>);
     let files_blocked = RwSignal::new(false);
@@ -142,6 +144,24 @@ pub fn ChatPage(
 
     // 挂载期常量：/chat 与 /chat/p/* 是不同 route 分支，切换即 remount。
     let knowledge_chat = route_workspace_id.get_untracked().is_some() || embedded;
+
+    // 引用 → 资料预览：doc 类引用打开 ?panel=sources&source= 深链，
+    // 面板 Effect 负责按状态取正文/给提示。仅项目路由有此曲面。
+    let open_source = Callback::new({
+        let navigate = navigate.clone();
+        let location = location.clone();
+        move |doc_id: String| {
+            if embedded || route_workspace_id.get_untracked().is_none() {
+                return;
+            }
+            let path = location.pathname.get_untracked();
+            navigate(
+                &format!("{path}?panel=sources&source={doc_id}"),
+                Default::default(),
+            );
+        }
+    });
+    provide_context(open_source);
 
     // 页面级标签：项目名 / 会话名 / 缺省对话标题，供 sr-only h1、
     // 文档标题与最近上下文记录共用。
@@ -1177,7 +1197,7 @@ pub fn ChatPage(
                     aria-label=move || i18n.t("chat.transcriptLabel")
                     data-testid="chat-transcript"
                     node_ref=transcript_ref
-                    on:scroll=move |_| on_transcript_scroll(transcript_ref, follow_bottom, far_from_bottom)
+                    on:scroll=move |_| on_transcript_scroll(transcript_ref, follow_bottom, far_from_bottom, last_scroll_top)
                 >
                     <Show when=move || {
                         model.with(|m| m.manager().active.messages.is_empty()) && !history_loading.get()
@@ -1311,7 +1331,7 @@ pub fn ChatPage(
                                         .to_string()
                                 }
                                 inner_html=move || live_render.get().html
-                                on:click=move |ev| on_markdown_click(ev, active_cite)
+                                on:click=move |ev| on_markdown_click(ev, active_cite, Some(open_source))
                             ></div>
                         </article>
                     </Show>
@@ -1402,7 +1422,7 @@ pub fn ChatPage(
                                 <For
                                     each=move || live_render.get().cards
                                     key=|card| card.key.clone()
-                                    children=move |card| source_card_view(card, active_cite)
+                                    children=move |card| source_card_view(card, active_cite, Some(open_source))
                                 />
                             </ul>
                         </section>
@@ -1837,6 +1857,7 @@ fn message_view(
     on_resume: Callback<()>,
 ) -> impl IntoView {
     let active_cite = expect_context::<RwSignal<Option<String>>>();
+    let open_source = use_context::<Callback<String>>();
     let role = match message.role {
         MessageRole::User => "user",
         MessageRole::Assistant => "assistant",
@@ -1905,7 +1926,7 @@ fn message_view(
                         class="chat-md chat-message-content"
                         inner_html=html
                         data-source-chars=message.content.chars().count().to_string()
-                        on:click=move |ev| on_markdown_click(ev, active_cite)
+                        on:click=move |ev| on_markdown_click(ev, active_cite, open_source)
                     ></div>
                 }
                 .into_any()
@@ -1942,7 +1963,7 @@ fn message_view(
                 <ul class="chat-cite-cards chat-message-citations">
                     {cards
                         .into_iter()
-                        .map(|card| source_card_view(card, active_cite))
+                        .map(|card| source_card_view(card, active_cite, open_source))
                         .collect::<Vec<_>>()}
                 </ul>
             })}
@@ -2055,14 +2076,41 @@ fn render_message_answer(text: &str, citations: &[serde_json::Value]) -> web_sdk
     render_assistant_answer(text, &cites, &labels)
 }
 
-fn source_card_view(card: SourceCard, active_cite: RwSignal<Option<String>>) -> impl IntoView {
+fn source_card_view(
+    card: SourceCard,
+    active_cite: RwSignal<Option<String>>,
+    open_source: Option<Callback<String>>,
+) -> impl IntoView {
     let key = card.key.clone();
     let key_attr = card.key.clone();
     let seq = card.seq.to_string();
     let title = card.title.clone();
     let preview = card.preview.clone();
     let href = card.href.clone();
+    let doc_id = card.doc_id.clone();
     let tombstone = card.tombstone;
+    let store = use_context::<ProjectStore>();
+    // 后端 doc_name 存的是文档 id；卡片名解析为资料列表里的真实文件名，
+    // 未命中（个人会话附件、列表未加载）回落原始标题。
+    let doc_title = {
+        let doc_id = doc_id.clone();
+        move || {
+            doc_id
+                .as_deref()
+                .zip(store)
+                .and_then(|(id, store)| {
+                    store
+                        .documents
+                        .get()
+                        .into_iter()
+                        .find(|doc| doc.id == id)
+                        .map(|doc| doc.file_name)
+                })
+                .filter(|name| !name.is_empty())
+                .unwrap_or_else(|| title.clone())
+        }
+    };
+    let openable = open_source.is_some() && doc_id.is_some();
     view! {
         <li
             class=move || {
@@ -2077,7 +2125,7 @@ fn source_card_view(card: SourceCard, active_cite: RwSignal<Option<String>>) -> 
         >
             <span class="chat-cite-card-seq">{seq}</span>
             <div class="chat-cite-card-body">
-                <div class="chat-cite-card-title">{title}</div>
+                <div class="chat-cite-card-title">{doc_title}</div>
                 {(!preview.is_empty()).then(|| view! {
                     <p class="chat-cite-card-preview">{preview}</p>
                 })}
@@ -2085,6 +2133,20 @@ fn source_card_view(card: SourceCard, active_cite: RwSignal<Option<String>>) -> 
                     <a class="chat-cite-card-link" href=href rel="noopener noreferrer" target="_blank">
                         {use_i18n().t("chat.openSource")}
                     </a>
+                })}
+                {openable.then(|| {
+                    let doc_id = doc_id.clone().expect("openable implies doc_id");
+                    let open = open_source.expect("openable implies open_source");
+                    view! {
+                        <button
+                            type="button"
+                            class="chat-cite-card-link chat-cite-card-open"
+                            data-testid="citation-card-open"
+                            on:click=move |_| open.run(doc_id.clone())
+                        >
+                            {use_i18n().t("chat.openSource")}
+                        </button>
+                    }
                 })}
                 {tombstone.then(|| view! {
                     <p class="chat-cite-card-tombstone">{use_i18n().t("chat.sourceDeleted")}</p>
@@ -2094,19 +2156,30 @@ fn source_card_view(card: SourceCard, active_cite: RwSignal<Option<String>>) -> 
     }
 }
 
-fn on_markdown_click(ev: leptos::ev::MouseEvent, active_cite: RwSignal<Option<String>>) {
+fn on_markdown_click(
+    ev: leptos::ev::MouseEvent,
+    active_cite: RwSignal<Option<String>>,
+    open_source: Option<Callback<String>>,
+) {
     if copy_code_from_click(&ev) {
         return;
     }
-    on_citation_chip_click(ev, active_cite);
+    on_citation_chip_click(ev, active_cite, open_source);
 }
 
-fn on_citation_chip_click(ev: leptos::ev::MouseEvent, active_cite: RwSignal<Option<String>>) {
-    let Some(key) = citation_key_from_click(&ev) else {
+fn on_citation_chip_click(
+    ev: leptos::ev::MouseEvent,
+    active_cite: RwSignal<Option<String>>,
+    open_source: Option<Callback<String>>,
+) {
+    let Some((key, doc_id)) = citation_key_from_click(&ev) else {
         return;
     };
     active_cite.set(Some(key.clone()));
     scroll_cite_card(&key);
+    if let (Some(open), Some(doc_id)) = (open_source, doc_id) {
+        open.run(doc_id);
+    }
 }
 
 fn notice_view(reasons: Vec<String>, guarded: bool) -> impl IntoView {
@@ -2129,6 +2202,9 @@ fn notice_view(reasons: Vec<String>, guarded: bool) -> impl IntoView {
     }
 }
 
+// 工具结果卡只呈工具名与状态：`data` 是原始检索载荷（可达十万字符），
+// 后端 done 事件本就按 internal/debug 剥离；持久化消息里残留的旧数据
+// 同样不应直出到答案下。
 fn tool_cards_view(results: Vec<serde_json::Value>) -> impl IntoView {
     let cards: Vec<_> = results
         .iter()
@@ -2144,12 +2220,6 @@ fn tool_cards_view(results: Vec<serde_json::Value>) -> impl IntoView {
                     .and_then(|value| value.as_str())
                     .unwrap_or("ok")
                     .to_string(),
-                result
-                    .get("data")
-                    .map(|data| {
-                        serde_json::to_string_pretty(data).unwrap_or_else(|_| data.to_string())
-                    })
-                    .unwrap_or_default(),
             )
         })
         .collect();
@@ -2158,14 +2228,13 @@ fn tool_cards_view(results: Vec<serde_json::Value>) -> impl IntoView {
         <ul class="chat-tool-list" data-testid="tool-result-list" hidden=empty>
             {cards
                 .into_iter()
-                .map(|(tool, status, summary)| {
+                .map(|(tool, status)| {
                     view! {
                         <li class="chat-tool-card" data-testid="tool-result-card">
                             <header>
                                 <strong>{tool}</strong>
                                 <span>{status}</span>
                             </header>
-                            <pre>{summary}</pre>
                         </li>
                     }
                 })
@@ -2283,6 +2352,7 @@ fn on_transcript_scroll(
     transcript_ref: NodeRef<leptos::html::Section>,
     follow_bottom: RwSignal<bool>,
     far_from_bottom: RwSignal<bool>,
+    last_scroll_top: RwSignal<i32>,
 ) {
     #[cfg(target_arch = "wasm32")]
     {
@@ -2291,12 +2361,17 @@ fn on_transcript_scroll(
         };
         let el: &web_sys::HtmlElement = &node;
         let remaining = el.scroll_height() - el.scroll_top() - el.client_height();
-        // 任一上滚即松跟随闩：流式期间不拉回用户阅读位置。
-        follow_bottom.set(remaining < 64);
+        let scroll_top = el.scroll_top();
+        let scrolled_up = scroll_top < last_scroll_top.get_untracked();
+        last_scroll_top.set(scroll_top);
+        // 任一上滚即松跟随闩（不论离底多近）：流式期间不拉回用户阅读位置；
+        // 只有向下滚回贴底区才重新闩上。程序化 set_scroll_top 是向下滚动，
+        // 不会误松闩。
+        follow_bottom.set(!scrolled_up && remaining < 64);
         // 「回到最新」浮钮只在离底超过一屏时出现。
         far_from_bottom.set(remaining > el.client_height());
     }
-    let _ = (transcript_ref, follow_bottom, far_from_bottom);
+    let _ = (transcript_ref, follow_bottom, far_from_bottom, last_scroll_top);
 }
 
 fn scroll_transcript_to_bottom() {
@@ -2336,15 +2411,19 @@ fn scroll_transcript_to_bottom_smooth() {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn citation_key_from_click(ev: &leptos::ev::MouseEvent) -> Option<String> {
+fn citation_key_from_click(ev: &leptos::ev::MouseEvent) -> Option<(String, Option<String>)> {
     use wasm_bindgen::JsCast;
     let target = ev.target()?.dyn_into::<web_sys::Element>().ok()?;
     let chip = target.closest("[data-cite-key]").ok()??;
-    chip.get_attribute("data-cite-key")
+    let key = chip.get_attribute("data-cite-key")?;
+    let doc_id = chip
+        .get_attribute("data-cite-doc")
+        .filter(|id| !id.is_empty());
+    Some((key, doc_id))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn citation_key_from_click(_ev: &leptos::ev::MouseEvent) -> Option<String> {
+fn citation_key_from_click(_ev: &leptos::ev::MouseEvent) -> Option<(String, Option<String>)> {
     None
 }
 

@@ -346,12 +346,12 @@ citations */
     font-size: var(--font-size-control);
 }
 
-.chat-tool-card pre {
-    margin: 0;
-    padding: 0.5rem 0.625rem;
-    font-size: var(--font-size-caption);
-    white-space: pre-wrap;
-    word-break: break-word;
+.chat-cite-card-open {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
 }
 
 .chat-md code {

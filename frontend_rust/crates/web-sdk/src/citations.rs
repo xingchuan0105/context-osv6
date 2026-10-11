@@ -25,6 +25,8 @@ pub struct SourceCard {
     pub title: String,
     pub preview: String,
     pub href: Option<String>,
+    /// doc 类引用的文档 id（web 引用的 doc_id 是 URL，不下发）。
+    pub doc_id: Option<String>,
     pub tombstone: bool,
 }
 
@@ -111,6 +113,8 @@ impl CitationView {
             title: self.title(labels),
             preview: self.preview.as_deref().unwrap_or("").trim().to_string(),
             href: self.url.clone(),
+            doc_id: (self.chunk_id.is_some() && !self.doc_id.is_empty())
+                .then(|| self.doc_id.clone()),
             tombstone: self.tombstone,
         }
     }
@@ -295,8 +299,20 @@ fn resolve_chip(
             *next_seq += 1;
             seq
         });
+        let doc_id = citation
+            .chunk_id
+            .is_some()
+            .then_some(citation.doc_id.as_str())
+            .filter(|id| !id.is_empty());
         PendingChip {
-            html: chip_html(seq, Some(&key), &citation.title(labels), citation.tombstone, labels),
+            html: chip_html(
+                seq,
+                Some(&key),
+                &citation.title(labels),
+                doc_id,
+                citation.tombstone,
+                labels,
+            ),
             seq,
             key: Some(key),
         }
@@ -315,7 +331,7 @@ fn resolve_chip(
                 seq
             });
         PendingChip {
-            html: chip_html(seq, None, "", false, labels),
+            html: chip_html(seq, None, "", None, false, labels),
             seq,
             key: None,
         }
@@ -364,6 +380,7 @@ fn chip_html(
     seq: u32,
     key: Option<&str>,
     title: &str,
+    doc_id: Option<&str>,
     tombstone: bool,
     labels: &AnswerLabels,
 ) -> String {
@@ -381,8 +398,11 @@ fn chip_html(
             } else {
                 format!("{} {seq} {title}", labels.source_label)
             };
+            let doc_attr = doc_id
+                .map(|id| format!(" data-cite-doc=\"{}\"", escape_attr(id)))
+                .unwrap_or_default();
             format!(
-                "<button type=\"button\" class=\"chat-cite-chip\" data-cite-key=\"{}\" data-testid=\"citation-chip\" aria-label=\"{}\">{}</button>",
+                "<button type=\"button\" class=\"chat-cite-chip\" data-cite-key=\"{}\"{doc_attr} data-testid=\"citation-chip\" aria-label=\"{}\">{}</button>",
                 escape_attr(key),
                 escape_attr(&label),
                 seq_text
