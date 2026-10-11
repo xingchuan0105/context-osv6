@@ -148,7 +148,19 @@ preflight/Lead 层增加确定性意图分类（不信任模型自报，同 pack
   解析流一致、gaps 标记）。
 - **W2（中）**：D1 进度字段 + 面板阶段文案。**已落地**。
 - **W3（中）**：D5 意图分类门控 + doc_digest 全读路径 + e2e 用例
-  （「这篇文章讲什么」对单挂载文档应走全读、不触 route）。
+  （「这篇文章讲什么」对单挂载文档应走全读、不触 route）。**已落地**。
+  实现：`lead_workers/intent.rs` host 侧确定性分类器（digest 动词表 +
+  文档指代×覆盖性问法，全文域/对话域/编号区位/多文档守卫优先否决）；
+  `run_doc_digest_read` 顺序 `doc_read` 窗口（64K×8 上限），命中即
+  `coverage=sufficient`，截断/失败如实落 `doc_digest:*` 缺口标记；
+  分支绕过 Lead 规划与 worker SaC，pack 仍走 apply_pack_gate 与常规
+  合成交接。注意点：`doc_read` 属 SaC 专属面（dispatch_tool 会拒），
+  host 直读须走 `deps.dispatch_rag_fallback` → `tools::dispatch`。
+  验收：`agent-loop --lib` 458/458（分类器 3 用例 + 两个检索腿 e2e：
+  双窗顺序读×断言零 route/facet/bm25 触面；定点问句回归
+  `doc_digest_path=false`）；真链路验证（挂载 2503.14499v4.pdf 问
+  「这篇文章讲的是什么」）：3×doc_read、0×route、答案带引用、
+  retrieval 59ms。
 - **W4（中）**：D4 resume_state + 续接入 + 「继续检索」UX。
 - **W5（中-大）**：D2 NOTIFY→SSE 推送，面板去轮询化。
 

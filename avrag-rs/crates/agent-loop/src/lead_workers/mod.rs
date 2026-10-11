@@ -4,6 +4,7 @@
 
 mod brief;
 mod evidence_pack;
+mod intent;
 mod plan_context;
 mod web_merge;
 
@@ -14,6 +15,7 @@ pub use brief::{
 pub use evidence_pack::{
     Coverage, EvidenceItem, EvidencePack, PackGateOutcome, apply_pack_gate, count_tool_ok,
 };
+pub use intent::{RetrievalIntent, classify as classify_retrieval_intent};
 pub use plan_context::{DocScopeSummary, LeadPlanContext};
 pub use web_merge::{
     MergedWebHit, MergedWebHits, hits_to_evidence_items, merge_search_responses, normalize_url_key,

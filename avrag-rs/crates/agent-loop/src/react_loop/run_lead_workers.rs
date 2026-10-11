@@ -32,9 +32,10 @@ use super::telemetry::ReActIterationRecord;
 use super::{ReActLoop, truncate_preview};
 use crate::events::{AgentEvent, AgentEventSink};
 use crate::lead_workers::{
-    apply_pack_gate, count_tool_ok, effective_web_queries, hits_to_evidence_items,
-    merge_search_responses, ActivatedCaps, Coverage, DocScopeSummary, EvidenceItem, EvidencePack,
-    LeadPlanContext, PackGateOutcome, PreferredSource, SubTask, TaskBrief, validate_task_brief,
+    apply_pack_gate, classify_retrieval_intent, count_tool_ok, effective_web_queries,
+    hits_to_evidence_items, merge_search_responses, ActivatedCaps, Coverage, DocScopeSummary,
+    EvidenceItem, EvidencePack, LeadPlanContext, PackGateOutcome, PreferredSource, RetrievalIntent,
+    SubTask, TaskBrief, validate_task_brief,
 };
 use crate::progress::{ProgressKind, WorkFact};
 use crate::runtime::AgentRequest;
@@ -42,6 +43,12 @@ use tokio_util::sync::CancellationToken;
 
 /// Hard host cap: at most one re-brief wave (design D4).
 pub(super) const MAX_REBRIEF_WAVES: u8 = 1;
+
+/// D5 digest path: `doc_read` explicit window size (the tool's own 64K cap)
+/// and a char-volume ceiling — 8 × 64K = 512K chars covers any mounted doc
+/// that fits a synthesis context.
+const DIGEST_READ_LEN: u64 = 64_000;
+const DIGEST_MAX_WINDOWS: usize = 8;
 
 impl ReActLoop {
     /// Lead+Workers retrieve (rag-only / search-only / dual).
@@ -99,6 +106,39 @@ impl ReActLoop {
         );
         state.messages.push(ChatMessage::user(plan_obs.clone()));
 
+        let mut packs: Vec<EvidencePack> = Vec::new();
+        let mut pack_gate_events: Vec<serde_json::Value> = Vec::new();
+        // Telemetry surfaces populated by the worker path; digest leaves
+        // them at defaults (no plan, no re-brief, no rejects).
+        let mut rebrief_used: u8 = 0;
+        let mut brief_rejects: Vec<BriefReject> = Vec::new();
+        let mut plan_used_host_fallback = false;
+        let mut n_base_tool_briefs = 0usize;
+
+        // D5: a confident whole-document ask on a single mounted doc takes the
+        // deterministic read path — fixed `doc_read` windows, no Lead plan and
+        // no worker SaC budget. Anything ambiguous stays on the worker path.
+        let digest_target =
+            match classify_retrieval_intent(&request.query, caps.rag, &plan_ctx.doc_scope) {
+                RetrievalIntent::DocDigest(doc_id) => {
+                    let title = plan_ctx
+                        .doc_scope
+                        .first()
+                        .map(|d| d.title.clone())
+                        .unwrap_or_default();
+                    Some((doc_id, title))
+                }
+                RetrievalIntent::General => None,
+            };
+        let digest_path = digest_target.is_some();
+
+        if let Some((doc_id, doc_title)) = digest_target {
+            let outcome = self
+                .run_doc_digest_read(auth, request, &doc_id, &doc_title, cancel, sink, &mut run_log)
+                .await;
+            pack_gate_events.push(pack_gate_json(&outcome));
+            apply_wave_outcomes(state, &mut packs, vec![outcome], 0, &mut run_log);
+        } else {
         // Lead LLM plan → retrieval + base_tools briefs.
         // Empty retrieval = BASE-only short path. LLM fail → host_fb.
         // Budget is **rounds** (mode max_iterations); no synthesis token reserve.
@@ -119,6 +159,8 @@ impl ReActLoop {
         )
         .await;
         session_usage.accumulate(&plan.usage);
+        plan_used_host_fallback = plan.used_host_fallback;
+        n_base_tool_briefs = plan.base_tool_briefs.len();
 
         // Host BASE tools leaf (weather / calculator / user_context) when the
         // Lead plan explicitly routes a brief to `base_tools`. The concrete tool
@@ -129,10 +171,6 @@ impl ReActLoop {
                 .await;
         }
 
-        let mut packs: Vec<EvidencePack> = Vec::new();
-        let mut rebrief_used: u8 = 0;
-        let mut pack_gate_events: Vec<serde_json::Value> = Vec::new();
-        let mut brief_rejects: Vec<BriefReject> = Vec::new();
 
         // Wave 0 (RAG ∥ Web when both present; panic-isolated)
         // Pack alias numbering continues the delivery replay stream
@@ -222,6 +260,7 @@ impl ReActLoop {
                 prompt_assets::brief_gate_rejects_observation(&lines),
             ));
         }
+        }
 
         let (cov_summary, gaps_summary) = summarize_packs(&packs);
         state.messages.push(ChatMessage::user(
@@ -240,12 +279,13 @@ impl ReActLoop {
             disclosed_skills: vec![],
             action_type: "lead_workers".into(),
             observation_preview: format!(
-                "n_packs={} rebrief_used={} coverage={} rejects={} plan_fallback={}",
+                "n_packs={} rebrief_used={} coverage={} rejects={} plan_fallback={} digest={}",
                 packs.len(),
                 rebrief_used,
                 cov_summary,
                 brief_rejects.len(),
-                plan.used_host_fallback
+                plan_used_host_fallback,
+                digest_path,
             ),
             llm_usage: Some(llm_usage_to_agent_run(&session_usage)),
             elapsed_ms,
@@ -256,14 +296,15 @@ impl ReActLoop {
             .emit(AgentEvent::Evaluation {
                 signals: Some(json!({
                     "lead_workers": true,
+                    "doc_digest_path": digest_path,
                     "n_packs": packs.len(),
                     "rebrief_used": rebrief_used,
                     "coverage_summary": cov_summary,
                     "gaps_summary": gaps_summary,
                     "brief_rejects": brief_rejects,
                     "pack_gate": pack_gate_events,
-                    "plan_used_host_fallback": plan.used_host_fallback,
-                    "n_base_tool_briefs": plan.base_tool_briefs.len(),
+                    "plan_used_host_fallback": plan_used_host_fallback,
+                    "n_base_tool_briefs": n_base_tool_briefs,
                     "run_events": run_log.to_json(),
                     "channels": packs.iter().map(|p| json!({
                         "channel": p.channel,
@@ -641,6 +682,181 @@ impl ReActLoop {
             }
         }
         (outcomes, total_usage)
+    }
+
+    /// D5 deterministic whole-document read for a confident `doc_digest`
+    /// intent: fixed `doc_read` window sequence — no LLM turns, no SaC
+    /// budget. Pack assembly reuses the worker path
+    /// (`evidence_from_tool_results` + `apply_pack_gate`), and the outcome
+    /// flows through the same worklog/handoff tail as worker waves.
+    async fn run_doc_digest_read(
+        &self,
+        auth: &contracts::auth_runtime::AuthContext,
+        request: &AgentRequest,
+        doc_id: &str,
+        doc_title: &str,
+        cancel: &CancellationToken,
+        sink: &dyn AgentEventSink,
+        run_log: &mut super::run_log::RunEventLog,
+    ) -> WorkerOutcome {
+        use super::run_log::RunEventKind;
+        let started = Instant::now();
+
+        crate::progress::emit_work_fact(
+            sink,
+            WorkFact::retrieval_started(ProgressKind::RetrieveDoc, "", doc_title),
+        )
+        .await;
+
+        let mut results: Vec<ToolResult> = Vec::new();
+        let mut offset: i64 = 0;
+        let mut total_chars: i64 = i64::MAX;
+        let mut failed = false;
+
+        while offset < total_chars && results.len() < DIGEST_MAX_WINDOWS {
+            if cancel.is_cancelled() {
+                break;
+            }
+            // Host leaf dispatch: `doc_read` is closed on the model-native
+            // surface (SaC-superseded), so go through RagRuntime directly —
+            // same entry the SaC bridge lands on. `doc_id` came from
+            // doc_scope[0] in the classifier, so scope safety holds by
+            // construction.
+            let call_start = Instant::now();
+            let result = self
+                .deps
+                .dispatch_rag_fallback(
+                    auth,
+                    "doc_read",
+                    json!({
+                        "doc_id": doc_id,
+                        "offset": offset.max(0) as u64,
+                        "len": DIGEST_READ_LEN,
+                    }),
+                )
+                .await
+                .unwrap_or_else(|| ToolResult {
+                    tool: "doc_read".into(),
+                    version: "1.0".into(),
+                    status: ToolStatus::Error,
+                    data: Some(json!({ "error": "rag_runtime_unavailable" })),
+                    trace: None,
+                });
+            let ok = result.status == ToolStatus::Ok;
+            let mut read_chars: i64 = 0;
+            if ok {
+                if let Some(data) = result.data.as_ref() {
+                    total_chars = data
+                        .get("total_chars")
+                        .and_then(|v| v.as_i64())
+                        .unwrap_or(i64::MAX);
+                    read_chars = data
+                        .get("char_len")
+                        .and_then(|v| v.as_i64())
+                        .unwrap_or(0);
+                }
+                if read_chars <= 0 {
+                    // Empty window at a live offset: nothing further to read.
+                    total_chars = offset;
+                }
+            }
+            run_log.push(RunEventKind::ToolCall {
+                wave: 0,
+                channel: "rag".into(),
+                tool: "doc_read".into(),
+                ok,
+                elapsed_ms: result
+                    .trace
+                    .as_ref()
+                    .and_then(|t| t.elapsed_ms)
+                    .or(Some(call_start.elapsed().as_millis() as u64)),
+                preview: if ok {
+                    String::new()
+                } else {
+                    result
+                        .data
+                        .as_ref()
+                        .map(|d| truncate_preview(&d.to_string(), 120))
+                        .unwrap_or_default()
+                },
+            });
+            results.push(result);
+            if !ok {
+                failed = true;
+                break;
+            }
+            offset += read_chars;
+        }
+
+        let evidence = evidence_from_tool_results(&results, 0);
+        let n = evidence.len();
+        let tool_ok = count_tool_ok(&results);
+        let traversal_complete = !failed && offset >= total_chars;
+        let gaps = if traversal_complete {
+            String::new()
+        } else if failed {
+            "doc_digest:read_failed".to_string()
+        } else if cancel.is_cancelled() {
+            "doc_digest:cancelled".to_string()
+        } else {
+            // Char-ceiling stop: read DIGEST_MAX_WINDOWS × DIGEST_READ_LEN.
+            "doc_digest:truncated_at_char_cap".to_string()
+        };
+        let coverage = match (traversal_complete, n) {
+            (true, e) if e > 0 => Coverage::Sufficient,
+            (_, e) if e > 0 => Coverage::Partial,
+            _ => Coverage::Insufficient,
+        };
+        let pack = EvidencePack {
+            schema_version: "evidence_pack_v1".into(),
+            sub_task_id: "doc_digest".into(),
+            channel: "rag".into(),
+            evidence,
+            coverage,
+            gaps,
+            tool_ok_count: 0,
+        };
+        let (pack, gate) = apply_pack_gate(pack, tool_ok, Some("rag"));
+        let pack_json = serde_json::to_string_pretty(&pack).unwrap_or_else(|_| "{}".into());
+
+        crate::progress::emit_work_fact(
+            sink,
+            WorkFact::retrieval_finished(
+                ProgressKind::RetrieveDoc,
+                "",
+                doc_title,
+                n,
+                &[doc_title.to_string()],
+            ),
+        )
+        .await;
+
+        run_log.push(RunEventKind::WorkerCompleted {
+            wave: 0,
+            sub_task_id: "doc_digest".into(),
+            channel: "rag".into(),
+            objective: truncate_preview(request.query.trim(), 60),
+            n_evidence: n,
+            gaps: pack.gaps.clone(),
+        });
+        tracing::info!(
+            mode = "doc_digest",
+            doc_id,
+            windows = results.len(),
+            n_hits = n,
+            traversal_complete,
+            coverage = pack.coverage.as_str(),
+            pack_gate = gate.kind_str(),
+            elapsed_ms = started.elapsed().as_millis() as u64,
+            "lead_workers doc digest read done"
+        );
+
+        WorkerOutcome {
+            pack,
+            pack_gate: gate,
+            tool_results: results,
+            observation: prompt_assets::evidence_pack_observation(&pack_json),
+        }
     }
 
     /// One facet: nested SacCodegen retrieve (rag-only SDK, max_steps) →
@@ -1921,5 +2137,344 @@ mod tests {
         assert_eq!(citations.len(), 2);
         assert_eq!(citations[0].citation_id, 1);
         assert_eq!(citations[1].citation_id, 2);
+    }
+
+    // ── D5 doc_digest e2e: single mounted doc + coverage ask reads the whole
+    //    body through doc_read windows — no Lead plan, no route/facet, no
+    //    worker SaC, and no LLM call inside the retrieve leg. ──
+
+    /// Records every port method the retrieve leg touches; `body_window`
+    /// serves a two-window canned body, every other method lands on the
+    /// forbidden list so a stray route/bm25/facet call fails the test.
+    struct DigestPlane {
+        doc_id: uuid::Uuid,
+        body_len: i64,
+        body_window_calls: std::sync::Mutex<Vec<(i64, i64)>>,
+        forbidden: std::sync::Mutex<Vec<String>>,
+    }
+
+    impl DigestPlane {
+        fn new(doc_id: uuid::Uuid, body_len: i64) -> Self {
+            Self {
+                doc_id,
+                body_len,
+                body_window_calls: std::sync::Mutex::new(Vec::new()),
+                forbidden: std::sync::Mutex::new(Vec::new()),
+            }
+        }
+        fn forbid(&self, name: &str) {
+            self.forbidden
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push(name.to_string());
+        }
+    }
+
+    #[async_trait::async_trait]
+    impl avrag_retrieval_data_plane::RetrievalReadPort for DigestPlane {
+        async fn search_bm25(
+            &self,
+            _request: avrag_retrieval_data_plane::Bm25SearchRequest,
+        ) -> anyhow::Result<avrag_retrieval_data_plane::Bm25SearchOutput> {
+            self.forbid("search_bm25");
+            Ok(avrag_retrieval_data_plane::Bm25SearchOutput {
+                chunks: Vec::new(),
+                trace: avrag_retrieval_data_plane::Bm25SearchTrace {
+                    backend: "stub".into(),
+                    raw_hit_count: 0,
+                    hydrated_hit_count: 0,
+                    fallback_reason: None,
+                },
+            })
+        }
+
+        async fn body_window(
+            &self,
+            _auth: &contracts::auth_runtime::AuthContext,
+            doc_id: uuid::Uuid,
+            offset: i64,
+            len: i64,
+        ) -> anyhow::Result<avrag_retrieval_data_plane::BodyWindow> {
+            assert_eq!(doc_id, self.doc_id, "body_window hit an out-of-scope doc");
+            self.body_window_calls
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push((offset, len));
+            let end = (offset + len).min(self.body_len);
+            let n = (end - offset).max(0);
+            Ok(avrag_retrieval_data_plane::BodyWindow {
+                total_chars: self.body_len,
+                chunks: if n == 0 {
+                    Vec::new()
+                } else {
+                    vec![avrag_retrieval_data_plane::BodyWindowChunk {
+                        chunk_id: uuid::Uuid::new_v4(),
+                        body_offset: offset,
+                        body_len: n,
+                        text: "正文段落。".repeat(n as usize / 5),
+                        source_locator: None,
+                    }]
+                },
+            })
+        }
+
+        async fn count_text_chunks(
+            &self,
+            _auth: &contracts::auth_runtime::AuthContext,
+            _doc_ids: &[uuid::Uuid],
+        ) -> anyhow::Result<usize> {
+            self.forbid("count_text_chunks");
+            Ok(0)
+        }
+
+        async fn facet_postings(
+            &self,
+            _auth: &contracts::auth_runtime::AuthContext,
+            _axis: &str,
+            _label: &str,
+            _theta: f64,
+            _doc_ids: &[uuid::Uuid],
+            _limit: usize,
+        ) -> anyhow::Result<Vec<avrag_retrieval_data_plane::FacetPosting>> {
+            self.forbid("facet_postings");
+            Ok(Vec::new())
+        }
+
+        async fn facet_chunk_rows(
+            &self,
+            _auth: &contracts::auth_runtime::AuthContext,
+            _labels: &[(String, String)],
+            _theta: f64,
+            _doc_ids: &[uuid::Uuid],
+        ) -> anyhow::Result<Vec<avrag_retrieval_data_plane::FacetChunkRow>> {
+            self.forbid("facet_chunk_rows");
+            Ok(Vec::new())
+        }
+    }
+
+    #[tokio::test]
+    async fn doc_digest_walk_reads_body_sequentially_without_route() {
+        use crate::events::{AgentEvent, CollectingSink};
+        use std::sync::Arc;
+
+        let doc_id = uuid::Uuid::new_v4();
+        // Two-window body: > one 64K read, < the 8-window cap.
+        let body_len = 100_000i64;
+        let plane = Arc::new(DigestPlane::new(doc_id, body_len));
+
+        let mut loop_ = ReActLoop::new(
+            Arc::new(avrag_llm::LlmClient::new(avrag_llm::ModelProviderConfig {
+                base_url: "http://127.0.0.1:1".to_string(), // unreachable on purpose
+                api_key: String::new(),
+                model: "test".to_string(),
+                timeout_ms: 500,
+                api_style: None,
+                dimensions: None,
+                enable_thinking: None,
+                enable_cache: None,
+                rpm_limit: None,
+                tpm_limit: None,
+            })),
+            Arc::new(agent_tools::capability::CapabilityRegistry::standard()),
+        );
+        loop_.deps.rag_runtime = Some(Arc::new(avrag_rag_core::RagRuntime::with_data_plane(
+            avrag_rag_core::test_doubles::test_rag_config(),
+            plane.clone(),
+        )));
+
+        let mut mode = crate::react_loop::config::load_mode_config("rag").unwrap();
+        // Production fills sdk_primitives from request capabilities upstream.
+        mode.sdk_primitives = crate::react_loop::sdk_primitives_for_caps(true, false)
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let request = crate::runtime::AgentRequest {
+            kind: crate::AgentKind::Rag,
+            query: "这篇文章讲的是什么".to_string(),
+            doc_scope: vec![doc_id.to_string()],
+            ..digest_request_defaults()
+        };
+        let auth = crate::runtime::stub_agent_auth();
+        let mut state = digest_state();
+        let sink = CollectingSink::new();
+        let cancel = CancellationToken::new();
+
+        loop_
+            .run_lead_workers_retrieve(
+                &mode,
+                &request,
+                &auth,
+                &mode.loop_exit_for_mode(),
+                &crate::react_loop::StandardLoopHooks::default(),
+                &cancel,
+                &mut state,
+                &sink,
+            )
+            .await
+            .expect("digest retrieve leg");
+
+        // Windows only — two sequential doc_read calls covered the body.
+        let calls = plane
+            .body_window_calls
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        assert_eq!(calls.len(), 2, "sequential windows: {calls:?}");
+        assert_eq!(calls[0], (0, DIGEST_READ_LEN as i64));
+        assert_eq!(calls[1].0, DIGEST_READ_LEN as i64);
+        assert!(
+            plane
+                .forbidden
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .is_empty(),
+            "route/lexical/facet must not run on the digest path"
+        );
+        assert!(
+            state
+                .tool_results
+                .iter()
+                .all(|r| r.tool == "doc_read" && r.status == ToolStatus::Ok),
+            "every captured tool result is an ok doc_read"
+        );
+        assert!(state.tool_results.len() == 2);
+
+        let eval = sink
+            .into_events()
+            .into_iter()
+            .find_map(|e| match e {
+                AgentEvent::Evaluation { signals, .. } => signals,
+                _ => None,
+            })
+            .expect("evaluation event");
+        assert_eq!(eval["doc_digest_path"], true);
+        assert_eq!(eval["n_packs"], 1);
+        assert_eq!(eval["channels"][0]["coverage"], "sufficient");
+        assert!(
+            eval["channels"][0]["n_evidence"].as_u64().unwrap_or(0) >= 1,
+            "digest windows must surface as evidence: {eval}"
+        );
+    }
+
+    /// A scoped point-fact ask must NOT take the digest path — it stays on
+    /// Lead + workers even with a single mounted doc (LLM unreachable → host
+    /// fallback briefs, workers error out; the assertions only need the
+    /// path decision and the untouched read plane).
+    #[tokio::test]
+    async fn point_fact_ask_stays_off_digest_path() {
+        use crate::events::{AgentEvent, CollectingSink};
+        use std::sync::Arc;
+
+        let doc_id = uuid::Uuid::new_v4();
+        let plane = Arc::new(DigestPlane::new(doc_id, 100_000));
+        let mut loop_ = ReActLoop::new(
+            Arc::new(avrag_llm::LlmClient::new(avrag_llm::ModelProviderConfig {
+                base_url: "http://127.0.0.1:1".to_string(),
+                api_key: String::new(),
+                model: "test".to_string(),
+                timeout_ms: 500,
+                api_style: None,
+                dimensions: None,
+                enable_thinking: None,
+                enable_cache: None,
+                rpm_limit: None,
+                tpm_limit: None,
+            })),
+            Arc::new(agent_tools::capability::CapabilityRegistry::standard()),
+        );
+        loop_.deps.rag_runtime = Some(Arc::new(avrag_rag_core::RagRuntime::with_data_plane(
+            avrag_rag_core::test_doubles::test_rag_config(),
+            plane.clone(),
+        )));
+
+        let mut mode = crate::react_loop::config::load_mode_config("rag").unwrap();
+        mode.sdk_primitives = crate::react_loop::sdk_primitives_for_caps(true, false)
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let request = crate::runtime::AgentRequest {
+            kind: crate::AgentKind::Rag,
+            query: "这篇文档第三章的拉伸强度是多少".to_string(),
+            doc_scope: vec![doc_id.to_string()],
+            ..digest_request_defaults()
+        };
+        let auth = crate::runtime::stub_agent_auth();
+        let mut state = digest_state();
+        let sink = CollectingSink::new();
+
+        let _ = loop_
+            .run_lead_workers_retrieve(
+                &mode,
+                &request,
+                &auth,
+                &mode.loop_exit_for_mode(),
+                &crate::react_loop::StandardLoopHooks::default(),
+                &CancellationToken::new(),
+                &mut state,
+                &sink,
+            )
+            .await;
+
+        let eval = sink
+            .into_events()
+            .into_iter()
+            .find_map(|e| match e {
+                AgentEvent::Evaluation { signals, .. } => signals,
+                _ => None,
+            })
+            .expect("evaluation event");
+        assert_eq!(eval["doc_digest_path"], false);
+        assert!(
+            plane
+                .body_window_calls
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .is_empty(),
+            "point-fact ask must not sequential-read the doc"
+        );
+    }
+
+    fn digest_request_defaults() -> crate::runtime::AgentRequest {
+        crate::runtime::AgentRequest {
+            kind: crate::AgentKind::Rag,
+            query: String::new(),
+            workspace_id: None,
+            session_id: None,
+            doc_scope: vec![],
+            messages: vec![],
+            user_preferences: None,
+            debug: false,
+            stream: false,
+            language: None,
+            auth: crate::runtime::stub_agent_auth(),
+            docscope_metadata: None,
+            metadata: Default::default(),
+            cancellation_token: None,
+            guard_pipeline: None,
+            preferred_tools: vec![],
+            format_hint: None,
+            max_iterations: None,
+        }
+    }
+
+    fn digest_state() -> IterationState {
+        IterationState {
+            messages: vec![ChatMessage::user("test")],
+            disclosed: super::super::assembler::DisclosedState::default(),
+            tool_results: vec![],
+            total_tool_calls: 0,
+            consecutive_sandbox_errors: 0,
+            reasoning_acc: String::new(),
+            answer_deltas_streamed: false,
+            compile_continuations: 0,
+            retrieval_aliases: std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0)),
+            evidence: super::super::evidence_pool::EvidencePool::new(),
+            knockout: crate::helpers::shared_knockout(),
+            ews: crate::helpers::EwsState::new(),
+            session_fs: std::sync::Arc::new(super::super::session_fs::SessionFs::new()),
+            sdk_allowed: std::sync::Arc::new(std::collections::HashSet::new()),
+            query_card: None,
+            max_iterations: 100,
+        }
     }
 }
