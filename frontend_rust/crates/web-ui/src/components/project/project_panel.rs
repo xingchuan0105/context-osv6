@@ -421,10 +421,23 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
         store.preview_error.set(None);
         store.preview_loading.set(false);
         let Some(id) = source else { return };
-        if !docs.iter().any(|doc| doc.id == id) {
+        let Some(doc) = docs.iter().find(|doc| doc.id == id) else {
             store
                 .preview_error
                 .set(Some(i18n.t("workbench.sourceUnavailable")));
+            return;
+        };
+        // 非终态资料尚无正文——不发请求，按状态给提示。
+        if !is_terminal_doc_status(&doc.status) {
+            store
+                .preview_error
+                .set(Some(i18n.t("workbench.previewProcessing")));
+            return;
+        }
+        if doc.status != "completed" {
+            store
+                .preview_error
+                .set(Some(i18n.t("workbench.previewEmpty")));
             return;
         }
         store.preview_loading.set(true);
@@ -440,7 +453,12 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                 return;
             }
             match result {
-                Ok(data) => store.preview.set(Some(data.content)),
+                Ok(data) if !data.content.is_empty() => {
+                    store.preview.set(Some(data.content));
+                }
+                Ok(_) => {
+                    store.preview_error.set(Some(t_now("workbench.previewEmpty")));
+                }
                 Err(err) => store.preview_error.set(Some(crate::errors::describe_transport(&err))),
             }
             store.preview_loading.set(false);

@@ -6667,6 +6667,14 @@
     "en": "Share center →",
     "zh": "分享中心 →"
   },
+  "workbench.previewEmpty": {
+    "en": "No previewable content yet.",
+    "zh": "暂无可预览的内容。"
+  },
+  "workbench.previewProcessing": {
+    "en": "This document is still being processed.",
+    "zh": "资料仍在处理中，稍后可预览。"
+  },
   "workbench.sourceUnavailable": {
     "en": "This document is not available in the current project.",
     "zh": "当前项目中找不到这份资料。"

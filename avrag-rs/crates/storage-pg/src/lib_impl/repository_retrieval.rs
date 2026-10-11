@@ -157,11 +157,24 @@ impl ChunkRepository {
         .bind(context.user_id().into_uuid())
         .fetch_all(tx.inner())
         .await?;
-        tx.commit().await?;
 
         if rows.is_empty() {
-            return Ok(None);
+            // 区分「文档不存在」与「文档存在但尚无 chunks」（处理中/失败）：
+            // 前者才允许上层报 not_found，后者返回空内容而非 404。
+            let exists: bool = sqlx::query_scalar(
+                "select exists(select 1 from documents where id = $1 and owner_user_id = $2 and status not in ('deleting', 'deleted'))",
+            )
+            .bind(document_id)
+            .bind(context.user_id().into_uuid())
+            .fetch_one(tx.inner())
+            .await?;
+            tx.commit().await?;
+            return Ok(exists.then_some(DocumentContentResponse {
+                content: String::new(),
+                summary: None,
+            }));
         }
+        tx.commit().await?;
 
         let mut content_parts = Vec::new();
         let mut summary = None;

@@ -119,8 +119,22 @@ impl DocumentContext {
         let Some(store) = storage.document_store() else {
             return Vec::new();
         };
-        let notebook_uuid = workspace_id.and_then(|value| Uuid::parse_str(value).ok());
-        let document_uuid = document_id.and_then(|value| Uuid::parse_str(value).ok());
+        // 提供了但无法解析的 scope 必须落空而不是放大为全量列表——
+        // 无效 workspace/document id 返回空集，否则任意脏 id 会跨工作区泄全量。
+        let notebook_uuid = match workspace_id {
+            Some(value) => match Uuid::parse_str(value) {
+                Ok(uuid) => Some(uuid),
+                Err(_) => return Vec::new(),
+            },
+            None => None,
+        };
+        let document_uuid = match document_id {
+            Some(value) => match Uuid::parse_str(value) {
+                Ok(uuid) => Some(uuid),
+                Err(_) => return Vec::new(),
+            },
+            None => None,
+        };
         store
             .list_documents(auth, notebook_uuid, document_uuid)
             .await
