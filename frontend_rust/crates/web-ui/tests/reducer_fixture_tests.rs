@@ -116,3 +116,77 @@ async fn test_cancellation_and_error_fixture() {
 
     assert_eq!(state.answer_text, "正在生成初步构想...");
 }
+
+// D4：Done 载荷中的 resume_state 进入 ChatTurnState——「继续检索」入口的数据源。
+#[test]
+fn done_payload_resume_state_flows_into_turn_state() {
+    let mut state = ChatTurnState::default();
+    reduce_chat_event(
+        &mut state,
+        contracts::chat::ChatEvent::Start {
+            request_id: "req-1".into(),
+            session_id: "sess-1".into(),
+        },
+    );
+    let resume = serde_json::json!({
+        "doc_id": "doc-1",
+        "title": "paper.pdf",
+        "next_offset": 128000
+    });
+    let payload = serde_json::json!({
+        "answer": "前半部分已读完。",
+        "answer_blocks": [],
+        "session_id": "sess-1",
+        "agent_type": "chat",
+        "sources": [],
+        "citations": [],
+        "trace": {"mode": "chat"},
+        "degrade_trace": [],
+        "resume_state": resume,
+    });
+    let changed = reduce_chat_event(
+        &mut state,
+        contracts::chat::ChatEvent::Done {
+            request_id: "req-1".into(),
+            session_id: "sess-1".into(),
+            message_id: 1,
+            payload,
+        },
+    );
+    assert!(changed);
+    assert_eq!(state.status, TurnStatus::Done);
+    assert_eq!(state.resume_state, Some(resume));
+}
+
+#[test]
+fn done_payload_without_resume_state_leaves_none() {
+    let mut state = ChatTurnState::default();
+    reduce_chat_event(
+        &mut state,
+        contracts::chat::ChatEvent::Start {
+            request_id: "req-1".into(),
+            session_id: "sess-1".into(),
+        },
+    );
+    let payload = serde_json::json!({
+        "answer": "完整回答。",
+        "answer_blocks": [],
+        "session_id": "sess-1",
+        "agent_type": "chat",
+        "sources": [],
+        "citations": [],
+        "trace": {"mode": "chat"},
+        "degrade_trace": []
+    });
+    reduce_chat_event(
+        &mut state,
+        contracts::chat::ChatEvent::Done {
+            request_id: "req-1".into(),
+            session_id: "sess-1".into(),
+            message_id: 1,
+            payload,
+        },
+    );
+    assert_eq!(state.status, TurnStatus::Done);
+    assert_eq!(state.resume_state, None);
+}

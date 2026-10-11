@@ -604,6 +604,11 @@ pub struct ChatResponse {
     /// turn_metadata). None on legacy rows / share cache hits.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub turn_context_snapshot_id: Option<String>,
+    /// D4 resumable cursor from assistant `turn_metadata` — present when the
+    /// retrieval leg ended degraded (truncated read / exhausted budget) so
+    /// the client can offer a continue affordance.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resume_state: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -24,3 +24,4 @@ on double-low); the judge never picks a cell.
 | grain_exhaustive | Does this question demand EVERY occurrence be found and enumerated — 'every mention', 'all places where', 'list all'? | traversal completeness is required | a representative top set suffices |
 | channel_web | Does answering this require CURRENT or EXTERNAL information beyond the mounted documents — news, prices, docs of public APIs? | external web information is needed | mounted documents alone can answer |
 | scope_conversation | Is this question about THE CONVERSATION ITSELF — 'what did we discuss', 'summarize our chat' — rather than any document? | it refers to the conversation, not documents | it refers to document content |
+| action_resume | Is this question asking to CONTINUE or RESUME interrupted prior work — 'continue', 'go on', 'keep reading', '接着查' — rather than starting a new ask? | it resumes prior work | it opens a new question |

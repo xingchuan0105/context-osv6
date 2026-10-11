@@ -583,6 +583,18 @@ pub fn ChatPage(
     let send_cb = Callback::new(send);
     let stop_cb = Callback::new(stop);
     let retry_cb = Callback::new(retry);
+    // 「继续检索」：绕过 composer 直发续接语义 query，不覆盖用户已输入内容。
+    // 后端以上一 assistant turn_metadata 的 resume_state 恢复文档范围与游标。
+    let resume_cb = Callback::new({
+        let navigate = navigate.clone();
+        move |_| {
+            let Some(turn) = try_prepare_turn(&i18n.t("chat.resumeQuery")) else {
+                return;
+            };
+            follow_bottom.set(true);
+            spawn_chat_stream(model, turn, current_token(), navigate.clone(), Some(workspaces_gen), elapsed_secs);
+        }
+    });
     // 消息级"重新生成"只出现在最后一条助手消息上，复用 retry 链路。
     let last_assistant_id = Signal::derive(move || {
         model.with(|m| {
@@ -1164,6 +1176,7 @@ pub fn ChatPage(
                                 pending_edit,
                                 can_edit,
                                 !embedded,
+                                resume_cb,
                             )
                         }
                     />
@@ -1786,6 +1799,7 @@ fn message_view(
     pending_edit: RwSignal<Option<i64>>,
     can_edit: Signal<bool>,
     allow_edit: bool,
+    on_resume: Callback<()>,
 ) -> impl IntoView {
     let active_cite = expect_context::<RwSignal<Option<String>>>();
     let role = match message.role {
@@ -1896,6 +1910,22 @@ fn message_view(
                         .map(|card| source_card_view(card, active_cite))
                         .collect::<Vec<_>>()}
                 </ul>
+            })}
+            {(message.role == MessageRole::Assistant && message.resume_state.is_some()).then(|| {
+                let this_id = message.id.clone();
+                view! {
+                    <CosButton
+                        size=CosButtonSize::Sm
+                        test_id="resume-retrieval"
+                        disabled=move || {
+                            !(last_assistant_id.get().as_deref() == Some(this_id.as_str())
+                                && !live_needs_retry.get())
+                        }
+                        on_click=Callback::new(move |_| on_resume.run(()))
+                    >
+                        {move || i18n.t("chat.resumeRetrieval")}
+                    </CosButton>
+                }
             })}
             {(message.role == MessageRole::Assistant).then(|| {
                 let this_id = message.id.clone();

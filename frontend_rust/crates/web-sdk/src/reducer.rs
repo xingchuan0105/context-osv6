@@ -58,6 +58,9 @@ pub struct ChatTurnState {
     pub guarded: bool,
     /// 服务端最终 Done payload 权威收束事实
     pub done_payload: Option<serde_json::Value>,
+    /// D4 续接游标：检索腿降级收尾（截断/耗尽）时服务端在 Done payload
+    /// 透传，供「继续检索」快捷入口渲染
+    pub resume_state: Option<serde_json::Value>,
 }
 
 impl Default for TurnStatus {
@@ -192,6 +195,7 @@ pub fn reduce_chat_event(state: &mut ChatTurnState, event: ChatEvent) -> bool {
                         .guard_report
                         .as_ref()
                         .is_some_and(|report| report.blocked);
+                    state.resume_state = response.resume_state;
                     state.status = TurnStatus::Done;
                 }
                 Err(error) => {

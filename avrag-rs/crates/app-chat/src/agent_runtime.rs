@@ -85,28 +85,41 @@ impl ChatContext {
             .await
     }
 
-    /// Resolve conversation history for agent prompts.
+    /// Resolve conversation history for agent prompts, plus the last
+    /// assistant turn's `resume_state` cursor when one was persisted
+    /// (D4: a degraded retrieval turn leaves a breakpoint the next turn
+    /// may continue from — the Jev verdict decides whether it applies).
     pub async fn resolve_agent_messages(
         &self,
         req: &contracts::chat::ChatRequest,
-    ) -> Vec<ChatTurnInput> {
+    ) -> (Vec<ChatTurnInput>, Option<serde_json::Value>) {
         if !req.messages.is_empty() {
-            return req.messages.clone();
+            return (req.messages.clone(), None);
         }
 
         let Some(session_id) = req.session_id.as_ref() else {
-            return Vec::new();
+            return (Vec::new(), None);
         };
         let Ok(session_uuid) = Uuid::parse_str(session_id) else {
-            return Vec::new();
+            return (Vec::new(), None);
         };
         let Some(pg) = self.storage.chat_persistence() else {
-            return Vec::new();
+            return (Vec::new(), None);
         };
 
         let Ok(stored) = pg.list_messages(&self.auth, session_uuid).await else {
-            return Vec::new();
+            return (Vec::new(), None);
         };
+
+        // The last assistant turn owns the cursor; an earlier one is stale
+        // (the follow-up turn already consumed or obsoleted it).
+        let resume_state = stored
+            .iter()
+            .rev()
+            .find(|m| m.role == "assistant")
+            .and_then(|m| m.turn_metadata.as_ref())
+            .and_then(|meta| meta.get("resume_state").cloned())
+            .filter(|v| !v.is_null());
 
         let current_query = req.query.trim();
         let history: Vec<ChatTurnInput> = stored
@@ -127,7 +140,10 @@ impl ChatContext {
         // loaded on demand via memory tools (`client.history`) — no host-side
         // MEMORY_LLM session summary (L2 removed; migration 0044).
         let recent_count = agent_loop::runtime::MAX_PROMPT_HISTORY_TURNS;
-        agent_loop::runtime::recent_messages(&history, recent_count).to_vec()
+        (
+            agent_loop::runtime::recent_messages(&history, recent_count).to_vec(),
+            resume_state,
+        )
     }
 
     pub async fn build_agent_request(
@@ -157,8 +173,11 @@ impl ChatContext {
                 .as_ref()
                 .map(agent_loop::runtime::AgentUserPreferences::from_layer3)
         });
-        let messages = self.resolve_agent_messages(req).await;
+        let (messages, resume_state) = self.resolve_agent_messages(req).await;
         let mut metadata = BTreeMap::new();
+        if let Some(state) = resume_state {
+            metadata.insert("resume_state".to_string(), state);
+        }
         if let Some(ip) = req.client_ip.as_ref().filter(|s| !s.is_empty()) {
             metadata.insert("client_ip".to_string(), serde_json::json!(ip));
         }

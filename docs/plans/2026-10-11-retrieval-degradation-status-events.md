@@ -165,7 +165,23 @@ preflight/Lead 层增加确定性意图分类（不信任模型自报，同 pack
   验收：`agent-loop --lib` 464/464（判定器逐格驱动 8 用例 + 检索腿 e2e
   双窗顺序读断言零 route/facet/bm25 触面 + 定点问句回归
   `doc_digest_path=false`）。
-- **W4（中）**：D4 resume_state + 续接入 + 「继续检索」UX。
+- **W4（中）**：D4 resume_state + 续接入 + 「继续检索」UX。**已落地**。
+  实现：`intent-verdict.md` 第八题 `action_resume`；`run_doc_digest_read`
+  加 `start_offset`，截断/耗尽时 `WorkerOutcome.resume_cursor`
+  （doc_id+title+next_offset）经 `Evaluation` 事件 `signals.resume_state`
+  透传——sink 记录 Evaluation 进 `progress_events`，snapshot 提取进
+  `turn_metadata` 顶层持久化。消费缝：`resolve_agent_messages` 返回上一
+  assistant turn 的 `resume_state`，`build_agent_request` 注入
+  `request.metadata`；续接轮空挂载时以游标恢复 scope（跨挂载校验），
+  digest 从 `next_offset` 续读，否则 `resume.tmpl.md` 观察注入 Lead
+  通道汇报剩余范围。契约：`ChatResponse.resume_state`
+  （Option+serde default）由 `service_postprocess` 从
+  `assistant_turn_metadata` 透传。前端：`ChatTurnState.resume_state`
+  → `ConversationMessage`（live Done 载荷 + 历史 turn_metadata 双源），
+  最后一条助手消息渲染「继续检索」按钮，绕过 composer 直发本地化续接
+  query（`chat.resumeQuery`）。验收：`agent-loop --lib` 467/467（续接
+  偏移续读完成 / 仍截断推进新游标 / 非续接不误触）；web-ui reducer
+  fixture +2 用例；`app-chat --lib` 95/95；`contracts chat_json` 12/12。
 - **W5（中-大）**：D2 NOTIFY→SSE 推送，面板去轮询化。
 
 建议按 W1→W2→W3→W4→W5 顺序；W1/W2 可同批。

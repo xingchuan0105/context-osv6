@@ -455,6 +455,7 @@ mod loop_observability_tests {
             usage: None,
             agent_operation_guide: None,
             turn_context_snapshot_id: None,
+        resume_state: None,
         }
     }
 

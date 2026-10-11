@@ -34,6 +34,10 @@ pub enum RetrievalIntent {
     /// Whole-document asks spanning several mounted docs — run the same
     /// deterministic walk per doc (each yields its own pack).
     PerDocDigest(Vec<String>),
+    /// The judge says "continue prior work" and a resume_state exists —
+    /// payload is the raw state JSON; the caller interprets the cursor
+    /// (digest offset vs. generic remaining-scope hint).
+    Resume(serde_json::Value),
     /// Everything else → existing Lead plan + worker SaC path.
     General,
 }
@@ -151,6 +155,10 @@ fn jev_question_map() -> BTreeMap<String, NoulQuestion> {
 /// that also needs external info stays on the full orchestration path when
 /// the web leg exists (digest would skip it); when the leg does not exist
 /// the digest still runs and the pack carries `needs_web_channel:inactive`.
+///
+/// `resume_state` is last turn's resumable cursor when one exists (host
+/// fact from turn_metadata). A judged resume ask with no stored state is
+/// just a query — it falls through to ordinary dispatch.
 pub async fn classify(
     jev: Option<&Arc<dyn JevPort>>,
     auth: &AuthContext,
@@ -158,10 +166,13 @@ pub async fn classify(
     rag_active: bool,
     web_active: bool,
     doc_scope: &[DocScopeSummary],
+    resume_state: Option<&serde_json::Value>,
 ) -> IntentVerdict {
     let mut verdict = IntentVerdict::default();
     let mounted = doc_scope.len();
-    if !rag_active || mounted == 0 || query.trim().is_empty() {
+    // A resume turn may carry no fresh mounts — the cursor restores scope.
+    let scopeless_resume = mounted == 0 && resume_state.is_some();
+    if !rag_active || query.trim().is_empty() || (mounted == 0 && !scopeless_resume) {
         verdict.fell_back = true;
         return verdict;
     }
@@ -194,6 +205,15 @@ pub async fn classify(
     // verdict, not a fallback.
     if p("scope_conversation") >= INTENT_THETA {
         return verdict;
+    }
+
+    // Resume asks preempt grain dispatch only when a stored cursor exists;
+    // with none, "继续" is just a query and lands wherever its grain scores.
+    if p("action_resume") >= INTENT_THETA {
+        if let Some(state) = resume_state {
+            verdict.intent = RetrievalIntent::Resume(state.clone());
+            return verdict;
+        }
     }
 
     // Read-more resolution (user ruling, 裁决1): `whole` at threshold takes
@@ -249,10 +269,11 @@ mod tests {
             "grain_exhaustive",
             "channel_web",
             "scope_conversation",
+            "action_resume",
         ] {
             assert!(ids.contains(&want), "missing question {want}");
         }
-        assert_eq!(ids.len(), 7);
+        assert_eq!(ids.len(), 8);
     }
 
     struct StubJev {
@@ -271,7 +292,7 @@ mod tests {
         ) -> Result<avrag_rag_core_ports::jev::JevResponse, avrag_rag_core_ports::jev::JevError>
         {
             assert_eq!(state["question"].as_str().unwrap().is_empty(), false);
-            assert!(questions.len() == 7);
+            assert!(questions.len() == 8);
             Ok(avrag_rag_core_ports::jev::JevResponse {
                 model: "stub".into(),
                 answers: self.probs.clone(),
@@ -304,7 +325,7 @@ mod tests {
         let jev: Arc<dyn JevPort> = Arc::new(StubJev {
             probs: probs(&[("grain_whole", 0.9)]),
         });
-        let v = classify(Some(&jev), &auth(), "这篇文章讲的是什么", true, false, &scope(1)).await;
+        let v = classify(Some(&jev), &auth(), "这篇文章讲的是什么", true, false, &scope(1), None).await;
         assert!(matches!(v.intent, RetrievalIntent::DocDigest(ref d) if d == "doc-0"));
         assert!(!v.fell_back);
     }
@@ -314,7 +335,7 @@ mod tests {
         let jev: Arc<dyn JevPort> = Arc::new(StubJev {
             probs: probs(&[("grain_whole", 0.9), ("scope_multi", 0.9)]),
         });
-        let v = classify(Some(&jev), &auth(), "这几篇各讲什么", true, false, &scope(3)).await;
+        let v = classify(Some(&jev), &auth(), "这几篇各讲什么", true, false, &scope(3), None).await;
         assert!(matches!(v.intent, RetrievalIntent::PerDocDigest(ref ids) if ids.len() == 3));
     }
 
@@ -325,7 +346,7 @@ mod tests {
         let jev: Arc<dyn JevPort> = Arc::new(StubJev {
             probs: probs(&[("grain_whole", 0.8), ("grain_partial", 0.8)]),
         });
-        let v = classify(Some(&jev), &auth(), "总结第三章的要点", true, false, &scope(1)).await;
+        let v = classify(Some(&jev), &auth(), "总结第三章的要点", true, false, &scope(1), None).await;
         assert!(matches!(v.intent, RetrievalIntent::DocDigest(_)));
     }
 
@@ -338,7 +359,7 @@ mod tests {
             (probs(&[("scope_conversation", 0.9), ("grain_whole", 0.9)]), false),
         ] {
             let jev: Arc<dyn JevPort> = Arc::new(StubJev { probs: p });
-            let v = classify(Some(&jev), &auth(), "q", true, false, &scope(1)).await;
+            let v = classify(Some(&jev), &auth(), "q", true, false, &scope(1), None).await;
             assert_eq!(v.intent, RetrievalIntent::General, "probs: {:?}", v.probs);
             assert_eq!(v.fell_back, fell_back, "probs: {:?}", v.probs);
         }
@@ -349,7 +370,7 @@ mod tests {
         let jev: Arc<dyn JevPort> = Arc::new(StubJev {
             probs: probs(&[("grain_whole", 0.9), ("scope_multi", 0.9)]),
         });
-        let v = classify(Some(&jev), &auth(), "每篇讲什么", true, false, &scope(9)).await;
+        let v = classify(Some(&jev), &auth(), "每篇讲什么", true, false, &scope(9), None).await;
         assert_eq!(v.intent, RetrievalIntent::General);
         assert!(v.fell_back); // confident whole verdict declined by the cap
     }
@@ -361,29 +382,45 @@ mod tests {
         let jev: Arc<dyn JevPort> = Arc::new(StubJev {
             probs: probs(&[("grain_whole", 0.9), ("channel_web", 0.9)]),
         });
-        let v = classify(Some(&jev), &auth(), "总结这篇并对比最新研究", true, true, &scope(1)).await;
+        let v = classify(Some(&jev), &auth(), "总结这篇并对比最新研究", true, true, &scope(1), None).await;
         assert_eq!(v.intent, RetrievalIntent::General);
         assert!(v.web_needed);
         assert!(!v.fell_back); // routing policy, not a failed judgement
 
         // Same verdict, WEB button off: digest still runs; the pack carries
         // the inactive-channel gap downstream.
-        let v = classify(Some(&jev), &auth(), "总结这篇并对比最新研究", true, false, &scope(1)).await;
+        let v = classify(Some(&jev), &auth(), "总结这篇并对比最新研究", true, false, &scope(1), None).await;
         assert!(matches!(v.intent, RetrievalIntent::DocDigest(_)));
         assert!(v.web_needed);
     }
 
     #[tokio::test]
     async fn no_jev_or_no_scope_short_circuits() {
-        let v = classify(None, &auth(), "q", true, false, &scope(1)).await;
+        let v = classify(None, &auth(), "q", true, false, &scope(1), None).await;
         assert!(v.fell_back);
         let jev: Arc<dyn JevPort> = Arc::new(StubJev {
             probs: probs(&[("grain_whole", 0.9)]),
         });
-        let v = classify(Some(&jev), &auth(), "q", true, false, &scope(0)).await;
+        let v = classify(Some(&jev), &auth(), "q", true, false, &scope(0), None).await;
         assert!(v.fell_back);
-        let v = classify(Some(&jev), &auth(), "q", false, false, &scope(1)).await;
+        let v = classify(Some(&jev), &auth(), "q", false, false, &scope(1), None).await;
         assert!(v.fell_back);
+    }
+
+    #[tokio::test]
+    async fn resume_ask_with_cursor_routes_to_resume() {
+        let state = serde_json::json!({"kind": "doc_digest", "docs": [{"doc_id": "doc-0", "next_offset": 512}]});
+        let jev: Arc<dyn JevPort> = Arc::new(StubJev {
+            probs: probs(&[("action_resume", 0.9)]),
+        });
+        // Stored cursor + judged resume ask → Resume, even with no fresh mounts.
+        let v = classify(Some(&jev), &auth(), "继续", true, false, &scope(0), Some(&state)).await;
+        assert!(matches!(v.intent, RetrievalIntent::Resume(_)));
+        assert!(!v.fell_back);
+
+        // Same ask, no stored state → ordinary dispatch, not a resume.
+        let v = classify(Some(&jev), &auth(), "继续", true, false, &scope(1), None).await;
+        assert_eq!(v.intent, RetrievalIntent::General);
     }
 
     #[tokio::test]
@@ -391,7 +428,7 @@ mod tests {
         let jev: Arc<dyn JevPort> = Arc::new(StubJev {
             probs: probs(&[("grain_partial", 0.9), ("channel_web", 0.9)]),
         });
-        let v = classify(Some(&jev), &auth(), "q", true, false, &scope(1)).await;
+        let v = classify(Some(&jev), &auth(), "q", true, false, &scope(1), None).await;
         assert!(v.web_needed);
         assert_eq!(v.intent, RetrievalIntent::General);
     }

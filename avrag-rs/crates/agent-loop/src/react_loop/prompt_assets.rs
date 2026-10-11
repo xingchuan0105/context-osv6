@@ -418,6 +418,23 @@ pub fn intent_verdict_web_observation(web_active: bool) -> String {
     )
 }
 
+/// Resume-scope observation (`[resume_scope]`): prior turn's leftover gap,
+/// injected when a judged resume ask has no deterministic cursor to replay.
+pub fn resume_scope_observation(state: &serde_json::Value) -> String {
+    let query = state
+        .get("query")
+        .and_then(|q| q.as_str())
+        .unwrap_or_default();
+    let gaps = state
+        .get("gaps")
+        .and_then(|g| g.as_str())
+        .unwrap_or_default();
+    subst(
+        trim_body(loop_prompt!("resume-scope.tmpl.md")),
+        &[("query", query), ("gaps", gaps)],
+    )
+}
+
 /// After Lead+Workers retrieve: environment fact before product synthesis.
 /// Appends `[coverage_gotcha_synth]` at recency (not the retrieve-window gotcha).
 pub fn lead_workers_handoff_to_synthesis(n_packs: usize) -> String {

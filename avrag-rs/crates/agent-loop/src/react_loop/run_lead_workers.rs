@@ -114,6 +114,9 @@ impl ReActLoop {
         let mut brief_rejects: Vec<BriefReject> = Vec::new();
         let mut plan_used_host_fallback = false;
         let mut n_base_tool_briefs = 0usize;
+        // Resumable cursors collected from this turn's outcomes — digest
+        // walks contribute doc+offset; worker paths contribute gap text only.
+        let mut resume_docs: Vec<(String, String, u64)> = Vec::new();
 
         // D5: Jev intent verdict → host dispatch. A confident whole-document
         // ask takes the deterministic `doc_read` walk (single or per-doc);
@@ -125,6 +128,9 @@ impl ReActLoop {
             .rag_runtime
             .as_ref()
             .and_then(|r| r.jev());
+        // Last turn's resumable cursor (host fact from turn_metadata, picked
+        // up by the chat service). Only the judge's resume verdict may use it.
+        let stored_resume = request.metadata.get("resume_state").cloned();
         let verdict = classify_retrieval_intent(
             jev.as_ref(),
             auth,
@@ -132,6 +138,7 @@ impl ReActLoop {
             caps.rag,
             caps.search,
             &plan_ctx.doc_scope,
+            stored_resume.as_ref(),
         )
         .await;
         let title_of = |id: &str| {
@@ -142,12 +149,49 @@ impl ReActLoop {
                 .map(|d| d.title.clone())
                 .unwrap_or_default()
         };
-        let digest_docs: Vec<(String, String)> = match &verdict.intent {
-            RetrievalIntent::DocDigest(id) => vec![(id.clone(), title_of(id))],
+        // (doc_id, title, start_offset) — resume cursors enter with a stored
+        // offset; fresh digests start at zero.
+        let mut resume_scope_hint = false;
+        let digest_docs: Vec<(String, String, u64)> = match &verdict.intent {
+            RetrievalIntent::DocDigest(id) => vec![(id.clone(), title_of(id), 0)],
             RetrievalIntent::PerDocDigest(ids) => ids
                 .iter()
-                .map(|id| (id.clone(), title_of(id)))
+                .map(|id| (id.clone(), title_of(id), 0))
                 .collect(),
+            RetrievalIntent::Resume(state) => {
+                let docs = state
+                    .get("docs")
+                    .and_then(|d| d.as_array())
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(|d| {
+                                let id = d.get("doc_id")?.as_str()?.to_string();
+                                // This turn's mount list (when sent) narrows
+                                // the cursor — a stale resume doc can't read
+                                // a doc the user just unmounted.
+                                if !request.doc_scope.is_empty()
+                                    && !request.doc_scope.iter().any(|s| s == &id)
+                                {
+                                    return None;
+                                }
+                                let off = d.get("next_offset")?.as_u64().unwrap_or(0);
+                                let title = d
+                                    .get("title")
+                                    .and_then(|t| t.as_str())
+                                    .map(str::to_string)
+                                    .unwrap_or_else(|| title_of(&id));
+                                Some((id, title, off))
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                    .unwrap_or_default();
+                if docs.is_empty() {
+                    // Degraded worker path: nothing deterministic to resume —
+                    // hand the Lead the prior gaps as a scope hint instead.
+                    resume_scope_hint = true;
+                }
+                docs
+            }
             RetrievalIntent::General => Vec::new(),
         };
         let digest_path = !digest_docs.is_empty();
@@ -160,7 +204,7 @@ impl ReActLoop {
             let web_gap = (verdict.web_needed && !caps.search)
                 .then_some("needs_web_channel:inactive");
             let mut outcomes = Vec::with_capacity(digest_docs.len());
-            for (i, (doc_id, doc_title)) in digest_docs.iter().enumerate() {
+            for (i, (doc_id, doc_title, start_offset)) in digest_docs.iter().enumerate() {
                 outcomes.push(
                     self.run_doc_digest_read(
                         auth,
@@ -168,6 +212,7 @@ impl ReActLoop {
                         doc_id,
                         doc_title,
                         i,
+                        *start_offset,
                         web_gap,
                         cancel,
                         sink,
@@ -178,6 +223,9 @@ impl ReActLoop {
             }
             for o in &outcomes {
                 pack_gate_events.push(pack_gate_json(o));
+                if let Some(cur) = &o.resume_cursor {
+                    resume_docs.push(cur.clone());
+                }
             }
             apply_wave_outcomes(state, &mut packs, outcomes, 0, &mut run_log);
         } else {
@@ -187,6 +235,15 @@ impl ReActLoop {
             state.messages.push(ChatMessage::user(
                 prompt_assets::intent_verdict_web_observation(caps.search),
             ));
+        }
+        // Resume without a deterministic cursor: the prior turn's gaps tell
+        // the Lead which scope remains instead of re-walking what was read.
+        if resume_scope_hint {
+            if let Some(prev) = stored_resume.as_ref() {
+                state.messages.push(ChatMessage::user(
+                    prompt_assets::resume_scope_observation(prev),
+                ));
+            }
         }
         // Lead LLM plan → retrieval + base_tools briefs.
         // Empty retrieval = BASE-only short path. LLM fail → host_fb.
@@ -322,6 +379,32 @@ impl ReActLoop {
             prompt_assets::lead_workers_handoff_to_synthesis(packs.len()),
         ));
 
+        // Resumable state for the NEXT turn's metadata: digest cursors carry
+        // concrete doc+offset; exhausted worker packs contribute gap text so
+        // a continue turn can hand the remaining scope back to the Lead.
+        let resume_gap_bits: Vec<String> = packs
+            .iter()
+            .filter(|p| p.gaps.contains("budget_exhausted:traversal_incomplete"))
+            .map(|p| format!("{}: {}", p.sub_task_id, p.gaps))
+            .collect();
+        let resume_state = if resume_docs.is_empty() && resume_gap_bits.is_empty() {
+            serde_json::Value::Null
+        } else {
+            json!({
+                "v": 1,
+                "docs": resume_docs
+                    .iter()
+                    .map(|(id, t, off)| json!({
+                        "doc_id": id,
+                        "title": t,
+                        "next_offset": off,
+                    }))
+                    .collect::<Vec<_>>(),
+                "gaps": resume_gap_bits.join("; "),
+                "query": request.query.trim(),
+            })
+        };
+
         let elapsed_ms = wall.elapsed().as_millis() as u64;
         let telemetry_records = vec![ReActIterationRecord {
             iteration: 0,
@@ -359,6 +442,7 @@ impl ReActLoop {
                     "pack_gate": pack_gate_events,
                     "plan_used_host_fallback": plan_used_host_fallback,
                     "n_base_tool_briefs": n_base_tool_briefs,
+                    "resume_state": resume_state,
                     "run_events": run_log.to_json(),
                     "channels": packs.iter().map(|p| json!({
                         "channel": p.channel,
@@ -750,6 +834,7 @@ impl ReActLoop {
         doc_id: &str,
         doc_title: &str,
         seq: usize,
+        start_offset: u64,
         extra_gap: Option<&str>,
         cancel: &CancellationToken,
         sink: &dyn AgentEventSink,
@@ -771,7 +856,9 @@ impl ReActLoop {
         .await;
 
         let mut results: Vec<ToolResult> = Vec::new();
-        let mut offset: i64 = 0;
+        // Resume turns enter with a stored cursor — the walk continues from
+        // the breakpoint rather than the head.
+        let mut offset: i64 = start_offset as i64;
         let mut total_chars: i64 = i64::MAX;
         let mut failed = false;
 
@@ -924,6 +1011,8 @@ impl ReActLoop {
             pack_gate: gate,
             tool_results: results,
             observation: prompt_assets::evidence_pack_observation(&pack_json),
+            resume_cursor: (!traversal_complete)
+                .then(|| (doc_id.to_string(), doc_title.to_string(), offset.max(0) as u64)),
         }
     }
 
@@ -1084,6 +1173,7 @@ impl ReActLoop {
                 pack_gate: gate,
                 tool_results,
                 observation: prompt_assets::evidence_pack_observation(&pack_json),
+                resume_cursor: None,
             },
             nested_usage,
         )
@@ -1201,6 +1291,7 @@ impl ReActLoop {
             pack_gate: gate,
             tool_results: vec![tool_result],
             observation: prompt_assets::evidence_pack_observation(&pack_json),
+            resume_cursor: None,
         }
     }
 }
@@ -1210,6 +1301,11 @@ struct WorkerOutcome {
     pack_gate: PackGateOutcome,
     tool_results: Vec<ToolResult>,
     observation: String,
+    /// Digest walk stopped short of the body tail — a concrete resume cursor
+    /// (doc + char offset) the host can persist for a later continue turn.
+    /// Worker-SaC outcomes leave this `None`: their remaining scope is only
+    /// expressible as the pack's gap text.
+    resume_cursor: Option<(String, String, u64)>,
 }
 
 /// Brief rejected at the dispatch gate (never spawned a Worker).
@@ -1261,6 +1357,7 @@ fn empty_panic_outcome(channel: &str, sub_task_id: &str) -> WorkerOutcome {
         pack_gate: gate,
         tool_results: vec![],
         observation: prompt_assets::evidence_pack_observation(&pack_json),
+        resume_cursor: None,
     }
 }
 
@@ -2537,6 +2634,171 @@ mod tests {
                 .unwrap_or_else(|e| e.into_inner())
                 .is_empty(),
             "point-fact ask must not sequential-read the doc"
+        );
+    }
+
+    // ── D4 resume e2e: a stored cursor + judged resume ask continues the
+    //    deterministic walk at next_offset — even with no fresh mounts. ──
+
+    #[tokio::test]
+    async fn resume_turn_continues_digest_from_stored_offset() {
+        use crate::events::{AgentEvent, CollectingSink};
+        use std::sync::Arc;
+
+        let doc_id = uuid::Uuid::new_v4();
+        let body_len = 100_000i64;
+        let plane = Arc::new(DigestPlane::new(doc_id, body_len));
+        let jev: Arc<dyn avrag_rag_core_ports::jev::JevPort> = Arc::new(StubJev {
+            probs: probs(&[("action_resume", 0.9)]),
+        });
+        let mut loop_ = ReActLoop::new(
+            Arc::new(stub_llm()),
+            Arc::new(agent_tools::capability::CapabilityRegistry::standard()),
+        );
+        let config = avrag_rag_core::test_doubles::test_rag_config()
+            .with_jev(Some(jev));
+        loop_.deps.rag_runtime = Some(Arc::new(avrag_rag_core::RagRuntime::with_data_plane(
+            config,
+            plane.clone(),
+        )));
+
+        let mut mode = crate::react_loop::config::load_mode_config("rag").unwrap();
+        mode.sdk_primitives = crate::react_loop::sdk_primitives_for_caps(true, false)
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let mut request = crate::runtime::AgentRequest {
+            kind: crate::AgentKind::Rag,
+            query: "继续".to_string(),
+            // No fresh mounts — the cursor restores scope from last turn.
+            doc_scope: vec![],
+            ..digest_request_defaults()
+        };
+        request.metadata.insert(
+            "resume_state".to_string(),
+            serde_json::json!({
+                "v": 1,
+                "docs": [{"doc_id": doc_id.to_string(), "title": "T", "next_offset": DIGEST_READ_LEN}],
+                "gaps": "doc_digest:truncated_at_char_cap",
+                "query": "这篇文章讲的是什么",
+            }),
+        );
+        let auth = crate::runtime::stub_agent_auth();
+        let mut state = digest_state();
+        let sink = CollectingSink::new();
+        let cancel = CancellationToken::new();
+
+        loop_
+            .run_lead_workers_retrieve(
+                &mode,
+                &request,
+                &auth,
+                &mode.loop_exit_for_mode(),
+                &crate::react_loop::StandardLoopHooks::default(),
+                &cancel,
+                &mut state,
+                &sink,
+            )
+            .await
+            .expect("resume retrieve leg");
+
+        let calls = plane
+            .body_window_calls
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        // Single tail window: started at the stored offset, not the head.
+        assert_eq!(calls.len(), 1, "resume reads only the tail: {calls:?}");
+        assert_eq!(calls[0].0, DIGEST_READ_LEN as i64);
+        let eval = sink
+            .into_events()
+            .into_iter()
+            .find_map(|e| match e {
+                AgentEvent::Evaluation { signals, .. } => signals,
+                _ => None,
+            })
+            .expect("evaluation event");
+        assert_eq!(eval["doc_digest_path"], true);
+        // Tail completes the body → no new cursor is persisted.
+        assert!(eval["resume_state"].is_null(), "{eval}");
+    }
+
+    #[tokio::test]
+    async fn resume_turn_persists_new_cursor_when_still_truncated() {
+        use crate::events::{AgentEvent, CollectingSink};
+        use std::sync::Arc;
+
+        let doc_id = uuid::Uuid::new_v4();
+        // Body beyond 8 windows from the resume point → still truncated.
+        let body_len = (DIGEST_READ_LEN as i64) * 10;
+        let plane = Arc::new(DigestPlane::new(doc_id, body_len));
+        let jev: Arc<dyn avrag_rag_core_ports::jev::JevPort> = Arc::new(StubJev {
+            probs: probs(&[("action_resume", 0.9)]),
+        });
+        let mut loop_ = ReActLoop::new(
+            Arc::new(stub_llm()),
+            Arc::new(agent_tools::capability::CapabilityRegistry::standard()),
+        );
+        let config = avrag_rag_core::test_doubles::test_rag_config()
+            .with_jev(Some(jev));
+        loop_.deps.rag_runtime = Some(Arc::new(avrag_rag_core::RagRuntime::with_data_plane(
+            config,
+            plane.clone(),
+        )));
+
+        let mut mode = crate::react_loop::config::load_mode_config("rag").unwrap();
+        mode.sdk_primitives = crate::react_loop::sdk_primitives_for_caps(true, false)
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let mut request = crate::runtime::AgentRequest {
+            kind: crate::AgentKind::Rag,
+            query: "继续".to_string(),
+            doc_scope: vec![],
+            ..digest_request_defaults()
+        };
+        request.metadata.insert(
+            "resume_state".to_string(),
+            serde_json::json!({
+                "v": 1,
+                "docs": [{"doc_id": doc_id.to_string(), "title": "T", "next_offset": 0}],
+                "gaps": "doc_digest:truncated_at_char_cap",
+                "query": "讲什么",
+            }),
+        );
+        let auth = crate::runtime::stub_agent_auth();
+        let mut state = digest_state();
+        let sink = CollectingSink::new();
+        let cancel = CancellationToken::new();
+
+        loop_
+            .run_lead_workers_retrieve(
+                &mode,
+                &request,
+                &auth,
+                &mode.loop_exit_for_mode(),
+                &crate::react_loop::StandardLoopHooks::default(),
+                &cancel,
+                &mut state,
+                &sink,
+            )
+            .await
+            .expect("resume retrieve leg");
+
+        let eval = sink
+            .into_events()
+            .into_iter()
+            .find_map(|e| match e {
+                AgentEvent::Evaluation { signals, .. } => signals,
+                _ => None,
+            })
+            .expect("evaluation event");
+        // Still truncated → a fresh cursor advanced past this turn's reads.
+        let cursor = &eval["resume_state"]["docs"][0];
+        assert_eq!(cursor["doc_id"], doc_id.to_string());
+        assert_eq!(
+            cursor["next_offset"].as_u64().unwrap(),
+            DIGEST_READ_LEN * DIGEST_MAX_WINDOWS as u64
         );
     }
 

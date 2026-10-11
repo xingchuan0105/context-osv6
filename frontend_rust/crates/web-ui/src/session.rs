@@ -23,6 +23,9 @@ pub struct ConversationMessage {
     pub tool_results: Vec<serde_json::Value>,
     pub degrade_reasons: Vec<String>,
     pub guarded: bool,
+    /// D4 续接游标：本轮检索降级收尾（截断/耗尽）时服务端在 turn_metadata
+    /// 或 Done 载荷中给出，渲染为「继续检索」快捷入口
+    pub resume_state: Option<serde_json::Value>,
     pub created_at: String,
 }
 
@@ -57,6 +60,12 @@ impl ConversationMessage {
                 .collect(),
             degrade_reasons: Vec::new(),
             guarded: false,
+            resume_state: message
+                .turn_metadata
+                .as_ref()
+                .and_then(|meta| meta.get("resume_state"))
+                .cloned()
+                .filter(|v| !v.is_null()),
             created_at: message.created_at.clone(),
         })
     }
@@ -178,6 +187,7 @@ impl ConversationManager {
             tool_results: Vec::new(),
             degrade_reasons: Vec::new(),
             guarded: false,
+            resume_state: None,
             created_at: "now".to_string(),
         });
     }
@@ -196,6 +206,7 @@ impl ConversationManager {
         degrade_reasons: Vec<String>,
         guarded: bool,
         message_id: Option<i64>,
+        resume_state: Option<serde_json::Value>,
     ) {
         let sid = self.active.session_id.clone();
         self.active.messages.push(ConversationMessage {
@@ -213,6 +224,7 @@ impl ConversationManager {
             tool_results,
             degrade_reasons,
             guarded,
+            resume_state,
             created_at: "now".to_string(),
         });
     }

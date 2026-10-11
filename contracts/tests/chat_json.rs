@@ -262,8 +262,8 @@ fn chat_response_roundtrips_shared_nested_types() {
         tool_results: Vec::new(),
         usage: None,
         agent_operation_guide: None,
-    turn_context_snapshot_id: None,
-    credential_source: None,
+        turn_context_snapshot_id: None,
+        resume_state: None,
     };
 
     let json = serde_json::to_value(&response).expect("response should serialize");
@@ -298,8 +298,8 @@ fn done_payload_exposes_terminal_response_fields() {
             tool_results: Vec::new(),
             usage: None,
             agent_operation_guide: None,
-        turn_context_snapshot_id: None,
-        credential_source: None,
+            turn_context_snapshot_id: None,
+            resume_state: None,
         },
     };
 

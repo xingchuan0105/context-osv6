@@ -31,6 +31,8 @@ const REASONING_SUMMARY_MAX_CHARS: usize = 160;
 pub fn assistant_progress_turn_metadata(agent_type: &str, events: &[AgentEvent]) -> Option<Value> {
     let mut activities: Vec<Value> = Vec::new();
     let mut reasoning = String::new();
+    // Last Evaluation signal carrying a resume cursor wins (one per turn).
+    let mut resume_state: Option<Value> = None;
 
     for event in events {
         match event {
@@ -70,6 +72,15 @@ pub fn assistant_progress_turn_metadata(agent_type: &str, events: &[AgentEvent])
             AgentEvent::ReasoningSummaryDelta { text } if !text.is_empty() => {
                 reasoning.push_str(text);
             }
+            AgentEvent::Evaluation { signals, .. } => {
+                if let Some(state) = signals
+                    .as_ref()
+                    .and_then(|s| s.get("resume_state"))
+                    .filter(|v| !v.is_null())
+                {
+                    resume_state = Some(state.clone());
+                }
+            }
             _ => {}
         }
     }
@@ -89,7 +100,7 @@ pub fn assistant_progress_turn_metadata(agent_type: &str, events: &[AgentEvent])
         }
     }
 
-    if activities.is_empty() {
+    if activities.is_empty() && resume_state.is_none() {
         return None;
     }
 
@@ -99,13 +110,19 @@ pub fn assistant_progress_turn_metadata(agent_type: &str, events: &[AgentEvent])
         other => other,
     };
 
-    Some(json!({
+    let mut meta = json!({
         "progress": {
             "mode": mode,
             "activities": activities,
             "collapsed": false,
         }
-    }))
+    });
+    // Resumable cursor sits next to `progress`: the frontend renders the
+    // continue affordance from it; the host consumes it on the next turn.
+    if let Some(state) = resume_state {
+        meta["resume_state"] = state;
+    }
+    Some(meta)
 }
 
 #[cfg(test)]

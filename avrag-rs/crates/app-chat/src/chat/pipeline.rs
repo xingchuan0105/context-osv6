@@ -351,6 +351,7 @@ async fn emit_share_cache_hit(
         usage: None,
         agent_operation_guide: None,
         turn_context_snapshot_id: None,
+        resume_state: None,
     };
     if let Some(config) = stream_config {
         let mid = crate::stream_event_message_id(None);

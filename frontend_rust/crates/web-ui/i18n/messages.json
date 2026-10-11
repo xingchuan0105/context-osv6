@@ -7586,5 +7586,13 @@
   "workspaceUntitledSession": {
     "en": "New chat",
     "zh": "新对话"
+  },
+  "chat.resumeRetrieval": {
+    "zh": "继续检索",
+    "en": "Continue retrieval"
+  },
+  "chat.resumeQuery": {
+    "zh": "继续",
+    "en": "Continue"
   }
 }

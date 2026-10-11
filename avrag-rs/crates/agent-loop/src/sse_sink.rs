@@ -118,9 +118,14 @@ impl SseSink {
     }
 
     fn record_progress_event(&self, event: &AgentEvent) {
+        // Evaluation rides along only so its `signals.resume_state` can be
+        // projected into turn_metadata — the snapshot builder ignores every
+        // other field on it.
         if !matches!(
             event,
-            AgentEvent::Activity { .. } | AgentEvent::ReasoningSummaryDelta { .. }
+            AgentEvent::Activity { .. }
+                | AgentEvent::ReasoningSummaryDelta { .. }
+                | AgentEvent::Evaluation { .. }
         ) {
             return;
         }

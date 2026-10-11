@@ -158,6 +158,7 @@ impl ChatCanvasModel {
             let guarded = self.live_turn.guarded;
             let message_id = self.live_turn.message_id;
             let activities = self.live_turn.activities.clone();
+            let resume_state = self.live_turn.resume_state.clone();
             self.manager.append_assistant_message(
                 &answer,
                 answer_blocks,
@@ -168,6 +169,7 @@ impl ChatCanvasModel {
                 degrade_reasons,
                 guarded,
                 message_id,
+                resume_state,
             );
         }
 

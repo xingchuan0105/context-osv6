@@ -202,6 +202,15 @@ impl ChatContext {
             }
         }
         execution.assistant_turn_metadata = assistant_turn_metadata.clone();
+        // Surface the resume cursor on the wire so the client can render the
+        // continue affordance for this turn (D4); persisted above on the
+        // assistant message, consumed next turn by agent_runtime.
+        execution.response.resume_state = execution
+            .assistant_turn_metadata
+            .as_ref()
+            .and_then(|meta| meta.get("resume_state"))
+            .cloned()
+            .filter(|v| !v.is_null());
         // Prefer derived capability label (chat|rag|search|rag+search) over raw request.agent_type.
         let persist_agent_type = execution.response.agent_type.as_str();
         let assistant_message_id = chat_persistence
