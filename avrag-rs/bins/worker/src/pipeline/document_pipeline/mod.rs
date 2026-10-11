@@ -27,6 +27,45 @@ use index::stage_build_and_replace_retrieval_index;
 use materialize::stage_materialize_chunks_assets_profile;
 use parse::{stage_parse_and_validate_ir, stage_project_document_ir};
 
+/// D1: best-effort `documents.pipeline_*` progress write — the sources panel
+/// reads it; a lost lease or terminal flip makes the write a no-op by
+/// construction (repo guard), never a pipeline failure.
+pub(crate) async fn report_pipeline_stage(
+    processor: &PgTaskProcessor,
+    task: &IngestionTask,
+    context: &AuthContext,
+    document_id: Uuid,
+    stage: &str,
+    done: Option<i32>,
+    total: Option<i32>,
+) {
+    match processor
+        .storage
+        .repo
+        .documents()
+        .update_document_pipeline_stage(
+            context,
+            document_id,
+            &task.task_id,
+            task.lock_token.as_deref(),
+            stage,
+            done,
+            total,
+        )
+        .await
+    {
+        Ok(_) => {}
+        Err(error) => {
+            tracing::warn!(
+                document_id = %document_id,
+                stage,
+                error = %error,
+                "pipeline stage report failed (non-fatal)"
+            );
+        }
+    }
+}
+
 pub(crate) struct RunDocumentPipelineParams<'a> {
     pub(crate) task: &'a IngestionTask,
     pub(crate) context: &'a AuthContext,
@@ -57,6 +96,10 @@ pub(crate) async fn run_document_pipeline(
     let pipeline_started = std::time::Instant::now();
 
     // Stage 1 — parse + validate
+    report_pipeline_stage(
+        processor, task, context, document_id, "parse_validate", None, None,
+    )
+    .await;
     let stage_started = std::time::Instant::now();
     info!(
         stage = "parse_validate",
@@ -85,6 +128,10 @@ pub(crate) async fn run_document_pipeline(
     );
 
     // Stage 2 — project IR blocks
+    report_pipeline_stage(
+        processor, task, context, document_id, "ir_project", None, None,
+    )
+    .await;
     let stage_started = std::time::Instant::now();
     info!(
         stage = "ir_project",
@@ -114,6 +161,10 @@ pub(crate) async fn run_document_pipeline(
     );
 
     // Stage 3 — chunks + assets (document conversion output)
+    report_pipeline_stage(
+        processor, task, context, document_id, "materialize", None, None,
+    )
+    .await;
     let stage_started = std::time::Instant::now();
     info!(
         stage = "materialize",
@@ -163,6 +214,7 @@ pub(crate) async fn run_document_pipeline(
     };
 
     // Stage 4 — lexical retrieval index replace
+    report_pipeline_stage(processor, task, context, document_id, "index", None, None).await;
     let stage_started = std::time::Instant::now();
     info!(
         stage = "index",
@@ -194,6 +246,16 @@ pub(crate) async fn run_document_pipeline(
 
     // Stage 5 — Jev facet compile: one noul bundle per body chunk into
     // `chunk_facet`; `doc_facet` rebuilds as MAX(p). Fail-stop (ADR-0012 §2.2).
+    report_pipeline_stage(
+        processor,
+        task,
+        context,
+        document_id,
+        "facet_compile",
+        Some(0),
+        Some(materialize.chunks.len() as i32),
+    )
+    .await;
     let stage_started = std::time::Instant::now();
     info!(
         stage = "facet_compile",

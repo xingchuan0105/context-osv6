@@ -35,7 +35,7 @@ impl crate::PgAppRepository {
         let mut tx = self.pool.begin(context).await?;
         let rows = sqlx::query(
             r#"
-            select d.id, d.owner_user_id, wb.workspace_id, d.file_name, d.mime_type, d.file_size, d.origin, d.status, d.chunk_count, d.created_at, d.updated_at
+            select d.id, d.owner_user_id, wb.workspace_id, d.file_name, d.mime_type, d.file_size, d.origin, d.status, d.pipeline_stage, d.pipeline_done, d.pipeline_total, d.chunk_count, d.created_at, d.updated_at
             from documents d
             left join lateral (
                 select b.workspace_id

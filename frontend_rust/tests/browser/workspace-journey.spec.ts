@@ -91,6 +91,21 @@ test.describe('项目工作台控制台与持久资料/笔记（E3.2）', () => 
 
     expect(errors).toEqual([]);
   });
+
+  // D1：processing 文档展示管道阶段 + 进度，而非裸「处理中」。
+  test('processing document shows pipeline stage and progress', async ({ page, request }) => {
+    await request.post(`${FIXTURE_BASE}/admin/docs-processing`);
+    await gotoDashboard(page, '/chat/p/ws-materials');
+    await page.getByTestId('tab-sources').click();
+    const item = page.getByTestId('workspace-doc-item').filter({ hasText: 'metr-eval.pdf' });
+    await expect(item).toBeVisible({ timeout: 15_000 });
+    await expect(item).toHaveAttribute('data-status', 'processing');
+    const status = item.locator('.rail-doc-status');
+    await expect(status).toContainText('特征编译');
+    await expect(status).toContainText('78/130');
+    // processing 中文档不可勾选进检索范围
+    await expect(item.getByTestId('doc-select')).toBeDisabled();
+  });
 });
 
 test.describe('旧 dashboard 路由重定向（E3.2）', () => {

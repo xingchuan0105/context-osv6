@@ -185,6 +185,28 @@ pub(crate) async fn stage_compile_facets(
     let mut reused_count = 0usize;
     let mut results: Vec<Option<Vec<FacetJudgment>>> = (0..total).map(|_| None).collect();
     let mut join_set = tokio::task::JoinSet::new();
+    // D1: throttle panel progress writes — every 8 completed chunks or the
+    // last one lands a `documents.pipeline_done` update (best-effort).
+    let mut last_reported = 0usize;
+    let mut judged = 0usize;
+    macro_rules! report_facet_progress {
+        () => {{
+            let done = reused_count + judged;
+            if done.saturating_sub(last_reported) >= 8 || done == total {
+                last_reported = done;
+                super::report_pipeline_stage(
+                    processor,
+                    task,
+                    context,
+                    document_id,
+                    "facet_compile",
+                    Some(done as i32),
+                    Some(total as i32),
+                )
+                .await;
+            }
+        }};
+    }
     for (seq, chunk) in chunks.iter().enumerate() {
         let sha = text_sha256(&chunk.content);
         let (offset, len) = spans[seq];
@@ -196,6 +218,8 @@ pub(crate) async fn stage_compile_facets(
         while join_set.len() >= FACET_CONCURRENCY {
             let joined = join_set.join_next().await;
             collect_judgment(joined, &mut results)?;
+            judged += 1;
+            report_facet_progress!();
         }
         let jev = jev.clone();
         let questions = questions.clone();
@@ -207,6 +231,8 @@ pub(crate) async fn stage_compile_facets(
     }
     while let Some(joined) = join_set.join_next().await {
         collect_judgment(Some(joined), &mut results)?;
+        judged += 1;
+        report_facet_progress!();
     }
 
     let mut writes = Vec::with_capacity(total);

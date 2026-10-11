@@ -56,6 +56,15 @@ pub struct Document {
     pub mime_type: String,
     pub file_size: u64,
     pub status: String,
+    /// Ingestion stage while `status == "processing"` (D1): one of
+    /// `parse_validate | ir_project | materialize | index | facet_compile`;
+    /// absent once terminal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pipeline_stage: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pipeline_done: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pipeline_total: Option<u32>,
     pub chunk_count: usize,
     pub created_at: String,
     pub updated_at: String,

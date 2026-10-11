@@ -19,6 +19,13 @@ pub struct Document {
     #[serde(default = "default_document_origin")]
     pub origin: String,
     pub status: DocumentStatus,
+    /// Ingestion stage while `status == Processing` (D1). Absent once terminal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pipeline_stage: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pipeline_done: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pipeline_total: Option<u32>,
     pub chunk_count: usize,
     pub created_at: String,
     pub updated_at: String,

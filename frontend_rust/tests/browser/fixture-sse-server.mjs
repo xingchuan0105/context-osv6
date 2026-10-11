@@ -104,6 +104,27 @@ let workspaceDocsState = [
     updated_at: '2026-09-02T00:00:00Z',
   },
 ];
+
+// D1：processing 文档带 pipeline_* 字段——面板渲染阶段名 + N/M。
+const workspaceDocsWithProcessing = [
+  ...workspaceDocsState,
+  {
+    id: 'doc-ingest-progress',
+    owner_user_id: 'fixture-user',
+    owner_id: 'fixture-user',
+    workspace_id: 'ws-materials',
+    file_name: 'metr-eval.pdf',
+    mime_type: 'application/pdf',
+    file_size: 2048,
+    status: 'processing',
+    pipeline_stage: 'facet_compile',
+    pipeline_done: 78,
+    pipeline_total: 130,
+    chunk_count: 0,
+    created_at: '2026-09-02T00:05:00Z',
+    updated_at: '2026-09-02T00:05:30Z',
+  },
+];
 let workspaceNotesState = [
   {
     id: 'note-weekly',
@@ -1543,6 +1564,13 @@ const server = http.createServer((req, res) => {
   if (req.method === 'POST' && url.pathname === '/admin/resume-stream') {
     streamResumed = true;
     jsonOk(res, { resumed: true });
+    return;
+  }
+  // D1：让 ws-materials 资料列表带上一条 facet_compile 中的 processing 文档。
+  if (req.method === 'POST' && url.pathname === '/admin/docs-processing') {
+    workspaceDocsState = workspaceDocsWithProcessing.map((d) => ({ ...d }));
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end('{"ok":true}');
     return;
   }
   if (req.method === 'POST' && url.pathname === '/admin/flaky') {

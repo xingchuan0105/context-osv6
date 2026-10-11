@@ -2715,6 +2715,26 @@
     "en": "Ready",
     "zh": "就绪"
   },
+  "docStage.parseValidate": {
+    "en": "Parsing",
+    "zh": "解析校验"
+  },
+  "docStage.irProject": {
+    "en": "Structuring",
+    "zh": "结构映射"
+  },
+  "docStage.materialize": {
+    "en": "Chunking",
+    "zh": "分块写入"
+  },
+  "docStage.index": {
+    "en": "Indexing",
+    "zh": "索引构建"
+  },
+  "docStage.facetCompile": {
+    "en": "Facet compile",
+    "zh": "特征编译"
+  },
   "dashboardTabAll": {
     "en": "All",
     "zh": "全部"

@@ -34,12 +34,26 @@ docs/plans/2026-09-24-online-retrieval-runtime-upgrade.md、
 
 ## 3. 设计决策（草案，逐项裁决）
 
-### D1 解析进度显式化（P1，近期）
+### D1 解析进度显式化（P1，近期）— 已落地（W2）
 
-`documents` 增加 `stage`（materialize/index/facet_compile/terminal）与
-`stage_progress`（如 facet 编译 78/130）两列，worker 各 stage 完成即写。
-前端面板轮询（现有 5s，保留）渲染「facet 编译中 78/130」而非死标签。
-迁移：新增迁移一对 + worker stage 写点 + 契约字段 + 面板文案。
+`documents` 增加 `pipeline_stage`（五阶段：parse_validate/ir_project/
+materialize/index/facet_compile）与 `pipeline_done`/`pipeline_total`
+（内层计数，如 facet 编译 78/130）三列；迁移 `0098`。
+
+写入路径：worker `run_document_pipeline` 在五个阶段边界上报
+`update_document_pipeline_stage`——租约保护写（`ingestion_tasks`
+lock_token + `d.status='processing'` 双条件），失锁/终态后自动 no-op；
+facet_compile 内层每 8 块或末块上报一次进度。终态迁移（completed/
+failed/非 processing 任何状态）在同一 UPDATE 的 CASE 里清列——
+`pipeline_*` 只在 processing 期间非空，终态行天然不携带。
+
+读取路径：所有 `map_document` 供点（3 处 RETURNING + list_documents
+SELECT）补三列；`common::Document`/`contracts::Document` wire 结构
+同步 `Option<…>` 字段，`skip_serializing_if` 使非 processing 文档
+JSON 不出现该键。
+
+面板：processing 行渲染本地化阶段名（`docStage.*` i18n 键映射，未知
+阶段回退「处理中」）+ `done/total` 后缀；5s 轮询不变。
 
 ### D2 文档状态事件推送（P1，正确解法）
 
@@ -132,7 +146,7 @@ preflight/Lead 层增加确定性意图分类（不信任模型自报，同 pack
   JSON 同步呈给 Lead，配合既有 coverage_gotcha_synth 如实汇报）。
   验收：`agent-loop --lib` 453/453，新增 4 用例（窗口证据、别名消耗、
   解析流一致、gaps 标记）。
-- **W2（中）**：D1 进度字段 + 面板阶段文案。
+- **W2（中）**：D1 进度字段 + 面板阶段文案。**已落地**。
 - **W3（中）**：D5 意图分类门控 + doc_digest 全读路径 + e2e 用例
   （「这篇文章讲什么」对单挂载文档应走全读、不触 route）。
 - **W4（中）**：D4 resume_state + 续接入 + 「继续检索」UX。

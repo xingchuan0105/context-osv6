@@ -164,6 +164,9 @@ pub fn map_document(row: PgRow) -> Result<Document, PgStorageError> {
     let file_size: i64 = row.try_get("file_size")?;
     let origin: String = row.try_get("origin")?;
     let status: String = row.try_get("status")?;
+    let pipeline_stage: Option<String> = row.try_get("pipeline_stage")?;
+    let pipeline_done: Option<i32> = row.try_get("pipeline_done")?;
+    let pipeline_total: Option<i32> = row.try_get("pipeline_total")?;
     let chunk_count: i32 = row.try_get("chunk_count")?;
     let created_at: DateTime<Utc> = row.try_get("created_at")?;
     let updated_at: DateTime<Utc> = row.try_get("updated_at")?;
@@ -177,6 +180,9 @@ pub fn map_document(row: PgRow) -> Result<Document, PgStorageError> {
         file_size: u64::try_from(file_size).unwrap_or_default(),
         origin,
         status: parse_document_status(&status),
+        pipeline_stage,
+        pipeline_done: pipeline_done.map(|v| u32::try_from(v).unwrap_or(0)),
+        pipeline_total: pipeline_total.map(|v| u32::try_from(v).unwrap_or(0)),
         chunk_count: usize::try_from(chunk_count).unwrap_or_default(),
         created_at: created_at.to_rfc3339(),
         updated_at: updated_at.to_rfc3339(),

@@ -467,6 +467,24 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                         "failed" | "upload_invalid" => "dashboardStatusFailed",
                                         _ => "dashboardStatusProcessing",
                                     };
+                                    // D1: while processing, prefer the reported
+                                    // pipeline stage + inner progress over the
+                                    // generic "处理中" label.
+                                    let stage_key = match doc.pipeline_stage.as_deref() {
+                                        Some("parse_validate") => Some("docStage.parseValidate"),
+                                        Some("ir_project") => Some("docStage.irProject"),
+                                        Some("materialize") => Some("docStage.materialize"),
+                                        Some("index") => Some("docStage.index"),
+                                        Some("facet_compile") => Some("docStage.facetCompile"),
+                                        _ => None,
+                                    };
+                                    let progress = match (doc.pipeline_done, doc.pipeline_total) {
+                                        (Some(done), Some(total)) if total > 0 => {
+                                            Some(format!("{done}/{total}"))
+                                        }
+                                        _ => None,
+                                    };
+                                    let processing = doc.status == "processing";
                                     view! {
                                         <li class="rail-doc-item" data-testid="workspace-doc-item" data-status=doc.status.clone()>
                                             <label class="rail-doc-select">
@@ -490,7 +508,18 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                                     on:click=move |_| set_source_query.set(Some(preview_id.clone()))>
                                                     {doc.file_name}
                                                 </button>
-                                                <span class="rail-doc-status">{move || i18n.t(status_key)}</span>
+                                                <span class="rail-doc-status">{move || {
+                                                    let base = match stage_key {
+                                                        Some(key) if processing => i18n.t(key),
+                                                        _ => i18n.t(status_key),
+                                                    };
+                                                    match &progress {
+                                                        Some(p) if processing => {
+                                                            format!("{base} {p}")
+                                                        }
+                                                        _ => base,
+                                                    }
+                                                }}</span>
                                             </div>
                                             <span class="cos-row-actions">
                                                 <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Danger test_id="delete-doc-btn" disabled=move || store.busy.get() on_click=Callback::new(move |_| on_delete_doc(doc_id.clone()))>

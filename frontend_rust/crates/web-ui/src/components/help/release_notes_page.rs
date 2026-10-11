@@ -16,6 +16,17 @@ pub struct ReleaseEntry {
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
         date: "2026-10-11",
+        group_zh: "资料处理",
+        group_en: "Source ingestion",
+        items_zh: &[
+            "资料上传后不再只显示「处理中」：现在按管道阶段展示进展（解析校验、结构映射、分块写入、索引构建、特征编译），特征编译阶段附带完成计数（如 78/130）",
+        ],
+        items_en: &[
+            "Uploads no longer sit behind a bare \"Processing\": the sources panel now names the pipeline stage (parsing, structuring, chunking, indexing, facet compile) and shows a live count during facet compile (e.g. 78/130)",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-10-11",
         group_zh: "检索可靠性",
         group_en: "Retrieval reliability",
         items_zh: &[

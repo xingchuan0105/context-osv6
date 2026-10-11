@@ -432,7 +432,7 @@ impl BootstrapRepository {
                 select 1 from workspaces w
                 where w.id = $3::uuid and w.owner_user_id = $2::uuid
             )
-            returning id, owner_user_id, $3::uuid as workspace_id, file_name, mime_type, file_size, origin, status, chunk_count, created_at, updated_at
+            returning id, owner_user_id, $3::uuid as workspace_id, file_name, mime_type, file_size, origin, status, pipeline_stage, pipeline_done, pipeline_total, chunk_count, created_at, updated_at
             "#,
         )
         .bind(document_id)
@@ -494,7 +494,7 @@ impl BootstrapRepository {
                 chunk_count = excluded.chunk_count,
                 updated_at = now()
             where documents.owner_user_id = excluded.owner_user_id
-            returning id, owner_user_id, $3::uuid as workspace_id, file_name, mime_type, file_size, origin, status, chunk_count, created_at, updated_at
+            returning id, owner_user_id, $3::uuid as workspace_id, file_name, mime_type, file_size, origin, status, pipeline_stage, pipeline_done, pipeline_total, chunk_count, created_at, updated_at
             "#,
         )
         .bind(document_id)
@@ -593,7 +593,7 @@ impl BootstrapRepository {
             r#"
             insert into documents (id, owner_user_id, file_name, mime_type, file_size, status, chunk_count, object_path, user_id)
             values ($1, $2, $3, $4, $5, 'pending', 0, $6, $7)
-            returning id, owner_user_id, null::uuid as workspace_id, file_name, mime_type, file_size, origin, status, chunk_count, created_at, updated_at
+            returning id, owner_user_id, null::uuid as workspace_id, file_name, mime_type, file_size, origin, status, pipeline_stage, pipeline_done, pipeline_total, chunk_count, created_at, updated_at
             "#,
         )
         .bind(document_id)

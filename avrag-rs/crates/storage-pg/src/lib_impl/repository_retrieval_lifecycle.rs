@@ -13,7 +13,10 @@ impl DocumentRepository {
         let result = sqlx::query(
             r#"
             update documents
-            set status = $2, updated_at = now()
+            set status = $2, updated_at = now(),
+                pipeline_stage = case when $2 = 'processing' then pipeline_stage else null end,
+                pipeline_done = case when $2 = 'processing' then pipeline_done else null end,
+                pipeline_total = case when $2 = 'processing' then pipeline_total else null end
             where id = $1
               and owner_user_id = $3
               and status not in ('deleting', 'deleted')
@@ -370,7 +373,10 @@ impl DocumentRepository {
         let result = sqlx::query(
             r#"
             update documents d
-            set status = $2, updated_at = now()
+            set status = $2, updated_at = now(),
+                pipeline_stage = case when $2 = 'processing' then d.pipeline_stage else null end,
+                pipeline_done = case when $2 = 'processing' then d.pipeline_done else null end,
+                pipeline_total = case when $2 = 'processing' then d.pipeline_total else null end
             where d.id = $1
               and d.owner_user_id = $3
               and d.status not in ('deleting', 'deleted')
@@ -388,6 +394,64 @@ impl DocumentRepository {
         )
         .bind(document_id)
         .bind(document_status_str(&status))
+        .bind(context.user_id().into_uuid())
+        .bind(task_id)
+        .bind(lock_token)
+        .execute(tx.inner())
+        .await?;
+        tx.commit().await?;
+        Ok(result.rows_affected() > 0)
+    }
+
+    /// D1 pipeline progress write (lease-guarded): the worker reports which
+    /// ingestion stage a processing document sits in. Only lands while the
+    /// document is `processing` under this task's live lease — a stale or
+    /// finished run cannot resurrect progress onto a terminal row.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn update_document_pipeline_stage(
+        &self,
+        context: &AuthContext,
+        document_id: Uuid,
+        task_id: &str,
+        lock_token: Option<&str>,
+        stage: &str,
+        done: Option<i32>,
+        total: Option<i32>,
+    ) -> Result<bool, PgStorageError> {
+        let Some(lock_token) = lock_token else {
+            return Ok(false);
+        };
+        let (task_id, lock_token) = match (Uuid::parse_str(task_id), Uuid::parse_str(lock_token)) {
+            (Ok(t), Ok(l)) => (t, l),
+            _ => return Ok(false),
+        };
+        let mut tx = self.pool.begin(context).await?;
+        let result = sqlx::query(
+            r#"
+            update documents d
+            set pipeline_stage = $2,
+                pipeline_done = $3,
+                pipeline_total = $4,
+                updated_at = now()
+            where d.id = $1
+              and d.owner_user_id = $5
+              and d.status = 'processing'
+              and exists (
+                  select 1
+                  from ingestion_tasks it
+                  where it.owner_user_id = d.owner_user_id
+                    and it.document_id = d.id
+                    and it.task_id = $6
+                    and it.lock_token = $7
+                    and it.status = 'processing'
+                    and it.dead_lettered_at is null
+              )
+            "#,
+        )
+        .bind(document_id)
+        .bind(stage)
+        .bind(done)
+        .bind(total)
         .bind(context.user_id().into_uuid())
         .bind(task_id)
         .bind(lock_token)
