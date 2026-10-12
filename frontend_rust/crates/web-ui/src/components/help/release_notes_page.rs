@@ -32,6 +32,7 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
             "项目自动命名更直观：未命名项目现在以第一份上传资料的文件名命名；自己改过名的项目不会被覆盖",
             "资料正文不再被安全标记误屏蔽：此前检索片段因文中出现提示词相关词汇被整段隐藏，导致回答声称「搜到但不可见」；现改为多信号加权判定，正常文档（含讨论 AI、代码的论文）不再误伤",
             "安全判定更聪明、更不误伤：攻击意图与内容载荷现由模型在资料入库编译时和你的提问发出时分别判定——讨论注入攻击、系统提示词写法的正常提问与文档不再被拦截，而真正的注入载荷会在入库时被标记、检索时被隔离",
+            "对话区不再局促：聊天画布由固定 760px 改为弹性宽度——保证至少 960px、随窗口最大放宽到 1120px，宽屏下的两侧大块留白明显收窄，个人对话与项目对话同样生效",
         ],
         items_en: &[
             "Citations are now openable: reference numbers and source cards show the real file name, and clicking opens the source preview in the side panel",
@@ -47,6 +48,7 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
             "Project auto-naming is more intuitive: an unnamed project now takes the file name of its first uploaded source; a project you renamed yourself is never overwritten",
             "Document content no longer gets masked by the safety guard by mistake: retrieved chunks used to be hidden wholesale for merely mentioning prompt-related words, so answers claimed evidence was found but invisible; redaction now requires multiple weighted signals, sparing legitimate docs (AI and code papers included)",
             "Safety judgments are smarter and misfire less: attack intent and content payloads are now judged by the model — at document ingest compile time and when you send a question — so asking about prompt injection or system-prompt best practices works normally, while real payloads get flagged at ingest and suppressed at retrieval",
+            "The conversation area is no longer cramped: the chat canvas is now fluid instead of fixed at 760px — at least 960px, widening with the window up to a readable 1120px cap, so the wide dead margins on large screens shrink; applies to personal and project chats alike",
         ],
     },
     ReleaseEntry {

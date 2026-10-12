@@ -105,7 +105,8 @@ citations */
 .chat-canvas {
     flex: 1;
     min-width: 0;
-    max-width: 760px;
+    /* A+B：960 地板保底，72% 随主区弹性，1120 可读性封顶 */
+    max-width: clamp(960px, 72%, 1120px);
     width: 100%;
     margin: 0 auto;
     padding: 16px 24px 20px;
@@ -786,7 +787,7 @@ citations */
 }
 
 .chat-not-found {
-    max-width: 760px;
+    max-width: clamp(960px, 72%, 1120px);
     margin: 0 auto;
     padding: 3rem 1rem;
 }
