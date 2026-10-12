@@ -26,9 +26,16 @@ pub fn HelpShell(
     let location = use_location();
 
     // Ctrl/Cmd+K 聚焦搜索（wasm 端全局监听；SSR 无事件）。
+    let kbd_label = RwSignal::new("Ctrl K");
     #[cfg(target_arch = "wasm32")]
     {
         use leptos::ev::keydown;
+        if web_sys::window()
+            .and_then(|w| w.navigator().platform().ok())
+            .is_some_and(|p| p.contains("Mac"))
+        {
+            kbd_label.set("⌘ K");
+        }
         let handle = leptos::prelude::window_event_listener(keydown, move |ev| {
             if (ev.meta_key() || ev.ctrl_key()) && ev.key().eq_ignore_ascii_case("k") {
                 ev.prevent_default();
@@ -155,7 +162,7 @@ pub fn HelpShell(
                         }
                         on:keydown=on_search_key
                     />
-                    <kbd class="help-search-kbd">"Ctrl K"</kbd>
+                    <kbd class="help-search-kbd">{move || kbd_label.get()}</kbd>
                     <Show when=move || !results.get().is_empty()>
                         <ul class="help-search-results" data-testid="help-search-results">
                             {move || results.get().into_iter().enumerate().map(|(i, hit)| {
@@ -223,7 +230,7 @@ pub fn HelpShell(
             <div class="help-drawer" class:open=move || drawer_open.get() data-testid="help-drawer">
                 <div class="help-drawer-head">
                     <span class="help-brand-text">{t("docsHelp.navMenu")}</span>
-                    <button type="button" class="cos-icon-btn" aria-label="Close"
+                    <button type="button" class="cos-icon-btn" aria-label=t("commonMenuClose")
                         on:click=move |_| drawer_open.set(false)>
                         <IconView kind=Icon::Close size=16/>
                     </button>
