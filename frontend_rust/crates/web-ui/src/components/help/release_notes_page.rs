@@ -13,6 +13,25 @@ pub struct ReleaseEntry {
 
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
+        date: "2026-10-14",
+        group_zh: "接入方式",
+        group_en: "Access tracks",
+        items_zh: &[
+            "外接 Agent 的接入方式按「内容在哪」拆为两条线：云端 API（内容托管云端、平台 Agent 执行查询）与本地 MCP（内容留在本机、本地实例处理，仅 Jev 评判可按需出本机且密钥可自配）",
+            "分享中心页签由「API 访问」更名「云端 API」；其中签发的密钥改称「云端密钥」，本机实例签发的称「本地密钥」——不再混用「API key」一词",
+            "新增本地 MCP 文档（/integrations/mcp）：context-os-mcp stdio 接入、Jev 三种凭证方式、本地内容分享须先上传云端项目",
+            "接入 Cursor / Claude Desktop 改为双路径配方：云端项目填远程 MCP 地址，本机内容走 stdio 本地实例",
+            "Agent API 参考（/help/api-access/agents）升级为双轨协议事实源：补充 jev.* 与 llm.forward 本地工具目录",
+        ],
+        items_en: &[
+            "External-agent access splits into two tracks by where content lives: Cloud API (hosted content, queries run by the platform agent) and Local MCP (content stays on your machine, a local instance does the work — only Jev verdicts may leave, with keys you choose)",
+            "The share-center tab renamed from API access to Cloud API; its keys are now called cloud keys, while keys issued by your own instance are local keys — no more ambiguous \"API key\"",
+            "New Local MCP guide (/integrations/mcp): context-os-mcp stdio setup, three Jev credential options, and sharing local content means uploading to a cloud project first",
+            "Cursor / Claude Desktop recipes now offer both paths: remote MCP URL for cloud projects, stdio context-os-mcp for on-machine content",
+            "The Agent API reference (/help/api-access/agents) is now the two-track protocol source of truth, including the jev.* and llm.forward local tool catalog",
+        ],
+    },
+    ReleaseEntry {
         date: "2026-10-12",
         group_zh: "帮助中心",
         group_en: "Help center",

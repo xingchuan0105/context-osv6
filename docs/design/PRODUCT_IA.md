@@ -6,6 +6,8 @@
 
 **规则**: 改 `frontend_rust` 主导航 / 全局入口 / 计费完成页前，**必须先改本文**再改代码。禁止新增「第三完成页」。
 
+**2026-10-14 接入方式双轨命名（优先于下文冲突条款；已实施）**：对外接入按「内容在哪」分两条产品线：**云端 API / Cloud API**——内容托管云端、查询由平台 Agent 执行，凭证为**云端密钥 / Cloud key**（分享中心「云端 API」页签签发，单项目 `index`/`query`）；**本地 MCP / Local MCP**——内容留在本机、入库与检索由本机 Context OS 实例完成，Agent 经 `context-os-mcp`（stdio→本机网关）接入，仅 `jev.*`/`llm.forward` 可按需出本机（TypeSafe 官方密钥直连、contextlm 密钥经 `/api/v1/jev` 中继计云端钱包、或自带 LLM 密钥），凭证为**本地密钥 / Local key**（本机实例签发）。两轨共用 `workspace.*` 工具目录与 `/api/v1/mcp` 报文形状；云端 `/api/v1/mcp` 端点归类为「云端 API 的 MCP 兼容面」，不复用「MCP」作产品名。分享均为云端能力：云端项目直接生成链接，本地内容须先上传云端项目。营销页头与用户菜单的接入入口改称「本地 MCP」，指向 `/integrations/mcp`；分享中心页签改称「云端 API」。
+
 **2026-10-12 帮助文档系统重构（优先于下文冲突条款；已确认，待实施）**：`/help`、`/help/*`、`/integrations*` 及对应 `/en/*` 统一使用「帮助壳」：顶栏（品牌 · 帮助中心 / 搜索 / 语言 / 登录态「← 回到 {label}」、匿名态「登录 · 进入应用」）+ 左侧帮助导航 + 正文 + 右侧本页目录；登录与匿名同一布局，不渲染业务左栏（帮助导航只在帮助壳内出现，不构成 §7 反模式 1）。`/help` 改为公开、可索引的帮助首页，取代原「noindex 不进 sitemap」约定。帮助正文改为仓库内 Markdown（ADR-0014），每篇附 `{path}.md`；`llms.txt` 由应用按清单生成，删除 nginx 内联副本。外部契约 URL 不变：`/help/faq`、`/help/compare`、`/help/api-access`、`/help/api-access/agents`、`/help/release-notes`、`/integrations`、`/integrations/:client`；`/help/write` 拆入新文章后删除。营销页头增「帮助」。设计全文：`docs/design/2026-10-12-help-docs-system.md`。
 
 **2026-09-10 GPUI 本机服务入口**：聊天上下文顶栏的“本机服务”打开原生服务面板，可返回原聊天并保留草稿与历史。此入口属于 J7 的本机运行管理，显示实际连接与生命周期状态，不占用工作区主导航位置，也不创建第二套业务设置或云端登录入口。
@@ -78,12 +80,12 @@ Client (desktop) — 【已下线 ADR-0013：桌面产品线取消（09-24 起�
 /help                    帮助首页（帮助壳；公开 SSR，可索引；2026-10-12 取代原应用壳 + noindex 约定）
 /help/:section/:slug     帮助文章（帮助壳；仓库内 Markdown 单一来源，ADR-0014；每篇附 {path}.md）
 /help/release-notes      发行说明（帮助壳；数据仍在 release_notes_page.rs）
-/help/api-access         Agent/API 接入（帮助壳；公开 SSR，未登录可读；2026-08-11 GEO A3）
-/help/api-access/agents  Agent 可读 API 文档（帮助壳；公开 SSR；英文原文）
+/help/api-access         云端 API 接入（帮助壳；公开 SSR，未登录可读；2026-08-11 GEO A3；2026-10-14 起改述云端轨）
+/help/api-access/agents  Agent 可读 API 文档（帮助壳；公开 SSR；英文原文；双轨协议事实源）
 /help/faq                产品事实 FAQ（帮助壳；公开 SSR；MCP / 密钥 / 名额 / 定价）
 /help/compare            选型对比（帮助壳；公开 SSR；Context OS vs 笔记 AI / 第二大脑 / 通用 RAG；中立、无编造竞品数据）
 /integrations            集成承接索引（帮助壳；Phase E 2026-09-02 已实现）
-/integrations/:client    客户端集成承接页：Cursor / Claude Desktop / MCP 总入口（帮助壳；公开 SSR 产品事实页；接入步骤单一事实源在 /help/api-access/agents，本页只承接需求 + 锚链，CTA 仅链 /pricing、/help/api-access/agents——左侧帮助导航不计为 CTA；/desktop 已下线）
+/integrations/:client    客户端集成承接页：Cursor / Claude Desktop 双路径配方（云端远程 MCP + 本地 stdio）与 /integrations/mcp 本地 MCP 总入口（帮助壳；公开 SSR 产品事实页；接入步骤单一事实源在 /help/api-access/agents，本页只承接需求 + 锚链，CTA 仅链 /pricing、/help/api-access/agents——左侧帮助导航不计为 CTA；/desktop 已下线）
 ```
 
 多站点 hub/blog/tools → 见 `site-map.ts` + `docs/engineering/MULTI_SITE_IA_INTEGRATION_PLAN_2026-07-14.md`。  
@@ -161,7 +163,7 @@ Client (desktop) — 【已下线 ADR-0013：桌面产品线取消（09-24 起�
 | 开分享 | `/dashboard/:id/share` | 项目内「分享」、转化条、分享壳左栏（桌面发布通道已随客户端下线） |
 | 分享管理（汇总） | `/shares` | 用户菜单「分享管理」（`/dashboard/analytics` 现为重定向 `/chat`，不再作为汇总页） |
 | 分享数据（单库） | `/dashboard/:id/share?tab=insights|activity` | 分享壳左栏、`/shares` 下钻、旧 `/analyze` 与 `/share/analytics`、`/share/access-logs` |
-| API 密钥管理 | `/dashboard/:id/share`（API 区块；一种分享方法） | 分享弹窗内同一区块 |
+| 云端密钥管理（云端 API） | `/dashboard/:id/share`（云端 API 页签；一种分享方法） | 分享弹窗内同一区块 |
 | 上手 / 产品地图 | **弹窗** 或 `/help/getting-started/*` | 用户菜单帮助 flyout「上手指南」、空状态 |
 | 查阅帮助文档 | `/help`、`/help/:section/:slug`（英文 `/en/help/*`） | 用户菜单帮助 flyout「帮助中心」（按界面语言）、设置「帮助」、营销页头与页脚「帮助」、产品地图；P2：产品内就地帮助、Cmd/Ctrl+K「帮助文档」组（2026-10-12） |
 | 快速跳转 | **Cmd/Ctrl+K** 命令面板（rail 头部搜索图标等价入口） | 登录后 App shell；条目仅链到本节 Canonical；个人会话 → `/chat/:sid`；项目 → `/chat/p/:id`；项目会话 → `/chat/p/:id/:sid`；文档 → `?source=`（打开后剥离） |
@@ -194,7 +196,7 @@ W4 实施规则：管理页使用应用壳、局部管理导航和宽数据区�
 
 | Shell | 何时 | 内容 |
 |-------|------|------|
-| **Marketing chrome** | pricing / legal / 首页 / 认证页 | 定价 · MCP 接入 · 帮助 · 法律 · 语言 · 进入应用（登录态换为「← 回到 {label}」；≤768px 收为菜单；客户端入口已下线 ADR-0013）；integrations 自 2026-10-12 归帮助壳 |
+| **Marketing chrome** | pricing / legal / 首页 / 认证页 | 定价 · 本地 MCP · 帮助 · 法律 · 语言 · 进入应用（登录态换为「← 回到 {label}」；≤768px 收为菜单；客户端入口已下线 ADR-0013）；integrations 自 2026-10-12 归帮助壳 |
 | **App top bar** | 仅项目上下文 `/chat/p/*` | 项目名 · 分享 · 资料/笔记面板开关；个人聊天页不渲染顶栏（窄屏只留 rail 开关）；通知与账户统一在 rail 底部用户菜单（2026-09-29） |
 | **Chat shell** | `/chat*` | 左：全局「新对话」+ 最近（普通/工作区混排并标来源）+ Workspaces；中：快速聊天与本轮附件，无知识库开关；右：默认无持久栏 |
 | **Dashboard main** | `/dashboard*` | 工作区总览；筛选 tab（全部/我的/收藏）；横切「分享访问」与「客户端」入口在工具栏；可复用 Chat shell 的业务栏，**无**百科主侧栏 |
@@ -204,7 +206,7 @@ W4 实施规则：管理页使用应用壳、局部管理导航和宽数据区�
 | **帮助壳** | `/help*`、`/integrations*`、`/en/help*` | 顶栏：品牌 · 帮助中心 / 搜索（Ctrl/⌘ K）/ 语言 / 登录态「← 回到 {label}」、匿名态「登录 · 进入应用」；左：帮助导航（分区可折叠）；中：正文 ≤760px；右：本页目录（≥1280px）；登录与匿名同一布局，不渲染业务左栏；<768px 帮助导航收为抽屉（2026-10-12） |
 | **分享壳** | `/shares`、`/dashboard/:id/share` | 左栏 = 分享功能导航（← 回到 {最近工作区} · 分享总览 · 已分享项目/未分享项目，当前项目展开四个标签），**不是工作区左栏**；窄屏收为项目下拉 + 横向标签条 |
 | **专注页** | `/pricing`（登录态）、`/checkout`、`/topup` | 无左栏无页头；定价右上 ×，收银台/充值左上「← 返回」 |
-| **用户菜单** | rail 底部 | 首字头像（或 `avatar_url`）+ 用户名触发；头部邮箱；通知 · 用量查询 · 分享管理 · 帮助 ▸（帮助中心/MCP 接入/发行说明/上手指南/意见反馈）· 设置 · 退出登录；统一图标 + 左对齐；无 Admin |
+| **用户菜单** | rail 底部 | 首字头像（或 `avatar_url`）+ 用户名触发；头部邮箱；通知 · 用量查询 · 分享管理 · 帮助 ▸（帮助中心/本地 MCP/发行说明/上手指南/意见反馈）· 设置 · 退出登录；统一图标 + 左对齐；无 Admin |
 | **Onboarding map** | 按需 | 弹窗；入口为用户菜单帮助 flyout「上手指南」+ 空状态，不占业务侧栏 |
 | **Desktop shell** | 客户端 | 打开 → 云登录门（无 cloud_session 时）→ 工作台；抽屉「客户端设置」= 账户（云账户/余额）· 模型来源 · 数据 · 关于；栈管道诊断折叠收起，顶栏不设「已激活」胶囊。顶栏「账户」菜单 = **云身份**（名字/邮箱取 cloud session，不显示本机 B2C 内部账户，不显示订阅徽章）；退出登录 = `cloudLogout` + 回云登录门（不走 web `/login`，本机数据面会话不面向用户）；订阅/管理台探测仅 web |
 
@@ -234,7 +236,9 @@ W4 实施规则：管理页使用应用壳、局部管理导航和宽数据区�
 | 基于本轮实际引用 | 用当前 UI 选择倒推历史回答范围 |
 | 可分享名额 / **套餐档位** | 「token 套餐」作主商品（已废除）；「会员」停用（2026-09-29） |
 | 充值 / 余额 | 仅写「模型调用余额」却链到设置且无法付 |
-| 自有 Agent（MCP）接入自定义能力 | 平台托管用户密钥（已废除 BYOK） |
+| 自有 Agent（云端 API / 本地 MCP）接入自定义能力 | 平台托管用户密钥（已废除 BYOK） |
+| **云端 API**（内容托管云端、平台 Agent 查询）/ **本地 MCP**（内容本机、本地实例查询） | 把云端 `/api/v1/mcp` 端点单独叫「MCP 接入」造成双轨混淆（2026-10-14） |
+| **云端密钥**（云端签发）/ **本地密钥**（本机实例签发） | 笼统称「API key」致两轨混淆（2026-10-14） |
 | 官方模型（走余额） | 「平台 key」「代购 key」等内部词 |
 | 分享访问 / 独立访客 | 代理、墙钟、RAG（中英不一致处改掉） |
 | 所有者付费 | 裸 Owner-pays 无解释 |

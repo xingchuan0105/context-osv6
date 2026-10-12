@@ -668,7 +668,16 @@ pub fn llms_txt() -> String {
 mod tests {
     use super::*;
 
-    const PROHIBITED: &[&str] = &["工作区", "会员", "BYOK", "本地部署", "127.0.0.1"];
+    const PROHIBITED: &[&str] = &["工作区", "会员", "BYOK"];
+
+    /// 回环地址与本地措辞只允许出现在本地 MCP 相关文档——客户端配置片段需要真实值。
+    const LOCAL_ONLY_TERMS: &[&str] = &["127.0.0.1", "本地部署"];
+    const LOCAL_DOCS: &[&str] = &[
+        "integrations-mcp",
+        "integrations-cursor",
+        "integrations-claude",
+        "agents-api",
+    ];
 
     /// 文中允许出现的应用内路径前缀（非文档路由也合法）。
     const KNOWN_PREFIXES: &[&str] = &[
@@ -776,7 +785,50 @@ mod tests {
                     d.path, locale
                 );
             }
+            if !LOCAL_DOCS.contains(&d.id) {
+                for term in LOCAL_ONLY_TERMS {
+                    assert!(
+                        !src.contains(term),
+                        "{} {:?}: local-only term {term} outside local-MCP docs",
+                        d.path, locale
+                    );
+                }
+            }
         }
+    }
+
+    /// 漂移护栏：任何文档提到的 `workspace.*` / `account.*` 工具名，必须是
+    /// agents.md（协议事实源）目录里已声明的名字。
+    #[test]
+    fn tool_names_stay_within_agents_catalog() {
+        let agents = DOCS
+            .iter()
+            .find(|d| d.id == "agents-api")
+            .expect("agents-api entry");
+        let mut catalog = std::collections::HashSet::new();
+        for src in [agents.zh, agents.en].into_iter().flatten() {
+            catalog.extend(tool_tokens(src));
+        }
+        assert!(!catalog.is_empty(), "agents catalog unexpectedly empty");
+        for (d, locale, src) in all_sources() {
+            if d.id == "agents-api" {
+                continue;
+            }
+            for name in tool_tokens(src) {
+                assert!(
+                    catalog.contains(&name),
+                    "{} {:?}: tool {name} not declared in agents.md catalog",
+                    d.path, locale
+                );
+            }
+        }
+    }
+
+    fn tool_tokens(src: &str) -> Vec<String> {
+        src.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.'))
+            .filter(|t| t.starts_with("workspace.") || t.starts_with("account."))
+            .map(|t| t.trim_end_matches('.').to_string())
+            .collect()
     }
 
     #[test]

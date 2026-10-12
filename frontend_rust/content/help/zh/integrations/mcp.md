@@ -1,60 +1,77 @@
 ---
-title: MCP 接入总入口
-description: 统一 MCP HTTP 端点、项目工具目录、鉴权边界与调用示例——任何 MCP 客户端都从这里开始。
-updated: 2026-10-13
+title: 本地 MCP
+description: 内容留在本机、入库与检索都在本地完成的接入方式。你的 Agent 经 context-os-mcp（stdio）连本机 Context OS 实例；只有 Jev 评判与 llm.forward 可能出本机，且可自配密钥。
+updated: 2026-10-14
 ---
 
-Context OS 为每个项目提供统一的 MCP HTTP 端点：`POST {api_base}/api/v1/mcp`，走 JSON-RPC 2.0（`initialize` / `tools/list` / `tools/call`）。项目密钥按项目隔离，权限只有 `index`（入库）与 `query`（检索问答）两种。
+**本地 MCP（Local MCP）**：内容留在本机，入库与检索都由你本机运行的 Context OS 实例完成。你的 Agent 通过 `context-os-mcp`（stdio → 本机 HTTP 网关）接入——适合数据不能上云、或希望完全自控的场景。
 
-## 连接参数（来自 Agent Pack）
+想让平台托管内容、由服务端 Agent 执行查询，用 [云端 API](/help/api-access) 而不是本地 MCP。
 
-在项目的分享中心「API 访问」页签创建密钥后，点「复制接入包」即得以下字段；把它们填进任意 MCP 客户端即可连通。
+## 拓扑
 
-| 字段 | 含义 |
-| --- | --- |
-| `workspace_id` | 目标项目 ID；每次 `tools/call` 都必须携带 |
-| `api_base` | API 的 HTTPS 源（`https://app.contextlm.top`） |
-| `mcp_http` | `{api_base}/api/v1/mcp` |
-| `api_key` | 项目密钥；以 `Authorization: Bearer <api_key>` 头发送 |
-| `docs_agent` | `/help/api-access/agents`（协议事实源） |
+```text
+你的 Agent（Cursor / Claude / 其他 MCP 客户端）
+   │  stdio
+   ▼
+context-os-mcp  ──→  POST http://127.0.0.1:18080/api/v1/mcp
+                        │
+                        ▼
+              本机 Context OS：API + worker + PG/Redis
+```
 
-## 项目工具目录
+只有两类调用可能离开本机（见「Jev 与密钥」），其余 `workspace.*` 工具全部在本地闭环。
 
-以下工具对项目密钥可用（权限列即所需 key 权限）：
+## 前置条件
 
-| 工具 | 权限 | 用途 |
-| --- | --- | --- |
-| `workspace.rag_query` | `query` | 对库做检索问答（RAG） |
-| `workspace.search_query` | `query` | 联网检索（原生工具） |
-| `workspace.list_sources` | `query` | 列出库内资料 |
-| `workspace.create_upload` / `complete_upload` | `index` | 文件上传入库（返回 `upload_url` 后 HTTP PUT） |
-| `workspace.add_url_source` | `index` | 把 URL 加入资料 |
-| `workspace.document_status` | `index` 或 `query` | 轮询解析状态直到 `completed` |
+1. 本机已部署并运行 Context OS 实例（API 默认监听 `127.0.0.1:18080`）。
+2. 拿到 `context-os-mcp` 客户端（随仓库 `avrag-rs/bins/client` 构建，或随本地运行时提供）。`--check` 子命令可探测本机 API 与凭证就绪状态。
+3. 在本机实例上创建一个项目，并为它签发**本地密钥**。
 
-## 调用示例
+## 连接配置
 
-检索问答一次 `tools/call` 的报文形状如下（注意 `arguments` 必须带 `workspace_id`）：
+在 MCP 客户端的 server 配置里加 stdio 条目（以 Cursor 的 `mcp.json` 为例）：
 
 ```json
 {
-  "jsonrpc": "2.0",
-  "id": "1",
-  "method": "tools/call",
-  "params": {
-    "name": "workspace.rag_query",
-    "arguments": {
-      "workspace_id": "<workspace_id>",
-      "query": "总结库里已入库的文档"
+  "mcpServers": {
+    "context-os": {
+      "command": "context-os-mcp",
+      "env": {
+        "CONTEXT_OS_API_BASE": "http://127.0.0.1:18080",
+        "CONTEXT_OS_API_KEY": "<本地密钥>"
+      }
     }
   }
 }
 ```
 
+- `CONTEXT_OS_API_BASE`：本机 API 地址，默认 `http://127.0.0.1:18080`。
+- `CONTEXT_OS_API_KEY`：本机实例签发的本地密钥，`index` / `query` 最小权限，作用域为单个项目。
+- `CONTEXT_OS_USER_TOKEN`：可选。用户态工具（建项目、分享管理）需要它；本地密钥无权调用。
+
+与云端 API 共用同一份 `workspace.*` 工具目录与报文形状——每次 `tools/call` 的 `arguments` 必须带 `workspace_id`。协议细节见 [Agent API 参考](/help/api-access/agents)。
+
+## Jev 与密钥：三种自配方式
+
+`jev.evaluate` / `jev.route` / `jev.judge` 与 `llm.forward` 由 `context-os-mcp` 在本地处理，不经过网关；它们需要外部模型凭证，按优先级解析：
+
+| 凭证 | 走向 | 计费 |
+| --- | --- | --- |
+| TypeSafe 官方密钥（`TYPESAFE_API_KEY` / `JEV_API_KEY`） | 直连 `api.typesafe.ai` | 平台不经手、不计入钱包 |
+| contextlm 密钥（`CONTEXT_OS_API_KEY`） | `{api_base}/api/v1/jev` 中继 | 指向云端时计入该密钥所有者的云端钱包 |
+| 自带 LLM 密钥（`CONTEXT_OS_LLM_*` / `OPENAI_*`） | `llm.forward` 直连你的模型商 | 平台不经手 |
+
+全部不配时 `jev.*` / `llm.forward` 不可用，但 `workspace.*` 本地工具不受影响。
+
+## 分享本地内容
+
+分享是云端能力：本机内容要对外分享，须先把资料上传到一个**云端项目**（用云端密钥调云端 `api_base` 的 `workspace.create_upload` 等工具），再在该项目生成分享链接。本地实例自己生成的链接只对能访问你机器的人可达。
+
 ## 边界与限制
 
-- 密钥限定单项目：跨项目使用返回 `workspace_scope_mismatch`。
-- 分享管理类工具（`share_create_link`、`share_update_settings` 等）需要用户会话；项目密钥调用会收到 `api_key_forbidden`。
-- 建项目在产品界面完成；Agent 凭据不做账号级操作（返回 `workspace_key_cannot_call_org_tools`）。
-- 旧路径 `POST /mcp/workspaces/{workspace_id}` 已弃用，请迁移到 `/api/v1/mcp`。
+- 本地密钥由你自己的实例签发与管理，与云端密钥互不通用。
+- 分享、套餐额度等云端账户能力要求云端会话（`CONTEXT_OS_USER_TOKEN` 指向云端）。
+- `context-os` CLI（`status` / `ingest` / `ask` / `share` 等）是同一后端的薄封装，可作脚本化备选。
 
-接入协议的单一事实源是 [Agent API 参考](/help/api-access/agents)；若本页与文档不一致，以文档为准。
+接入协议的单一事实源是 [Agent API 参考](/help/api-access/agents)；若本页与其不一致，以参考页为准。

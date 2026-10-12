@@ -16,8 +16,8 @@
     "zh": "帮助中心"
   },
   "accountMenu.mcp": {
-    "en": "MCP integration",
-    "zh": "MCP 接入"
+    "en": "Local MCP",
+    "zh": "本地 MCP"
   },
   "accountMenu.releaseNotes": {
     "en": "Release notes",
@@ -1008,24 +1008,24 @@
     "zh": "高级"
   },
   "apiAccess.agentCloudHint": {
-    "en": "Cloud and local use the same MCP tool table; only the base URL differs.",
-    "zh": "云端与本机使用同一 MCP 工具表，仅 base URL 不同。"
+    "en": "Cloud and local share the same workspace.* tool table; Local MCP adds jev.* and llm.forward.",
+    "zh": "云端与本机的 workspace.* 工具表相同；本地 MCP 额外提供 jev.* 与 llm.forward。"
   },
   "apiAccess.agentProbeNote": {
     "en": "Probe: context-os status. Tool args must use workspace_id matching this page.",
     "zh": "探活：context-os status。工具参数 workspace_id 须与本页一致。"
   },
   "apiAccess.agentSubtitle": {
-    "en": "After creating a key, copy the full agent pack once and paste it into Cursor / Claude / an external agent.",
-    "zh": "创建密钥后，一次复制完整接入包，粘贴给 Cursor / Claude / 外接 Agent 即可连接。"
+    "en": "After creating a cloud key, copy the full agent pack once and paste it into Cursor / Claude / an external agent.",
+    "zh": "创建云端密钥后，一次复制完整接入包，粘贴给 Cursor / Claude / 外接 Agent 即可连接。"
   },
   "apiAccess.agentTitle": {
     "en": "Connect this project (for agents)",
     "zh": "接入本项目（给 Agent）"
   },
   "apiAccess.agentTokenHint": {
-    "en": "Short-lived user JWT (default 120 min). Project keys cannot create projects or manage share; advanced only.",
-    "zh": "短时用户 JWT（默认 120 分钟）。项目密钥不能建库或管分享；仅高级自动化需要。"
+    "en": "Short-lived user JWT (default 120 min). Cloud keys cannot create projects or manage share; advanced only.",
+    "zh": "短时用户 JWT（默认 120 分钟）。云端密钥不能建库或管分享；仅高级自动化需要。"
   },
   "apiAccess.agentTokenTitle": {
     "en": "User agent token (create project / share tools)",
@@ -1060,16 +1060,16 @@
     "zh": "复制 token"
   },
   "apiAccess.createAction": {
-    "en": "Create key",
-    "zh": "创建密钥"
+    "en": "Create cloud key",
+    "zh": "创建云端密钥"
   },
   "apiAccess.createSubtitle": {
-    "en": "Keys are scoped to this project for indexing capability and rate limits.",
-    "zh": "按项目粒度创建密钥，控制索引能力与频率限制。"
+    "en": "Create a cloud key scoped to this project — permissions and rate limit.",
+    "zh": "为这个项目创建云端密钥，控制入库/检索权限与频率限制。"
   },
   "apiAccess.createTitle": {
-    "en": "Create API key",
-    "zh": "创建 API 密钥"
+    "en": "Create cloud key",
+    "zh": "创建云端密钥"
   },
   "apiAccess.creating": {
     "en": "Creating…",
@@ -1092,20 +1092,20 @@
     "zh": "说明链接"
   },
   "apiAccess.empty": {
-    "en": "No API keys yet.",
-    "zh": "还没有 API 密钥。"
+    "en": "No cloud keys yet.",
+    "zh": "还没有云端密钥。"
   },
   "apiAccess.errCreateKey": {
-    "en": "Failed to create API key",
-    "zh": "创建 API 密钥失败"
+    "en": "Failed to create cloud key",
+    "zh": "创建云端密钥失败"
   },
   "apiAccess.errInvalidWorkspaceId": {
     "en": "Invalid project id ({id} is not a UUID); no API call was made.",
     "zh": "项目 ID 无效（{id} 不是 UUID），未发起 API 请求。"
   },
   "apiAccess.errLoadKeys": {
-    "en": "Failed to load API keys",
-    "zh": "加载 API 密钥失败"
+    "en": "Failed to load cloud keys",
+    "zh": "加载云端密钥失败"
   },
   "apiAccess.errMintToken": {
     "en": "Failed to mint agent token",
@@ -1132,8 +1132,8 @@
     "zh": "速率限制必须是正整数。"
   },
   "apiAccess.errRevokeKey": {
-    "en": "Failed to revoke API key",
-    "zh": "撤销 API 密钥失败"
+    "en": "Failed to revoke cloud key",
+    "zh": "撤销云端密钥失败"
   },
   "apiAccess.errSession": {
     "en": "Session expired; sign in again.",
@@ -1152,8 +1152,8 @@
     "zh": "过期时间 RFC3339（可选）"
   },
   "apiAccess.listSubtitle": {
-    "en": "Only active project API keys are listed.",
-    "zh": "仅展示当前仍处于生效状态的项目 API 密钥。"
+    "en": "Only active cloud keys are listed.",
+    "zh": "仅展示当前仍处于生效状态的云端密钥。"
   },
   "apiAccess.listTitle": {
     "en": "Created keys",
@@ -1164,8 +1164,8 @@
     "zh": "加载中…"
   },
   "apiAccess.mcpSnippetHint": {
-    "en": "Already included in the full pack; use this to copy JSON alone.",
-    "zh": "已含于完整接入包；需要单独复制时用此按钮。"
+    "en": "Already in the full pack; use this to copy the JSON alone. Local MCP goes through context-os-mcp (see docs).",
+    "zh": "已含于完整接入包；需要单独复制时用此按钮。本地 MCP 走 context-os-mcp（见文档）。"
   },
   "apiAccess.mcpSnippetTitle": {
     "en": "stdio MCP snippet",
@@ -1220,8 +1220,8 @@
     "zh": "已复制完整接入包，可粘贴给 Agent"
   },
   "apiAccess.packNeedKey": {
-    "en": "Create a project key above to enable the primary copy action.",
-    "zh": "请先在上方创建项目密钥，主按钮才会启用。"
+    "en": "Create a cloud key above to enable the primary copy action.",
+    "zh": "请先在上方创建云端密钥，主按钮才会启用。"
   },
   "apiAccess.packPreviewTitle": {
     "en": "Pack preview",
@@ -1236,8 +1236,8 @@
     "zh": "索引（index）"
   },
   "apiAccess.permNote": {
-    "en": "API keys cover source management and project retrieval only; chat and web search are not available by default.",
-    "zh": "API 密钥只支持资料管理与项目检索；聊天与网络搜索默认不可用。"
+    "en": "Cloud keys cover source management and project retrieval only; chat and web search are not available by default.",
+    "zh": "云端密钥只支持资料管理与项目检索；聊天与网络搜索默认不可用。"
   },
   "apiAccess.permQuery": {
     "en": "Query",
@@ -1276,8 +1276,8 @@
     "zh": "已撤销"
   },
   "apiAccess.title": {
-    "en": "API access",
-    "zh": "API 访问"
+    "en": "Cloud API",
+    "zh": "云端 API"
   },
   "appModal.close": {
     "en": "Close",
@@ -3700,8 +3700,8 @@
     "zh": "开源声明"
   },
   "productChrome.mcp": {
-    "en": "MCP",
-    "zh": "MCP 接入"
+    "en": "Local MCP",
+    "zh": "本地 MCP"
   },
   "productChrome.pricing": {
     "en": "Pricing",
@@ -3764,8 +3764,8 @@
     "zh": "打开完整帮助页 →"
   },
   "productGuide.graph.api": {
-    "en": "API / agent access",
-    "zh": "API / Agent 接入"
+    "en": "Cloud API / agent access",
+    "zh": "云端 API / Agent 接入"
   },
   "productGuide.graph.hint": {
     "en": "Modules cross-link; continue from any entry.",
@@ -5532,8 +5532,8 @@
     "zh": "分析"
   },
   "shareCenter.tabs.api": {
-    "en": "API access",
-    "zh": "API 访问"
+    "en": "Cloud API",
+    "zh": "云端 API"
   },
   "shareCenter.tabs.insights": {
     "en": "Insights",
@@ -7480,8 +7480,8 @@
     "en": "Sharing"
   },
   "docsHelp.section.api": {
-    "zh": "接入与 API",
-    "en": "Integrations & API"
+    "zh": "接入方式",
+    "en": "Access tracks"
   },
   "docsHelp.section.billing": {
     "zh": "套餐与计费",
@@ -7568,7 +7568,7 @@
     "en": "Connect a project to Cursor, Claude, or any MCP client."
   },
   "docsHelp.apiAccessLink": {
-    "zh": "先创建项目 API 密钥 →",
-    "en": "Create a project API key first →"
+    "zh": "先创建云端密钥 →",
+    "en": "Create a cloud key first →"
   }
 }

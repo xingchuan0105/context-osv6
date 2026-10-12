@@ -1,7 +1,7 @@
 ---
 title: 快速上手
 description: 注册后三分钟完成第一次提问：个人对话直接问，项目模式先传资料再问。
-updated: 2026-10-13
+updated: 2026-10-14
 ---
 
 ## 1. 注册并进入对话
@@ -27,7 +27,7 @@ updated: 2026-10-13
 ## 5. 分享或接入 Agent（可选）
 
 - 项目右上角「分享」可把项目发布为公开链接，访客打开即可提问，费用由你的余额承担，见[访客提问由所有者付费](/help/sharing/owner-pays)。
-- 分享中心的「API 访问」页签可创建项目 API 密钥，接入 Cursor / Claude，见[API 访问](/help/api-access)。
+- 分享中心的「云端 API」页签可创建云端密钥，接入 Cursor / Claude，见[云端 API](/help/api-access)；内容在本机见[本地 MCP](/integrations/mcp)。
 
 ## 下一步
 

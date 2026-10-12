@@ -189,7 +189,7 @@ fn trend_series(analytics: &ShareAnalyticsResponse, days: i64) -> Vec<(String, i
     series
 }
 
-/// 分享中心标签：link=链接与权限 / members=成员 / insights=访问洞察 / activity=活动 / api=API 访问。
+/// 分享中心标签：link=链接与权限 / members=成员 / insights=访问洞察 / activity=活动 / api=云端 API。
 /// 未知或缺失 tab 回落 link（拓扑 §3.6）。
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ShareTab {

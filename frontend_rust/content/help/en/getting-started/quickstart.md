@@ -1,8 +1,8 @@
 ---
 title: Quickstart
 description: From sign-up to your first answer in three minutes — ask directly in a personal chat, or upload sources into a project first.
-updated: 2026-10-13
-translated_from: 2026-10-13
+updated: 2026-10-14
+translated_from: 2026-10-14
 ---
 
 ## 1. Sign up and open chat
@@ -28,7 +28,7 @@ To restrict an answer to specific sources, tick them in the project side panel b
 ## 5. Share or connect an agent (optional)
 
 - "Share" on the project publishes a public link where visitors can ask questions — usage is billed to your balance, see [Visitor Q&A is owner-paid](/help/sharing/owner-pays).
-- The "API access" tab in the share center creates project API keys for Cursor / Claude, see [API access](/help/api-access).
+- The "Cloud API" tab in the share center creates cloud keys for Cursor / Claude, see [Cloud API](/help/api-access); for on-machine content see [Local MCP](/integrations/mcp).
 
 ## Next
 
