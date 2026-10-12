@@ -71,7 +71,6 @@ summary {
 .dashboard-workspace-card:nth-child(8) { animation-delay: 350ms; }
 .pricing-plan-card,
 .settings-usage-card,
-.help-card,
 .admin-link-card {
     animation: cos-card-enter var(--duration-slow) var(--ease-standard) both;
 }
@@ -235,7 +234,6 @@ select:focus-visible {
 .pricing-plan-card:hover,
 .settings-usage-card:hover,
 .pub-card:hover,
-.help-card:hover,
 .admin-link-card:hover {
     border-color: var(--cos-border-strong);
 }

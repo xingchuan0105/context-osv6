@@ -1,195 +1,4 @@
-/* Help,
-integrations,
-legal,
-desktop product */
-
-/* ---------- E3.5 应用内帮助 (help) ---------- */
-
-.help-shell {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    max-width: 48rem;
-    margin: 0 auto;
-    padding: 1.5rem 1rem 3rem;
-}
-
-.help-header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.help-title {
-    font-size: var(--font-size-display-xs);
-    margin: 0;
-}
-
-.help-search {
-    position: relative;
-    display: flex;
-    align-items: center;
-    margin-top: 0.5rem;
-}
-
-.help-search-icon {
-    position: absolute;
-    left: 0.75rem;
-    color: var(--cos-text-subtle);
-    pointer-events: none;
-}
-
-.help-search-input {
-    width: 100%;
-    min-height: 36px;
-    padding: 0.5rem 0.75rem 0.5rem 2.25rem;
-    border: 1px solid var(--cos-border);
-    border-radius: var(--cos-radius-sm);
-    background: var(--cos-surface);
-    color: var(--cos-text);
-    font: inherit;
-    font-size: var(--font-size-body);
-}
-
-.help-content {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-}
-
-.help-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.625rem;
-}
-
-.help-group-title {
-    font-size: var(--font-size-caption);
-    font-weight: var(--font-weight-medium);
-    color: var(--cos-text-subtle);
-    margin: 0;
-}
-
-.help-group-cards {
-    display: flex;
-    flex-direction: column;
-    gap: 0.875rem;
-}
-
-.help-card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    border: 1px solid var(--cos-border);
-    background: var(--cos-surface);
-    border-radius: var(--cos-radius-md);
-    padding: 1rem;
-}
-
-.help-card-title {
-    font-size: var(--font-size-body-lg);
-    font-weight: var(--font-weight-regular);
-    margin: 0;
-}
-
-/* 整卡可点：标题链接的 ::after 铺满卡面；卡内二级链接保持独立点击层。 */
-.help-card-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-    color: var(--cos-text);
-    text-decoration: none;
-}
-
-.help-card-link::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-}
-
-.help-card:hover .help-card-link {
-    color: var(--cos-accent);
-}
-
-.help-card-desc {
-    color: var(--cos-text-secondary);
-    font-size: var(--font-size-body);
-    line-height: 1.6;
-    margin: 0;
-}
-
-.help-card-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1rem;
-}
-
-.help-card-action {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    min-height: 24px;
-    color: var(--cos-accent);
-    font-size: var(--font-size-control);
-    text-decoration: none;
-    pointer-events: none;
-}
-
-.help-card-links {
-    position: relative;
-    z-index: var(--z-base);
-    display: flex;
-    gap: 1rem;
-}
-
-.help-card-links a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-    color: var(--cos-accent);
-    font-size: var(--font-size-caption);
-}
-
-.help-empty {
-    color: var(--cos-text-subtle);
-    font-size: var(--font-size-body);
-    margin: 0;
-    padding: 1.5rem 0;
-    text-align: center;
-}
-
-.help-article-section {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    border: 1px solid var(--cos-border);
-    background: var(--cos-surface);
-    border-radius: var(--cos-radius-md);
-    padding: 1rem;
-}
-
-.help-article-section h2 {
-    font-size: var(--font-size-body-lg);
-    margin: 0;
-}
-
-.help-article-section p {
-    color: var(--cos-text-secondary);
-    font-size: var(--font-size-body);
-    line-height: 1.7;
-    margin: 0;
-}
-
-.help-article-section ul {
-    color: var(--cos-text-secondary);
-    font-size: var(--font-size-body);
-    line-height: 1.7;
-    margin: 0;
-    padding-left: 1.25rem;
-}
+/* Public chrome: legal / marketing / integrations index shared styles */
 
 /* ---------- E4.1 公开帮助与集成页 (public / open) ---------- */
 
@@ -270,11 +79,6 @@ desktop product */
     padding: 1.25rem 1.35rem;
 }
 
-.pub-card-grid {
-    display: grid;
-    gap: 0.75rem;
-}
-
 .pub-card-link {
     gap: 0.4rem;
     text-decoration: none;
@@ -341,19 +145,6 @@ desktop product */
     line-height: 1.5;
 }
 
-.pub-code-block {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    margin: 0.6rem 0;
-}
-
-.pub-code-label {
-    color: var(--cos-text-subtle);
-    font-family: var(--font-mono);
-    font-size: var(--font-size-caption);
-}
-
 .pub-code {
     background: var(--cos-bg-secondary);
     border: 1px solid var(--cos-border);
@@ -363,62 +154,7 @@ desktop product */
     font-size: var(--font-size-control);
     line-height: 1.5;
     margin: 0;
-}/* Agent 文档渲染正文（markdown → HTML） */
-.pub-doc-body h1,
-.pub-doc-body h2,
-.pub-doc-body h3 {
-    font-size: var(--font-size-title-sm);
-    margin: 1.1rem 0 0.4rem;
 }
-
-.pub-doc-body h1:first-child {
-    margin-top: 0;
-}
-
-.pub-doc-body p {
-    margin: 0.35rem 0 0.65rem;
-    line-height: 1.6;
-    font-size: var(--font-size-body);
-    color: var(--cos-text);
-}.pub-doc-body ul,
-.pub-doc-body ol {
-    line-height: 1.7;
-    margin: 0.35rem 0 0.65rem;
-    padding-left: 1.25rem;
-    font-size: var(--font-size-body);
-    color: var(--cos-text);
-}
-
-.pub-doc-body table {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-    width: 100%;
-    border-collapse: collapse;
-    margin: 0.75rem 0;
-}.pub-doc-body th,
-.pub-doc-body td {
-    text-align: left;
-    border-bottom: 1px solid var(--cos-border);
-    padding: 0.45rem 0.55rem;
-    vertical-align: top;
-    font-size: var(--font-size-control);
-}
-
-.pub-doc-body code {
-    font-family: var(--font-mono);
-    font-size: var(--font-size-control);
-}
-
-.pub-doc-body pre code {
-    display: block;
-    background: var(--cos-bg-secondary);
-    border: 1px solid var(--cos-border);
-    border-radius: var(--cos-radius-sm);
-    padding: 0.75rem;
-    overflow-x: auto;
-}
-
 /* ---------- E4.2 法务中心与桌面产品页 ---------- */
 
 .legal-layout {
@@ -686,26 +422,4 @@ desktop product */
     padding: 0.1rem 0.4rem;
     font-size: var(--font-size-caption);
     color: var(--cos-text-secondary);
-}
-
-.pub-desktop-grid {
-    max-width: 64rem;
-}
-
-.pub-desktop-columns {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1rem;
-}
-
-.pub-desktop-aside {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-}
-
-@media (min-width: 768px) {
-    .pub-desktop-columns {
-        grid-template-columns: 1.1fr 0.9fr;
-    }
 }

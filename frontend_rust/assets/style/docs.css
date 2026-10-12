@@ -16,7 +16,8 @@
     align-items: center;
     gap: 0.75rem;
     height: 56px;
-    padding: 0 1rem;
+    /* 与 .help-body（max-width 1400 + 1rem 内边距）左缘对齐 */
+    padding: 0 max(1rem, calc((100vw - 1400px) / 2 + 1rem));
     border-bottom: 1px solid var(--cos-border);
     background: var(--cos-bg);
 }
@@ -47,15 +48,22 @@
     max-width: 26rem;
     display: flex;
     align-items: center;
-    gap: 0.4rem;
     color: var(--cos-text-subtle);
+}
+
+/* 搜索图标收进输入框内左缘 */
+.help-search > svg {
+    position: absolute;
+    left: 0.65rem;
+    pointer-events: none;
+    z-index: 1;
 }
 
 .help-search-input {
     flex: 1;
     min-width: 0;
     height: 34px;
-    padding: 0 0.75rem 0 0.5rem;
+    padding: 0 2.75rem 0 2rem;
     border: 1px solid var(--cos-border);
     border-radius: var(--cos-radius-md);
     background: var(--cos-surface);
@@ -174,6 +182,8 @@
     align-self: start;
     height: calc(100vh - 56px);
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cos-border-strong, var(--cos-border)) transparent;
 }
 
 .help-nav-tree {
@@ -232,6 +242,8 @@
     height: calc(100vh - 56px);
     overflow-y: auto;
     width: 200px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cos-border-strong, var(--cos-border)) transparent;
 }
 
 .help-toc-label {
@@ -266,8 +278,16 @@
     padding-left: 1.5rem;
 }
 
+/* 无右栏页（首页/集成索引/发行说明）：正文在剩余空间居中，不留空列。
+   width:100% 让盒子吃满轨道（受 max-width 760 约束）后由 justify-self 居中；
+   缺它会退成 fit-content 收缩包裹。 */
+.help-body:not(.has-toc) .help-main {
+    justify-self: center;
+    width: 100%;
+}
+
 @media (min-width: 1280px) {
-    .help-body {
+    .help-body.has-toc {
         grid-template-columns: 240px minmax(0, 1fr) 200px;
     }
 }
@@ -463,7 +483,9 @@
 }
 
 .help-hero-input {
+    height: 40px;
     width: 100%;
+    padding: 0 0.75rem;
 }
 
 .help-home-results ul {
@@ -533,7 +555,7 @@
 
 .help-sections {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 0.875rem;
 }
 
@@ -657,6 +679,11 @@
     }
 
     .help-top-actions .mkt-lang {
+        display: none;
+    }
+
+    /* 窄屏隐藏「登录」链接，保留主按钮——给搜索框让位 */
+    .help-login-link {
         display: none;
     }
 

@@ -104,7 +104,8 @@ pub fn HelpShell(
         }
     });
 
-    let toc_rail = (!toc.is_empty()).then(|| {
+    let has_toc = !toc.is_empty();
+    let toc_rail = has_toc.then(|| {
         view! {
             <aside class="help-toc" data-testid="help-toc">
                 <p class="help-toc-label">{t("docsHelp.tocLabel")}</p>
@@ -210,7 +211,7 @@ pub fn HelpShell(
                     }}
                 </div>
             </header>
-            <div class="help-body">
+            <div class="help-body" class:has-toc=move || has_toc>
                 <aside class="help-nav" data-testid="help-nav">
                     <HelpNav locale=locale on_navigate=Callback::new(move |_| drawer_open.set(false))/>
                 </aside>
