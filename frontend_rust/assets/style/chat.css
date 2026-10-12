@@ -178,21 +178,17 @@ citations */
 }
 
 .chat-message[data-role="user"] {
-    background: var(--cos-bg-secondary);
+    background: var(--cos-accent-soft);
     align-self: flex-end;
-    max-width: 85%;
+    max-width: 75%;
+    border-radius: var(--cos-radius-lg);
+    padding: 0.625rem 1rem;
 }.chat-message[data-role="assistant"],
 .chat-live {
     background: transparent;
     padding-left: 0;
     padding-right: 0;
     align-self: stretch;
-}
-
-.chat-message-role {
-    font-size: var(--font-size-caption);
-    color: var(--cos-text-subtle);
-    margin-bottom: 0.25rem;
 }
 
 .chat-message-actions {

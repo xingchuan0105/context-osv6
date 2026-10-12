@@ -1863,6 +1863,7 @@ fn message_view(
         MessageRole::User => i18n.t("chat.roleUser"),
         MessageRole::Assistant => i18n.t("chat.roleAssistant"),
     };
+    let role_aria = role_label.clone();
     let reasoning = message.reasoning.clone();
     let thinking_activities = message.activities.clone();
     let thinking_secs = message.thinking_secs;
@@ -1876,8 +1877,7 @@ fn message_view(
     let edit_text = message.content.clone();
     let is_user = message.role == MessageRole::User;
     view! {
-        <article class="chat-message" data-role=role data-testid="chat-message">
-            <div class="chat-message-role">{role_label}</div>
+        <article class="chat-message" data-role=role data-testid="chat-message" aria-label=role_aria>
             {(!message.attachment_names.is_empty()).then(|| view! {
                 <p class="chat-composer-hint" data-testid="message-attachments">{i18n.tf("chat.attachmentHistory", &[("names", &message.attachment_names.join(", "))])}</p>
             })}

@@ -27,6 +27,7 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
             "引用卡收窄为单行：摘录 + 文件名·页码同行展示，整卡点击即弹出原文预览，不再需要单独按钮",
             "旧消息里的失效引用自动修复：整文阅读类引用曾把临时窗口编号当来源，现在历史会话重新打开即可正确展示与跳转",
             "工具结果卡区域整体移除：检索过程统一由「已思考」条承载",
+            "消息不再显示「我」「助手」文字标签：你的提问收进右侧淡色气泡，回答保持全宽正文，靠气泡位置与底色区分说话人",
         ],
         items_en: &[
             "Citations are now openable: reference numbers and source cards show the real file name, and clicking opens the source preview in the side panel",
@@ -37,6 +38,7 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
             "Citation cards are now a single line: excerpt plus file name and page side by side, and the whole card opens the source preview — no separate button needed",
             "Broken citations in older messages heal automatically: whole-document reads had stored a temporary window id as the source; reopening a past conversation restores correct display and navigation",
             "The tool-card area is removed entirely: retrieval progress is carried by the \"Thought\" bar",
+            "Messages no longer show \"You\"/\"Assistant\" text labels: your questions sit in a tinted right-aligned bubble while answers stay full-width — speaker is told by bubble position and color",
         ],
     },
     ReleaseEntry {
