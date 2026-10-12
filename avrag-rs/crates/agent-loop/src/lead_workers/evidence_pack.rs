@@ -1,6 +1,5 @@
 //! EvidencePack (Worker → Lead) — `evidence_pack_v1` + PackGate.
 
-use avrag_guardrails::GuardPipeline;
 use contracts::{ToolResult, ToolStatus};
 use serde::{Deserialize, Serialize};
 
@@ -141,10 +140,9 @@ pub fn apply_pack_gate(
     }
     pack.tool_ok_count = host_tool_ok_count;
 
-    let guard = GuardPipeline::new();
     let mut intake_redacted = false;
     for item in &mut pack.evidence {
-        let redacted = redact_if_injected(&item.content, Some(&guard));
+        let redacted = redact_if_injected(&item.content);
         if redacted != item.content {
             tracing::debug!(
                 source = %item.source,

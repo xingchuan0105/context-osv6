@@ -102,9 +102,7 @@ impl WriteResearchPort for SubagentResearchPort<'_> {
             .await
             .map_err(|e| e.to_string())?;
 
-        let guard = self.parent.guard_pipeline.as_deref();
-        let trace_id = self.parent.session_id.as_deref();
-        let extraction = cards::extract_material_cards(&result, agent_kind, guard, trace_id);
+        let extraction = cards::extract_material_cards(&result, agent_kind);
         Ok(WriteResearchHit {
             cards: extraction.cards,
         })

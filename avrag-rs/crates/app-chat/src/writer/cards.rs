@@ -2,7 +2,6 @@
 
 use std::collections::BTreeSet;
 
-use avrag_guardrails::GuardPipeline;
 use contracts::chat::{Citation, DegradeReason, DegradeTraceItem};
 use heavytail::segment::char_len;
 use heavytail::skeleton::{MaterialCard, MaterialKind};
@@ -23,8 +22,6 @@ pub struct CardExtraction {
 pub fn extract_material_cards(
     result: &agent_loop::runtime::AgentRunResult,
     kind: AgentKind,
-    guard: Option<&GuardPipeline>,
-    trace_id: Option<&str>,
 ) -> CardExtraction {
     let mut cards = Vec::new();
     let mut degrade_trace = Vec::new();
@@ -43,7 +40,7 @@ pub fn extract_material_cards(
 
         let is_web = kind == AgentKind::Search || citation.layer.as_deref() == Some("search");
         let content = if is_web {
-            match sanitize_web_card_content(raw_content, guard, trace_id) {
+            match sanitize_web_card_content(raw_content) {
                 Ok(text) => text,
                 Err(reason) => {
                     degrade_trace.push(DegradeTraceItem {
@@ -81,19 +78,7 @@ pub fn extract_material_cards(
     }
 }
 
-fn sanitize_web_card_content(
-    raw: &str,
-    guard: Option<&GuardPipeline>,
-    trace_id: Option<&str>,
-) -> Result<String, String> {
-    if let Some(guard) = guard {
-        if let Some(check) = guard.check_content(raw, trace_id.map(str::to_string)) {
-            if !check.passed {
-                return Err("web card content redacted by content guard".into());
-            }
-        }
-    }
-
+fn sanitize_web_card_content(raw: &str) -> Result<String, String> {
     match UntrustedInputProcessor::sanitize_retrieval(raw, INJECTION_THRESHOLD) {
         SanitizedContent::Safe(_) => Ok(truncate_card_content(raw)),
         SanitizedContent::Rejected { reason } => Err(reason),

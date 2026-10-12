@@ -97,11 +97,6 @@ pub async fn research(
     let timeout = SubagentInvoker::default_timeout();
     let per_worker_budget = budget.research_tokens_per_worker;
     let service = Arc::clone(&invoker.service);
-    let guard = parent
-        .guard_pipeline
-        .clone()
-        .or_else(|| invoker.guard.clone());
-    let trace_id = parent.session_id.clone();
 
     let mut join_set = tokio::task::JoinSet::new();
     let mut planned_workers = 0usize;
@@ -171,12 +166,7 @@ pub async fn research(
     while let Some(joined) = join_set.join_next().await {
         match joined {
             Ok(Ok((kind, result))) => {
-                let extracted = super::cards::extract_material_cards(
-                    &result,
-                    kind,
-                    guard.as_deref(),
-                    trace_id.as_deref(),
-                );
+                let extracted = super::cards::extract_material_cards(&result, kind);
                 citations.extend(result.citations.clone());
                 cards.extend(extracted.cards);
                 degrade_trace.extend(extracted.degrade_trace);
