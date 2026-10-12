@@ -14,6 +14,7 @@ pub struct CitationView {
     pub preview: Option<String>,
     pub layer: Option<String>,
     pub chunk_type: Option<String>,
+    pub page: Option<i64>,
     pub url: Option<String>,
     pub tombstone: bool,
 }
@@ -27,6 +28,7 @@ pub struct SourceCard {
     pub href: Option<String>,
     /// doc 类引用的文档 id（web 引用的 doc_id 是 URL，不下发）。
     pub doc_id: Option<String>,
+    pub page: Option<i64>,
     pub tombstone: bool,
 }
 
@@ -74,6 +76,9 @@ impl CitationView {
             preview: json_opt_string(value, "preview"),
             layer: json_opt_string(value, "layer"),
             chunk_type: json_opt_string(value, "chunk_type"),
+            page: value.get("page").and_then(|v| {
+                v.as_i64().or_else(|| v.as_u64().map(|n| n as i64))
+            }),
             url,
             tombstone: value
                 .get("citation_status")
@@ -99,7 +104,11 @@ impl CitationView {
 
     fn title(&self, labels: &AnswerLabels) -> String {
         let name = self.doc_name.trim();
-        if name.is_empty() {
+        // doc_name 可能是内部 id（doc_id 或读窗 chunk_id）——不上屏，回落通用标签
+        if name.is_empty()
+            || name == self.doc_id
+            || self.chunk_id.as_deref() == Some(name)
+        {
             labels.source_label.clone()
         } else {
             name.to_string()
@@ -115,6 +124,7 @@ impl CitationView {
             href: self.url.clone(),
             doc_id: (self.chunk_id.is_some() && !self.doc_id.is_empty())
                 .then(|| self.doc_id.clone()),
+            page: self.page,
             tombstone: self.tombstone,
         }
     }
@@ -393,7 +403,7 @@ fn chip_html(
             seq_text
         ),
         Some(key) => {
-            let label = if title.is_empty() {
+            let label = if title.is_empty() || title == labels.source_label.as_str() {
                 format!("{} {seq}", labels.source_label)
             } else {
                 format!("{} {seq} {title}", labels.source_label)

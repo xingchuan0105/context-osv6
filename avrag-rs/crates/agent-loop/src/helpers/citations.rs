@@ -151,6 +151,27 @@ pub fn build_citations_from_tool_results(tool_results: &[ToolResult]) -> Vec<Cit
                     .unwrap_or_else(|| chunk_id.clone());
             }
             let mut text = chunk_text_field(item).unwrap_or_default();
+            // doc_read 的 chunks[] 带正文坐标不带正文——从窗口载荷按
+            // (body_offset - data.offset, len) 切片取可读摘录。
+            if text.is_empty()
+                && let Some(data) = result.data.as_ref()
+                && let Some(body) = data.get("text").and_then(|v| v.as_str())
+            {
+                let base = data.get("offset").and_then(|v| v.as_i64()).unwrap_or(0);
+                let start = item
+                    .get("offset")
+                    .and_then(|v| v.as_i64())
+                    .unwrap_or(0)
+                    - base;
+                if start >= 0 {
+                    let take = item.get("len").and_then(|v| v.as_i64()).unwrap_or(0);
+                    text = body
+                        .chars()
+                        .skip(start as usize)
+                        .take(take.max(0) as usize)
+                        .collect();
+                }
+            }
             // doc_grep: `total_hits` 是运行时统计(命中行数),不在 chunk 原文里;
             // 附加到 content 前缀使 judge 可核对计数类 claim(2026-08-01 q079 回归)。
             if result.tool == "doc_grep"
@@ -166,6 +187,11 @@ pub fn build_citations_from_tool_results(tool_results: &[ToolResult]) -> Vec<Cit
             let page = item
                 .get("page")
                 .and_then(|v| v.as_i64())
+                .or_else(|| {
+                    item.get("source_locator")
+                        .and_then(|l| l.get("page"))
+                        .and_then(|v| v.as_i64())
+                })
                 .map(|p| p as usize);
             let score = item.get("score").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
 
@@ -186,7 +212,7 @@ pub fn build_citations_from_tool_results(tool_results: &[ToolResult]) -> Vec<Cit
                 caption: None,
                 image_url: None,
                 parser_backend: None,
-                source_locator: None,
+                source_locator: item.get("source_locator").cloned(),
                 parse_run_id: None,
             });
             next_id += 1;
@@ -464,13 +490,18 @@ mod tests {
             ToolStatus::Ok,
             Some(serde_json::json!({
                 "doc_id": "d-real",
-                "chunks": [{"chunk_id": "ck1", "offset": 0, "len": 60, "text": "body"}]
+                "offset": 10,
+                "text": "AAAAABBBBBCCCCC",
+                "chunks": [{"chunk_id": "ck1", "offset": 15, "len": 5, "source_locator": {"page": 3}}]
             })),
         )];
         let citations = build_citations_from_tool_results(&results);
         assert_eq!(citations.len(), 1);
         assert_eq!(citations[0].doc_id, "d-real");
         assert_eq!(citations[0].chunk_id.as_deref(), Some("ck1"));
+        // 正文坐标切片：(15-10)=5 起 5 字符 → "BBBBB"；页位从 source_locator 透传。
+        assert_eq!(citations[0].preview.as_deref(), Some("BBBBB"));
+        assert_eq!(citations[0].page, Some(3));
     }
 
     #[test]

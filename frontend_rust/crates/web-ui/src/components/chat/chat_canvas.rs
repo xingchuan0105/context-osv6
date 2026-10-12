@@ -153,7 +153,6 @@ impl ChatCanvasModel {
                 Some(self.live_turn.reasoning_summary.as_str())
             };
             let citations = self.live_turn.citations.clone();
-            let tool_results = self.live_turn.tool_results.clone();
             let degrade_reasons = self.live_turn.degrade_reasons.clone();
             let guarded = self.live_turn.guarded;
             let message_id = self.live_turn.message_id;
@@ -165,7 +164,6 @@ impl ChatCanvasModel {
                 reasoning,
                 activities,
                 citations,
-                tool_results,
                 degrade_reasons,
                 guarded,
                 message_id,

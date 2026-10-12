@@ -319,33 +319,6 @@ citations */
     font-size: var(--font-size-control);
 }
 
-.chat-tool-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.chat-tool-card {
-    border: 1px solid var(--cos-border);
-    border-radius: var(--cos-radius-sm);
-    background: var(--cos-surface);
-    overflow: hidden;
-}
-
-.chat-tool-card header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.35rem 0.625rem;
-    background: var(--cos-bg-secondary);
-    border-bottom: 1px solid var(--cos-border);
-    font-size: var(--font-size-control);
-}
-
 .chat-cite-card-open {
     padding: 0;
     border: 0;
@@ -504,7 +477,15 @@ citations */
 
 .chat-cite-card-title {
     color: var(--cos-text);
-}.chat-cite-card-preview,
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.chat-cite-card-source {
+    margin: 0.25rem 0 0;
+    color: var(--cos-text-muted);
+    font-size: var(--font-size-caption);
+}
 .chat-cite-card-tombstone {
     margin: 0.25rem 0 0;
     color: var(--cos-text-muted);

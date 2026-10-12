@@ -747,8 +747,6 @@ test.describe('Chat 呈现（E5.3 / G5.3）', () => {
       'fn main() {}',
     );
     await expect(live.getByTestId('chat-figure')).toBeVisible();
-    await expect(page.getByTestId('tool-result-card').first()).toBeVisible();
-    await expect(page.getByTestId('tool-result-card').first()).toContainText('web_search');
     await expect(
       page.locator('[data-testid="chat-degrade-notice"]:not([hidden])').first(),
     ).toBeVisible();

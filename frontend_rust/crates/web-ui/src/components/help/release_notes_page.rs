@@ -24,6 +24,9 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
             "修复滚轮上滚被拉回的问题：回答流式期间向上滚动立即解除跟随，阅读位置不再被新内容打断；滚回底部仍恢复跟随",
             "回答打字机上屏提速：流式渲染由逐字事件改为按节奏合并刷新，长回答不再逐字卡顿；网络传输的消息块同步加大",
             "修复「新对话」在项目页内点击无反应的问题：新对话按钮统一回到主对话页（全局动作）；项目内开新对话点击项目名即可",
+            "引用卡改为双行：首行给可读的引用内容摘录（过长自动截断），次行显示文件名与页码（如「报告.pdf · 第 24 页」），内部编号不再上屏",
+            "旧消息里的失效引用自动修复：整文阅读类引用曾把临时窗口编号当来源，现在历史会话重新打开即可正确展示与跳转",
+            "工具结果卡区域整体移除：检索过程统一由「已思考」条承载",
         ],
         items_en: &[
             "Citations are now openable: reference numbers and source cards show the real file name, and clicking opens the source preview in the side panel",
@@ -31,6 +34,9 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
             "Fixed the scroll-up fight while streaming: scrolling up releases auto-follow immediately so your reading position holds; scrolling back to the bottom re-engages it",
             "Answer typing is faster: streaming render now coalesces to a cadence instead of repainting per token event, so long answers no longer stutter; streamed message chunks are larger too",
             "Fixed New chat doing nothing inside a project page: the button now always returns to the main chat page (global action); to start a chat inside a project, click the project name",
+            "Citation cards are now two lines: a readable excerpt of the cited content first (truncated when long), then the file name with page when available (e.g. \"report.pdf · p. 24\") — internal identifiers no longer appear",
+            "Broken citations in older messages heal automatically: whole-document reads had stored a temporary window id as the source; reopening a past conversation restores correct display and navigation",
+            "The tool-card area is removed entirely: retrieval progress is carried by the \"Thought\" bar",
         ],
     },
     ReleaseEntry {

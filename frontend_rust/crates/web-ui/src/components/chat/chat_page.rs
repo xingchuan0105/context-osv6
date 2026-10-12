@@ -1348,10 +1348,6 @@ pub fn ChatPage(
                     }}
                     {move || {
                         (!model.with(|m| matches!(m.live_turn().status, TurnStatus::Done)))
-                            .then(|| tool_cards_view(model.with(|m| m.live_turn().tool_results.clone())))
-                    }}
-                    {move || {
-                        (!model.with(|m| matches!(m.live_turn().status, TurnStatus::Done)))
                             .then(|| {
                                 web_sources_button(
                                     model.with(|m| m.live_turn().citations.clone()),
@@ -1957,7 +1953,6 @@ fn message_view(
                 })
             })}
             {notice_view(message.degrade_reasons.clone(), message.guarded)}
-            {tool_cards_view(message.tool_results.clone())}
             {web_sources_button(message.citations.clone(), web_sources_open)}
             {(!cards.is_empty()).then(|| view! {
                 <ul class="chat-cite-cards chat-message-citations">
@@ -2088,12 +2083,14 @@ fn source_card_view(
     let preview = card.preview.clone();
     let href = card.href.clone();
     let doc_id = card.doc_id.clone();
+    let page = card.page;
     let tombstone = card.tombstone;
     let store = use_context::<ProjectStore>();
-    // 后端 doc_name 存的是文档 id；卡片名解析为资料列表里的真实文件名，
+    // 后端 doc_name 存的是文档 id；来源行解析为资料列表里的真实文件名，
     // 未命中（个人会话附件、列表未加载）回落原始标题。
     let doc_title = {
         let doc_id = doc_id.clone();
+        let i18n = use_i18n();
         move || {
             doc_id
                 .as_deref()
@@ -2107,10 +2104,29 @@ fn source_card_view(
                         .map(|doc| doc.file_name)
                 })
                 .filter(|name| !name.is_empty())
-                .unwrap_or_else(|| title.clone())
+                .unwrap_or_else(|| {
+                    // doc_name==doc_id 时后端给的是 UUID——显示「来源」不上屏序列号
+                    if Some(title.as_str()) == doc_id.as_deref() {
+                        i18n.t("chat.sourceLabel")
+                    } else {
+                        title.clone()
+                    }
+                })
         }
     };
+    // 标题行给可读摘录：取预览前段；空预览回落来源名。
+    let excerpt = preview
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
     let openable = open_source.is_some() && doc_id.is_some();
+    let source_line = move || {
+        let name = doc_title();
+        match page {
+            Some(p) => format!("{name} · {}", use_i18n().tf("chat.sourcePage", &[("page", &p.to_string())])),
+            None => name,
+        }
+    };
     view! {
         <li
             class=move || {
@@ -2125,10 +2141,10 @@ fn source_card_view(
         >
             <span class="chat-cite-card-seq">{seq}</span>
             <div class="chat-cite-card-body">
-                <div class="chat-cite-card-title">{doc_title}</div>
-                {(!preview.is_empty()).then(|| view! {
-                    <p class="chat-cite-card-preview">{preview}</p>
+                {(!excerpt.is_empty()).then(|| view! {
+                    <div class="chat-cite-card-title">{excerpt}</div>
                 })}
+                <div class="chat-cite-card-source">{source_line}</div>
                 {href.map(|href| view! {
                     <a class="chat-cite-card-link" href=href rel="noopener noreferrer" target="_blank">
                         {use_i18n().t("chat.openSource")}
@@ -2199,47 +2215,6 @@ fn notice_view(reasons: Vec<String>, guarded: bool) -> impl IntoView {
         <p class="chat-notice" data-testid="chat-degrade-notice" role="status" hidden=!show>
             {body}
         </p>
-    }
-}
-
-// 工具结果卡只呈工具名与状态：`data` 是原始检索载荷（可达十万字符），
-// 后端 done 事件本就按 internal/debug 剥离；持久化消息里残留的旧数据
-// 同样不应直出到答案下。
-fn tool_cards_view(results: Vec<serde_json::Value>) -> impl IntoView {
-    let cards: Vec<_> = results
-        .iter()
-        .map(|result| {
-            (
-                result
-                    .get("tool")
-                    .and_then(|value| value.as_str())
-                    .unwrap_or("tool")
-                    .to_string(),
-                result
-                    .get("status")
-                    .and_then(|value| value.as_str())
-                    .unwrap_or("ok")
-                    .to_string(),
-            )
-        })
-        .collect();
-    let empty = cards.is_empty();
-    view! {
-        <ul class="chat-tool-list" data-testid="tool-result-list" hidden=empty>
-            {cards
-                .into_iter()
-                .map(|(tool, status)| {
-                    view! {
-                        <li class="chat-tool-card" data-testid="tool-result-card">
-                            <header>
-                                <strong>{tool}</strong>
-                                <span>{status}</span>
-                            </header>
-                        </li>
-                    }
-                })
-                .collect_view()}
-        </ul>
     }
 }
 

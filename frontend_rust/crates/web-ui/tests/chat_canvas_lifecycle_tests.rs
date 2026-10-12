@@ -163,7 +163,6 @@ fn test_done_payload_commits_tool_degrade_and_guard() {
         .iter()
         .find(|message| message.role == MessageRole::Assistant)
         .expect("assistant message");
-    assert_eq!(assistant.tool_results.len(), 1);
     assert_eq!(assistant.degrade_reasons, vec!["no_retrieval_evidence"]);
     assert!(assistant.guarded);
 }
@@ -825,7 +824,6 @@ fn history_messages() -> Vec<ConversationMessage> {
             resume_state: None,
             activities: Vec::new(),
             citations: Vec::new(),
-            tool_results: Vec::new(),
             degrade_reasons: Vec::new(),
             guarded: false,
             created_at: "2026-09-04T00:00:00Z".to_string(),
@@ -843,7 +841,6 @@ fn history_messages() -> Vec<ConversationMessage> {
             resume_state: None,
             activities: Vec::new(),
             citations: vec![serde_json::json!({"doc_name": "手册"})],
-            tool_results: Vec::new(),
             degrade_reasons: Vec::new(),
             guarded: false,
             created_at: "2026-09-04T00:00:01Z".to_string(),
@@ -985,6 +982,80 @@ fn test_messages_from_wire_skips_unknown_roles() {
 }
 
 #[test]
+fn test_from_wire_repairs_doc_read_citation_identities() {
+    // 历史持久化消息：doc_read 的读窗 chunk_id 曾被错存为 doc_id/doc_name。
+    // 同消息 tool_results.data 仍带顶层 doc_id + chunks 坐标，from_wire 按映射回填。
+    let messages: Vec<ChatMessage> = serde_json::from_value(serde_json::json!([
+        {
+            "id": 3,
+            "session_id": "sess-1",
+            "role": "assistant",
+            "content": "结论见引用。",
+            "citations": [{
+                "citation_id": 1,
+                "doc_id": "ck-poisoned",
+                "chunk_id": "ck-poisoned",
+                "doc_name": "ck-poisoned",
+                "score": 1.0
+            }],
+            "tool_results": [{
+                "tool": "doc_read",
+                "version": "v1",
+                "status": "ok",
+                "data": {
+                    "doc_id": "doc-real",
+                    "offset": 10,
+                    "char_len": 15,
+                    "text": "AAAAABBBBBCCCCC",
+                    "chunks": [{
+                        "chunk_id": "ck-poisoned",
+                        "offset": 15,
+                        "len": 5,
+                        "source_locator": { "page": 24 }
+                    }]
+                }
+            }],
+            "created_at": "2026-09-04T00:00:02Z"
+        }
+    ]))
+    .unwrap();
+    let mapped = messages_from_wire(&messages);
+    assert_eq!(mapped.len(), 1);
+    let citation = &mapped[0].citations[0];
+    assert_eq!(citation["doc_id"], "doc-real");
+    assert_eq!(citation["doc_name"], "doc-real");
+    assert_eq!(citation["preview"], "BBBBB");
+    assert_eq!(citation["page"], 24);
+}
+
+#[test]
+fn test_from_wire_leaves_unmatched_citations_untouched() {
+    let messages: Vec<ChatMessage> = serde_json::from_value(serde_json::json!([
+        {
+            "id": 4,
+            "session_id": "sess-1",
+            "role": "assistant",
+            "content": "x",
+            "citations": [{
+                "citation_id": 2,
+                "doc_id": "doc-keep",
+                "chunk_id": "ck-other",
+                "doc_name": "原名.txt",
+                "preview": "已有预览",
+                "score": 1.0
+            }],
+            "created_at": "2026-09-04T00:00:03Z"
+        }
+    ]))
+    .unwrap();
+    let mapped = messages_from_wire(&messages);
+    let citation = &mapped[0].citations[0];
+    assert_eq!(citation["doc_id"], "doc-keep");
+    assert_eq!(citation["doc_name"], "原名.txt");
+    assert_eq!(citation["preview"], "已有预览");
+}
+
+#[test]
 fn test_default_model_role_is_quick_chat_and_workspace_is_agent() {
     let mut canvas = ChatCanvasModel::new();
     assert_eq!(canvas.manager().active.model_role, "quick_chat");
@@ -1115,7 +1186,6 @@ fn truncate_history_from_drops_target_and_later_messages() {
         resume_state: None,
         activities: Vec::new(),
         citations: Vec::new(),
-        tool_results: Vec::new(),
         degrade_reasons: Vec::new(),
         guarded: false,
         created_at: "2026-09-04T00:00:02Z".to_string(),
@@ -1133,7 +1203,6 @@ fn truncate_history_from_drops_target_and_later_messages() {
         resume_state: None,
         activities: Vec::new(),
         citations: Vec::new(),
-        tool_results: Vec::new(),
         degrade_reasons: Vec::new(),
         guarded: false,
         created_at: "2026-09-04T00:00:03Z".to_string(),

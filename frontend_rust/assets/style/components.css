@@ -117,7 +117,6 @@ select {
 .mkt-nav-link:hover,
 .chat-cite-card:hover,
 .chat-file-item:hover,
-.chat-tool-card:hover,
 summary:hover {
     border-color: var(--cos-border-strong);
     background: var(--cos-surface-hover);

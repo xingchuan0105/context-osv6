@@ -2111,6 +2111,10 @@
     "en": "Source",
     "zh": "来源"
   },
+  "chat.sourcePage": {
+    "en": "p. {page}",
+    "zh": "第 {page} 页"
+  },
   "chat.statusCancelled": {
     "en": "Stopped",
     "zh": "已停止"

@@ -1,7 +1,8 @@
 use contracts::{
-    chat::{AnswerBlock, ChatMessage},
+    chat::{AnswerBlock, ChatMessage, ToolResult},
     workspaces::{ChatSession, ConversationScopeKind},
 };
+use std::collections::HashMap;
 use web_sdk::ActivityEntry;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -20,7 +21,6 @@ pub struct ConversationMessage {
     /// 本轮过程活动（随消息落库，终态折叠条展开可见）
     pub activities: Vec<ActivityEntry>,
     pub citations: Vec<serde_json::Value>,
-    pub tool_results: Vec<serde_json::Value>,
     pub degrade_reasons: Vec<String>,
     pub guarded: bool,
     /// D4 续接游标：本轮检索降级收尾（截断/耗尽）时服务端在 turn_metadata
@@ -48,16 +48,14 @@ impl ConversationMessage {
             reasoning: None,
             thinking_secs: None,
             activities: Vec::new(),
-            citations: message
-                .citations
-                .iter()
-                .filter_map(|citation| serde_json::to_value(citation).ok())
-                .collect(),
-            tool_results: message
-                .tool_results
-                .iter()
-                .filter_map(|result| serde_json::to_value(result).ok())
-                .collect(),
+            citations: repair_citations(
+                message
+                    .citations
+                    .iter()
+                    .filter_map(|citation| serde_json::to_value(citation).ok())
+                    .collect(),
+                &message.tool_results,
+            ),
             degrade_reasons: Vec::new(),
             guarded: false,
             resume_state: message
@@ -69,6 +67,104 @@ impl ConversationMessage {
             created_at: message.created_at.clone(),
         })
     }
+}
+
+/// 历史消息修复：旧 turn 的 citation.doc_id 可能是 chunk_id 冒充的
+/// （doc_read chunks 无 doc_id 时的旧 fallback），preview/page 亦为空。
+/// 同消息 tool_results.data 含顶层 doc_id 与 chunks 正文坐标——
+/// 建 chunk_id→{doc_id,preview,page} 映射回填；新数据映射到同值，幂等。
+fn repair_citations(
+    citations: Vec<serde_json::Value>,
+    tool_results: &[ToolResult],
+) -> Vec<serde_json::Value> {
+    let mut by_chunk: HashMap<String, serde_json::Value> = HashMap::new();
+    for result in tool_results {
+        let Some(data) = result.data.as_ref() else {
+            continue;
+        };
+        let Some(doc) = data.get("doc_id").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        let Some(chunks) = data.get("chunks").and_then(|v| v.as_array()) else {
+            continue;
+        };
+        let base = data.get("offset").and_then(|v| v.as_i64()).unwrap_or(0);
+        let body = data.get("text").and_then(|v| v.as_str()).unwrap_or("");
+        for chunk in chunks {
+            let Some(id) = chunk.get("chunk_id").and_then(|v| v.as_str()) else {
+                continue;
+            };
+            let start = chunk.get("offset").and_then(|v| v.as_i64()).unwrap_or(0) - base;
+            let len = chunk.get("len").and_then(|v| v.as_i64()).unwrap_or(0);
+            let preview: String = if start >= 0 && len > 0 {
+                body.chars()
+                    .skip(start as usize)
+                    .take(len as usize)
+                    .take(200)
+                    .collect()
+            } else {
+                String::new()
+            };
+            let page = chunk
+                .get("source_locator")
+                .and_then(|l| l.get("page"))
+                .cloned()
+                .unwrap_or(serde_json::Value::Null);
+            by_chunk.insert(
+                id.to_string(),
+                serde_json::json!({"doc_id": doc, "preview": preview, "page": page}),
+            );
+        }
+    }
+    if by_chunk.is_empty() {
+        return citations;
+    }
+    citations
+        .into_iter()
+        .map(|mut citation| {
+            let Some(repair) = citation
+                .get("chunk_id")
+                .and_then(|v| v.as_str())
+                .and_then(|id| by_chunk.get(id))
+            else {
+                return citation;
+            };
+            if let Some(doc) = repair.get("doc_id").and_then(|v| v.as_str()) {
+                // doc_name 同样可能是毒化的旧 doc_id/读窗 id——回填真实文档 id，
+                // 由资料列表解析出文件名（解析不到时渲染层按「来源」回落）
+                let name_stale = citation
+                    .get("doc_name")
+                    .and_then(|v| v.as_str())
+                    .is_none_or(|name| {
+                        name.is_empty()
+                            || Some(name) == citation.get("doc_id").and_then(|v| v.as_str())
+                            || Some(name) == citation.get("chunk_id").and_then(|v| v.as_str())
+                    });
+                if name_stale {
+                    citation["doc_name"] = serde_json::json!(doc);
+                }
+                citation["doc_id"] = serde_json::json!(doc);
+            }
+            let empty_preview = citation
+                .get("preview")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .is_empty();
+            if empty_preview
+                && let Some(preview) = repair
+                    .get("preview")
+                    .and_then(|v| v.as_str())
+                    .filter(|p| !p.is_empty())
+            {
+                citation["preview"] = serde_json::json!(preview);
+            }
+            let missing_page = citation.get("page").is_none_or(|v| v.is_null());
+            if missing_page && let Some(page) = repair.get("page").filter(|p| !p.is_null()) {
+                citation["page"] = page.clone();
+            }
+            citation
+        })
+        .collect()
 }
 
 pub fn messages_from_wire(messages: &[ChatMessage]) -> Vec<ConversationMessage> {
@@ -184,7 +280,6 @@ impl ConversationManager {
             thinking_secs: None,
             activities: Vec::new(),
             citations: Vec::new(),
-            tool_results: Vec::new(),
             degrade_reasons: Vec::new(),
             guarded: false,
             resume_state: None,
@@ -202,7 +297,6 @@ impl ConversationManager {
         reasoning: Option<&str>,
         activities: Vec<ActivityEntry>,
         citations: Vec<serde_json::Value>,
-        tool_results: Vec<serde_json::Value>,
         degrade_reasons: Vec<String>,
         guarded: bool,
         message_id: Option<i64>,
@@ -221,7 +315,6 @@ impl ConversationManager {
             thinking_secs: None,
             activities,
             citations,
-            tool_results,
             degrade_reasons,
             guarded,
             resume_state,
