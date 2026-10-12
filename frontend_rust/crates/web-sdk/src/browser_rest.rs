@@ -335,6 +335,36 @@ impl BrowserRestClient {
         self.unavailable()
     }
 
+    pub async fn list_api_keys(
+        &self,
+        _workspace_id: &str,
+    ) -> Result<contracts::ApiKeyListResponse, TransportError> {
+        self.unavailable()
+    }
+
+    pub async fn create_api_key(
+        &self,
+        _workspace_id: &str,
+        _req: &contracts::CreateApiKeyRequest,
+    ) -> Result<contracts::CreateApiKeyResponse, TransportError> {
+        self.unavailable()
+    }
+
+    pub async fn revoke_api_key(
+        &self,
+        _workspace_id: &str,
+        _key_id: &str,
+    ) -> Result<(), TransportError> {
+        self.unavailable()
+    }
+
+    pub async fn mint_agent_token(
+        &self,
+        _ttl_minutes: Option<u32>,
+    ) -> Result<contracts::AgentTokenPayload, TransportError> {
+        self.unavailable()
+    }
+
     pub async fn get_share_analytics(
         &self,
         _workspace_id: &str,
@@ -1230,6 +1260,74 @@ impl BrowserRestClient {
         )
         .await?;
         Ok(())
+    }
+
+    pub async fn list_api_keys(
+        &self,
+        workspace_id: &str,
+    ) -> Result<contracts::ApiKeyListResponse, TransportError> {
+        crate::share_api::parse_api_key_list(
+            &wasm_request::get_bytes(
+                self,
+                &crate::share_api::api_keys_url(&self.base_url, workspace_id),
+            )
+            .await?,
+        )
+    }
+
+    pub async fn create_api_key(
+        &self,
+        workspace_id: &str,
+        req: &contracts::CreateApiKeyRequest,
+    ) -> Result<contracts::CreateApiKeyResponse, TransportError> {
+        let body = serde_json::to_vec(req).map_err(TransportError::from)?;
+        crate::share_api::parse_created_api_key(
+            &wasm_request::request_bytes(
+                self,
+                "POST",
+                &crate::share_api::api_keys_url(&self.base_url, workspace_id),
+                Some(&body),
+                Some("application/json"),
+                true,
+            )
+            .await?,
+        )
+    }
+
+    pub async fn revoke_api_key(
+        &self,
+        workspace_id: &str,
+        key_id: &str,
+    ) -> Result<(), TransportError> {
+        wasm_request::request_bytes(
+            self,
+            "DELETE",
+            &crate::share_api::api_key_url(&self.base_url, workspace_id, key_id),
+            None,
+            None,
+            true,
+        )
+        .await?;
+        Ok(())
+    }
+
+    pub async fn mint_agent_token(
+        &self,
+        ttl_minutes: Option<u32>,
+    ) -> Result<contracts::AgentTokenPayload, TransportError> {
+        let body = serde_json::to_vec(&contracts::AgentTokenRequest { ttl_minutes })
+            .map_err(TransportError::from)?;
+        crate::share_api::parse_agent_token(
+            &wasm_request::request_bytes(
+                self,
+                "POST",
+                &crate::share_api::agent_token_url(&self.base_url),
+                Some(&body),
+                Some("application/json"),
+                true,
+            )
+            .await?,
+        )
     }
 
     pub async fn get_share_analytics(

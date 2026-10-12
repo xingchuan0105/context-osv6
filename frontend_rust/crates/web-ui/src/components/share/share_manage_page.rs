@@ -189,7 +189,7 @@ fn trend_series(analytics: &ShareAnalyticsResponse, days: i64) -> Vec<(String, i
     series
 }
 
-/// 分享中心标签：link=链接与权限 / members=成员 / insights=访问洞察 / activity=活动。
+/// 分享中心标签：link=链接与权限 / members=成员 / insights=访问洞察 / activity=活动 / api=API 访问。
 /// 未知或缺失 tab 回落 link（拓扑 §3.6）。
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ShareTab {
@@ -197,6 +197,7 @@ enum ShareTab {
     Members,
     Insights,
     Activity,
+    Api,
 }
 
 fn parse_share_tab(raw: Option<&str>) -> ShareTab {
@@ -204,6 +205,7 @@ fn parse_share_tab(raw: Option<&str>) -> ShareTab {
         Some("members") => ShareTab::Members,
         Some("insights") => ShareTab::Insights,
         Some("activity") => ShareTab::Activity,
+        Some("api") => ShareTab::Api,
         _ => ShareTab::Link,
     }
 }
@@ -641,6 +643,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
             ("members", "shareCenter.tabs.members", ShareTab::Members),
             ("insights", "shareCenter.tabs.insights", ShareTab::Insights),
             ("activity", "shareCenter.tabs.activity", ShareTab::Activity),
+            ("api", "shareCenter.tabs.api", ShareTab::Api),
         ]
         .into_iter()
         .map(|(slug, key, tab)| {
@@ -686,6 +689,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                     ShareTab::Members => "members".to_string(),
                     ShareTab::Insights => "insights".to_string(),
                     ShareTab::Activity => "activity".to_string(),
+                    ShareTab::Api => "api".to_string(),
                     ShareTab::Link => "link".to_string(),
                 }
                 on:change=move |ev| {
@@ -697,6 +701,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                 <option value="members">{move || i18n.t("shareCenter.tabs.members")}</option>
                 <option value="insights">{move || i18n.t("shareCenter.tabs.insights")}</option>
                 <option value="activity">{move || i18n.t("shareCenter.tabs.activity")}</option>
+                <option value="api">{move || i18n.t("shareCenter.tabs.api")}</option>
             </select>
 
             <main class="settings-content">
@@ -970,6 +975,10 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                     }}
                 </section>
                 </Show>
+
+                <Show when=move || active_tab.get() == ShareTab::Api>
+                    <crate::components::share::api_access_panel::ApiAccessPanel workspace_id=workspace_id/>
+                </Show>
             </main>
         </div>
         </crate::components::shell::AppShell>
@@ -1019,6 +1028,7 @@ fn redirect_to_share_center(tab: ShareTab) -> impl IntoView {
         ShareTab::Activity => "activity",
         ShareTab::Insights => "insights",
         ShareTab::Members => "members",
+        ShareTab::Api => "api",
         ShareTab::Link => "link",
     };
     Effect::new(move |_| {

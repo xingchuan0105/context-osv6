@@ -6,6 +6,7 @@ pub mod app;
 pub mod auth;
 pub mod errors;
 pub mod components;
+pub mod docs;
 pub mod i18n;
 pub mod reducer;
 pub mod routes;

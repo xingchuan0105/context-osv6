@@ -2835,6 +2835,10 @@
     "en": "Report a bug",
     "zh": "报告问题"
   },
+  "feedback.kind.docs": {
+    "en": "Documentation",
+    "zh": "文档反馈"
+  },
   "feedback.kind.general": {
     "en": "General feedback",
     "zh": "一般意见"
@@ -2878,242 +2882,6 @@
   "gateRedirectingLogin": {
     "en": "Redirecting to sign in...",
     "zh": "正在跳转到登录页…"
-  },
-  "help.title": {
-    "en": "Help center",
-    "zh": "帮助中心"
-  },
-  "help.searchPlaceholder": {
-    "en": "Search help topics",
-    "zh": "搜索帮助主题"
-  },
-  "help.empty": {
-    "en": "No matching help topics",
-    "zh": "没有匹配的帮助主题"
-  },
-  "help.groupGuides": {
-    "en": "Guides",
-    "zh": "使用指南"
-  },
-  "help.groupIntegrations": {
-    "en": "Integrations",
-    "zh": "接入与集成"
-  },
-  "help.groupAccount": {
-    "en": "Account & terms",
-    "zh": "账户与条款"
-  },
-  "help.writeTitle": {
-    "en": "Long-form writing & prompts",
-    "zh": "长文与提示词编写"
-  },
-  "help.writeDesc": {
-    "en": "Section strategies, context feeding, and prompt tips for steadier retrieval and answers.",
-    "zh": "撰写长文的分段策略、上下文投喂方式，以及让检索与回答更稳定的提示词建议。"
-  },
-  "help.writeAction": {
-    "en": "Read the guide",
-    "zh": "阅读指引"
-  },
-  "help.faqTitle": {
-    "en": "FAQ",
-    "zh": "常见问题"
-  },
-  "help.faqDesc": {
-    "en": "Common questions about accounts, projects, sources, and sharing.",
-    "zh": "账号、项目、资料与分享的常见问题汇总。"
-  },
-  "help.faqAction": {
-    "en": "View FAQ",
-    "zh": "查看 FAQ"
-  },
-  "help.releaseTitle": {
-    "en": "Release notes",
-    "zh": "更新日志"
-  },
-  "help.releaseDesc": {
-    "en": "Feature changes and fixes in each release.",
-    "zh": "各版本的功能变化与修复记录。"
-  },
-  "help.releaseAction": {
-    "en": "See updates",
-    "zh": "查看更新"
-  },
-  "help.mcpTitle": {
-    "en": "MCP & agent access",
-    "zh": "MCP 与 Agent 接入"
-  },
-  "help.mcpDesc": {
-    "en": "Expose projects to external agents like Claude and Cursor via MCP: endpoints, auth, and the tool catalog.",
-    "zh": "把项目通过 MCP 暴露给 Claude、Cursor 等外部 Agent：端点、鉴权与工具目录说明。"
-  },
-  "help.mcpAction": {
-    "en": "Open MCP page",
-    "zh": "打开 MCP 接入页"
-  },
-  "help.apiAccessTitle": {
-    "en": "API access",
-    "zh": "API 接入"
-  },
-  "help.apiAccessDesc": {
-    "en": "Create keys per project and plug them into external agents like Cursor or Claude (MCP); agent-readable docs link back to the integration page.",
-    "zh": "为项目创建密钥，把项目接进 Cursor / Claude 等外接 Agent（MCP）；Agent 可读文档与集成页互链。"
-  },
-  "help.apiAccessAction": {
-    "en": "View setup",
-    "zh": "查看接入说明"
-  },
-  "help.apiAccessAgentsLink": {
-    "en": "Agent call examples",
-    "zh": "Agent 调用示例"
-  },
-  "help.compareTitle": {
-    "en": "Comparison",
-    "zh": "能力对比"
-  },
-  "help.compareDesc": {
-    "en": "How Context OS compares with common document-Q&A solutions.",
-    "zh": "Context OS 与常见文档问答方案的能力对比。"
-  },
-  "help.compareAction": {
-    "en": "See comparison",
-    "zh": "查看对比"
-  },
-  "help.pricingTitle": {
-    "en": "Plans & wallet top-up",
-    "zh": "套餐与钱包充值"
-  },
-  "help.pricingDesc": {
-    "en": "Compare plan capabilities and quotas; top up wallet balance for recharges and subscription payments.",
-    "zh": "对比各套餐的能力差异与配额，使用钱包余额完成充值与订阅支付。"
-  },
-  "help.pricingAction": {
-    "en": "View plans",
-    "zh": "查看套餐"
-  },
-  "help.usageLink": {
-    "en": "Usage & top-up",
-    "zh": "用量与充值"
-  },
-  "help.projectTitle": {
-    "en": "Projects & sources",
-    "zh": "项目与资料"
-  },
-  "help.projectDesc": {
-    "en": "Create projects, upload persistent sources and notes, and mint public read-only links from the share center.",
-    "zh": "创建项目、上传持久资料与笔记，并通过分享中心生成公开只读链接。"
-  },
-  "help.projectAction": {
-    "en": "Open chat",
-    "zh": "打开对话"
-  },
-  "help.sharesLink": {
-    "en": "Sharing",
-    "zh": "分享管理"
-  },
-  "help.legalTitle": {
-    "en": "Legal & terms",
-    "zh": "法律与条款"
-  },
-  "help.legalDesc": {
-    "en": "Terms of service, privacy policy, and open-source licenses.",
-    "zh": "服务条款、隐私政策与开源许可清单。"
-  },
-  "help.legalAction": {
-    "en": "All terms",
-    "zh": "全部条款"
-  },
-  "helpWrite.back": {
-    "en": "← Help center",
-    "zh": "← 返回帮助中心"
-  },
-  "helpWrite.pageTitle": {
-    "en": "Long-form and prompt writing tips · Context OS",
-    "zh": "长文与提示词编写建议 · Context OS"
-  },
-  "helpWrite.s1h": {
-    "en": "Long-form writing: structure and sections",
-    "zh": "长文写作：分段与结构"
-  },
-  "helpWrite.s1l1": {
-    "en": "Prefer heading hierarchies — headings are used as semantic boundaries by the chunker.",
-    "zh": "优先使用标题层级组织内容，标题会被切片器用作语义边界。"
-  },
-  "helpWrite.s1l2": {
-    "en": "Avoid mixing multiple topics in one paragraph; keep tables and lists atomic.",
-    "zh": "避免在一段中混杂多个主题；表格与清单尽量保持原子化。"
-  },
-  "helpWrite.s1l3": {
-    "en": "When referencing across sections, name the source section so answers can trace back.",
-    "zh": "跨章节引用时写明出处章节名，便于回答时回溯。"
-  },
-  "helpWrite.s1p": {
-    "en": "Chunk quality decides retrieval quality when you import long documents. Split by semantic units: one idea per paragraph, conclusion first, then reasoning and details.",
-    "zh": "长文导入项目时，切分质量直接决定检索效果。建议按语义单元分段：一个段落只讲一件事，段首先给结论，再展开论证与细节。"
-  },
-  "helpWrite.s2h": {
-    "en": "How to feed context",
-    "zh": "上下文投喂方式"
-  },
-  "helpWrite.s2l1": {
-    "en": "In-chat pasting suits one-off discussion; sources suit factual content you retrieve repeatedly.",
-    "zh": "会话内粘贴适合一次性讨论；资料适合反复检索的事实性内容。"
-  },
-  "helpWrite.s2l2": {
-    "en": "After uploading, use the right-side sources and notes rail to confirm chunks are ready.",
-    "zh": "上传后可用项目右侧资料与笔记轨确认切片是否就绪。"
-  },
-  "helpWrite.s2p": {
-    "en": "When pasting long text into a chat, give a one-line summary before the full text. For material you reuse, upload it as a project source instead of pasting it repeatedly.",
-    "zh": "对话中粘贴长文时，建议先给一句摘要再贴全文；长期使用的资料应上传到项目资料，而不是反复粘贴在会话里。"
-  },
-  "helpWrite.s3h": {
-    "en": "Prompt-writing tips",
-    "zh": "提示词编写建议"
-  },
-  "helpWrite.s3l1": {
-    "en": "Role and goal: the assistant's role and the outcome this task should reach.",
-    "zh": "角色与目标：说明助手扮演的角色与本次任务要达成的结果。"
-  },
-  "helpWrite.s3l2": {
-    "en": "Constraints and boundaries: what not to do, plus hard limits like length and language.",
-    "zh": "约束与边界：明确不要做什么、输出长度与语言等硬约束。"
-  },
-  "helpWrite.s3l3": {
-    "en": "Material and provenance: paste or point to the source passages to rely on.",
-    "zh": "素材与出处：粘贴或指明需要依据的资料片段。"
-  },
-  "helpWrite.s3l4": {
-    "en": "Output format: specify the structure (headings, lists, tables) so the result is usable directly.",
-    "zh": "输出格式：指定结构（如小标题、列表、表格）便于直接使用。"
-  },
-  "helpWrite.s3p": {
-    "en": "A stable prompt usually has four parts, in this order:",
-    "zh": "稳定的提示词通常包含四个部分，顺序建议如下："
-  },
-  "helpWrite.s3p2": {
-    "en": "Asking the model to restate key constraints before answering reduces drift. For factual answers, require citations and separate 'stated in sources' from 'model inference'.",
-    "zh": "让模型先复述关键约束再作答，可以显著减少跑题；对事实性答案，要求标注来源并区分「资料中提到」与「模型推断」。"
-  },
-  "helpWrite.s4h": {
-    "en": "Retrieval and answer quality checklist",
-    "zh": "检索与回答质量自查"
-  },
-  "helpWrite.s4l1": {
-    "en": "If an answer lacks grounding, check whether the sources were uploaded and indexed.",
-    "zh": "答案缺少依据时，检查资料是否已上传并完成索引。"
-  },
-  "helpWrite.s4l2": {
-    "en": "If retrieval drifts off-topic, add key terms from your sources to the question.",
-    "zh": "检索结果偏题时，尝试在问题中加入资料中的关键术语。"
-  },
-  "helpWrite.s4l3": {
-    "en": "When you need exact numbers, upload the original tables too — avoid letting the model fill in from memory.",
-    "zh": "需要精确数字时，把原始表格一并上传，避免模型凭印象补全。"
-  },
-  "helpWrite.title": {
-    "en": "Long-form and prompt writing tips",
-    "zh": "长文与提示词编写建议"
   },
   "home.seoBulletAgents": {
     "en": "External agents (MCP / API): mint per-project keys and connect the knowledge base to agents like Cursor or Claude over MCP or HTTP API.",
@@ -3286,6 +3054,10 @@
   "marketingChrome.login": {
     "en": "Log in",
     "zh": "登录"
+  },
+  "marketingChrome.menu": {
+    "en": "Menu",
+    "zh": "菜单"
   },
   "marketingChrome.navAria": {
     "en": "Marketing navigation",
@@ -5759,6 +5531,10 @@
     "en": "Analytics",
     "zh": "分析"
   },
+  "shareCenter.tabs.api": {
+    "en": "API access",
+    "zh": "API 访问"
+  },
   "shareCenter.tabs.insights": {
     "en": "Insights",
     "zh": "访问洞察"
@@ -7634,5 +7410,165 @@
   "chat.resumeQuery": {
     "zh": "继续",
     "en": "Continue"
+  },
+  "docsHelp.brand": {
+    "zh": "帮助中心",
+    "en": "Help Center"
+  },
+  "docsHelp.searchPlaceholder": {
+    "zh": "搜索文档…",
+    "en": "Search docs…"
+  },
+  "docsHelp.searchEmpty": {
+    "zh": "没有匹配的文档",
+    "en": "No matching docs"
+  },
+  "docsHelp.navMenu": {
+    "zh": "文档目录",
+    "en": "Docs menu"
+  },
+  "docsHelp.navAria": {
+    "zh": "帮助文档导航",
+    "en": "Help navigation"
+  },
+  "docsHelp.tocLabel": {
+    "zh": "本页目录",
+    "en": "On this page"
+  },
+  "docsHelp.returnTo": {
+    "zh": "回到",
+    "en": "Back to"
+  },
+  "docsHelp.signIn": {
+    "zh": "登录",
+    "en": "Sign in"
+  },
+  "docsHelp.homeTitle": {
+    "zh": "Context OS 帮助中心",
+    "en": "Context OS Help Center"
+  },
+  "docsHelp.homeSubtitle": {
+    "zh": "使用指南、接入文档与常见问题。",
+    "en": "Guides, integration docs and FAQ."
+  },
+  "docsHelp.startHere": {
+    "zh": "从这里开始",
+    "en": "Start here"
+  },
+  "docsHelp.stillNeedHelp": {
+    "zh": "仍需帮助",
+    "en": "Still need help"
+  },
+  "docsHelp.faqLink": {
+    "zh": "查看常见问题",
+    "en": "Browse the FAQ"
+  },
+  "docsHelp.section.start": {
+    "zh": "开始使用",
+    "en": "Getting started"
+  },
+  "docsHelp.section.chat": {
+    "zh": "对话",
+    "en": "Chat"
+  },
+  "docsHelp.section.project": {
+    "zh": "项目与资料",
+    "en": "Projects & sources"
+  },
+  "docsHelp.section.share": {
+    "zh": "分享",
+    "en": "Sharing"
+  },
+  "docsHelp.section.api": {
+    "zh": "接入与 API",
+    "en": "Integrations & API"
+  },
+  "docsHelp.section.billing": {
+    "zh": "套餐与计费",
+    "en": "Plans & billing"
+  },
+  "docsHelp.section.account": {
+    "zh": "账户与安全",
+    "en": "Account & security"
+  },
+  "docsHelp.section.troubleshoot": {
+    "zh": "故障排查",
+    "en": "Troubleshooting"
+  },
+  "docsHelp.section.reference": {
+    "zh": "参考",
+    "en": "Reference"
+  },
+  "docsHelp.notFoundTitle": {
+    "zh": "没有找到这篇文档",
+    "en": "Page not found"
+  },
+  "docsHelp.notFoundBody": {
+    "zh": "链接可能已失效，或这篇文档还没有发布。",
+    "en": "The link may be broken, or this doc is not published yet."
+  },
+  "docsHelp.backToHelp": {
+    "zh": "回到帮助中心",
+    "en": "Back to Help Center"
+  },
+  "docsHelp.updatedAt": {
+    "zh": "更新于",
+    "en": "Updated"
+  },
+  "docsHelp.copyPage": {
+    "zh": "复制页面",
+    "en": "Copy page"
+  },
+  "docsHelp.copied": {
+    "zh": "已复制",
+    "en": "Copied"
+  },
+  "docsHelp.viewMarkdown": {
+    "zh": "查看 .md",
+    "en": "View .md"
+  },
+  "docsHelp.untranslatedNotice": {
+    "zh": "本页暂无当前语言的译文，以下为原文。",
+    "en": "This page is not translated yet; showing the original."
+  },
+  "docsHelp.staleNotice": {
+    "zh": "译文可能略滞后于最新原文。",
+    "en": "This translation may lag behind the latest original."
+  },
+  "docsHelp.relatedTitle": {
+    "zh": "相关文档",
+    "en": "Related docs"
+  },
+  "docsHelp.prevLabel": {
+    "zh": "上一篇",
+    "en": "Previous"
+  },
+  "docsHelp.nextLabel": {
+    "zh": "下一篇",
+    "en": "Next"
+  },
+  "docsHelp.feedbackPrompt": {
+    "zh": "这篇文档有帮助吗？",
+    "en": "Was this page helpful?"
+  },
+  "docsHelp.feedbackAction": {
+    "zh": "反馈",
+    "en": "Feedback"
+  },
+  "docsHelp.releaseNotes": {
+    "zh": "发行说明",
+    "en": "Release notes"
+  },
+  "docsHelp.integrationsIndex": {
+    "zh": "客户端集成",
+    "en": "Client integrations"
+  },
+  "docsHelp.integrationsSub": {
+    "zh": "把项目知识库接进 Cursor、Claude 与任意 MCP 客户端。",
+    "en": "Connect a project to Cursor, Claude, or any MCP client."
+  },
+  "docsHelp.apiAccessLink": {
+    "zh": "先创建项目 API 密钥 →",
+    "en": "Create a project API key first →"
   }
 }

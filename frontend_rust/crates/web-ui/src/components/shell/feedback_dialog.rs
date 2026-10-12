@@ -6,10 +6,15 @@ use web_sdk::BrowserRestClient;
 
 /// D-FB feedback dialog: kind + message, submitted to `POST /api/v1/feedback`.
 #[component]
-pub fn FeedbackDialog(open: RwSignal<bool>) -> impl IntoView {
+pub fn FeedbackDialog(
+    open: RwSignal<bool>,
+    /// 帮助文档页传 `docs`，其余入口走 `general`。
+    #[prop(default = "general")]
+    default_kind: &'static str,
+) -> impl IntoView {
     let i18n = use_i18n();
     let token = expect_context::<RwSignal<String>>();
-    let kind = RwSignal::new("general".to_string());
+    let kind = RwSignal::new(default_kind.to_string());
     let message = RwSignal::new(String::new());
     let sending = RwSignal::new(false);
     let sent = RwSignal::new(false);
@@ -68,6 +73,9 @@ pub fn FeedbackDialog(open: RwSignal<bool>) -> impl IntoView {
                     >
                         <option value="general">{move || i18n.t("feedback.kind.general")}</option>
                         <option value="bug">{move || i18n.t("feedback.kind.bug")}</option>
+                        <Show when=move || default_kind == "docs">
+                            <option value="docs">{move || i18n.t("feedback.kind.docs")}</option>
+                        </Show>
                     </select>
                 </label>
                 <label class="feedback-field">

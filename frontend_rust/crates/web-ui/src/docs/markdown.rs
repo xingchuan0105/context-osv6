@@ -1,15 +1,24 @@
 use web_sdk::render_assistant_markdown;
 
-/// 法务 Markdown → (HTML, TOC)。与 Next `renderLegalMarkdown` 对齐：
+/// 文档 Markdown → (HTML, TOC)。法务页与帮助文共用：
 /// GFM 表格 + h2/h3 提取目录 + 标题注入 id（slug 规则：小写、空白转 `-`、保留 CJK）。
+#[derive(Clone, PartialEq)]
 pub struct TocEntry {
     pub id: String,
     pub text: String,
     pub depth: usize,
 }
 
-pub fn render_legal_markdown(markdown: &str) -> (String, Vec<TocEntry>) {
-    let html = render_assistant_markdown(markdown, &crate::i18n::t_now("chat.codeCopy"));
+pub fn render_doc_markdown(markdown: &str) -> (String, Vec<TocEntry>) {
+    render_doc_markdown_for(markdown, crate::i18n::active_locale())
+}
+
+/// 显式 locale 版：帮助文章按路由语言渲染，不受用户偏好影响。
+pub fn render_doc_markdown_for(
+    markdown: &str,
+    locale: crate::i18n::UiLocale,
+) -> (String, Vec<TocEntry>) {
+    let html = render_assistant_markdown(markdown, &crate::i18n::lookup(locale, "chat.codeCopy"));
     inject_heading_ids(&html)
 }
 
@@ -105,7 +114,7 @@ mod tests {
     #[test]
     fn injects_ids_and_builds_toc() {
         let md = "# 标题\n\n## 服务内容\n\n正文。\n\n### 费用与支付\n\n表格。\n\n## 服务内容\n\n重复标题。\n";
-        let (html, toc) = render_legal_markdown(md);
+        let (html, toc) = render_doc_markdown(md);
         assert!(html.contains("<h2 id=\"服务内容\">"));
         assert!(html.contains("<h3 id=\"费用与支付\">"));
         assert!(html.contains("<h2 id=\"服务内容-2\">"));

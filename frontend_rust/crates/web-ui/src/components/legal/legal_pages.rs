@@ -1,4 +1,4 @@
-use super::legal_markdown::{render_legal_markdown, TocEntry};
+use crate::docs::markdown::{render_doc_markdown, TocEntry};
 use crate::components::help::json_ld::{OrganizationJsonLd, SoftwareApplicationJsonLd};
 use crate::components::ui::{CosButton};
 use crate::components::shell::PublicSiteHeader;
@@ -138,7 +138,7 @@ pub fn strip_frontmatter(md: &str) -> String {
 }
 
 fn render_doc(md: &'static str) -> (String, Vec<TocEntry>) {
-    render_legal_markdown(&strip_frontmatter(md))
+    render_doc_markdown(&strip_frontmatter(md))
 }
 
 const TERMS_ZH_MD: &str = include_str!("../../../../../assets/legal/zh-CN/terms.md");
@@ -484,7 +484,7 @@ pub fn LegalProjectLicensePageView(locale: &'static str) -> impl IntoView {
 #[component]
 pub fn LegalThirdPartyPageView(locale: &'static str) -> impl IntoView {
     let en = locale == "en";
-    let (html, toc) = render_legal_markdown(THIRD_PARTY_MD);
+    let (html, toc) = render_doc_markdown(THIRD_PARTY_MD);
     let total = count_third_party_entries(THIRD_PARTY_MD);
     let generated = third_party_generated_date(THIRD_PARTY_MD);
     let (seo_title, seo_description, canonical) = if en {

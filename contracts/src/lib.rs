@@ -24,7 +24,10 @@ pub use agent_permissions::{
     PERM_WORKSPACE_LIST, USER_ROLE_ORG_ADMIN, WORKSPACE_KEY_DEFAULT_PERMISSIONS,
     normalize_api_key_permissions, user_role_grants_org_admin,
 };
-pub use auth::{AuthEnvelope, AuthPayload, AuthRuntimeCapabilitiesResponse, AuthUserDto};
+pub use auth::{
+    AgentTokenEnvelope, AgentTokenPayload, AgentTokenRequest, AuthEnvelope, AuthPayload,
+    AuthRuntimeCapabilitiesResponse, AuthUserDto,
+};
 pub use auth::{
     ChangePasswordRequest, ConfirmResetPasswordRequest, EmptyResponse, LoginRequest,
     NotificationRow, NotificationsResponse, RegisterRequest, SendResetCodeRequest,

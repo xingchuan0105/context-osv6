@@ -13,13 +13,7 @@ use crate::components::billing::{
 };
 use crate::components::chat::ChatCanvasModel;
 use crate::components::chat::chat_page::ChatPage;
-use crate::components::help::{
-    EnHelpApiAccessPage, EnHelpAgentApiPage, EnHelpComparePage, EnHelpFaqPage, HelpApiAccessPage,
-    HelpAgentApiPage, HelpComparePage, HelpFaqPage, HelpPage, HelpWritePage, ReleaseNotesPage,
-};
-use crate::components::integrations::{
-    IntegrationClaudeDesktopPage, IntegrationCursorPage, IntegrationIndexPage, IntegrationMcpPage,
-};
+use crate::components::help::{HelpDocPage, HelpHomePage};
 use crate::components::legal::{
     EnLegalCenterPage, EnLegalLicensesPage, EnLegalPrivacyPage, EnLegalProjectLicensePage,
     EnLegalTermsPage, EnLegalThirdPartyPage, LegalCenterPage, LegalLicensesPage, LegalPrivacyPage,
@@ -106,17 +100,18 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/admin/feedback") view=move || view!{<AdminFeedbackPage/>}.into_any()/>
                 <Route path=path!("/admin/audit-logs") view=move || view!{<AdminAuditLogsPage/>}.into_any()/>
                 <Route path=path!("/admin/feature-flags") view=move || view!{<AdminFeatureFlagsPage/>}.into_any()/>
-                <Route path=path!("/help") view=move || view!{<HelpPage/>}.into_any()/>
-                <Route path=path!("/help/write") view=move || view!{<HelpWritePage/>}.into_any()/>
-                <Route path=path!("/help/release-notes") view=move || view!{<ReleaseNotesPage/>}.into_any()/>
-                <Route path=path!("/help/faq") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><HelpFaqPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
-                <Route path=path!("/help/compare") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><HelpComparePage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
-                <Route path=path!("/help/api-access") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><HelpApiAccessPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
-                <Route path=path!("/help/api-access/agents") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><HelpAgentApiPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
-                <Route path=path!("/integrations") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><IntegrationIndexPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
-                <Route path=path!("/integrations/mcp") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><IntegrationMcpPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
-                <Route path=path!("/integrations/claude-desktop") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><IntegrationClaudeDesktopPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
-                <Route path=path!("/integrations/cursor") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout><IntegrationCursorPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
+                // 帮助族由清单驱动（ADR-0014）：/help + /help/:a(/:b) + /en 镜像；
+                // /integrations* 同样走清单（条目 path 即 canonical 契约）。
+                <Route path=path!("/help") view=move || view!{<HelpHomePage locale=crate::i18n::UiLocale::ZhCn/>}.into_any()/>
+                <Route path=path!("/help/:a") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::ZhCn/>}.into_any()/>
+                <Route path=path!("/help/:a/:b") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::ZhCn/>}.into_any()/>
+                <Route path=path!("/en/help") view=move || view!{<HelpHomePage locale=crate::i18n::UiLocale::En/>}.into_any()/>
+                <Route path=path!("/en/help/:a") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::En/>}.into_any()/>
+                <Route path=path!("/en/help/:a/:b") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::En/>}.into_any()/>
+                <Route path=path!("/integrations") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::ZhCn/>}.into_any()/>
+                <Route path=path!("/integrations/:client") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::ZhCn/>}.into_any()/>
+                <Route path=path!("/en/integrations") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::En/>}.into_any()/>
+                <Route path=path!("/en/integrations/:client") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::En/>}.into_any()/>
                 // ADR-0013：桌面公开面已下线；这两条曾被搜索引擎收录，保留跳转首页。
                 <Route path=path!("/desktop") view=move || view!{<leptos_router::components::Redirect path="/"/>}.into_any()/>
                 <Route path=path!("/en/desktop") view=move || view!{<leptos_router::components::Redirect path="/en"/>}.into_any()/>
@@ -129,10 +124,6 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/en") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHomePage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
                 <Route path=path!("/en/pricing") view=move || view!{<EnPricingPage/>}.into_any()/>
 
-                <Route path=path!("/en/help/faq") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHelpFaqPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
-                <Route path=path!("/en/help/compare") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHelpComparePage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
-                <Route path=path!("/en/help/api-access") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHelpApiAccessPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
-                <Route path=path!("/en/help/api-access/agents") view=move || { (|| view! { <crate::components::shell::public_layout::PublicLayout locale="en"><EnHelpAgentApiPage/></crate::components::shell::public_layout::PublicLayout> })().into_any() }/>
                 <Route path=path!("/en/legal") view=move || view!{<EnLegalCenterPage/>}.into_any()/>
                 <Route path=path!("/en/legal/terms") view=move || view!{<EnLegalTermsPage/>}.into_any()/>
                 <Route path=path!("/en/legal/privacy") view=move || view!{<EnLegalPrivacyPage/>}.into_any()/>

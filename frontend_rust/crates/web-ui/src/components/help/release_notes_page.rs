@@ -1,6 +1,4 @@
-use crate::components::icons::{Icon, IconView};
-use crate::components::shell::AppShell;
-use crate::i18n::{UiLocale, use_i18n};
+use crate::i18n::UiLocale;
 use leptos::prelude::*;
 
 /// D-REL release notes (Grok two-column: date rail | grouped entries).
@@ -14,6 +12,27 @@ pub struct ReleaseEntry {
 }
 
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
+    ReleaseEntry {
+        date: "2026-10-12",
+        group_zh: "帮助中心",
+        group_en: "Help center",
+        items_zh: &[
+            "帮助中心重做：所有帮助页统一为带左侧导航、面包屑、页内目录和上一篇/下一篇的文档版式，不再每页一套外框",
+            "帮助搜索升级为全文搜索：Ctrl/⌘+K 呼出，搜正文而不只搜卡片标题，支持上下键选择",
+            "帮助内容改由仓库 Markdown 驱动：每篇文章自动生成 .md 版本（如 /help/projects/upload.md），/llms.txt 由同一份清单生成，不再维护手写副本",
+            "文档覆盖面补齐：新增快速上手、个人对话与项目的区别、附件、引用、上传资料、分享计费、用量与费用、故障排查（资料失败/缺少依据/被拦截/余额）等 19 篇",
+            "修复语言切换断链：英文帮助页不再 404，缺译文章回退中文并提示；桌面客户端相关旧叙述全部移除",
+            "分享中心新增「API 访问」页签：创建工作区 API 密钥（明文仅显示一次）、生成 Agent 接入包、铸造短期令牌、撤销密钥",
+        ],
+        items_en: &[
+            "Help center rebuilt: every help page now shares one documentation layout with left navigation, breadcrumbs, an on-page TOC, and prev/next links — no more one-off shells",
+            "Help search is now full-text: press Ctrl/⌘+K, search article bodies not just card titles, and pick results with the arrow keys",
+            "Help content is driven by repo Markdown: every article gets a generated .md twin (e.g. /help/projects/upload.md) and /llms.txt is generated from the same manifest — no more hand-maintained copies",
+            "Coverage filled out: 19 articles including quickstart, personal chat vs projects, attachments, citations, uploading, sharing billing, usage and cost, and troubleshooting (failed sources, missing evidence, blocked prompts, balance)",
+            "Fixed language-switch dead links: English help pages no longer 404, untranslated articles fall back to Chinese with a notice, and all desktop-client copy is removed",
+            "New API access tab in the share center: create workspace API keys (plaintext shown once), generate an Agent Pack, mint short-lived tokens, and revoke keys",
+        ],
+    },
     ReleaseEntry {
         date: "2026-10-11",
         group_zh: "对话体验",
@@ -227,50 +246,46 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     },
 ];
 
+/// 帮助壳内渲染的发行说明正文（标题/导语 + 条目流）。
+/// locale 由路由前缀决定，与用户偏好无关。
 #[component]
-pub fn ReleaseNotesPage() -> impl IntoView {
-    let i18n = use_i18n();
+pub fn ReleaseNotesBody(locale: UiLocale) -> impl IntoView {
+    let t = move |key: &'static str| crate::i18n::lookup(locale, key);
+    let is_en = locale == UiLocale::En;
     view! {
-        <AppShell title=Signal::derive(move || i18n.t("releaseNotes.title"))>
-        <leptos_meta::Title text=move || i18n.t("pageTitle.releaseNotes")/>
-        <div class="help-shell" data-testid="release-notes-page">
-            <header class="help-header">
-                <crate::components::shell::BackToContext/>
-                <a href="/help" class="settings-back-link"><IconView kind=Icon::ArrowLeft size=14/>{move || i18n.t("releaseNotes.back")}</a>
-                <h1 class="help-title">{move || i18n.t("releaseNotes.title")}</h1>
-                <p class="help-subtitle">{move || i18n.t("releaseNotes.subtitle")}</p>
+        <leptos_meta::Title text=move || t("pageTitle.releaseNotes")/>
+        <article class="help-doc release-notes" data-testid="release-notes-page">
+            <header class="help-doc-head">
+                <h1>{t("releaseNotes.title")}</h1>
+                <p class="help-doc-lede">{t("releaseNotes.subtitle")}</p>
             </header>
             <main class="release-notes-list">
-                {move || {
-                    let is_en = i18n.locale.get() == UiLocale::En;
-                    RELEASE_NOTES
-                        .iter()
-                        .map(|entry| {
-                            let group = if is_en { entry.group_en } else { entry.group_zh };
-                            let items: Vec<&'static str> = if is_en {
-                                entry.items_en.to_vec()
-                            } else {
-                                entry.items_zh.to_vec()
-                            };
-                            view! {
-                                <section class="release-entry" data-testid="release-entry">
-                                    <div class="release-date">{entry.date}</div>
-                                    <div class="release-body">
-                                        <h2 class="release-group">{group}</h2>
-                                        <ul class="release-items">
-                                            {items
-                                                .into_iter()
-                                                .map(|item| view! { <li>{item}</li> })
-                                                .collect::<Vec<_>>()}
-                                        </ul>
-                                    </div>
-                                </section>
-                            }
-                        })
-                        .collect::<Vec<_>>()
-                }}
+                {RELEASE_NOTES
+                    .iter()
+                    .map(|entry| {
+                        let group = if is_en { entry.group_en } else { entry.group_zh };
+                        let items: Vec<&'static str> = if is_en {
+                            entry.items_en.to_vec()
+                        } else {
+                            entry.items_zh.to_vec()
+                        };
+                        view! {
+                            <section class="release-entry" data-testid="release-entry">
+                                <div class="release-date">{entry.date}</div>
+                                <div class="release-body">
+                                    <h2 class="release-group">{group}</h2>
+                                    <ul class="release-items">
+                                        {items
+                                            .into_iter()
+                                            .map(|item| view! { <li>{item}</li> })
+                                            .collect::<Vec<_>>()}
+                                    </ul>
+                                </div>
+                            </section>
+                        }
+                    })
+                    .collect::<Vec<_>>()}
             </main>
-        </div>
-        </AppShell>
+        </article>
     }
 }

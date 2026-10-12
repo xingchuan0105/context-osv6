@@ -456,3 +456,16 @@
 /* 访客分享页：资料标题芯片（点击填入建议问题） */
 .shared-source-chip { display: block; width: 100%; min-height: 32px; padding: 4px 10px; border: 1px solid var(--cos-border); border-radius: var(--cos-radius-pill); background: var(--cos-bg); color: var(--cos-text); font: inherit; font-size: var(--font-size-caption); text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shared-source-chip:hover { border-color: var(--cos-border-strong); background: var(--cos-surface-hover); }
+
+/* 分享中心 · API 访问页签 */
+.share-subhead { margin: 1.4rem 0 0.15rem; font-size: var(--font-size-body); font-weight: 500; color: var(--cos-text); }
+.api-create-form { display: grid; gap: 0.5rem; max-width: 26rem; }
+.api-perm { display: flex; align-items: center; gap: 0.4rem; font-size: var(--font-size-body); color: var(--cos-text); }
+.api-key-list { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.api-key-row { justify-content: space-between; }
+.api-new-key { margin: 0.75rem 0; padding: 0.75rem 1rem; border: 1px solid var(--cos-border); border-radius: var(--cos-radius); background: var(--cos-surface); display: grid; gap: 0.45rem; }
+.api-key-plain { display: block; padding: 0.5rem 0.65rem; border: 1px solid var(--cos-border); border-radius: var(--cos-radius); background: var(--cos-bg); font-size: var(--font-size-caption); word-break: break-all; user-select: all; }
+.api-pack-preview pre { margin: 0.4rem 0 0; padding: 0.6rem 0.75rem; border: 1px solid var(--cos-border); border-radius: var(--cos-radius); background: var(--cos-bg); font-size: var(--font-size-caption); overflow-x: auto; }
+.api-advanced { display: grid; gap: 0.3rem; justify-items: start; }
+.api-docs-links { margin: 1rem 0 0; font-size: var(--font-size-caption); color: var(--cos-text-muted); }
+.api-docs-links a { color: var(--cos-accent); }

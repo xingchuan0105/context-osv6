@@ -45,6 +45,49 @@ pub fn members_url(base_url: &str, workspace_id: &str) -> String {
     )
 }
 
+pub fn api_keys_url(base_url: &str, workspace_id: &str) -> String {
+    format!(
+        "{}/api/v1/workspaces/{}/api-keys",
+        trim_base_url(base_url),
+        encode_path_segment(workspace_id)
+    )
+}
+
+pub fn api_key_url(base_url: &str, workspace_id: &str, key_id: &str) -> String {
+    format!(
+        "{}/{}",
+        api_keys_url(base_url, workspace_id),
+        encode_path_segment(key_id)
+    )
+}
+
+/// agent-token 挂在 /api/auth 下（不在 /api/v1）。
+pub fn agent_token_url(base_url: &str) -> String {
+    format!("{}/api/auth/agent-token", trim_base_url(base_url))
+}
+
+pub fn parse_api_key_list(body: &[u8]) -> Result<contracts::ApiKeyListResponse, TransportError> {
+    serde_json::from_slice(body).map_err(TransportError::from)
+}
+
+pub fn parse_created_api_key(body: &[u8]) -> Result<contracts::CreateApiKeyResponse, TransportError> {
+    serde_json::from_slice(body).map_err(TransportError::from)
+}
+
+/// agent-token 走 { success, data, error } 信封（与 auth 路由一致）。
+pub fn parse_agent_token(body: &[u8]) -> Result<contracts::AgentTokenPayload, TransportError> {
+    let env: contracts::AgentTokenEnvelope =
+        serde_json::from_slice(body).map_err(TransportError::from)?;
+    if !env.success {
+        return Err(TransportError::Unavailable(
+            env.error
+                .or(env.message)
+                .unwrap_or_else(|| "agent token mint failed".to_string()),
+        ));
+    }
+    env.data.ok_or(TransportError::EmptyBody)
+}
+
 pub fn shared_kb_url(base_url: &str, token: &str) -> String {
     format!(
         "{}/api/shared/kb/{}",

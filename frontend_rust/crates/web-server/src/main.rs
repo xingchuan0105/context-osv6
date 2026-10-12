@@ -16,11 +16,11 @@ async fn healthz() -> &'static str {
     "ok"
 }
 
-/// E4.4 抓取协议静态文本路由（public/ 在部署产物中不落盘，走 app 层）。
+/// llms.txt 由文档清单生成（ADR-0014），与帮助页/.md twin 同一事实源。
 async fn llms_txt() -> impl axum::response::IntoResponse {
     (
         [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
-        include_str!("../../../assets/site/llms.txt"),
+        web_ui::docs::llms_txt(),
     )
 }
 
@@ -40,12 +40,17 @@ async fn third_party_notices_md() -> impl axum::response::IntoResponse {
     )
 }
 
-/// 集成页 markdown twin：/integrations/{slug}.md 给 agent 直接抓取。
-/// 与 HTML 页共用 IntegrationDoc 数据源；noindex 防搜索引擎分流。
-fn integration_doc_md(slug: &str) -> axum::response::Response {
+/// 文档 markdown twin：{path}.md 给 agent 直接抓取，与页面同源（清单源文件）。
+/// noindex 防搜索引擎分流；en 路径取译文，无译文回退 zh 源文件。
+fn doc_markdown(doc: &'static web_ui::docs::DocEntry, en: bool) -> axum::response::Response {
     use axum::response::IntoResponse;
-    match web_ui::components::help::public_content::integration_doc(slug) {
-        Some(doc) => (
+    let source = if en {
+        doc.en.or(doc.zh)
+    } else {
+        doc.zh.or(doc.en)
+    };
+    match source {
+        Some(md) => (
             [
                 (header::CONTENT_TYPE, HeaderValue::from_static("text/markdown; charset=utf-8")),
                 (
@@ -53,7 +58,7 @@ fn integration_doc_md(slug: &str) -> axum::response::Response {
                     HeaderValue::from_static("noindex"),
                 ),
             ],
-            web_ui::components::help::public_content::doc_to_markdown(doc),
+            md,
         )
             .into_response(),
         None => axum::http::StatusCode::NOT_FOUND.into_response(),
@@ -96,7 +101,7 @@ async fn main() {
                 .precompressed_br(),
         );
 
-    let app = Router::new()
+    let mut app = Router::new()
         .route("/healthz", get(healthz))
         .route("/llms.txt", get(llms_txt))
         .route("/baidu_verify_codeva-THd6TRYMwv.html", get(baidu_verify))
@@ -104,17 +109,22 @@ async fn main() {
             "/legal/third-party-notices.md",
             get(third_party_notices_md),
         )
-        .route("/integrations/mcp.md", get(|| async { integration_doc_md("mcp") }))
-        .route(
-            "/integrations/cursor.md",
-            get(|| async { integration_doc_md("cursor") }),
-        )
-        .route(
-            "/integrations/claude-desktop.md",
-            get(|| async { integration_doc_md("claude-desktop") }),
-        )
         .nest_service("/pkg", pkg)
-        .nest_service("/style", style)
+        .nest_service("/style", style);
+
+    // 每篇有源文档的条目注册 {path}.md 与 /en{path}.md（清单驱动，单源）。
+    for doc in web_ui::docs::DOCS {
+        if doc.zh.is_none() && doc.en.is_none() {
+            continue;
+        }
+        let md_path = format!("{}.md", doc.path);
+        let en_md_path = format!("/en{}.md", doc.path);
+        app = app
+            .route(&md_path, get(move || async move { doc_markdown(doc, false) }))
+            .route(&en_md_path, get(move || async move { doc_markdown(doc, true) }));
+    }
+
+    let app = app
         .leptos_routes(&leptos_options, routes, {
             let options = leptos_options.clone();
             move || shell(options.clone())

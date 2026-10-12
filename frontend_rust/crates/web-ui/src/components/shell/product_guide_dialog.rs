@@ -88,7 +88,7 @@ pub fn ProductGuideDialog(open: RwSignal<bool>) -> impl IntoView {
                     <li><a href=dest::SHARES on:click=move |_| open.set(false)>{i18n.t("accountMenu.shares")}</a></li>
                     <li><a href=dest::USAGE on:click=move |_| open.set(false)>{i18n.t("accountMenu.usage")}</a></li>
                     <li><a href=dest::MCP on:click=move |_| open.set(false)>{i18n.t("productGuide.graph.api")}</a></li>
-                    <li><a href=dest::HELP on:click=move |_| open.set(false)>{i18n.t("productGuide.fullHelp")}</a></li>
+                    <li><a href="/help/getting-started/quickstart" on:click=move |_| open.set(false)>{i18n.t("productGuide.fullHelp")}</a></li>
                 </ul>
             }
             .into_any(),

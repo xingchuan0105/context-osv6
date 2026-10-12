@@ -82,6 +82,32 @@ pub struct AuthRuntimeCapabilitiesResponse {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EmptyResponse {}
 
+/// `POST /api/v1/auth/agent-token`：为 agent/CLI 签发短时用户 JWT。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AgentTokenRequest {
+    #[serde(default)]
+    pub ttl_minutes: Option<u32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AgentTokenPayload {
+    pub token: String,
+    pub expires_at: String,
+    pub ttl_minutes: u32,
+    pub token_kind: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AgentTokenEnvelope {
+    pub success: bool,
+    #[serde(default)]
+    pub data: Option<AgentTokenPayload>,
+    #[serde(default)]
+    pub error: Option<String>,
+    #[serde(default)]
+    pub message: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NotificationRow {
     pub id: String,

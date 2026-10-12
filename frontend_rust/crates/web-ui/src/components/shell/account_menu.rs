@@ -176,13 +176,14 @@ pub fn AccountMenu() -> impl IntoView {
                             </CosMenuItem>
                             <Show when=move || help_flyout.get()>
                                 <div class="app-menu-flyout" role="menu" data-testid="account-help-menu">
-                                    <CosMenuItem icon=Icon::Help href=dest::HELP test_id="account-help-link" on_click=Callback::new(move |_| close_menu.run(Some(())))>
+                                    // 帮助族按界面语言走 /en 镜像（PRODUCT_IA §5.5）。
+                                    <CosMenuItem icon=Icon::Help href=Signal::derive(move || if i18n.locale.get() == crate::i18n::UiLocale::En { "/en/help".to_string() } else { dest::HELP.to_string() }) test_id="account-help-link" on_click=Callback::new(move |_| close_menu.run(Some(())))>
                                         {move || i18n.t("accountMenu.helpCenter")}
                                     </CosMenuItem>
-                                    <CosMenuItem icon=Icon::Globe href=dest::MCP test_id="account-mcp-link" on_click=Callback::new(move |_| close_menu.run(Some(())))>
+                                    <CosMenuItem icon=Icon::Globe href=Signal::derive(move || if i18n.locale.get() == crate::i18n::UiLocale::En { "/en/integrations/mcp".to_string() } else { dest::MCP.to_string() }) test_id="account-mcp-link" on_click=Callback::new(move |_| close_menu.run(Some(())))>
                                         {move || i18n.t("accountMenu.mcp")}
                                     </CosMenuItem>
-                                    <CosMenuItem icon=Icon::File href=dest::RELEASE_NOTES test_id="account-release-notes-link" on_click=Callback::new(move |_| close_menu.run(Some(())))>
+                                    <CosMenuItem icon=Icon::File href=Signal::derive(move || if i18n.locale.get() == crate::i18n::UiLocale::En { "/en/help/release-notes".to_string() } else { dest::RELEASE_NOTES.to_string() }) test_id="account-release-notes-link" on_click=Callback::new(move |_| close_menu.run(Some(())))>
                                         {move || i18n.t("accountMenu.releaseNotes")}
                                     </CosMenuItem>
                                     <CosMenuItem icon=Icon::Compass test_id="account-guide-item" on_click=Callback::new(move |_| {

@@ -291,3 +291,17 @@ product footer. */
 .chat-workspace-link:hover {
     color: var(--cos-text);
 }
+
+/* 营销页头：登录态返回链接 + 窄屏菜单 */
+.mkt-nav-toggle { display: none; }
+.mkt-return-link { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; color: var(--cos-text); }
+@media (max-width: 768px) {
+    .mkt-nav-toggle { display: inline-flex; }
+    .mkt-chrome-nav { display: none; }
+    .mkt-chrome-nav.open {
+        display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem;
+        position: absolute; top: 52px; left: 0; right: 0; z-index: 60;
+        padding: 12px 16px 16px; background: var(--cos-surface); border-bottom: 1px solid var(--cos-border);
+    }
+    .mkt-chrome { position: relative; }
+}

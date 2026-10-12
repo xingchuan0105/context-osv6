@@ -1,3 +1,4 @@
+pub mod api_access_panel;
 pub mod invite_page;
 pub mod share_manage_page;
 pub mod share_shell;

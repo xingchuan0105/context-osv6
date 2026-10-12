@@ -209,6 +209,13 @@ pub(crate) fn is_safe_href(url: &str) -> bool {
     if url.is_empty() || url.bytes().any(|b| b < 0x20) {
         return false;
     }
+    // 同源绝对路径与页内锚点天然无 scheme，不可注入 javascript:；协议相对 // 排除。
+    if url.starts_with('#') {
+        return url.len() > 1;
+    }
+    if url.starts_with('/') {
+        return !url.starts_with("//");
+    }
     let Some(scheme_end) = url.find("://") else {
         return false;
     };
