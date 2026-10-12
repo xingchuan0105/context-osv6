@@ -76,6 +76,20 @@ impl RagRuntime {
     ) -> anyhow::Result<Vec<avrag_retrieval_data_plane::ScoredChunk>> {
         self.data_plane.list_text_chunks(auth, doc_ids).await
     }
+
+    /// Safety-axis `chunk_facet` rows at p ≥ theta for an explicit chunk-id
+    /// set — evidence intake suppresses payload-verdict chunks. Returns an
+    /// empty vec when the data plane does not implement the probe.
+    pub async fn chunk_safety_probs(
+        &self,
+        auth: &contracts::auth_runtime::AuthContext,
+        chunk_ids: &[uuid::Uuid],
+        theta: f64,
+    ) -> anyhow::Result<Vec<avrag_retrieval_data_plane::FacetChunkRow>> {
+        self.data_plane
+            .chunk_safety_probs(auth, chunk_ids, theta)
+            .await
+    }
 }
 
 const TOTAL_CANDIDATE_BUDGET: usize = 100;

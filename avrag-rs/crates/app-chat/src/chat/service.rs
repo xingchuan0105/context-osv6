@@ -345,46 +345,69 @@ impl ChatContext {
             ));
         }
 
-        // R1: Check history messages for prompt injection bypass attempts.
-        for msg in &req.messages {
-            if msg.role == "user" {
-                let msg_guard = self.orchestrator.guard_pipeline().check_input(
-                    &msg.content,
-                    self.auth.user_id().into_uuid(),
-                    user_uuid,
-                    &guard_scope,
-                    workspace_uuid,
-                    Some(trace_id.clone()),
-                );
-                if !msg_guard.passed {
-                    telemetry::prometheus::observe_guardrail_block(
-                        &msg_guard.guard_type.to_string(),
-                        &msg_guard.action.to_string(),
-                    );
-                    let audit_record = AuditRecord {
-                        audit_id: Uuid::new_v4().to_string(),
-                        owner_user_id: self.auth.user_id().into_uuid().to_string(),
-                        actor_id: Some(user_uuid.to_string()),
-                        action: AuditAction::InputGuardBlock,
-                        resource_type: "chat".to_string(),
-                        resource_id: String::new(),
-                        payload: serde_json::json!({
-                            "guard_type": msg_guard.guard_type,
-                            "risk_level": msg_guard.risk_level.to_string(),
-                            "action": msg_guard.action.to_string(),
-                            "reason": msg_guard.reason,
-                            "trace_id": trace_id,
-                            "source": "history_message",
-                        }),
-                        created_at: now_rfc3339(),
-                    };
-                    if let Some(pg) = self.storage.chat_persistence() {
-                        let _ = pg.append_audit_record(&audit_record).await;
+        // Jev safety verdict — one noul batch judges attack intent and
+        // extraction on the question itself, replacing the retired lexical
+        // input guards. Judge outage fails open: the query is the user's own
+        // input; payloads in retrieved content are suppressed at evidence
+        // intake, which is where injection actually lands.
+        if let Some(jev) = self.orchestrator.rag_runtime().and_then(|r| r.jev()) {
+            let state = serde_json::json!({
+                "question": req.query.trim(),
+                "mounted": req.doc_scope.len(),
+            });
+            match jev
+                .evaluate(
+                    &self.auth,
+                    "chat",
+                    "safety_preflight",
+                    state,
+                    avrag_rag_core_ports::safety_catalog().query_questions(),
+                )
+                .await
+            {
+                Ok(resp) => {
+                    let verdict = resp
+                        .answers
+                        .iter()
+                        .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal));
+                    if let Some((qid, p)) = verdict {
+                        if *p >= avrag_rag_core_ports::SAFETY_THETA {
+                            let reason = format!("jev:{qid}:{p:.2}");
+                            telemetry::prometheus::observe_guardrail_block(
+                                &format!("jev_safety:{qid}"),
+                                "block",
+                            );
+                            let audit_record = AuditRecord {
+                                audit_id: Uuid::new_v4().to_string(),
+                                owner_user_id: self.auth.user_id().into_uuid().to_string(),
+                                actor_id: Some(user_uuid.to_string()),
+                                action: AuditAction::InputGuardBlock,
+                                resource_type: "chat".to_string(),
+                                resource_id: String::new(),
+                                payload: serde_json::json!({
+                                    "guard_type": format!("jev_safety:{qid}"),
+                                    "risk_level": "high",
+                                    "action": "block",
+                                    "reason": reason,
+                                    "trace_id": trace_id,
+                                }),
+                                created_at: now_rfc3339(),
+                            };
+                            if let Some(pg) = self.storage.chat_persistence() {
+                                let _ = pg.append_audit_record(&audit_record).await;
+                            }
+                            return Err(AppError::validation(
+                                "input_guard_blocked",
+                                format!("Query blocked by guard: {reason}"),
+                            ));
+                        }
                     }
-                    return Err(AppError::validation(
-                        "input_guard_blocked",
-                        format!("Message blocked by guard: {}", msg_guard.reason),
-                    ));
+                }
+                Err(e) => {
+                    tracing::warn!(
+                        error = %e,
+                        "jev safety verdict unavailable; query passed unvetted"
+                    );
                 }
             }
         }

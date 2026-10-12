@@ -1,10 +1,10 @@
 //! Jev facet compile stage (ADR-0012, spec §2.2).
 //!
-//! Judging unit is the body chunk: one System One call carries all 34 `noul`
-//! questions; raw probabilities persist unthresholded to `chunk_facet`, and
-//! `doc_facet` is rebuilt by the data plane as MAX(p). Fail-stop: any Jev or
-//! storage error fails the ingestion task — there is no lexical-only
-//! degraded path.
+//! Judging unit is the body chunk: one System One call carries 34 topic +
+//! 3 safety `noul` questions; raw probabilities persist unthresholded to
+//! `chunk_facet`, and `doc_facet` is rebuilt by the data plane as MAX(p).
+//! Fail-stop: any Jev or storage error fails the ingestion task — there is
+//! no lexical-only degraded path.
 //!
 //! Re-ingest reuse: a chunk whose (body_offset, body_len, text_sha256) matches
 //! a prior `chunk_facet` row reuses its judgments without a Jev call.
@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use avrag_llm::{JevClient, JevError, NoulQuestion, TenantContext, UsageObserver};
-use avrag_rag_core_ports::facet_catalog;
+use avrag_rag_core_ports::{facet_catalog, safety_catalog};
 use avrag_retrieval_data_plane::{
     ChunkFacetWrite, DocumentFacetBatch, FacetJudgment, FacetReuseRow,
 };
@@ -157,7 +157,11 @@ pub(crate) async fn stage_compile_facets(
             "facet catalog parsed zero labels from facet-labels.md",
         ));
     }
-    let questions = catalog.facet_questions();
+    let mut questions = catalog.facet_questions();
+    // Safety axis rides the same System One call: 34 topic + 3 payload
+    // questions per chunk, one request — payload verdicts persist to
+    // chunk_facet like any other axis and are consumed at evidence intake.
+    questions.extend(safety_catalog().chunk_questions());
     let question_count = questions.len();
 
     // `prior_facets` was fetched upstream of the index replace (its chunk

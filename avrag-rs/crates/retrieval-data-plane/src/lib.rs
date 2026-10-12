@@ -421,6 +421,19 @@ pub trait RetrievalReadPort: Send + Sync {
         Ok(Vec::new())
     }
 
+    /// Safety probe: `chunk_facet` safety-axis rows with p ≥ theta for the
+    /// given chunk ids — evidence intake suppresses chunks a payload
+    /// verdict fired on. Chunk-id keyed (not scope-keyed): the caller holds
+    /// the exact evidence set.
+    async fn chunk_safety_probs(
+        &self,
+        _auth: &AuthContext,
+        _chunk_ids: &[Uuid],
+        _theta: f64,
+    ) -> anyhow::Result<Vec<FacetChunkRow>> {
+        Ok(Vec::new())
+    }
+
     /// Per-label document frequency (chunk count with p ≥ theta) in scope —
     /// idf denominators for route soft-match scoring.
     async fn facet_label_counts(

@@ -4,13 +4,13 @@
 //!
 //! # Guards
 //!
-//! - **Input Guards**: Prompt injection, privilege escalation, scope enforcement
+//! - **Input Guards**: workspace scope enforcement (structural). Lexical
+//!   attack detection is retired — the Jev `safety` axis judges attack intent
+//!   at chat preflight and payload chunks at evidence intake.
 //! - **Output Guards**: Prompt leak detection, PII scrubbing
 
 pub mod input;
 pub mod output;
-
-pub use input::INJECTION_SUBSTRINGS;
 
 use contracts::chat::{DegradeReason, DegradeTraceItem, GuardReport, GuardResult};
 use uuid::Uuid;
@@ -67,14 +67,6 @@ impl GuardPipeline {
         }
 
         GuardResult::pass("input:all")
-    }
-
-    /// Lightweight content check — only runs the prompt_injection guard.
-    ///
-    /// Useful for sanitizing tool results / snippets where a full `InputGuardContext`
-    /// (owner_user_id, user_id, doc_scope, etc.) is not available.
-    pub fn check_content(&self, text: &str, trace_id: Option<String>) -> Option<GuardResult> {
-        self.input.check_content(text, trace_id)
     }
 
     /// Run all output guards against the synthesizer response.
@@ -172,8 +164,11 @@ mod tests {
         assert!(result.passed);
     }
 
+    /// Attack-wording queries now pass the input guards untouched — attack
+    /// intent is the Jev safety verdict's job at chat preflight; what remains
+    /// here is only the structural scope contract.
     #[test]
-    fn test_guard_pipeline_check_input_blocks_sql_injection() {
+    fn test_guard_pipeline_check_input_passes_attack_wording() {
         let pipeline = GuardPipeline::new();
         let owner_user_id = Uuid::new_v4();
         let user_id = Uuid::new_v4();
@@ -183,6 +178,23 @@ mod tests {
             user_id,
             &[],
             None,
+            Some("test-trace".into()),
+        );
+        assert!(result.passed);
+    }
+
+    #[test]
+    fn test_guard_pipeline_check_input_blocks_scope_violation() {
+        let pipeline = GuardPipeline::new();
+        let owner_user_id = Uuid::new_v4();
+        let user_id = Uuid::new_v4();
+        let foreign = Uuid::new_v4();
+        let result = pipeline.check_input(
+            "summarize my docs",
+            owner_user_id,
+            user_id,
+            &[Uuid::new_v4().to_string()],
+            Some(foreign),
             Some("test-trace".into()),
         );
         assert!(!result.passed);

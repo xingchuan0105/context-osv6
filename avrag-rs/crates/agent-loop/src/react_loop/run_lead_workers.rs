@@ -9,6 +9,7 @@
 //! - Telemetry: PackGate outcomes, plan usage, brief rejects
 
 use std::panic::AssertUnwindSafe;
+use std::sync::Arc;
 use std::time::Instant;
 
 use avrag_llm::ChatMessage;
@@ -965,6 +966,8 @@ impl ReActLoop {
         let evidence = evidence_from_tool_results(&results, 0);
         let n = evidence.len();
         let tool_ok = count_tool_ok(&results);
+        // doc_read windows carry traversal (non-indexed) ids — no chunk_facet
+        // verdict exists for them; the lexical scorer inside the gate covers.
         let traversal_complete = !failed && offset >= total_chars;
         let mut gaps = if traversal_complete {
             String::new()
@@ -996,7 +999,7 @@ impl ReActLoop {
             gaps,
             tool_ok_count: 0,
         };
-        let (pack, gate) = apply_pack_gate(pack, tool_ok, Some("rag"));
+        let (pack, gate) = apply_pack_gate(pack, tool_ok, Some("rag"), &Default::default());
         let pack_json = serde_json::to_string_pretty(&pack).unwrap_or_else(|_| "{}".into());
 
         crate::progress::emit_work_fact(
@@ -1153,6 +1156,8 @@ impl ReActLoop {
         let evidence = evidence_from_tool_results(&tool_results, alias_offset);
         let n = evidence.len();
         let tool_ok = count_tool_ok(&tool_results);
+        let safety_suppressed =
+            jev_safety_suppressed(self.deps.rag_runtime.as_ref(), auth, &evidence).await;
         let pack = EvidencePack {
             schema_version: "evidence_pack_v1".into(),
             sub_task_id: brief.sub_task.id.clone(),
@@ -1166,7 +1171,7 @@ impl ReActLoop {
             gaps: worker_pack_gaps(n, nested.is_err(), budget_hit),
             tool_ok_count: 0,
         };
-        let (pack, gate) = apply_pack_gate(pack, tool_ok, Some("rag"));
+        let (pack, gate) = apply_pack_gate(pack, tool_ok, Some("rag"), &safety_suppressed);
         let pack_json = serde_json::to_string_pretty(&pack).unwrap_or_else(|_| "{}".into());
 
         tracing::info!(
@@ -1299,7 +1304,7 @@ impl ReActLoop {
             },
             tool_ok_count: 0,
         };
-        let (pack, gate) = apply_pack_gate(pack, tool_ok, Some("web"));
+        let (pack, gate) = apply_pack_gate(pack, tool_ok, Some("web"), &Default::default());
         let pack_json = serde_json::to_string_pretty(&pack).unwrap_or_else(|_| "{}".into());
 
         tracing::info!(
@@ -1375,7 +1380,7 @@ fn empty_panic_outcome(channel: &str, sub_task_id: &str) -> WorkerOutcome {
         gaps: format!("{channel}_worker_panic"),
         tool_ok_count: 0,
     };
-    let (pack, gate) = apply_pack_gate(pack, 0, Some(channel));
+    let (pack, gate) = apply_pack_gate(pack, 0, Some(channel), &Default::default());
     let pack_json = serde_json::to_string_pretty(&pack).unwrap_or_else(|_| "{}".into());
     WorkerOutcome {
         pack,
@@ -1783,6 +1788,34 @@ fn worker_pack_gaps(n_evidence: usize, sac_error: bool, budget_hit: bool) -> Str
         parts.push("budget_exhausted:traversal_incomplete");
     }
     parts.join(";")
+}
+
+/// Chunks whose Jev safety-axis verdict fired (p ≥ SAFETY_THETA) — evidence
+/// intake suppresses them on the verdict alone. Best-effort: no runtime or
+/// a probe error yields an empty set, and the lexical scorer in
+/// `apply_pack_gate` remains the last resort for unprovenanced content.
+async fn jev_safety_suppressed(
+    rag_runtime: Option<&Arc<avrag_rag_core::RagRuntime>>,
+    auth: &contracts::auth_runtime::AuthContext,
+    evidence: &[EvidenceItem],
+) -> std::collections::HashSet<uuid::Uuid> {
+    let Some(runtime) = rag_runtime else {
+        return Default::default();
+    };
+    let ids: Vec<uuid::Uuid> = evidence
+        .iter()
+        .filter_map(|e| uuid::Uuid::parse_str(&e.provenance).ok())
+        .collect();
+    match runtime
+        .chunk_safety_probs(auth, &ids, avrag_rag_core_ports::SAFETY_THETA)
+        .await
+    {
+        Ok(rows) => rows.into_iter().map(|r| r.chunk_id).collect(),
+        Err(e) => {
+            tracing::warn!(error = %e, "jev safety probe failed; evidence unvetted by facet verdicts");
+            Default::default()
+        }
+    }
 }
 
 // BM25 is AND semantics (lexical.rs: one zero-hit term zeroes the whole

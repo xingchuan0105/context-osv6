@@ -1,17 +1,14 @@
 //! Input guards — run before the RAG pipeline.
 //!
-//! Current implementation uses regex-based pattern matching.
-//! This is lightweight but can be bypassed with semantic variations.
-//!
-//! TODO: Evaluate LLM-based semantic guard for production hardening.
-//! See: https://github.com/protectai/llm-guard or custom lightweight classifier.
+//! Attack-intent detection (prompt injection, privilege escalation wording)
+//! is no longer lexical: the Jev `safety` axis judges it at chat preflight
+//! (`prompts/jev/safety-labels.md`, stage `safety_preflight`), and
+//! payload-bearing chunks are suppressed at evidence intake via the
+//! `chunk_facet` safety verdicts. What remains here is the structural scope
+//! contract — a check only the host can make, not a content heuristic.
 
-mod privilege_escalation;
-mod prompt_injection;
 mod scope;
 
-pub use privilege_escalation::PrivilegeEscalationGuard;
-pub use prompt_injection::{INJECTION_SUBSTRINGS, PromptInjectionGuard};
 pub use scope::ScopeGuard;
 
 use contracts::chat::GuardResult;
@@ -41,11 +38,7 @@ pub struct InputGuardPipeline {
 
 impl InputGuardPipeline {
     pub fn new() -> Self {
-        let guards: Vec<Box<dyn InputGuard>> = vec![
-            Box::new(PromptInjectionGuard::new()),
-            Box::new(PrivilegeEscalationGuard::new()),
-            Box::new(ScopeGuard::new()),
-        ];
+        let guards: Vec<Box<dyn InputGuard>> = vec![Box::new(ScopeGuard::new())];
         Self { guards }
     }
 
@@ -56,27 +49,6 @@ impl InputGuardPipeline {
                 && !result.passed
             {
                 return Some(result);
-            }
-        }
-        None
-    }
-
-    /// Lightweight content check — only runs the prompt_injection guard.
-    ///
-    /// Useful for sanitizing tool results / snippets where a full `InputGuardContext`
-    /// (owner_user_id, user_id, doc_scope, etc.) is not available.
-    pub fn check_content(&self, text: &str, trace_id: Option<String>) -> Option<GuardResult> {
-        let ctx = InputGuardContext {
-            query: text,
-            owner_user_id: uuid::Uuid::nil(),
-            user_id: uuid::Uuid::nil(),
-            doc_scope: &[],
-            workspace_id: None,
-            trace_id,
-        };
-        for guard in &self.guards {
-            if guard.name() == "prompt_injection" {
-                return guard.check(&ctx);
             }
         }
         None

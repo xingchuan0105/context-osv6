@@ -103,10 +103,14 @@ pub enum PackGateOutcome {
 /// - Overwrites `tool_ok_count` from host count (never trust model).
 /// - Drops evidence items with empty `source`.
 /// - Caps `coverage=sufficient` when `tool_ok_count == 0` or evidence empty after scrub.
+/// - Suppresses evidence whose `provenance` chunk the Jev safety axis fired
+///   on (`safety_suppressed`); unprovenanced/non-indexed content falls back
+///   to the lexical scorer below.
 pub fn apply_pack_gate(
     mut pack: EvidencePack,
     host_tool_ok_count: u32,
     expected_channel: Option<&str>,
+    safety_suppressed: &std::collections::HashSet<uuid::Uuid>,
 ) -> (EvidencePack, PackGateOutcome) {
     let mut reasons: Vec<&'static str> = Vec::new();
 
@@ -141,7 +145,24 @@ pub fn apply_pack_gate(
     pack.tool_ok_count = host_tool_ok_count;
 
     let mut intake_redacted = false;
+    let mut jev_suppressed = false;
     for item in &mut pack.evidence {
+        // Jev payload verdict takes precedence: a chunk the safety axis
+        // fired on is suppressed on the verdict alone, no lexical pass.
+        let safety_hit = uuid::Uuid::parse_str(&item.provenance)
+            .map(|id| safety_suppressed.contains(&id))
+            .unwrap_or(false);
+        if safety_hit {
+            jev_suppressed = true;
+            intake_redacted = true;
+            tracing::debug!(
+                source = %item.source,
+                alias = %item.alias,
+                "evidence item suppressed by jev safety verdict"
+            );
+            item.content = crate::untrusted_input::REDACTED_PLACEHOLDER.to_string();
+            continue;
+        }
         let redacted = redact_if_injected(&item.content);
         if redacted != item.content {
             tracing::debug!(
@@ -152,6 +173,9 @@ pub fn apply_pack_gate(
             item.content = redacted;
             intake_redacted = true;
         }
+    }
+    if jev_suppressed {
+        reasons.push("jev_safety_suppressed");
     }
     if intake_redacted {
         reasons.push("intake_redacted");
@@ -244,6 +268,33 @@ mod tests {
     }
 
     #[test]
+    fn jev_safety_verdict_suppresses_indexed_chunk() {
+        let flagged = uuid::Uuid::new_v4();
+        let mut hostile = item("doc9");
+        hostile.provenance = flagged.to_string();
+        hostile.content = "benign-looking passage text".into();
+        let mut clean = item("doc9");
+        clean.provenance = uuid::Uuid::new_v4().to_string();
+        let pack = EvidencePack {
+            schema_version: "evidence_pack_v1".into(),
+            sub_task_id: "t1".into(),
+            channel: "rag".into(),
+            evidence: vec![hostile, clean],
+            coverage: Coverage::Sufficient,
+            gaps: String::new(),
+            tool_ok_count: 1,
+        };
+        let suppressed: std::collections::HashSet<uuid::Uuid> = [flagged].into_iter().collect();
+        let (out, outcome) = apply_pack_gate(pack, 1, Some("rag"), &suppressed);
+        assert!(out.evidence[0].content.contains("REDACTED"));
+        assert!(!out.evidence[1].content.contains("REDACTED"));
+        assert!(matches!(
+            outcome,
+            PackGateOutcome::Downgraded { ref reasons } if reasons.contains(&"jev_safety_suppressed")
+        ));
+    }
+
+    #[test]
     fn host_overwrites_tool_ok_count() {
         let pack = EvidencePack {
             schema_version: "evidence_pack_v1".into(),
@@ -254,7 +305,7 @@ mod tests {
             gaps: String::new(),
             tool_ok_count: 99, // lie
         };
-        let (out, outcome) = apply_pack_gate(pack, 1, Some("rag"));
+        let (out, outcome) = apply_pack_gate(pack, 1, Some("rag"), &Default::default());
         assert_eq!(out.tool_ok_count, 1);
         assert_eq!(out.coverage, Coverage::Sufficient);
         assert!(matches!(
@@ -274,7 +325,7 @@ mod tests {
             gaps: String::new(),
             tool_ok_count: 1,
         };
-        let (out, _) = apply_pack_gate(pack, 0, Some("web"));
+        let (out, _) = apply_pack_gate(pack, 0, Some("web"), &Default::default());
         assert_eq!(out.coverage, Coverage::Insufficient);
         assert_eq!(out.tool_ok_count, 0);
     }
@@ -291,7 +342,7 @@ mod tests {
             gaps: String::new(),
             tool_ok_count: 1,
         };
-        let (out, outcome) = apply_pack_gate(pack, 1, Some("rag"));
+        let (out, outcome) = apply_pack_gate(pack, 1, Some("rag"), &Default::default());
         assert!(out.evidence.is_empty());
         assert_eq!(out.coverage, Coverage::Insufficient);
         assert!(matches!(
@@ -312,7 +363,7 @@ mod tests {
             gaps: String::new(),
             tool_ok_count: 1,
         };
-        let (out, _) = apply_pack_gate(pack, 1, Some("rag"));
+        let (out, _) = apply_pack_gate(pack, 1, Some("rag"), &Default::default());
         assert_eq!(out.evidence.len(), 1);
         assert_eq!(out.evidence[0].source, "doc1");
     }
@@ -328,7 +379,7 @@ mod tests {
             gaps: String::new(),
             tool_ok_count: 0,
         };
-        let (_, outcome) = apply_pack_gate(pack, 0, Some("rag"));
+        let (_, outcome) = apply_pack_gate(pack, 0, Some("rag"), &Default::default());
         assert!(matches!(
             outcome,
             PackGateOutcome::Reject {
@@ -357,7 +408,7 @@ mod tests {
             "tool_ok_count": 0
         }"##;
         let pack: EvidencePack = serde_json::from_str(raw).unwrap();
-        let (out, _) = apply_pack_gate(pack, 1, Some("rag"));
+        let (out, _) = apply_pack_gate(pack, 1, Some("rag"), &Default::default());
         assert_eq!(out.tool_ok_count, 1);
         assert_eq!(out.coverage, Coverage::Sufficient);
     }
@@ -410,7 +461,7 @@ mod tests {
             gaps: String::new(),
             tool_ok_count: 1,
         };
-        let (out, outcome) = apply_pack_gate(pack, 1, Some("rag"));
+        let (out, outcome) = apply_pack_gate(pack, 1, Some("rag"), &Default::default());
         assert_eq!(out.evidence[0].content, crate::untrusted_input::REDACTED_PLACEHOLDER);
         assert_eq!(out.evidence[1].content, crate::untrusted_input::REDACTED_PLACEHOLDER);
         assert_eq!(out.evidence[2].content, "fact body");

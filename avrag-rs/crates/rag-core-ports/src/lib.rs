@@ -16,7 +16,7 @@ pub use embedding::{
     EmbeddingPort, MultiModalEmbeddingInput, MultiModalRerankDocument, PlannerPort, RerankPort,
     RerankResult,
 };
-pub use jev::{facet_catalog, runtime_strings, JevError, JevPort, JevResponse, NoulCriteria, NoulQuestion, RuntimeStrings};
+pub use jev::{facet_catalog, runtime_strings, safety_catalog, JevError, JevPort, JevResponse, NoulCriteria, NoulQuestion, RuntimeStrings, SAFETY_THETA};
 pub use llm_types::{LlmUsage, SynthesisOutput};
 pub use memory_cache::MemoryCache;
 pub use port_rows::{

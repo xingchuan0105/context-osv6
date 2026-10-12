@@ -243,6 +243,62 @@ impl PgvectorDataPlane {
             .collect())
     }
 
+    /// Safety probe: safety-axis rows at p ≥ theta for an explicit chunk-id
+    /// set — evidence intake holds the ids; no document scope needed.
+    pub(crate) async fn chunk_safety_probs_impl(
+        &self,
+        auth: &AuthContext,
+        chunk_ids: &[Uuid],
+        theta: f64,
+    ) -> anyhow::Result<Vec<FacetChunkRow>> {
+        if chunk_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let owner = owner_uuid(auth);
+        let rows = sqlx::query_as::<
+            _,
+            (
+                Uuid,
+                Uuid,
+                String,
+                String,
+                f32,
+                Option<i64>,
+                Option<i64>,
+            ),
+        >(
+            r#"
+            SELECT f.chunk_id, f.doc_id, f.axis, f.label, f.p,
+                   f.body_offset, f.body_len
+            FROM chunk_facet f
+            WHERE f.owner_user_id = $1
+              AND f.chunk_id = ANY($2)
+              AND f.axis = 'safety'
+              AND f.p >= $3
+            "#,
+        )
+        .bind(owner)
+        .bind(chunk_ids)
+        .bind(theta as f32)
+        .fetch_all(&mut *self.tenant_tx(owner).await?)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(
+                |(chunk_id, doc_id, axis, label, p, body_offset, body_len)| FacetChunkRow {
+                    chunk_id,
+                    doc_id,
+                    axis,
+                    label,
+                    p,
+                    body_offset,
+                    body_len,
+                    head: None,
+                },
+            )
+            .collect())
+    }
+
     /// Per-label document frequency at theta — idf denominators for route
     /// scoring. Numerator comes from `count_text_chunks` over the same scope.
     pub(crate) async fn facet_label_counts_impl(

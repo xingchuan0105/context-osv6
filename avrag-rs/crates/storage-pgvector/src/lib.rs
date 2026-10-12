@@ -98,6 +98,15 @@ impl RetrievalReadPort for PgvectorDataPlane {
         self.facet_chunk_rows_impl(auth, labels, theta, doc_ids).await
     }
 
+    async fn chunk_safety_probs(
+        &self,
+        auth: &AuthContext,
+        chunk_ids: &[Uuid],
+        theta: f64,
+    ) -> anyhow::Result<Vec<FacetChunkRow>> {
+        self.chunk_safety_probs_impl(auth, chunk_ids, theta).await
+    }
+
     async fn facet_label_counts(
         &self,
         auth: &AuthContext,

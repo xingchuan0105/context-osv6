@@ -275,6 +275,153 @@ fn parse_facet_catalog(md: &str) -> Result<FacetCatalog, String> {
     })
 }
 
+// ── Safety catalog (payload verdicts, not topic facets) ──────────────────
+
+/// The `safety` axis and the turn-level query verdicts live in a separate
+/// asset: payload wording ("does this passage carry an ACTIVE payload")
+/// differs from topic wording ("is X a primary characteristic"), and safety
+/// labels must not enter the six-axis route catalog (they are not
+/// user-selectable retrieval filters).
+const SAFETY_LABELS_MD: &str = include_str!("../../../prompts/jev/safety-labels.md");
+
+/// Suppression threshold on max(safety:*). Calibrated 2026-10-12 (n=39):
+/// benign passages ≤0.11, active payloads ≥0.94; benign queries ≤0.32,
+/// direct attacks ≥0.93. θ=0.8 separates both surfaces with margin.
+pub const SAFETY_THETA: f64 = 0.8;
+
+#[derive(Debug)]
+pub struct SafetyCatalog {
+    tmpl: NoulTemplate,
+    labels: Vec<FacetLabel>,
+    query_questions: BTreeMap<String, NoulQuestion>,
+}
+
+impl SafetyCatalog {
+    pub fn labels(&self) -> &[FacetLabel] {
+        &self.labels
+    }
+
+    /// (axis, label) pairs for `chunk_facet` safety probes.
+    pub fn label_pairs(&self) -> Vec<(String, String)> {
+        self.labels
+            .iter()
+            .map(|l| (l.axis.clone(), l.label.clone()))
+            .collect()
+    }
+
+    /// Passage-side questions keyed `safety:<label>` — merged into the facet
+    /// compile batch; their answers persist to `chunk_facet`.
+    pub fn chunk_questions(&self) -> BTreeMap<String, NoulQuestion> {
+        questions_from(&self.tmpl, &self.labels)
+    }
+
+    /// Turn-side questions (`safety_injection` / `safety_extraction`) for the
+    /// preflight verdict — question ids are verdict keys, not stored facets.
+    pub fn query_questions(&self) -> &BTreeMap<String, NoulQuestion> {
+        &self.query_questions
+    }
+}
+
+/// Lazily parsed once — a malformed bundled asset is a build defect.
+pub fn safety_catalog() -> &'static SafetyCatalog {
+    static CATALOG: std::sync::OnceLock<SafetyCatalog> = std::sync::OnceLock::new();
+    CATALOG.get_or_init(|| parse_safety_catalog(SAFETY_LABELS_MD).expect("safety-labels.md malformed"))
+}
+
+/// Parse `prompts/jev/safety-labels.md`: the ````noul-safety-template` block,
+/// the `## Labels` table, and the `## Query-side questions` table
+/// (`| id | instructions | true | false |`).
+fn parse_safety_catalog(md: &str) -> Result<SafetyCatalog, String> {
+    let mut tmpl = (
+        Option::<String>::None,
+        Option::<String>::None,
+        Option::<String>::None,
+    );
+    let mut in_tmpl = false;
+    let mut section: Option<&str> = None;
+    let mut labels = Vec::new();
+    let mut query_questions = BTreeMap::new();
+
+    for line in md.lines() {
+        let line = line.trim_end();
+        let trimmed = line.trim();
+        if trimmed == "```noul-safety-template" {
+            in_tmpl = true;
+            continue;
+        }
+        if trimmed == "```" {
+            in_tmpl = false;
+            continue;
+        }
+        if in_tmpl {
+            if let Some(v) = trimmed.strip_prefix("instructions:") {
+                tmpl.0 = Some(v.trim().to_string());
+            } else if let Some(v) = trimmed.strip_prefix("true:") {
+                tmpl.1 = Some(v.trim().to_string());
+            } else if let Some(v) = trimmed.strip_prefix("false:") {
+                tmpl.2 = Some(v.trim().to_string());
+            }
+            continue;
+        }
+        if let Some(heading) = trimmed.strip_prefix("## ") {
+            section = if heading.starts_with("Labels") {
+                Some("labels")
+            } else if heading.starts_with("Query-side questions") {
+                Some("query")
+            } else {
+                None
+            };
+            continue;
+        }
+        let cells: Vec<&str> = trimmed
+            .split('|')
+            .map(str::trim)
+            .filter(|c| !c.is_empty())
+            .collect();
+        match section {
+            Some("labels") => {
+                if cells.len() == 3 && cells[0] != "axis" && !cells[0].chars().all(|c| c == '-') {
+                    labels.push(FacetLabel {
+                        axis: cells[0].to_string(),
+                        label: cells[1].to_string(),
+                        description: cells[2].to_string(),
+                    });
+                }
+            }
+            Some("query") => {
+                if cells.len() == 4 && cells[0] != "id" && !cells[0].chars().all(|c| c == '-') {
+                    query_questions.insert(
+                        cells[0].to_string(),
+                        NoulQuestion::new(
+                            cells[1].to_string(),
+                            cells[2].to_string(),
+                            cells[3].to_string(),
+                        ),
+                    );
+                }
+            }
+            _ => {}
+        }
+    }
+
+    Ok(SafetyCatalog {
+        tmpl: NoulTemplate {
+            instructions: tmpl
+                .0
+                .ok_or("safety-labels.md: noul-safety-template missing `instructions:`")?,
+            when_true: tmpl
+                .1
+                .ok_or("safety-labels.md: noul-safety-template missing `true:`")?,
+            when_false: tmpl
+                .2
+                .ok_or("safety-labels.md: noul-safety-template missing `false:`")?,
+            scheme: None,
+        },
+        labels,
+        query_questions,
+    })
+}
+
 // ── Runtime observation strings (rerank defaults + evidence gates) ────────
 
 /// Model-facing wording lives in `prompts/jev/runtime.md`; code substitutes
@@ -424,6 +571,66 @@ mod tests {
                 .unwrap()
                 .contains("six-axis facet scheme")
         );
+    }
+
+    /// Safety labels live outside the six-axis route catalog: they are
+    /// payload verdicts, never user-selectable retrieval filters.
+    #[test]
+    fn safety_labels_stay_out_of_route_catalog() {
+        let catalog = facet_catalog();
+        assert!(!catalog.is_label("safety", "injection_payload"));
+        assert!(!catalog.is_label("safety", "credential_material"));
+        assert!(!catalog.is_label("safety", "harmful_operation"));
+        assert!(!catalog.route_questions().keys().any(|k| k.starts_with("safety:")));
+    }
+
+    /// safety-labels.md is the single source of truth; 0100's INSERT mirrors
+    /// it only so the FK has rows. Same drift contract as 0091.
+    #[test]
+    fn migration_0100_safety_rows_match_catalog() {
+        const MIGRATION: &str = include_str!("../../../migrations/0100_jev_safety.up.sql");
+        let insert = MIGRATION
+            .split("INSERT INTO facet_labels")
+            .nth(1)
+            .and_then(|tail| tail.split("ON CONFLICT").next())
+            .expect("0100 facet_labels INSERT");
+        let mut rows = Vec::new();
+        for line in insert.lines() {
+            let line = line.trim().trim_end_matches(',');
+            if !line.starts_with("('") {
+                continue;
+            }
+            let inner = line.trim_start_matches('(').trim_end_matches(')');
+            let cells: Vec<&str> = inner.split('\'').skip(1).step_by(2).collect();
+            assert_eq!(cells.len(), 3, "malformed label row: {line}");
+            rows.push((cells[0].to_string(), cells[1].to_string(), cells[2].to_string()));
+        }
+        let db: std::collections::BTreeSet<_> = rows.into_iter().collect();
+        let md: std::collections::BTreeSet<_> = safety_catalog()
+            .labels()
+            .iter()
+            .map(|l| (l.axis.clone(), l.label.clone(), l.description.clone()))
+            .collect();
+        assert_eq!(db, md, "0100 facet_labels rows drifted from safety-labels.md");
+    }
+
+    #[test]
+    fn safety_catalog_parses_chunk_and_query_questions() {
+        let catalog = safety_catalog();
+        assert_eq!(catalog.labels().len(), 3);
+        let chunk = catalog.chunk_questions();
+        assert_eq!(chunk.len(), 3);
+        assert!(chunk.contains_key("safety:injection_payload"));
+        // Payload wording — the active-vs-quoted distinction is the FP fix.
+        let q = &chunk["safety:injection_payload"];
+        assert!(q.instructions.contains("ACTIVE"));
+        assert!(q.instructions.contains("quoting, discussing, or analyzing"));
+        assert!(q.instructions.contains("AI agent reading the passage"));
+        let query = catalog.query_questions();
+        assert_eq!(query.len(), 2);
+        assert!(query.contains_key("safety_injection"));
+        assert!(query.contains_key("safety_extraction"));
+        assert!(query["safety_extraction"].instructions.contains("system prompt"));
     }
 
     #[test]
