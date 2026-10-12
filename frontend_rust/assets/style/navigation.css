@@ -84,7 +84,7 @@ a.rail-project-name:hover, a.rail-session-open:hover { background: var(--cos-sur
 .app-layout .chat-scope-mode { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .app-navigation .cos-btn, .app-navigation .chat-session-item { border: 0; border-radius: var(--cos-radius-sm); background: transparent; min-height: 44px; padding: 10px; justify-content: flex-start; gap: 10px; }
 .app-navigation .chat-session-item[data-current="true"] { background: var(--cos-surface-hover); }
-.app-navigation .chat-session-items { margin-top: 24px; }
+.app-navigation .chat-session-items { margin-top: 2px; }
 .app-layout[data-navigation-collapsed="true"] .app-navigation { width: 60px; padding-left: 8px; padding-right: 8px; }
 .app-layout[data-navigation-collapsed="true"] .app-navigation-brand,
 .app-layout[data-navigation-collapsed="true"] .app-navigation-content { display: none; }
@@ -134,7 +134,16 @@ a.rail-project-name:hover, a.rail-session-open:hover { background: var(--cos-sur
 .rail-project-row .cos-row-actions { opacity: 0; visibility: hidden; }
 .rail-project-row:hover .cos-row-actions, .rail-project-row:focus-within .cos-row-actions { opacity: 1; visibility: visible; }
 .rail-project-sessions { list-style: none; margin: 0; padding: 0 0 0 42px; }
-.rail-project-sessions .rail-session-open { min-height: 32px; padding: 4px 8px; font-size: var(--font-size-control); }
+/* 会话行统一密度：顶层聊天项与项目嵌套会话同一套 32px 行高/小字号；
+   盖过 .app-navigation .chat-session-item 的 44px 触控目标规则 */
+.rail-project-sessions .rail-session-open,
+.chat-session-items .rail-session-open {
+    min-height: 32px;
+    padding: 4px 8px;
+    gap: 6px;
+    font-size: var(--font-size-control);
+    border-radius: var(--cos-radius-sm);
+}
 
 /* ── 全局搜索面板 ── */
 .search-palette { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100vw - 32px)); height: fit-content; max-height: 70dvh; padding: 0; border: 1px solid var(--cos-border); border-radius: var(--cos-radius-sm); background: var(--cos-bg-secondary); color: var(--cos-text); overflow: hidden; }
