@@ -330,6 +330,9 @@ pub struct IntegrationsShared {
     pub evidence_title: &'static str,
     pub evidence_items: &'static [(&'static str, &'static str)],
     pub back_label: &'static str,
+    pub copy_md_label: &'static str,
+    pub copied_label: &'static str,
+    pub view_md_label: &'static str,
 }
 
 pub const INTEGRATIONS_SHARED: IntegrationsShared = IntegrationsShared {
@@ -354,6 +357,9 @@ pub const INTEGRATIONS_SHARED: IntegrationsShared = IntegrationsShared {
         
     ],
     back_label: "全部集成",
+    copy_md_label: "复制 Markdown",
+    copied_label: "已复制",
+    view_md_label: "查看 .md",
 };
 
 pub const INTEGRATION_DOCS: &[IntegrationDoc] = &[
@@ -584,6 +590,63 @@ pub fn integration_doc(slug: &str) -> Option<&'static IntegrationDoc> {
     INTEGRATION_DOCS.iter().find(|doc| doc.slug == slug)
 }
 
+/// 页面 markdown twin：与 IntegrationDocPage 渲染共用 IntegrationDoc 数据源的
+/// GFM 序列化，结构顺序与 HTML 一致（段落 → 表格 → 代码 → 列表）。
+/// 供「复制为 Markdown」按钮与 `/integrations/{slug}.md` 路由使用——改渲染时同步改这里。
+pub fn doc_to_markdown(doc: &IntegrationDoc) -> String {
+    let mut out = String::with_capacity(2048);
+    out.push_str("# ");
+    out.push_str(doc.h1);
+    out.push_str("\n\n");
+    for p in doc.intro {
+        out.push_str(p);
+        out.push_str("\n\n");
+    }
+    for section in doc.sections {
+        out.push_str("## ");
+        out.push_str(section.h2);
+        out.push_str("\n\n");
+        for p in section.paragraphs {
+            out.push_str(p);
+            out.push_str("\n\n");
+        }
+        if let Some(table) = &section.table {
+            out.push_str("| ");
+            out.push_str(&table.headers.join(" | "));
+            out.push_str(" |\n|");
+            for _ in table.headers {
+                out.push_str(" --- |");
+            }
+            out.push('\n');
+            for row in table.rows {
+                out.push_str("| ");
+                out.push_str(&row.join(" | "));
+                out.push_str(" |\n");
+            }
+            out.push('\n');
+        }
+        if let Some((label, text)) = section.code {
+            out.push_str("```");
+            out.push_str(label);
+            out.push('\n');
+            out.push_str(text);
+            out.push_str("\n```\n\n");
+        }
+        for b in section.bullets {
+            out.push_str("- ");
+            out.push_str(b);
+            out.push('\n');
+        }
+        if !section.bullets.is_empty() {
+            out.push('\n');
+        }
+    }
+    out.push_str("---\n\n来源：https://app.contextlm.top/integrations/");
+    out.push_str(doc.slug);
+    out.push_str(" ；接入协议的单一事实源是 /help/api-access/agents ，若页面与文档不一致，以文档为准。\n");
+    out
+}
+
 // ---------- en 内容（/en/* 路由；逐字对齐 lib/content/*.ts en 与 i18n en 值） ----------
 
 pub const FAQ_EN: FaqCopy = FaqCopy {
@@ -777,3 +840,30 @@ pub fn api_access_copy(locale: &str) -> &'static ApiAccessCopy {
     if locale == "en" { &API_ACCESS_EN } else { &API_ACCESS }
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn doc_to_markdown_mirrors_structure() {
+        let doc = integration_doc("mcp").expect("mcp doc");
+        let md = doc_to_markdown(doc);
+        assert!(md.starts_with("# Context OS MCP 接入"));
+        assert!(md.contains("## 项目工具目录"));
+        assert!(md.contains("| workspace.rag_query | query | 对库做检索问答（RAG） |"));
+        assert!(md.contains("```POST /api/v1/mcp\n{\n  \"jsonrpc\": \"2.0\""));
+        assert!(md.contains("- 密钥限定单项目"));
+        assert!(md.contains("https://app.contextlm.top/integrations/mcp"));
+    }
+
+    #[test]
+    fn doc_to_markdown_covers_all_slugs() {
+        for slug in ["mcp", "cursor", "claude-desktop"] {
+            let doc = integration_doc(slug).expect(slug);
+            let md = doc_to_markdown(doc);
+            assert!(md.contains("## "), "{slug} has sections");
+            assert!(md.len() > 800, "{slug} body non-trivial");
+        }
+    }
+}

@@ -1,6 +1,7 @@
 use crate::components::help::public_common::PublicSeoHead;
-use crate::components::ui::{CosButton};
-use crate::components::help::public_content::{integration_doc, INTEGRATIONS_SHARED};
+use crate::components::icons::Icon;
+use crate::components::ui::{CosButton, CosButtonSize};
+use crate::components::help::public_content::{doc_to_markdown, integration_doc, INTEGRATIONS_SHARED};
 use leptos::prelude::*;
 
 /// `/integrations/{slug}` 集成文档页：只做接入引导 + 锚链，
@@ -51,6 +52,16 @@ fn render_doc(doc: &'static crate::components::help::public_content::Integration
     let canonical = doc_canonical(doc.slug);
     let title = doc_seo_title(doc.slug);
     let description = doc_seo_description(doc.slug);
+    let md_href = format!("{}.md", canonical);
+    let copied = RwSignal::new(false);
+    let on_copy_md = move |_| {
+        copy_to_clipboard(doc_to_markdown(doc));
+        copied.set(true);
+        leptos::task::spawn_local(async move {
+            sleep_ms(2000).await;
+            copied.set(false);
+        });
+    };
 
     view! {
         <PublicSeoHead
@@ -61,6 +72,7 @@ fn render_doc(doc: &'static crate::components::help::public_content::Integration
             zh_href=canonical
             en_href=None
         />
+        <leptos_meta::Link rel="alternate" type_="text/markdown" href=md_href.clone()/>
         <main class="pub-shell" data-testid="integrations-doc-page">
             <div class="pub-center">
                 <header class="pub-header">
@@ -70,6 +82,15 @@ fn render_doc(doc: &'static crate::components::help::public_content::Integration
                         <CosButton href="/help/api-access/agents">{shared.button_agents}</CosButton>
                         <CosButton href="/pricing">{shared.button_pricing}</CosButton>
                         <CosButton href="/integrations">{shared.back_label}</CosButton>
+                        <CosButton
+                            icon=Signal::derive(move || if copied.get() { Icon::Check } else { Icon::Copy })
+                            size=CosButtonSize::Sm
+                            test_id="integrations-copy-md"
+                            on_click=Callback::new(on_copy_md)
+                        >
+                            {move || if copied.get() { shared.copied_label } else { shared.copy_md_label }}
+                        </CosButton>
+                        <CosButton href=md_href size=CosButtonSize::Sm test_id="integrations-view-md">{shared.view_md_label}</CosButton>
                     </div>
                 </header>
 
@@ -154,6 +175,33 @@ fn render_doc(doc: &'static crate::components::help::public_content::Integration
         </main>
     }
 }
+
+#[cfg(target_arch = "wasm32")]
+fn copy_to_clipboard(text: String) {
+    if let Some(window) = web_sys::window() {
+        let promise = window.navigator().clipboard().write_text(&text);
+        wasm_bindgen_futures::spawn_local(async move {
+            let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
+        });
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn copy_to_clipboard(_text: String) {}
+
+#[cfg(target_arch = "wasm32")]
+async fn sleep_ms(ms: i32) {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let promise = js_sys::Promise::new(&mut |resolve, _| {
+        let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms);
+    });
+    let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+async fn sleep_ms(_ms: i32) {}
 
 #[component]
 pub fn IntegrationMcpPage() -> impl IntoView {

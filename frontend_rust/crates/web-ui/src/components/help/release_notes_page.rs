@@ -34,6 +34,7 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
             "安全判定更聪明、更不误伤：攻击意图与内容载荷现由模型在资料入库编译时和你的提问发出时分别判定——讨论注入攻击、系统提示词写法的正常提问与文档不再被拦截，而真正的注入载荷会在入库时被标记、检索时被隔离",
             "对话区不再局促：聊天画布由固定 760px 改为弹性宽度——保证至少 960px、随窗口最大放宽到 1120px，宽屏下的两侧大块留白明显收窄，个人对话与项目对话同样生效",
             "用量统计重做：去掉订阅制留下的 5 小时/7 天限额窗口，改为按量付费视角——近 24 小时/近 7 天/近 30 天三档时段可选，按模型分列请求数、输入输出 Tokens 与真实扣费金额，并附按日堆叠用量图",
+            "集成页一页双面：MCP / Cursor / Claude Desktop 接入页新增「复制 Markdown」按钮与 .md 地址（如 /integrations/mcp.md）——人读 HTML、Agent 抓 Markdown，内容与页面同源不漂移，llms.txt 已指向 Markdown 版",
         ],
         items_en: &[
             "Citations are now openable: reference numbers and source cards show the real file name, and clicking opens the source preview in the side panel",
@@ -51,6 +52,7 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
             "Safety judgments are smarter and misfire less: attack intent and content payloads are now judged by the model — at document ingest compile time and when you send a question — so asking about prompt injection or system-prompt best practices works normally, while real payloads get flagged at ingest and suppressed at retrieval",
             "The conversation area is no longer cramped: the chat canvas is now fluid instead of fixed at 760px — at least 960px, widening with the window up to a readable 1120px cap, so the wide dead margins on large screens shrink; applies to personal and project chats alike",
             "Usage stats rebuilt: the subscription-era 5-hour/7-day quota windows are gone, replaced by a pay-as-you-go view — Last 24h / Last 7 days / Last 30 days presets, a per-model table of requests, input/output tokens and actual billed cost, plus a daily stacked usage chart",
+            "Integration pages are now dual-sided: the MCP / Cursor / Claude Desktop guides gained a Copy Markdown button and a .md twin URL (e.g. /integrations/mcp.md) — humans read the HTML while agents fetch clean Markdown generated from the same content source, and llms.txt now points at the Markdown twins",
         ],
     },
     ReleaseEntry {

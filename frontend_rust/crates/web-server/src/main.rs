@@ -40,6 +40,26 @@ async fn third_party_notices_md() -> impl axum::response::IntoResponse {
     )
 }
 
+/// 集成页 markdown twin：/integrations/{slug}.md 给 agent 直接抓取。
+/// 与 HTML 页共用 IntegrationDoc 数据源；noindex 防搜索引擎分流。
+fn integration_doc_md(slug: &str) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    match web_ui::components::help::public_content::integration_doc(slug) {
+        Some(doc) => (
+            [
+                (header::CONTENT_TYPE, HeaderValue::from_static("text/markdown; charset=utf-8")),
+                (
+                    header::HeaderName::from_static("x-robots-tag"),
+                    HeaderValue::from_static("noindex"),
+                ),
+            ],
+            web_ui::components::help::public_content::doc_to_markdown(doc),
+        )
+            .into_response(),
+        None => axum::http::StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
 #[tokio::main]
 async fn main() {
     // 配置唯一源是 workspace Cargo.toml 的 [[workspace.metadata.leptos]]；
@@ -83,6 +103,15 @@ async fn main() {
         .route(
             "/legal/third-party-notices.md",
             get(third_party_notices_md),
+        )
+        .route("/integrations/mcp.md", get(|| async { integration_doc_md("mcp") }))
+        .route(
+            "/integrations/cursor.md",
+            get(|| async { integration_doc_md("cursor") }),
+        )
+        .route(
+            "/integrations/claude-desktop.md",
+            get(|| async { integration_doc_md("claude-desktop") }),
         )
         .nest_service("/pkg", pkg)
         .nest_service("/style", style)
