@@ -6,6 +6,8 @@
 
 **规则**: 改 `frontend_rust` 主导航 / 全局入口 / 计费完成页前，**必须先改本文**再改代码。禁止新增「第三完成页」。
 
+**2026-10-12 帮助文档系统重构（优先于下文冲突条款；已确认，待实施）**：`/help`、`/help/*`、`/integrations*` 及对应 `/en/*` 统一使用「帮助壳」：顶栏（品牌 · 帮助中心 / 搜索 / 语言 / 登录态「← 回到 {label}」、匿名态「登录 · 进入应用」）+ 左侧帮助导航 + 正文 + 右侧本页目录；登录与匿名同一布局，不渲染业务左栏（帮助导航只在帮助壳内出现，不构成 §7 反模式 1）。`/help` 改为公开、可索引的帮助首页，取代原「noindex 不进 sitemap」约定。帮助正文改为仓库内 Markdown（ADR-0014），每篇附 `{path}.md`；`llms.txt` 由应用按清单生成，删除 nginx 内联副本。外部契约 URL 不变：`/help/faq`、`/help/compare`、`/help/api-access`、`/help/api-access/agents`、`/help/release-notes`、`/integrations`、`/integrations/:client`；`/help/write` 拆入新文章后删除。营销页头增「帮助」。设计全文：`docs/design/2026-10-12-help-docs-system.md`。
+
 **2026-09-10 GPUI 本机服务入口**：聊天上下文顶栏的“本机服务”打开原生服务面板，可返回原聊天并保留草稿与历史。此入口属于 J7 的本机运行管理，显示实际连接与生命周期状态，不占用工作区主导航位置，也不创建第二套业务设置或云端登录入口。
 
 **2026-09-10 GPUI D3 知识路径**：原生左栏按「个人聊天」「工作区」排列，工作区入口先到总览；进入对象后展示该工作区会话和「工作区新对话」。顶栏「资料」「笔记」直接打开对应面板，「添加资料」直接选择文件，取消不展开。资料按上传/处理中/可检索/失败显示，问答限定当前工作区，个人聊天不携带工作区或 RAG 能力。资料面板收起保留任务和笔记草稿；离开未保存笔记时确认。引用在回答旁有可打开的来源入口，使用现有鉴权接口读取原文。原生页面复用已有 Workspace API，不新增知识容器或业务接口。
@@ -73,13 +75,15 @@ Client (desktop) — 【已下线 ADR-0013：桌面产品线取消（09-24 起�
 /desktop                 【下线，见 ADR-0013】桌面产品线已取消；301 → /
 /desktop/buy             【下线，见 ADR-0013】404
 /legal/*                 法律
-/help · /help/write      应用内帮助中心与长文（app 壳页；noindex 不进 sitemap——公开帮助发现走 faq / compare / api-access；Phase E E1.2，2026-09-02）
-/help/api-access         Agent/API 接入（公开 SSR，未登录可读；2026-08-11 GEO A3）
-/help/api-access/agents  Agent 可读 API 文档（公开 SSR）
-/help/faq                产品事实 FAQ（公开 SSR；MCP / 密钥 / 名额 / 定价）
-/help/compare            选型对比（公开 SSR；Context OS vs 笔记 AI / 第二大脑 / 通用 RAG；中立、无编造竞品数据）
-/integrations            集成承接索引（Phase E 2026-09-02 已实现，随下次发布上线）
-/integrations/:client    客户端集成承接页：Cursor / Claude Desktop / MCP 总入口（已实现；公开 SSR 产品事实页；接入步骤单一事实源在 /help/api-access/agents，本页只承接需求 + 锚链，CTA 仅链 /pricing、/help/api-access/agents——/desktop 已下线）
+/help                    帮助首页（帮助壳；公开 SSR，可索引；2026-10-12 取代原应用壳 + noindex 约定）
+/help/:section/:slug     帮助文章（帮助壳；仓库内 Markdown 单一来源，ADR-0014；每篇附 {path}.md）
+/help/release-notes      发行说明（帮助壳；数据仍在 release_notes_page.rs）
+/help/api-access         Agent/API 接入（帮助壳；公开 SSR，未登录可读；2026-08-11 GEO A3）
+/help/api-access/agents  Agent 可读 API 文档（帮助壳；公开 SSR；英文原文）
+/help/faq                产品事实 FAQ（帮助壳；公开 SSR；MCP / 密钥 / 名额 / 定价）
+/help/compare            选型对比（帮助壳；公开 SSR；Context OS vs 笔记 AI / 第二大脑 / 通用 RAG；中立、无编造竞品数据）
+/integrations            集成承接索引（帮助壳；Phase E 2026-09-02 已实现）
+/integrations/:client    客户端集成承接页：Cursor / Claude Desktop / MCP 总入口（帮助壳；公开 SSR 产品事实页；接入步骤单一事实源在 /help/api-access/agents，本页只承接需求 + 锚链，CTA 仅链 /pricing、/help/api-access/agents——左侧帮助导航不计为 CTA；/desktop 已下线）
 ```
 
 多站点 hub/blog/tools → 见 `site-map.ts` + `docs/engineering/MULTI_SITE_IA_INTEGRATION_PLAN_2026-07-14.md`。  
@@ -88,7 +92,7 @@ Client (desktop) — 【已下线 ADR-0013：桌面产品线取消（09-24 起�
 
 **integrations 承接页（Phase E，2026-09-02）**：需求承接 deep entry——入口仅 footer 帮助组与 help 族互链，不进主 nav / `nav-config.ts`（Help ≠ primary nav）。产品事实型集成页以 app 公开 SSR 为 canonical；每页须真实可复现接入步骤，写不出则不上。方案：`docs/plans/2026-09-02-contextlm-demand-surface-seo-plan.md`。
 
-**英文公开面（2026-09-01）**：上述公开页的英文版本走 `/en/*` 静态段（如 `/en/help/faq`），与 zh 页一一对应、hreflang 双向；登录后 App 不 URL 化。法律文档（terms / privacy）英文版位于 `frontend_rust/assets/legal/en/`，路由 `/en/legal/terms`、`/en/legal/privacy`，以中文版为准。方案见 `docs/plans/2026-09-01-contextlm-english-public-surface-plan.md`。
+**英文公开面（2026-09-01）**：上述公开页的英文版本走 `/en/*` 静态段（如 `/en/help/faq`），与 zh 页一一对应、hreflang 双向；登录后 App 不 URL 化。法律文档（terms / privacy）英文版位于 `frontend_rust/assets/legal/en/`，路由 `/en/legal/terms`、`/en/legal/privacy`，以中文版为准。方案见 `docs/plans/2026-09-01-contextlm-english-public-surface-plan.md`。帮助文章英文版走 `/en/help/*`，与中文同 slug；缺译页面回退中文正文并提示，不输出 en hreflang（2026-10-12，ADR-0014）。
 
 ### 3.2 认证
 
@@ -158,7 +162,8 @@ Client (desktop) — 【已下线 ADR-0013：桌面产品线取消（09-24 起�
 | 分享管理（汇总） | `/shares` | 用户菜单「分享管理」（`/dashboard/analytics` 现为重定向 `/chat`，不再作为汇总页） |
 | 分享数据（单库） | `/dashboard/:id/share?tab=insights|activity` | 分享壳左栏、`/shares` 下钻、旧 `/analyze` 与 `/share/analytics`、`/share/access-logs` |
 | API 密钥管理 | `/dashboard/:id/share`（API 区块；一种分享方法） | 分享弹窗内同一区块 |
-| 上手 / 产品地图 | **弹窗** 或 `/help` 长文 | 用户菜单帮助 flyout「上手指南」、空状态 |
+| 上手 / 产品地图 | **弹窗** 或 `/help/getting-started/*` | 用户菜单帮助 flyout「上手指南」、空状态 |
+| 查阅帮助文档 | `/help`、`/help/:section/:slug`（英文 `/en/help/*`） | 用户菜单帮助 flyout「帮助中心」（按界面语言）、设置「帮助」、营销页头与页脚「帮助」、产品地图；P2：产品内就地帮助、Cmd/Ctrl+K「帮助文档」组（2026-10-12） |
 | 快速跳转 | **Cmd/Ctrl+K** 命令面板（rail 头部搜索图标等价入口） | 登录后 App shell；条目仅链到本节 Canonical；个人会话 → `/chat/:sid`；项目 → `/chat/p/:id`；项目会话 → `/chat/p/:id/:sid`；文档 → `?source=`（打开后剥离） |
 
 **禁止**: 在 `/topup` 之外再实现第二套充值 checkout；在 `/checkout` 之外再实现第二套订阅 checkout（两页可共用分栏布局组件，页面与订单独立）。  
@@ -185,17 +190,18 @@ GPUI 原生壳沿用下述已确认布局尺寸与功能边界。全局导航为
 
 W3 实施规则：设置桌面左分类右内容，手机 `/settings` 为分类列表、`?tab=` 为分类详情；`/settings/usage` 归入同一分类导航。未知 tab 显示个人资料，已有 billing 等深链有效。分享中心、访问日志、分析共用对象内分类导航，并保留返回该工作区的入口。公开知识库、作者、邀请采用轻量公共页头，不请求私人会话列表。会员/充值仍只跳转 `/pricing` 与 `#topup`。（本段设置、`/settings/usage`、分享中心导航与充值锚点条款已被 2026-09-29 IA 拓扑重构取代。）
 
-W4 实施规则：管理页使用应用壳、局部管理导航和宽数据区，移动端局部导航可横向滚动；帮助首页与写作说明使用应用壳，其余公开说明、集成、认证、激活、配置及付款结果使用轻量公共壳。商业和法律页保留双语公共站点页头；应用中不保留旧 AppTopBar、全局分享菜单或营销页脚。有效路由和对象路径不变。
+W4 实施规则：管理页使用应用壳、局部管理导航和宽数据区，移动端局部导航可横向滚动；帮助首页与写作说明使用应用壳，其余公开说明、集成、认证、激活、配置及付款结果使用轻量公共壳。商业和法律页保留双语公共站点页头；应用中不保留旧 AppTopBar、全局分享菜单或营销页脚。有效路由和对象路径不变。（帮助首页、写作说明与集成的外壳条款已被 2026-10-12 帮助壳取代。）
 
 | Shell | 何时 | 内容 |
 |-------|------|------|
-| **Marketing chrome** | pricing / legal / integrations | 定价 · MCP 接入 · 法律 · 语言 · 进入应用（客户端入口已下线 ADR-0013） |
+| **Marketing chrome** | pricing / legal / 首页 / 认证页 | 定价 · MCP 接入 · 帮助 · 法律 · 语言 · 进入应用（登录态换为「← 回到 {label}」；≤768px 收为菜单；客户端入口已下线 ADR-0013）；integrations 自 2026-10-12 归帮助壳 |
 | **App top bar** | 仅项目上下文 `/chat/p/*` | 项目名 · 分享 · 资料/笔记面板开关；个人聊天页不渲染顶栏（窄屏只留 rail 开关）；通知与账户统一在 rail 底部用户菜单（2026-09-29） |
 | **Chat shell** | `/chat*` | 左：全局「新对话」+ 最近（普通/工作区混排并标来源）+ Workspaces；中：快速聊天与本轮附件，无知识库开关；右：默认无持久栏 |
 | **Dashboard main** | `/dashboard*` | 工作区总览；筛选 tab（全部/我的/收藏）；横切「分享访问」与「客户端」入口在工具栏；可复用 Chat shell 的业务栏，**无**百科主侧栏 |
 | **Workspace chrome** | `/dashboard/:id*` | 左：该工作区 Sessions；中：同一个 Chat Canvas；右：工作区资料/笔记 + 本会话文件；标题 · 新建 · **分享**（T0 单胶囊单行为）· 通知 · 账户 |
 | **Settings** | `/settings` | 模态（遮罩压暗+模糊；× 属于框体）；左导航分组「账户：个人资料/偏好/安全」「数据与信息：数据管理/法律与条款」+ 底部退出登录；右内容无内层卡片 |
-| **深层工具页** | `/usage`、`/help`、`/help/release-notes` | 应用壳，保留工作区左栏 + 页首「← 回到 {最近工作区}」（sessionStorage 记忆，缺省 `/chat`）（2026-09-29，取代旧 AppTopBar 规则） |
+| **深层工具页** | `/usage` | 应用壳，保留工作区左栏 + 页首「← 回到 {最近工作区}」（sessionStorage 记忆，缺省 `/chat`）（2026-09-29，取代旧 AppTopBar 规则；`/help` 与发行说明自 2026-10-12 归帮助壳） |
+| **帮助壳** | `/help*`、`/integrations*`、`/en/help*` | 顶栏：品牌 · 帮助中心 / 搜索（Ctrl/⌘ K）/ 语言 / 登录态「← 回到 {label}」、匿名态「登录 · 进入应用」；左：帮助导航（分区可折叠）；中：正文 ≤760px；右：本页目录（≥1280px）；登录与匿名同一布局，不渲染业务左栏；<768px 帮助导航收为抽屉（2026-10-12） |
 | **分享壳** | `/shares`、`/dashboard/:id/share` | 左栏 = 分享功能导航（← 回到 {最近工作区} · 分享总览 · 已分享项目/未分享项目，当前项目展开四个标签），**不是工作区左栏**；窄屏收为项目下拉 + 横向标签条 |
 | **专注页** | `/pricing`（登录态）、`/checkout`、`/topup` | 无左栏无页头；定价右上 ×，收银台/充值左上「← 返回」 |
 | **用户菜单** | rail 底部 | 首字头像（或 `avatar_url`）+ 用户名触发；头部邮箱；通知 · 用量查询 · 分享管理 · 帮助 ▸（帮助中心/MCP 接入/发行说明/上手指南/意见反馈）· 设置 · 退出登录；统一图标 + 左对齐；无 Admin |
@@ -233,6 +239,8 @@ W4 实施规则：管理页使用应用壳、局部管理导航和宽数据区�
 | 分享访问 / 独立访客 | 代理、墙钟、RAG（中英不一致处改掉） |
 | 所有者付费 | 裸 Owner-pays 无解释 |
 | 上手 / 产品说明 | 把帮助标成「主导航」 |
+| **帮助中心** / 帮助文章 | 文档中心、百科（入口文案）（2026-10-12） |
+| **发行说明** | 更新日志、Changelog（中文界面）（2026-10-12） |
 
 完整文案债见 `docs/copy-catalog/00-diagnosis.md`。
 **品牌名（2026-09-29）**：产品名统一 `Context OS`；`Context-OS`（连字符）停用；`ContextLM` 仅指品牌/域名。应用内黑名单词：工作区、知识库（营销品类语境除外）、资料库、工作台、会员、承接——由 i18n 守卫与 `ux-audit` 执行。
@@ -241,7 +249,7 @@ W4 实施规则：管理页使用应用壳、局部管理导航和宽数据区�
 
 ## 7. Anti-patterns（本产品禁止）
 
-1. **Help 伪装 Primary nav** — 百科主题常驻业务侧栏。  
+1. **Help 伪装 Primary nav** — 百科主题常驻业务侧栏。（帮助壳内的帮助导航只在帮助页出现，不属此列，2026-10-12）  
 2. **第三完成页** — 同任务第二套 checkout/支付 UI。  
 3. **孤立页** — 有 route 无发现入口且不在 sitemap。  
 4. **设置混进业务 tab** — 如把「账单」放进工作区主 tab。  

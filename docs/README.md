@@ -35,6 +35,8 @@
 | `adr/0011-rust-web-gpui-desktop.md` | **部分取代**（ADR-0012）：桌面段失效（客户端取消）；在线 Leptos 段继续有效 |
 | `adr/0012-jev-wiki-retrieval-runtime.md` | **检索运行时范式**：Jev-wiki 唯一主线（无 embedding/summary/triplet/struct_tables；jev+llm 两项计费；会话 DAG） |
 | `adr/0013-web-desktop-surface-removal.md` | **Web 下线桌面客户端公开面**（路由/入口/文案；`/desktop` 301→`/`；2026-09-29） |
+| `adr/0014-help-docs-as-code.md` | **帮助文档内容模型**：仓库内 Markdown 中英成对、清单定义导航，HTML / `.md` / `llms.txt` / 搜索同源生成（2026-10-12） |
+| `design/2026-10-12-help-docs-system.md` | **帮助文档系统重构设计**（现状审计、帮助壳、内容树、版式规格、P1/P2 分期；待执行） |
 | `plans/2026-09-29-frontend-ia-ux-overhaul-plan.md` | **前端 IA/UX 重构开发计划**（B0–B13 批次；待执行） |
 | ~~`plans/2026-09-04-rust-web-first-gpui-parity-roadmap.md`~~ | 路线图（轨道 D 桌面已取消；轨道 W 网页部分并入 09-05 执行队列） |
 | `design/STYLE_BASELINE.md` | 现行视觉基线（Slate × Indigo，Canonical） |
@@ -107,6 +109,7 @@
 | `adr/0011-rust-web-gpui-desktop.md` | 在线 Rust 前端 + 桌面全平台 GPUI | **部分取代**（ADR-0012，2026-09-24）：桌面段失效、在线段现行 |
 | `adr/0012-jev-wiki-retrieval-runtime.md` | 检索运行时 = Jev-Wiki 范式 | **现行** Accepted（2026-09-24） |
 | `adr/0013-web-desktop-surface-removal.md` | Web 前端下线桌面客户端公开面 | **现行** Accepted（2026-09-29） |
+| `adr/0014-help-docs-as-code.md` | 帮助文档采用仓库内 Markdown（docs-as-code） | **现行** Accepted（2026-10-12） |
 | `adr/0005-llm-provider-protocol-architecture.md` | （文内题 "ADR 0004"）LLM 四轴协议架构 | **现行**，Accepted（已实施） |
 | `adr/0006-product-architecture-decisions-post-tn.md` | TN 后 13 条产品/架构裁决 | **现行**，最常被引用的决策文档 |
 | `adr/0006-execute-plan-removal-inventory.md` | execute-plan 删除清单 | 已完成快照 |
@@ -119,7 +122,7 @@
 - 存在三个编号 0006 的文件（post-tn / execute-plan / write-heavytail）。
 - `0004-desktop-*.md` 文内标题为 "ADR 0003"、`0005-llm-*.md` 文内标题为 "ADR 0004"：历史编号碰撞，e2e 语料与审计文档引用了 "ADR-0004"，改名会破坏引用，故保留（决策见 `plans/2026-08-02-architecture-deepening-plan.md` §5）。
 - 无 0008。
-- `0010-share-service-business-model.md` 已占用；`0011` 已用于在线 Rust + GPUI 桌面。新增 ADR 请使用 **0012** 起的编号。
+- `0010-share-service-business-model.md` 已占用；`0011` 已用于在线 Rust + GPUI 桌面；`0012`–`0014` 已用。新增 ADR 请使用 **0015** 起的编号。
 
 ## 已被取代（文首有 SUPERSEDED 横幅，仅作历史记录）
 
