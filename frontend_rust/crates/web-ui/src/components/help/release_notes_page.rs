@@ -29,6 +29,7 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
             "工具结果卡区域整体移除：检索过程统一由「已思考」条承载",
             "消息不再显示「我」「助手」文字标签：你的提问收进右侧淡色气泡，回答保持全宽正文，靠气泡位置与底色区分说话人",
             "左侧栏记录行高统一：聊天记录与项目记录现在同样紧凑（行高、字号、间距一致），聊天区与列表之间多余的空隙一并消除",
+            "项目自动命名更直观：未命名项目现在以第一份上传资料的文件名命名；自己改过名的项目不会被覆盖",
         ],
         items_en: &[
             "Citations are now openable: reference numbers and source cards show the real file name, and clicking opens the source preview in the side panel",
@@ -41,6 +42,7 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
             "The tool-card area is removed entirely: retrieval progress is carried by the \"Thought\" bar",
             "Messages no longer show \"You\"/\"Assistant\" text labels: your questions sit in a tinted right-aligned bubble while answers stay full-width — speaker is told by bubble position and color",
             "Sidebar record rows are now uniform: chat and project records share the same compact height, font size, and spacing, and the extra gap below the chats heading is gone",
+            "Project auto-naming is more intuitive: an unnamed project now takes the file name of its first uploaded source; a project you renamed yourself is never overwritten",
         ],
     },
     ReleaseEntry {

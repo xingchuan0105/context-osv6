@@ -56,6 +56,11 @@ impl DocumentContext {
                 "upload",
             )
             .await?;
+        // Same auto-naming as file uploads: the first imported source names
+        // an unnamed workspace.
+        let _ = store
+            .claim_workspace_title(auth, workspace_id, &fetched.filename)
+            .await;
         let document_id =
             parse_uuid_or_app_error(&document.id, "document_not_found", "document not found")?;
         let seed = store

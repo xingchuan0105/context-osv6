@@ -37,7 +37,8 @@ pub trait DocumentStorePort: Send + Sync {
     ) -> Result<Option<Workspace>, AppError>;
 
     /// Sets the title only while it is blank (project auto-naming from the
-    /// first query); a manual rename always wins. Returns whether it claimed.
+    /// first query or first uploaded source); a manual rename always wins.
+    /// Returns whether it claimed.
     async fn claim_workspace_title(
         &self,
         auth: &AuthContext,

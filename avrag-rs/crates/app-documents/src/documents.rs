@@ -181,6 +181,11 @@ impl DocumentContext {
                 "upload",
             )
             .await?;
+        // Project auto-naming: an unnamed workspace claims the first uploaded
+        // file's name (conditional claim — a manual rename always wins).
+        let _ = store
+            .claim_workspace_title(auth, workspace_id, req.filename.trim())
+            .await;
         let seed = store
             .get_document_task_seed(
                 auth,

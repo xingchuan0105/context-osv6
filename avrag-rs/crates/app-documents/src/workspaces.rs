@@ -52,7 +52,8 @@ impl DocumentContext {
         req: CreateWorkspaceRequest,
     ) -> Result<Workspace, AppError> {
         // Empty name is allowed: the project renders as "untitled" and is
-        // back-filled from the first query in it (see claim_workspace_title).
+        // back-filled from the first uploaded source or first query in it
+        // (see claim_workspace_title).
         let store = require_document_store(storage)?;
         let notebook = store
             .create_workspace(auth, req.name.trim(), req.description.trim())
