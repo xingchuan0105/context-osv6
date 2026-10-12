@@ -228,7 +228,6 @@ select:focus-visible {
 .admin-back-link:hover,
 .pub-card-link:hover,
 .legal-toc-item a:hover,
-.chat-cite-card-link:hover,
 .chat-web-source a:hover {
     color: var(--cos-accent);
     text-decoration: underline;

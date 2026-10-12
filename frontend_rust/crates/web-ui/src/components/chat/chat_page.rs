@@ -2076,20 +2076,21 @@ fn source_card_view(
     active_cite: RwSignal<Option<String>>,
     open_source: Option<Callback<String>>,
 ) -> impl IntoView {
+    use leptos::either::EitherOf3;
     let key = card.key.clone();
     let key_attr = card.key.clone();
     let seq = card.seq.to_string();
     let title = card.title.clone();
-    let preview = card.preview.clone();
     let href = card.href.clone();
     let doc_id = card.doc_id.clone();
     let page = card.page;
     let tombstone = card.tombstone;
     let store = use_context::<ProjectStore>();
-    // 后端 doc_name 存的是文档 id；来源行解析为资料列表里的真实文件名，
+    // 后端 doc_name 存的是文档 id；来源名解析为资料列表里的真实文件名，
     // 未命中（个人会话附件、列表未加载）回落原始标题。
     let doc_title = {
         let doc_id = doc_id.clone();
+        let title = title.clone();
         let i18n = use_i18n();
         move || {
             doc_id
@@ -2114,17 +2115,64 @@ fn source_card_view(
                 })
         }
     };
-    // 标题行给可读摘录：取预览前段；空预览回落来源名。
-    let excerpt = preview
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
-    let openable = open_source.is_some() && doc_id.is_some();
+    // 首行给可读摘录；空摘录回落标题（web 引用的页面标题也走这里）。
+    let excerpt = {
+        let e = card.preview.split_whitespace().collect::<Vec<_>>().join(" ");
+        if e.is_empty() { title.clone() } else { e }
+    };
+    // 右端：web 引用放域名；文档引用放 文件名·页码；墓碑放「已删除」。
+    let domain = href.as_deref().and_then(|u| {
+        u.split("//").nth(1).and_then(|rest| rest.split('/').next()).map(str::to_string)
+    });
     let source_line = move || {
+        if let Some(domain) = domain.clone() {
+            return domain;
+        }
         let name = doc_title();
+        if tombstone {
+            // 墓碑态来源名不可少——这是「什么被删了」的唯一线索
+            return format!("{name} · {}", use_i18n().t("chat.sourceDeleted"));
+        }
         match page {
             Some(p) => format!("{name} · {}", use_i18n().tf("chat.sourcePage", &[("page", &p.to_string())])),
             None => name,
+        }
+    };
+    let hover = {
+        let source_line = source_line.clone();
+        move || source_line()
+    };
+    let openable = open_source.is_some() && doc_id.is_some();
+    let has_href = href.is_some();
+    let inner = move |kind: char| {
+        let body = view! {
+            <span class="chat-cite-card-seq">{seq.clone()}</span>
+            <span class="chat-cite-card-excerpt">{excerpt.clone()}</span>
+            <span class="chat-cite-card-source">{source_line.clone()}</span>
+        };
+        match kind {
+            'w' => EitherOf3::A(view! {
+                <a class="chat-cite-card-hit" href=href.clone().unwrap_or_default() rel="noopener noreferrer" target="_blank">
+                    {body}
+                </a>
+            }),
+            'd' => {
+                let doc_id = doc_id.clone().unwrap_or_default();
+                let open = open_source.expect("doc card implies open_source");
+                EitherOf3::B(view! {
+                    <button
+                        type="button"
+                        class="chat-cite-card-hit"
+                        data-testid="citation-card-open"
+                        on:click=move |_| open.run(doc_id.clone())
+                    >
+                        {body}
+                    </button>
+                })
+            }
+            _ => EitherOf3::C(view! {
+                <div class="chat-cite-card-hit is-dead">{body}</div>
+            }),
         }
     };
     view! {
@@ -2138,36 +2186,17 @@ fn source_card_view(
             }
             data-cite-card=key_attr
             data-testid="citation-card"
+            title=hover
         >
-            <span class="chat-cite-card-seq">{seq}</span>
-            <div class="chat-cite-card-body">
-                {(!excerpt.is_empty()).then(|| view! {
-                    <div class="chat-cite-card-title">{excerpt}</div>
-                })}
-                <div class="chat-cite-card-source">{source_line}</div>
-                {href.map(|href| view! {
-                    <a class="chat-cite-card-link" href=href rel="noopener noreferrer" target="_blank">
-                        {use_i18n().t("chat.openSource")}
-                    </a>
-                })}
-                {openable.then(|| {
-                    let doc_id = doc_id.clone().expect("openable implies doc_id");
-                    let open = open_source.expect("openable implies open_source");
-                    view! {
-                        <button
-                            type="button"
-                            class="chat-cite-card-link chat-cite-card-open"
-                            data-testid="citation-card-open"
-                            on:click=move |_| open.run(doc_id.clone())
-                        >
-                            {use_i18n().t("chat.openSource")}
-                        </button>
-                    }
-                })}
-                {tombstone.then(|| view! {
-                    <p class="chat-cite-card-tombstone">{use_i18n().t("chat.sourceDeleted")}</p>
-                })}
-            </div>
+            {if tombstone {
+                inner('x')
+            } else if has_href {
+                inner('w')
+            } else if openable {
+                inner('d')
+            } else {
+                inner('x')
+            }}
         </li>
     }
 }
