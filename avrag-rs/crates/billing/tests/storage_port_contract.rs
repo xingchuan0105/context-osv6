@@ -2,9 +2,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use app_core::{
-    BillingConfig, BillingProvider, BillingStorePort, PLAN_FREE, PLAN_PRO, ProviderEvent, Subscription,
-    SubscriptionStatus, UsageForecastResponse, UsageHistoryResponse, UsageWindowResponse,
-    WebhookClaim,
+    BillingProvider, BillingStorePort, PLAN_FREE, PLAN_PRO, ProviderEvent, Subscription,
+    SubscriptionStatus, WebhookClaim,
 };
 use async_trait::async_trait;
 use avrag_billing::{handle_get_order_status, handle_get_subscription};
@@ -117,22 +116,11 @@ impl BillingStorePort for MemoryBillingStore {
         Ok(())
     }
 
-    async fn load_usage_window(&self, _user_id: UserId) -> Result<UsageWindowResponse, AppError> {
-        Err(AppError::internal("not implemented"))
-    }
-
-    async fn load_usage_history(
+    async fn load_usage_summary(
         &self,
         _user_id: UserId,
         _days: i32,
-    ) -> Result<UsageHistoryResponse, AppError> {
-        Err(AppError::internal("not implemented"))
-    }
-
-    async fn load_usage_forecast(
-        &self,
-        _user_id: UserId,
-    ) -> Result<UsageForecastResponse, AppError> {
+    ) -> Result<app_core::UsageSummaryResponse, AppError> {
         Err(AppError::internal("not implemented"))
     }
 

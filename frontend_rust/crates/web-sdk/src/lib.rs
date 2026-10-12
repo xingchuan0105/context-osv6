@@ -48,12 +48,11 @@ pub use auth::{
 };
 pub use billing_api::{
     BillingOrderStatusResponse, BillingPlan, BillingPlansResponse, CheckoutRequest,
-    CheckoutResponse, DailyUsage, LimitHits, TopupPack, UsageForecastResponse,
-    UsageHistoryResponse, UsageWindowBucket, UsageWindowResponse, WalletBalanceResponse,
-    billing_plans_url, checkout_session_url, order_status_url, parse_billing_plans,
-    parse_checkout_response, parse_order_status, parse_topup_packs, parse_usage_forecast,
-    parse_usage_history, parse_usage_window, parse_wallet_balance, topup_packs_url,
-    usage_forecast_url, usage_history_url, usage_window_url, wallet_balance_url,
+    CheckoutResponse, DailyModelUsage, ModelUsageRow, TopupPack, UsageSummaryResponse,
+    WalletBalanceResponse, billing_plans_url, checkout_session_url, order_status_url,
+    parse_billing_plans, parse_checkout_response, parse_order_status, parse_topup_packs,
+    parse_usage_summary, parse_wallet_balance, topup_packs_url, usage_summary_url,
+    wallet_balance_url,
 };
 pub use browser_auth::{
     auth_login, auth_register, auth_reset_confirm, auth_reset_send_code, auth_reset_verify_code,

@@ -7,8 +7,7 @@ use std::sync::Arc;
 
 use crate::types::{
     BillingConfig, BillingProvider, PLAN_FREE, PLAN_PLUS, PLAN_PLUS_ANNUAL, PLAN_PRO,
-    PLAN_PRO_ANNUAL, Subscription, UsageForecastResponse, UsageHistoryResponse,
-    UsageWindowResponse, WebhookClaim,
+    PLAN_PRO_ANNUAL, Subscription, UsageSummaryResponse, WebhookClaim,
 };
 
 pub(crate) fn build_plan_payloads(
@@ -145,33 +144,13 @@ pub(crate) async fn load_quota_limit(
         .map_err(map_store_error)
 }
 
-pub(crate) async fn load_usage_window(
-    store: Arc<dyn BillingStorePort>,
-    user_id: UserId,
-) -> Result<UsageWindowResponse> {
-    store
-        .load_usage_window(user_id)
-        .await
-        .map_err(map_store_error)
-}
-
-pub(crate) async fn load_usage_history(
+pub(crate) async fn load_usage_summary(
     store: Arc<dyn BillingStorePort>,
     user_id: UserId,
     days: i32,
-) -> Result<UsageHistoryResponse> {
+) -> Result<UsageSummaryResponse> {
     store
-        .load_usage_history(user_id, days)
-        .await
-        .map_err(map_store_error)
-}
-
-pub(crate) async fn load_usage_forecast(
-    store: Arc<dyn BillingStorePort>,
-    user_id: UserId,
-) -> Result<UsageForecastResponse> {
-    store
-        .load_usage_forecast(user_id)
+        .load_usage_summary(user_id, days)
         .await
         .map_err(map_store_error)
 }

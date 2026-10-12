@@ -6451,10 +6451,6 @@
     "en": "No usage data yet.",
     "zh": "暂无用量数据。"
   },
-  "usage.forecastEmpty": {
-    "en": "No forecast suggestion yet.",
-    "zh": "暂无预测建议。"
-  },
   "usage.intervalMonthly": {
     "en": "Monthly",
     "zh": "按月"
@@ -6491,14 +6487,6 @@
     "en": "Subscription",
     "zh": "当前套餐"
   },
-  "usage.tokens5h": {
-    "en": "Tokens · last 5 hours",
-    "zh": "近 5 小时 Token"
-  },
-  "usage.tokens7d": {
-    "en": "Tokens · last 7 days",
-    "zh": "近 7 天 Token"
-  },
   "usage.topupAction": {
     "en": "Top up",
     "zh": "充值"
@@ -6511,6 +6499,54 @@
     "en": "No trend data yet.",
     "zh": "暂无趋势数据。"
   },
+  "usage.summaryTitle": {
+    "en": "Usage",
+    "zh": "用量统计"
+  },
+  "usage.periodLabel": {
+    "en": "Period",
+    "zh": "统计周期"
+  },
+  "usage.period.today": {
+    "en": "Last 24h",
+    "zh": "近 24 小时"
+  },
+  "usage.period.7d": {
+    "en": "Last 7 days",
+    "zh": "近 7 天"
+  },
+  "usage.period.30d": {
+    "en": "Last 30 days",
+    "zh": "近 30 天"
+  },
+  "usage.periodCost": {
+    "en": "Spend this period",
+    "zh": "本期花费"
+  },
+  "usage.periodTokens": {
+    "en": "Tokens this period",
+    "zh": "本期 Tokens"
+  },
+  "usage.col.model": {
+    "en": "Model",
+    "zh": "模型"
+  },
+  "usage.col.requests": {
+    "en": "Requests",
+    "zh": "请求"
+  },
+  "usage.col.input": {
+    "en": "Input",
+    "zh": "输入"
+  },
+  "usage.col.output": {
+    "en": "Output",
+    "zh": "输出"
+  },
+  "usage.col.cost": {
+    "en": "Cost",
+    "zh": "花费"
+  },
   "usage.upgradeAction": {
     "en": "Upgrade plan",
     "zh": "升级套餐"
@@ -6522,10 +6558,6 @@
   "usage.walletTitle": {
     "en": "Wallet",
     "zh": "钱包"
-  },
-  "usage.windowTitle": {
-    "en": "Usage window",
-    "zh": "用量窗口"
   },
   "usageApproxTokensLabel": {
     "en": "≈ {used} / {limit} tokens",
@@ -6570,10 +6602,6 @@
   "usageTrendEmpty": {
     "en": "No usage data yet",
     "zh": "暂无用量数据"
-  },
-  "usageTrendTitle": {
-    "en": "Last 7-day usage trend",
-    "zh": "近 7 日消费趋势"
   },
   "usageUnlimited": {
     "en": "Unlimited",

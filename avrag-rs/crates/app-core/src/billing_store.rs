@@ -5,8 +5,7 @@ use std::collections::HashMap;
 use uuid::Uuid;
 
 use crate::billing_domain::{
-    BillingProvider, MeteringContext, ProviderEvent, Subscription, UsageForecastResponse,
-    UsageHistoryResponse, UsageSource, UsageWindowResponse, WebhookClaim,
+    BillingProvider, MeteringContext, ProviderEvent, Subscription, UsageSource, WebhookClaim,
 };
 
 #[derive(Debug, Clone)]
@@ -73,16 +72,13 @@ pub trait BillingStorePort: Send + Sync {
         customer_id: &str,
     ) -> Result<(), AppError>;
 
-    async fn load_usage_window(&self, user_id: UserId) -> Result<UsageWindowResponse, AppError>;
-
-    async fn load_usage_history(
+    /// PAYG usage summary: per-model token/request rollup + billed cost from
+    /// the wallet ledger, plus per-day per-model points for the trend chart.
+    async fn load_usage_summary(
         &self,
         user_id: UserId,
         days: i32,
-    ) -> Result<UsageHistoryResponse, AppError>;
-
-    async fn load_usage_forecast(&self, user_id: UserId)
-    -> Result<UsageForecastResponse, AppError>;
+    ) -> Result<crate::billing_domain::UsageSummaryResponse, AppError>;
 
     /// Insert a pending Alipay F2F order.
     ///

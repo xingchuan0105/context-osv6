@@ -2,10 +2,7 @@ use std::sync::Arc;
 
 use crate::adapters::pg_session::set_current_role;
 use app_core::BillingStorePort;
-use app_core::{
-    BillingProvider, ProviderEvent, Subscription, UsageForecastResponse, UsageHistoryResponse,
-    UsageWindowResponse, WebhookClaim,
-};
+use app_core::{BillingProvider, ProviderEvent, Subscription, WebhookClaim};
 use async_trait::async_trait;
 use avrag_storage_pg::PgAppRepository;
 use common::{AppError, UserId};
@@ -18,11 +15,10 @@ mod billing_sql {
 
     use anyhow::{Result, anyhow, bail};
     use app_core::{
-        ADMIN_ROLE_SUPER, BillingConfig, BillingProvider, DailyUsage, LimitHits, PLAN_FREE,
-        PLAN_PLUS, PLAN_PRO, PRODUCT_KIND_WALLET_TOPUP, ProviderEvent, STATUS_ACTIVE,
+        ADMIN_ROLE_SUPER, BillingConfig, BillingProvider, DailyModelUsage, ModelUsageRow,
+        PLAN_FREE, PLAN_PLUS, PLAN_PRO, PRODUCT_KIND_WALLET_TOPUP, ProviderEvent, STATUS_ACTIVE,
         STATUS_CANCELED, STATUS_PAST_DUE, STATUS_UNPAID, Subscription, SubscriptionStatus,
-        UsageForecastResponse, UsageHistoryResponse, UsageWindowBucket, UsageWindowResponse,
-        WebhookClaim, topup_pack_by_id,
+        UsageSummaryResponse, WebhookClaim, topup_pack_by_id,
     };
     use avrag_storage_pg::PgAppRepository;
     use chrono::{DateTime, Datelike, Duration, TimeZone, Utc};
@@ -171,27 +167,12 @@ impl BillingStorePort for PgBillingStoreAdapter {
         Ok(())
     }
 
-    async fn load_usage_window(&self, user_id: UserId) -> Result<UsageWindowResponse, AppError> {
-        billing_sql::load_usage_window(self.repo.clone(), user_id)
-            .await
-            .map_err(map_err)
-    }
-
-    async fn load_usage_history(
+    async fn load_usage_summary(
         &self,
         user_id: UserId,
         days: i32,
-    ) -> Result<UsageHistoryResponse, AppError> {
-        billing_sql::load_usage_history(self.repo.clone(), user_id, days)
-            .await
-            .map_err(map_err)
-    }
-
-    async fn load_usage_forecast(
-        &self,
-        user_id: UserId,
-    ) -> Result<UsageForecastResponse, AppError> {
-        billing_sql::load_usage_forecast(self.repo.clone(), user_id)
+    ) -> Result<app_core::UsageSummaryResponse, AppError> {
+        billing_sql::load_usage_summary(self.repo.clone(), user_id, days)
             .await
             .map_err(map_err)
     }

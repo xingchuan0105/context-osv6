@@ -546,22 +546,10 @@ impl BrowserRestClient {
         self.unavailable()
     }
 
-    pub async fn get_usage_window(
-        &self,
-    ) -> Result<crate::billing_api::UsageWindowResponse, TransportError> {
-        self.unavailable()
-    }
-
-    pub async fn get_usage_history(
+    pub async fn get_usage_summary(
         &self,
         _days: u32,
-    ) -> Result<crate::billing_api::UsageHistoryResponse, TransportError> {
-        self.unavailable()
-    }
-
-    pub async fn get_usage_forecast(
-        &self,
-    ) -> Result<crate::billing_api::UsageForecastResponse, TransportError> {
+    ) -> Result<crate::billing_api::UsageSummaryResponse, TransportError> {
         self.unavailable()
     }
 
@@ -1668,34 +1656,16 @@ impl BrowserRestClient {
         )
     }
 
-    pub async fn get_usage_window(
-        &self,
-    ) -> Result<crate::billing_api::UsageWindowResponse, TransportError> {
-        crate::billing_api::parse_usage_window(
-            &wasm_request::get_bytes(self, &crate::billing_api::usage_window_url(&self.base_url))
-                .await?,
-        )
-    }
-
-    pub async fn get_usage_history(
+    pub async fn get_usage_summary(
         &self,
         days: u32,
-    ) -> Result<crate::billing_api::UsageHistoryResponse, TransportError> {
-        crate::billing_api::parse_usage_history(
+    ) -> Result<crate::billing_api::UsageSummaryResponse, TransportError> {
+        crate::billing_api::parse_usage_summary(
             &wasm_request::get_bytes(
                 self,
-                &crate::billing_api::usage_history_url(&self.base_url, days),
+                &crate::billing_api::usage_summary_url(&self.base_url, days),
             )
             .await?,
-        )
-    }
-
-    pub async fn get_usage_forecast(
-        &self,
-    ) -> Result<crate::billing_api::UsageForecastResponse, TransportError> {
-        crate::billing_api::parse_usage_forecast(
-            &wasm_request::get_bytes(self, &crate::billing_api::usage_forecast_url(&self.base_url))
-                .await?,
         )
     }
 

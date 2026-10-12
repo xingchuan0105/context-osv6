@@ -15,9 +15,7 @@ pub(crate) fn router() -> Router<AppState> {
         .route("/billing/plans", get(get_plans))
         .route("/billing/subscription", get(get_subscription))
         .route("/billing/usage", get(get_usage))
-        .route("/billing/usage/window", get(get_usage_window))
-        .route("/billing/usage/history", get(get_usage_history))
-        .route("/billing/usage/forecast", get(get_usage_forecast))
+        .route("/billing/usage/summary", get(get_usage_summary))
         .route("/billing/usage/export", post(create_usage_export))
         .route("/billing/usage/export/{export_id}", get(get_usage_export))
         .route(
@@ -55,12 +53,6 @@ async fn get_usage(
     Json(state.billing_api().get_usage().await)
 }
 
-async fn get_usage_window(
-    Extension(RequestState(state)): Extension<RequestState>,
-) -> Json<ApiResponse<avrag_billing::UsageWindowResponse>> {
-    Json(state.billing_api().get_usage_window().await)
-}
-
 async fn create_checkout(
     Extension(RequestState(state)): Extension<RequestState>,
     Json(body): Json<avrag_billing::CreateCheckoutRequest>,
@@ -82,26 +74,20 @@ async fn get_order_status(
 }
 
 #[derive(Deserialize)]
-struct HistoryParams {
+struct SummaryParams {
     days: Option<i32>,
 }
 
-async fn get_usage_history(
+async fn get_usage_summary(
     Extension(RequestState(state)): Extension<RequestState>,
-    Query(params): Query<HistoryParams>,
-) -> Json<ApiResponse<avrag_billing::UsageHistoryResponse>> {
+    Query(params): Query<SummaryParams>,
+) -> Json<ApiResponse<avrag_billing::UsageSummaryResponse>> {
     Json(
         state
             .billing_api()
-            .get_usage_history(params.days.unwrap_or(7))
+            .get_usage_summary(params.days.unwrap_or(30))
             .await,
     )
-}
-
-async fn get_usage_forecast(
-    Extension(RequestState(state)): Extension<RequestState>,
-) -> Json<ApiResponse<avrag_billing::UsageForecastResponse>> {
-    Json(state.billing_api().get_usage_forecast().await)
 }
 
 async fn create_usage_export(

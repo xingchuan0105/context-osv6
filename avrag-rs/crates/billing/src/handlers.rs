@@ -3,17 +3,14 @@ use app_core::BillingStorePort;
 use common::{ApiResponse, UserId};
 use std::sync::Arc;
 
-use crate::core::{
-    get_current_subscription, load_usage, load_usage_forecast, load_usage_history,
-    load_usage_window,
-};
+use crate::core::{get_current_subscription, load_usage, load_usage_summary};
 use crate::service::{
     BillingService, CheckoutResponse, CreateCheckoutRequest, OrderStatusResponse, PortalResponse,
     QuotaDecision, SubscriptionResponse, UsageResponse,
 };
 use crate::types::{
     CreateUsageExportRequest, UsageExportAccepted, UsageExportStatusResponse,
-    UsageForecastResponse, UsageHistoryResponse, UsageWindowResponse,
+    UsageSummaryResponse,
 };
 use crate::BillingProvider;
 use app_core::UsageLimitStorePort;
@@ -47,34 +44,14 @@ pub async fn handle_get_usage(
     }
 }
 
-pub async fn handle_get_usage_window(
-    store: Arc<dyn BillingStorePort>,
-    user_id: UserId,
-) -> ApiResponse<UsageWindowResponse> {
-    match load_usage_window(store, user_id).await {
-        Ok(window) => ApiResponse::ok(window),
-        Err(error) => ApiResponse::err("billing_usage_window_failed", &error.to_string()),
-    }
-}
-
-pub async fn handle_get_usage_history(
+pub async fn handle_get_usage_summary(
     store: Arc<dyn BillingStorePort>,
     user_id: UserId,
     days: i32,
-) -> ApiResponse<UsageHistoryResponse> {
-    match load_usage_history(store, user_id, days).await {
-        Ok(history) => ApiResponse::ok(history),
-        Err(error) => ApiResponse::err("billing_usage_history_failed", &error.to_string()),
-    }
-}
-
-pub async fn handle_get_usage_forecast(
-    store: Arc<dyn BillingStorePort>,
-    user_id: UserId,
-) -> ApiResponse<UsageForecastResponse> {
-    match load_usage_forecast(store, user_id).await {
-        Ok(forecast) => ApiResponse::ok(forecast),
-        Err(error) => ApiResponse::err("billing_usage_forecast_failed", &error.to_string()),
+) -> ApiResponse<UsageSummaryResponse> {
+    match load_usage_summary(store, user_id, days).await {
+        Ok(summary) => ApiResponse::ok(summary),
+        Err(error) => ApiResponse::err("billing_usage_summary_failed", &error.to_string()),
     }
 }
 

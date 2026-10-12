@@ -59,38 +59,18 @@ impl<'a> BillingApp<'a> {
         avrag_billing::handle_get_usage(store, UserId::from(actor_id.into_uuid())).await
     }
 
-    pub async fn get_usage_window(&self) -> ApiResponse<avrag_billing::UsageWindowResponse> {
-        let Some(store) = self.billing_store() else {
-            return Self::postgres_not_configured();
-        };
-        let Some(actor_id) = self.auth.actor_id() else {
-            return Self::auth_required();
-        };
-        avrag_billing::handle_get_usage_window(store, UserId::from(actor_id.into_uuid())).await
-    }
-
-    pub async fn get_usage_history(
+    pub async fn get_usage_summary(
         &self,
         days: i32,
-    ) -> ApiResponse<avrag_billing::UsageHistoryResponse> {
+    ) -> ApiResponse<avrag_billing::UsageSummaryResponse> {
         let Some(store) = self.billing_store() else {
             return Self::postgres_not_configured();
         };
         let Some(actor_id) = self.auth.actor_id() else {
             return Self::auth_required();
         };
-        avrag_billing::handle_get_usage_history(store, UserId::from(actor_id.into_uuid()), days)
+        avrag_billing::handle_get_usage_summary(store, UserId::from(actor_id.into_uuid()), days)
             .await
-    }
-
-    pub async fn get_usage_forecast(&self) -> ApiResponse<avrag_billing::UsageForecastResponse> {
-        let Some(store) = self.billing_store() else {
-            return Self::postgres_not_configured();
-        };
-        let Some(actor_id) = self.auth.actor_id() else {
-            return Self::auth_required();
-        };
-        avrag_billing::handle_get_usage_forecast(store, UserId::from(actor_id.into_uuid())).await
     }
 
     pub async fn create_usage_export(

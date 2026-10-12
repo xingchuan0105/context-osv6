@@ -393,64 +393,37 @@ pub struct BillingPlanQuota {
     pub hard_limit: Option<i64>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct UsageWindowBucket {
-    /// Internal usage_units (ledger).
-    pub used: i64,
-    /// Internal rolling limit in usage_units.
-    pub limit: i64,
-    /// Product-facing approx tokens: used / M * 1000.
-    #[serde(default)]
-    pub used_tokens_approx: i64,
-    /// Product-facing approx tokens: limit / M * 1000.
-    #[serde(default)]
-    pub limit_tokens_approx: i64,
-    pub percentage: i32,
-    pub reset_at: DateTime<Utc>,
-}
-
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
-pub struct LimitHits {
-    pub rolling_5h: bool,
-    pub rolling_7d: bool,
-}
-
+/// Per-model usage rollup for the usage page (PAYG: tokens + billed cost).
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct UsageWindowResponse {
-    pub plan_id: String,
-    /// Plan margin multiplier M (transparent to users).
-    #[serde(default = "default_margin_multiplier")]
-    pub margin_multiplier: f64,
-    pub rolling_5h: UsageWindowBucket,
-    pub rolling_7d: UsageWindowBucket,
-    pub soft_limit_hit: LimitHits,
-    pub hard_limit_hit: LimitHits,
+pub struct ModelUsageRow {
+    pub provider: String,
+    pub model: String,
+    pub requests: i64,
+    pub prompt_tokens: i64,
+    pub completion_tokens: i64,
+    pub cached_tokens: i64,
+    pub total_tokens: i64,
+    /// Billed cost in fen from wallet_ledger `usage_debit` rows (0 when not debited).
+    pub cost_fen: i64,
 }
 
-fn default_margin_multiplier() -> f64 {
-    2.0
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct DailyUsage {
+/// Per-day, per-model point for the stacked usage trend.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DailyModelUsage {
     pub date: String,
+    pub model: String,
     pub tokens: i64,
+    pub cost_fen: i64,
 }
 
+/// `/billing/usage/summary?days=N` — one round-trip for overview + model table + trend.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct UsageHistoryResponse {
-    pub daily: Vec<DailyUsage>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct UsageForecastResponse {
-    pub current_plan: String,
-    pub avg_30d_tokens: i64,
-    pub projected_30d_tokens: i64,
-    pub current_limit_7d: i64,
-    pub upgrade_recommended: bool,
-    pub suggestion_zh: String,
-    pub suggestion_en: String,
+pub struct UsageSummaryResponse {
+    pub days: i32,
+    pub total_tokens: i64,
+    pub total_cost_fen: i64,
+    pub by_model: Vec<ModelUsageRow>,
+    pub daily: Vec<DailyModelUsage>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

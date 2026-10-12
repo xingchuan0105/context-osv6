@@ -237,6 +237,35 @@
     color: var(--cos-text);
 }
 
+.usage-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.usage-col-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.usage-model-swatch {
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: var(--cos-radius-pill);
+    margin-right: 0.375rem;
+}
+
+.usage-model-table {
+    margin-top: 1rem;
+}
+
+.usage-trend-wrap {
+    margin-top: 1rem;
+}
+
 /* D-SETTINGS: Grok 式设置弹层 —— /settings 为 canonical 路由，打开即模态卡：
    左分组导航 + 右行式控件，Esc/遮罩回 /chat。 */
 .settings-modal-layer {

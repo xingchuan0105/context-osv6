@@ -310,263 +310,149 @@ pub(super) async fn load_customer_id(
     }))
 }
 
-pub(super) async fn load_user_plan_id(
-    repo: Arc<PgAppRepository>,
-    user_id: UserId,
-) -> Result<String> {
-    let subscription = get_current_subscription(repo, user_id).await?;
-    if subscription.status == SubscriptionStatus::Active {
-        Ok(subscription.plan_id)
-    } else {
-        Ok(PLAN_FREE.to_string())
-    }
-}
 
-pub(super) async fn load_usage_window(
-    repo: Arc<PgAppRepository>,
-    user_id: UserId,
-) -> Result<UsageWindowResponse> {
-    let user_uuid = user_id.into_uuid();
-    let plan_id = load_user_plan_id(repo.clone(), user_id).await?;
-
-    // Plan-level 5h/7d caps (0/0 = unlimited, same convention as usage_limit/service.rs).
-    let policy_row = sqlx::query(
-        r#"
-        select rolling_5h_limit_units, rolling_7d_limit_units,
-               COALESCE(margin_multiplier, 2.0) AS margin_multiplier
-        from usage_limit_plan_policies
-        where plan_id = $1
-        "#,
-    )
-    .bind(&plan_id)
-    .fetch_optional(repo.raw())
-    .await?;
-    let (limit_5h, limit_7d, margin_multiplier) = policy_row
-        .map(|row| {
-            (
-                row.try_get::<i64, _>("rolling_5h_limit_units").unwrap_or(0),
-                row.try_get::<i64, _>("rolling_7d_limit_units").unwrap_or(0),
-                row.try_get::<f64, _>("margin_multiplier").unwrap_or(2.0),
-            )
-        })
-        .unwrap_or((0, 0, 2.0));
-    let margin_multiplier = if margin_multiplier.is_finite() && margin_multiplier > 0.0 {
-        margin_multiplier
-    } else {
-        2.0
-    };
-
-    let now = Utc::now();
-    let cutoff_5h = now - Duration::hours(5);
-    let cutoff_7d = now - Duration::days(7);
-
-    let used_5h = sum_usage_units_window(repo.clone(), user_uuid, cutoff_5h).await?;
-    let used_7d = sum_usage_units_window(repo.clone(), user_uuid, cutoff_7d).await?;
-    let oldest_5h = oldest_event_in_window(repo.clone(), user_uuid, cutoff_5h).await?;
-    let oldest_7d = oldest_event_in_window(repo.clone(), user_uuid, cutoff_7d).await?;
-
-    let reset_5h = oldest_5h
-        .map(|t| t + Duration::hours(5))
-        .unwrap_or(now);
-    let reset_7d = oldest_7d
-        .map(|t| t + Duration::days(7))
-        .unwrap_or(now);
-
-    let bucket_5h = build_bucket(used_5h, limit_5h, margin_multiplier, reset_5h);
-    let bucket_7d = build_bucket(used_7d, limit_7d, margin_multiplier, reset_7d);
-
-    Ok(UsageWindowResponse {
-        plan_id,
-        margin_multiplier,
-        rolling_5h: bucket_5h.clone(),
-        rolling_7d: bucket_7d.clone(),
-        soft_limit_hit: LimitHits {
-            rolling_5h: bucket_5h.percentage >= 80,
-            rolling_7d: bucket_7d.percentage >= 80,
-        },
-        hard_limit_hit: LimitHits {
-            rolling_5h: bucket_5h.percentage >= 100,
-            rolling_7d: bucket_7d.percentage >= 100,
-        },
-    })
-}
-
-fn build_bucket(
-    used: i64,
-    limit: i64,
-    margin_multiplier: f64,
-    reset_at: DateTime<Utc>,
-) -> UsageWindowBucket {
-    let raw = if limit > 0 {
-        (used as f64 / limit as f64) * 100.0
-    } else {
-        0.0
-    };
-    let percentage = raw.round().clamp(0.0, 100.0) as i32;
-    UsageWindowBucket {
-        used,
-        limit,
-        used_tokens_approx: app_core::tokens_approx_from_units(used, margin_multiplier),
-        limit_tokens_approx: app_core::tokens_approx_from_units(limit, margin_multiplier),
-        percentage,
-        reset_at,
-    }
-}
-
-async fn sum_usage_units_window(
-    repo: Arc<PgAppRepository>,
-    user_id: uuid::Uuid,
-    since: DateTime<Utc>,
-) -> Result<i64> {
-    // FORCE RLS on llm_usage_events requires app.current_user = owner_user_id.
-    let mut tx = repo.raw().begin().await?;
-    set_current_user(tx.as_mut(), &user_id.to_string()).await?;
-    let row = sqlx::query(
-        r#"
-        select coalesce(sum(usage_units), 0)::bigint as total
-        from llm_usage_events
-        where user_id = $1 and created_at >= $2 and billable = true
-        "#,
-    )
-    .bind(user_id)
-    .bind(since)
-    .fetch_one(tx.as_mut())
-    .await?;
-    tx.commit().await?;
-    Ok(row.try_get::<i64, _>("total")?)
-}
-
-async fn oldest_event_in_window(
-    repo: Arc<PgAppRepository>,
-    user_id: uuid::Uuid,
-    since: DateTime<Utc>,
-) -> Result<Option<DateTime<Utc>>> {
-    let mut tx = repo.raw().begin().await?;
-    set_current_user(tx.as_mut(), &user_id.to_string()).await?;
-    let row = sqlx::query(
-        r#"
-        select min(created_at) as oldest
-        from llm_usage_events
-        where user_id = $1 and created_at >= $2
-        "#,
-    )
-    .bind(user_id)
-    .bind(since)
-    .fetch_one(tx.as_mut())
-    .await?;
-    tx.commit().await?;
-    Ok(row.try_get::<Option<DateTime<Utc>>, _>("oldest")?)
-}
-
-pub(super) async fn load_usage_history(
+pub(super) async fn load_usage_summary(
     repo: Arc<PgAppRepository>,
     user_id: UserId,
     days: i32,
-) -> Result<UsageHistoryResponse> {
-    // Bucket llm_usage_events by day for the last N days. Returns one row
-    // per day that had at least one event. Days with zero events are
-    // omitted — the frontend fills gaps client-side.
-    let user_uuid = user_id.into_uuid();
+) -> Result<UsageSummaryResponse> {
+    // PAYG summary: token/request rollup from llm_usage_events (owner-pays,
+    // billable only), billed cost from wallet_ledger usage_debit rows — the
+    // ledger is the source of truth for money (rate tables drift over time).
+    // Both tables are FORCE-RLS → one tx under the caller's user context.
     let days = days.clamp(1, 90);
     let since = Utc::now() - Duration::days(days as i64);
 
-    let rows = sqlx::query(
+    let mut tx = repo.raw().begin().await?;
+    set_current_user(tx.as_mut(), &user_id.to_string()).await?;
+
+    let event_rows = sqlx::query(
         r#"
-        select date_trunc('day', created_at)::date as day,
-               coalesce(sum(usage_units), 0)::bigint as tokens
+        select provider,
+               model,
+               count(*)::bigint as requests,
+               coalesce(sum(prompt_tokens), 0)::bigint as prompt_tokens,
+               coalesce(sum(completion_tokens), 0)::bigint as completion_tokens,
+               coalesce(sum(cached_tokens), 0)::bigint as cached_tokens,
+               coalesce(sum(total_tokens), 0)::bigint as total_tokens
         from llm_usage_events
-        where user_id = $1 and created_at >= $2
-        group by day
+        where owner_user_id = $1 and created_at >= $2 and billable = true
+        group by provider, model
+        order by total_tokens desc
+        "#,
+    )
+    .bind(user_id.into_uuid())
+    .bind(since)
+    .fetch_all(tx.as_mut())
+    .await?;
+
+    let cost_rows = sqlx::query(
+        r#"
+        select metadata->>'model' as model,
+               coalesce(sum(-amount_fen), 0)::bigint as cost_fen
+        from wallet_ledger
+        where user_id = $1 and kind = 'usage_debit' and created_at >= $2
+        group by 1
+        "#,
+    )
+    .bind(user_id.into_uuid())
+    .bind(since)
+    .fetch_all(tx.as_mut())
+    .await?;
+
+    let daily_rows = sqlx::query(
+        r#"
+        select day, model,
+               coalesce(sum(tokens), 0)::bigint as tokens,
+               coalesce(sum(cost_fen), 0)::bigint as cost_fen
+        from (
+            select date_trunc('day', created_at)::date as day,
+                   model,
+                   total_tokens::bigint as tokens,
+                   0::bigint as cost_fen
+            from llm_usage_events
+            where owner_user_id = $1 and created_at >= $2 and billable = true
+            union all
+            select date_trunc('day', created_at)::date as day,
+                   metadata->>'model' as model,
+                   0::bigint,
+                   (-amount_fen)::bigint
+            from wallet_ledger
+            where user_id = $1 and kind = 'usage_debit' and created_at >= $2
+        ) parts
+        where model is not null and model <> ''
+        group by day, model
         order by day asc
         "#,
     )
-    .bind(user_uuid)
+    .bind(user_id.into_uuid())
     .bind(since)
-    .fetch_all(repo.raw())
+    .fetch_all(tx.as_mut())
     .await?;
 
-    let daily = rows
+    tx.commit().await?;
+
+    let mut cost_by_model: HashMap<String, i64> = HashMap::new();
+    for row in cost_rows {
+        let model: Option<String> = row.try_get("model")?;
+        let cost: i64 = row.try_get("cost_fen")?;
+        if let Some(model) = model.filter(|m| !m.is_empty()) {
+            *cost_by_model.entry(model).or_default() += cost;
+        }
+    }
+
+    let mut by_model: Vec<ModelUsageRow> = Vec::with_capacity(event_rows.len());
+    let mut total_tokens: i64 = 0;
+    for row in event_rows {
+        let model: String = row.try_get("model")?;
+        let row_tokens: i64 = row.try_get("total_tokens")?;
+        total_tokens += row_tokens;
+        by_model.push(ModelUsageRow {
+            provider: row.try_get("provider")?,
+            cost_fen: cost_by_model.remove(&model).unwrap_or(0),
+            requests: row.try_get("requests")?,
+            prompt_tokens: row.try_get("prompt_tokens")?,
+            completion_tokens: row.try_get("completion_tokens")?,
+            cached_tokens: row.try_get("cached_tokens")?,
+            total_tokens: row_tokens,
+            model,
+        });
+    }
+    // Ledger debits whose events fell outside billable scope (or model renamed)
+    // still surface — money must never silently disappear.
+    for (model, cost_fen) in cost_by_model {
+        by_model.push(ModelUsageRow {
+            provider: String::new(),
+            model,
+            requests: 0,
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            cached_tokens: 0,
+            total_tokens: 0,
+            cost_fen,
+        });
+    }
+
+    let total_cost_fen: i64 = by_model.iter().map(|row| row.cost_fen).sum();
+
+    let daily = daily_rows
         .into_iter()
         .map(|row| {
             let day: chrono::NaiveDate = row.try_get("day")?;
-            Ok::<_, anyhow::Error>(DailyUsage {
+            Ok::<_, anyhow::Error>(DailyModelUsage {
                 date: day.format("%Y-%m-%d").to_string(),
-                tokens: row.try_get::<i64, _>("tokens")?,
+                model: row.try_get("model")?,
+                tokens: row.try_get("tokens")?,
+                cost_fen: row.try_get("cost_fen")?,
             })
         })
         .collect::<Result<Vec<_>>>()?;
 
-    Ok(UsageHistoryResponse { daily })
-}
-
-pub(super) async fn load_usage_forecast(
-    repo: Arc<PgAppRepository>,
-    user_id: UserId,
-) -> Result<UsageForecastResponse> {
-    // Project a 30-day average against the user's current 7d plan limit.
-    // The "avg" field is total / 30 (per day) so the frontend can render
-    // either "you use ~8K tokens/day" or "you used 240K this month".
-    let user_uuid = user_id.into_uuid();
-    let plan_id = load_user_plan_id(repo.clone(), user_id).await?;
-
-    // Plan-level 7d cap (0 = unlimited, same convention as usage_limit/service.rs).
-    let policy_row = sqlx::query(
-        r#"
-        select rolling_7d_limit_units
-        from usage_limit_plan_policies
-        where plan_id = $1
-        "#,
-    )
-    .bind(&plan_id)
-    .fetch_optional(repo.raw())
-    .await?;
-    let current_limit_7d = policy_row
-        .map(|row| row.try_get::<i64, _>("rolling_7d_limit_units").unwrap_or(0))
-        .unwrap_or(0);
-
-    let now = Utc::now();
-    let cutoff_30d = now - Duration::days(30);
-    let total_30d = sum_usage_units_window(repo, user_uuid, cutoff_30d).await?;
-    let avg_30d_tokens = total_30d / 30;
-    let projected_30d_tokens = avg_30d_tokens * 30;
-
-    let usage_pct_of_limit = if current_limit_7d > 0 {
-        (projected_30d_tokens as f64 / current_limit_7d as f64) * 100.0
-    } else {
-        0.0
-    };
-    let upgrade_recommended = usage_pct_of_limit >= 80.0;
-
-    let suggestion_zh = if upgrade_recommended {
-        match plan_id.as_str() {
-            PLAN_PLUS => "按当前用量，本月建议升级到 Pro（7d 无限制）".to_string(),
-            _ => "按当前用量，本月建议升级到 Plus（7d 限额 4M）".to_string(),
-        }
-    } else {
-        "按当前用量，本月无需升级".to_string()
-    };
-    let suggestion_en = if upgrade_recommended {
-        match plan_id.as_str() {
-            PLAN_PLUS => {
-                "Based on current usage, upgrading to Pro is recommended this month (7d unlimited)"
-                    .to_string()
-            }
-            _ => {
-                "Based on current usage, upgrading to Plus is recommended this month (7d limit: 4M)"
-                    .to_string()
-            }
-        }
-    } else {
-        "Based on current usage, no upgrade needed this month".to_string()
-    };
-
-    Ok(UsageForecastResponse {
-        current_plan: plan_id,
-        avg_30d_tokens,
-        projected_30d_tokens,
-        current_limit_7d,
-        upgrade_recommended,
-        suggestion_zh,
-        suggestion_en,
+    Ok(UsageSummaryResponse {
+        days,
+        total_tokens,
+        total_cost_fen,
+        by_model,
+        daily,
     })
 }
