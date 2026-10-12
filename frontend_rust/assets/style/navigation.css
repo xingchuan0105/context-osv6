@@ -130,7 +130,7 @@ a.rail-project-name:hover, a.rail-session-open:hover { background: var(--cos-sur
 .rail-project-row { display: flex; align-items: center; gap: 2px; border-radius: var(--cos-radius-sm); }
 .rail-project-row:hover, .rail-project-row:focus-within { background: var(--cos-surface-hover); }
 .rail-project-row[data-current="true"] { background: var(--cos-surface-hover); }
-.rail-project-name { flex: 1; min-width: 0; min-height: 32px; padding: 0 4px; border: 0; background: transparent; color: var(--cos-text); font: inherit; font-size: var(--font-size-control); text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-project-name { flex: 1; min-width: 0; min-height: 32px; padding: 0 4px; border: 0; background: transparent; color: var(--cos-text); font: inherit; font-size: var(--font-size-control); text-align: left; justify-content: flex-start; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rail-project-row .cos-row-actions { opacity: 0; visibility: hidden; }
 .rail-project-row:hover .cos-row-actions, .rail-project-row:focus-within .cos-row-actions { opacity: 1; visibility: visible; }
 .rail-project-sessions { list-style: none; margin: 0; padding: 0 0 0 42px; }
