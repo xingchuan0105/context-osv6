@@ -129,7 +129,7 @@ pub(crate) async fn stage_compile_facets(
                     user_id: context
                         .actor_id()
                         .map(|a| a.into_uuid())
-                        .unwrap_or_else(Uuid::nil),
+                        .unwrap_or_else(|| context.user_id().into_uuid()),
                     api_key_id: match context.subject_kind() {
                         contracts::auth_runtime::SubjectKind::ApiKey => {
                             context.actor_id().map(|a| a.into_uuid())

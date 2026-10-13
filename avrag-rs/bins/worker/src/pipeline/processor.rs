@@ -310,7 +310,7 @@ impl TaskProcessor for PgTaskProcessor {
                 user_id: auth
                     .actor_id()
                     .map(|a| a.into_uuid())
-                    .unwrap_or_else(Uuid::nil),
+                    .unwrap_or_else(|| auth.user_id().into_uuid()),
             api_key_id: None,
 
             };
