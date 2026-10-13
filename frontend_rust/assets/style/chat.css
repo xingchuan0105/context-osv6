@@ -179,12 +179,28 @@ citations */
 }
 
 .chat-message[data-role="user"] {
-    background: var(--cos-accent-soft);
+    background: transparent;
+    padding: 0;
     align-self: flex-end;
     max-width: 75%;
+}
+
+.chat-message[data-role="user"] > .chat-composer-hint {
+    margin-bottom: 0.25rem;
+    text-align: right;
+}
+
+.chat-message[data-role="user"] > .chat-message-content {
+    background: var(--cos-surface-hover);
     border-radius: var(--cos-radius-lg);
     padding: 0.625rem 1rem;
-}.chat-message[data-role="assistant"],
+}
+
+.chat-message[data-role="user"] > .cos-icon-btn {
+    margin-top: 0.25rem;
+}
+
+.chat-message[data-role="assistant"],
 .chat-live {
     background: transparent;
     padding-left: 0;
@@ -195,16 +211,13 @@ citations */
 .chat-message-actions {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
-    padding-top: 0.5rem;
-    border-top: 1px dashed var(--cos-border);
+    gap: 0.25rem;
+    margin-top: 0.25rem;
 }
 
-.chat-message-actions .cos-btn.is-active {
-    background: var(--cos-primary);
-    color: var(--cos-primary-foreground);
-    border-color: var(--cos-primary);
+.chat-message-actions .cos-icon-btn.is-active {
+    background: transparent;
+    color: var(--cos-text);
 }
 
 .chat-feedback-error {

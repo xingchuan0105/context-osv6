@@ -1,6 +1,6 @@
 use crate::api_base::poc_api_base;
 use crate::components::icons::Icon;
-use crate::components::ui::{CosButton, CosButtonSize};
+use crate::components::ui::{CosButtonSize, CosIconButton};
 use crate::i18n::{t_now, use_i18n};
 use leptos::prelude::*;
 use web_sdk::BrowserRestClient;
@@ -41,25 +41,18 @@ pub fn MessageActions(
 
     view! {
         <div class="chat-message-actions" data-testid="message-actions">
-            <CosButton icon=Signal::derive(move || if copied.get() { Icon::Check } else { Icon::Copy }) size=CosButtonSize::Sm test_id="copy-answer-button" aria_label=move || i18n.t(if copied.get() { "workspaceChatCodeCopied" } else { "chat.copyAnswer" }) on_click=Callback::new(on_copy)>
-                {move || {
-                    if copied.get() {
-                        i18n.t("workspaceChatCodeCopied")
-                    } else {
-                        i18n.t("workspaceChatActionCopy")
-                    }
-                }}
-            </CosButton>
+            <CosIconButton icon=Signal::derive(move || if copied.get() { Icon::Check } else { Icon::Copy }) size=CosButtonSize::Sm test_id="copy-answer-button" aria_label=move || i18n.t(if copied.get() { "workspaceChatCodeCopied" } else { "chat.copyAnswer" }) on_click=Callback::new(on_copy)/>
             {has_ids.then(move || {
                 let sid_up = sid_for_actions.clone();
                 let sid_down = sid_for_actions.clone();
                 view! {
-                    <CosButton
+                    <CosIconButton
                         icon=Icon::ThumbUp
                         size=CosButtonSize::Sm
-                            active=move || rating.get() == Some("up") pressed=Signal::derive(move || rating.get() == Some("up"))
-                                test_id="feedback-up"
-                            aria_label=move || i18n.t("chat.feedbackUp")
+                        active=move || rating.get() == Some("up")
+                        pressed=Signal::derive(move || rating.get() == Some("up"))
+                        test_id="feedback-up"
+                        aria_label=move || i18n.t("chat.feedbackUp")
                         disabled=move || busy.get()
                         on_click=Callback::new(move |_| {
                             trigger_feedback(
@@ -72,15 +65,14 @@ pub fn MessageActions(
                                 feedback_error,
                             )
                         })
-                    >
-                        {move || i18n.t("chat.feedbackUpShort")}
-                    </CosButton>
-                    <CosButton
+                    />
+                    <CosIconButton
                         icon=Icon::ThumbDown
                         size=CosButtonSize::Sm
-                            active=move || rating.get() == Some("down") pressed=Signal::derive(move || rating.get() == Some("down"))
-                                test_id="feedback-down"
-                            aria_label=move || i18n.t("chat.feedbackDown")
+                        active=move || rating.get() == Some("down")
+                        pressed=Signal::derive(move || rating.get() == Some("down"))
+                        test_id="feedback-down"
+                        aria_label=move || i18n.t("chat.feedbackDown")
                         disabled=move || busy.get()
                         on_click=Callback::new(move |_| {
                             trigger_feedback(
@@ -93,16 +85,14 @@ pub fn MessageActions(
                                 feedback_error,
                             )
                         })
-                    >
-                        {move || i18n.t("chat.feedbackDownShort")}
-                    </CosButton>
+                    />
                 }
             })}
             {on_regenerate.map(|regenerate| {
                 view! {
-                    <CosButton icon=Icon::Retry size=CosButtonSize::Sm test_id="regenerate-answer-button" aria_label=move || i18n.t("chat.regenerateAnswer") hidden=move || regenerate_visible.is_some_and(|visible| !visible.get()) disabled=move || regenerate_enabled.is_some_and(|enabled| !enabled.get()) on_click=Callback::new(move |_| regenerate.run(()))>
-                        {move || i18n.t("chat.regenerateAnswer")}
-                    </CosButton>
+                    <Show when=move || regenerate_visible.map(|visible| visible.get()).unwrap_or(true)>
+                        <CosIconButton icon=Icon::Retry size=CosButtonSize::Sm test_id="regenerate-answer-button" aria_label=move || i18n.t("chat.regenerateAnswer") disabled=move || regenerate_enabled.is_some_and(|enabled| !enabled.get()) on_click=Callback::new(move |_| regenerate.run(()))/>
+                    </Show>
                 }
             })}
             {move || {

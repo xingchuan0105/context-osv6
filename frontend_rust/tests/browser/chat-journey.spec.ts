@@ -448,7 +448,7 @@ test.describe('回答操作与 Feedback 持久化（W2.7）', () => {
     const copyBtn = assistantMsg.getByTestId('copy-answer-button');
     await expect(copyBtn).toBeVisible();
     await copyBtn.click();
-    await expect(copyBtn).toHaveText('已复制');
+    await expect(copyBtn).toHaveAttribute('aria-label', '已复制');
 
     const upBtn = assistantMsg.getByTestId('feedback-up');
     await expect(upBtn).toBeVisible();

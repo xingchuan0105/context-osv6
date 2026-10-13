@@ -1938,17 +1938,17 @@ fn message_view(
             {(is_user && allow_edit).then(|| {
                 message.message_id.map(|mid| {
                     view! {
-                        <CosButton
+                        <CosIconButton
+                            icon=Icon::Pencil
                             size=CosButtonSize::Sm
                             test_id="edit-user-message"
+                            aria_label=move || i18n.t("workspaceChatActionEdit")
                             disabled=move || !can_edit.get()
                             on_click=Callback::new(move |_| {
                                 pending_edit.set(Some(mid));
                                 composer.set(edit_text.clone());
                             })
-                        >
-                            {move || i18n.t("workspaceChatActionEdit")}
-                        </CosButton>
+                        />
                     }
                 })
             })}
