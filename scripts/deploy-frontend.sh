@@ -71,6 +71,9 @@ fi
 mkdir -p "$STAGE/site"
 cp -a "$SERVER_BIN" "$STAGE/web-server"
 chmod 755 "$STAGE/web-server"
+# leptos hash-files mode resolves /pkg asset URLs from hash.txt next to the
+# executable at request time; ship it alongside the binary.
+cp -a "$FE_DIR/target/release/hash.txt" "$STAGE/hash.txt"
 rsync -a --delete "$SITE_DIR/" "$STAGE/site/"
 
 cat > "$STAGE/DEPLOY_META.json" <<EOF

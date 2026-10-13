@@ -9,6 +9,10 @@ Environment=LEPTOS_ENV=PROD
 Environment=LEPTOS_SITE_ADDR=127.0.0.1:3001
 Environment=LEPTOS_SITE_ROOT=/opt/avrag-rs/frontend/site
 Environment=LEPTOS_OUTPUT_NAME=web_ui
+# Required: Cargo.toml metadata (hash-files=true) is not present on the host,
+# so the runtime falls back to env-only config. Without this the SSR shell
+# emits unhashed /pkg asset URLs that 404 against the fingerprinted bundle.
+Environment=LEPTOS_HASH_FILES=true
 ExecStart=/opt/avrag-rs/frontend/web-server
 Restart=on-failure
 RestartSec=3
