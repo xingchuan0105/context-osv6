@@ -292,11 +292,14 @@ product footer. */
     color: var(--cos-text);
 }
 
-/* 营销页头：登录态返回链接 + 窄屏菜单 */
-.mkt-nav-toggle { display: none; }
+/* 营销页头：登录态返回链接 + 窄屏菜单。
+   .mkt-nav-toggle 需双类选择器——components.css 在 import 序上后于本文件，
+   其 .cos-icon-btn { display:inline-flex } 同特异性会盖掉单类的 display:none，
+   让按钮在宽屏可见但点击无效（.open 样式只存在于媒体查询内）。 */
+.mkt-chrome .mkt-nav-toggle { display: none; }
 .mkt-return-link { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; color: var(--cos-text); }
 @media (max-width: 768px) {
-    .mkt-nav-toggle { display: inline-flex; }
+    .mkt-chrome .mkt-nav-toggle { display: inline-flex; }
     .mkt-chrome-nav { display: none; }
     .mkt-chrome-nav.open {
         display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem;

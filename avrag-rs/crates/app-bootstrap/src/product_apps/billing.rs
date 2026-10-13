@@ -39,6 +39,15 @@ impl<'a> BillingApp<'a> {
         avrag_billing::handle_get_plans(store, UserId::from(actor_id.into_uuid())).await
     }
 
+    /// Public plan catalog for anonymous pricing views: no actor, so no plan
+    /// is marked current. Same payload shape as `get_plans`.
+    pub async fn get_plan_catalog(&self) -> ApiResponse<serde_json::Value> {
+        let Some(store) = self.billing_store() else {
+            return Self::postgres_not_configured();
+        };
+        avrag_billing::handle_get_plan_catalog(store).await
+    }
+
     pub async fn get_subscription(&self) -> ApiResponse<avrag_billing::SubscriptionResponse> {
         let Some(store) = self.billing_store() else {
             return Self::postgres_not_configured();

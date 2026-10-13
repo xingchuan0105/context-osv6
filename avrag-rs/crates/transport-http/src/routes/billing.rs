@@ -1,7 +1,7 @@
 use app_bootstrap::AppState;
 use axum::{
     Extension, Json, Router,
-    extract::{Path, Query},
+    extract::{Path, Query, State},
     routing::{get, post},
 };
 use common::ApiResponse;
@@ -35,10 +35,17 @@ pub(crate) fn router() -> Router<AppState> {
         .route("/billing/referral", get(get_referral))
 }
 
+/// The plan catalog is public marketing data: anonymous visitors reach
+/// `/pricing` before signup, so the session middleware lets this route through
+/// without `RequestState`. Authed requests still get their current plan marked.
 async fn get_plans(
-    Extension(RequestState(state)): Extension<RequestState>,
+    State(app): State<AppState>,
+    request_state: Option<Extension<RequestState>>,
 ) -> Json<ApiResponse<serde_json::Value>> {
-    Json(state.billing_api().get_plans().await)
+    match request_state {
+        Some(Extension(RequestState(state))) => Json(state.billing_api().get_plans().await),
+        None => Json(app.billing_api().get_plan_catalog().await),
+    }
 }
 
 async fn get_subscription(

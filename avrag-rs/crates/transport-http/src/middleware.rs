@@ -288,6 +288,13 @@ pub(crate) async fn request_context_middleware(
     };
 
     let Some(auth) = auth else {
+        // Anonymous pass-through: the plan catalog is public marketing data
+        // (pricing page renders before signup). Edge IP rate limit above still
+        // applies; the handler reads no user context without RequestState.
+        // Path matches the /api/v1 nesting idiom — see is_chat_endpoint_path.
+        if req.method() == Method::GET && path.ends_with("/billing/plans") {
+            return next.run(req).await;
+        }
         return (
             StatusCode::UNAUTHORIZED,
             Json(json!({

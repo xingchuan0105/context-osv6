@@ -59,6 +59,22 @@ async fn public_routes_bypass_auth() {
 }
 
 #[tokio::test]
+async fn billing_plans_is_public_for_pricing_page() {
+    let state = test_app_state();
+    let app = build_router(state);
+    let req = Request::builder()
+        .uri("/api/v1/billing/plans")
+        .method("GET")
+        .body(Body::empty())
+        .unwrap();
+    let response = app.oneshot(req).await.unwrap();
+    // 匿名可见：定价页注册前即渲染套餐。无 DB 时会到 handler 报内部错误，
+    // 但绝不能是 401（未过鉴权中间件）或 404。
+    assert_ne!(response.status(), StatusCode::UNAUTHORIZED);
+    assert_ne!(response.status(), StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
 async fn protected_routes_require_auth() {
     let state = test_app_state();
     let app = build_router(state);

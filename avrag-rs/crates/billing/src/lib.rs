@@ -37,7 +37,8 @@ pub use types::{
 
 pub use handlers::{
     check_quota, handle_create_checkout, handle_create_portal, handle_create_usage_export,
-    handle_get_order_status, handle_get_plans, handle_get_subscription, handle_get_usage,
+    handle_get_order_status, handle_get_plan_catalog, handle_get_plans,
+    handle_get_subscription, handle_get_usage,
     handle_get_usage_export, handle_get_usage_summary, handle_webhook,
 };
 pub use service::{

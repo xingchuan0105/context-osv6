@@ -24,6 +24,13 @@ pub async fn handle_get_plans(
     BillingService::shared().get_plans(store, user_id).await
 }
 
+/// Public plan catalog for anonymous pricing views.
+pub async fn handle_get_plan_catalog(
+    store: Arc<dyn BillingStorePort>,
+) -> ApiResponse<serde_json::Value> {
+    BillingService::shared().get_plan_catalog(store).await
+}
+
 pub async fn handle_get_subscription(
     store: Arc<dyn BillingStorePort>,
     user_id: UserId,

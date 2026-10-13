@@ -139,18 +139,34 @@ impl BillingService {
         store: Arc<dyn BillingStorePort>,
         user_id: UserId,
     ) -> ApiResponse<serde_json::Value> {
-        let config = &self.config;
         let subscription = match get_current_subscription(store.clone(), user_id).await {
             Ok(sub) => sub,
             Err(error) => return ApiResponse::err("billing_plans_failed", &error.to_string()),
         };
-        let current_plan_id = subscription.plan_id.clone();
+
+        self.plans_response(store, &subscription.plan_id).await
+    }
+
+    /// Anonymous pricing-page catalog: no user context, so no plan is marked current.
+    pub async fn get_plan_catalog(
+        &self,
+        store: Arc<dyn BillingStorePort>,
+    ) -> ApiResponse<serde_json::Value> {
+        self.plans_response(store, "").await
+    }
+
+    async fn plans_response(
+        &self,
+        store: Arc<dyn BillingStorePort>,
+        current_plan_id: &str,
+    ) -> ApiResponse<serde_json::Value> {
+        let config = &self.config;
         let quotas = match load_plan_quotas(store).await {
             Ok(quotas) => quotas,
             Err(error) => return ApiResponse::err("billing_plans_failed", &error.to_string()),
         };
 
-        let base_plans = build_plan_payloads(config, &current_plan_id, &quotas);
+        let base_plans = build_plan_payloads(config, current_plan_id, &quotas);
         let plans: Vec<serde_json::Value> = base_plans
             .into_iter()
             .map(|mut plan| {
