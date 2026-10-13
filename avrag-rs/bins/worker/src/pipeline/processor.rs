@@ -3,7 +3,7 @@ use avrag_cache_redis::DocumentLock;
 use avrag_retrieval_data_plane::RetrievalDataPlane;
 use avrag_storage_pg::{ObjectStoreHandle, PgAppRepository};
 use ingestion::parser::{ParseRouteDecision, ParseRouter};
-use ingestion::{IngestionError, IngestionTask, TaskProcessor};
+use ingestion::{IngestionError, IngestionTask, IngestionTaskKind, TaskProcessor};
 use std::path::Path;
 use std::sync::Arc;
 use tokio::sync::Mutex;
@@ -278,9 +278,14 @@ impl TaskProcessor for PgTaskProcessor {
         let task_kind = worker_task_kind(task);
         telemetry::prometheus::observe_worker_task_started(task_kind);
         let started_at = std::time::Instant::now();
+        // Platform-initiated reindex (stock migrations / operator backfill) has
+        // no requesting actor — the platform owns the spend, so skip the wallet
+        // gate and record usage as non-billable.
+        let platform_initiated = task.kind == IngestionTaskKind::ReindexDocument
+            && task.requested_by.is_none();
         // ADR-0010 §1.1: indexing burns **platform** keys (LLM + embedding) —
         // only a positive wallet balance proves spend capacity. Terminal (no requeue).
-        {
+        if !platform_initiated {
             let auth = task_context(task);
             let owner = auth.user_id().into_uuid();
             let mut allowed = self.metering.wallet.is_none();
@@ -314,7 +319,11 @@ impl TaskProcessor for PgTaskProcessor {
             api_key_id: None,
 
             };
-            obs.rebind(tenant).await;
+            if platform_initiated {
+                obs.rebind_platform(tenant).await;
+            } else {
+                obs.rebind(tenant).await;
+            }
         }
         let lock_heartbeat = task.lock_token.as_ref().map(|lock_token| {
             spawn_ingestion_task_lock_heartbeat(

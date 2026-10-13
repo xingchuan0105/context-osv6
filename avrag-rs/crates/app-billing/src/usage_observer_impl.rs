@@ -340,7 +340,8 @@ impl UsageObserver for PgUsageObserver {
 #[derive(Clone)]
 pub struct TaskTenantUsageObserver {
     inner: PgUsageObserver,
-    tenant: Arc<RwLock<TenantContext>>,
+    free_inner: PgUsageObserver,
+    tenant: Arc<RwLock<(TenantContext, bool)>>,
 }
 
 impl std::fmt::Debug for TaskTenantUsageObserver {
@@ -355,8 +356,9 @@ impl TaskTenantUsageObserver {
     /// index/LLM spend debits the owner wallet (ADR-0010 §1.1 / §3).
     pub fn new(store: Arc<dyn UsageLimitStorePort>, initial: TenantContext) -> Self {
         Self {
-            inner: PgUsageObserver::new(store).with_billable(true),
-            tenant: Arc::new(RwLock::new(initial)),
+            inner: PgUsageObserver::new(store.clone()).with_billable(true),
+            free_inner: PgUsageObserver::new(store).with_billable(false),
+            tenant: Arc::new(RwLock::new((initial, true))),
         }
     }
 
@@ -367,11 +369,14 @@ impl TaskTenantUsageObserver {
     }
 
     pub async fn rebind(&self, tenant: TenantContext) {
-        *self.tenant.write().await = tenant;
+        *self.tenant.write().await = (tenant, true);
     }
 
-    pub fn tenant_handle(&self) -> Arc<RwLock<TenantContext>> {
-        self.tenant.clone()
+    /// Platform-initiated work (stock migrations, operator reindex) records the
+    /// usage rows for observability but must not debit the owner wallet — the
+    /// platform initiated the spend.
+    pub async fn rebind_platform(&self, tenant: TenantContext) {
+        *self.tenant.write().await = (tenant, false);
     }
 
     #[cfg(test)]
@@ -383,13 +388,15 @@ impl TaskTenantUsageObserver {
 #[async_trait]
 impl UsageObserver for TaskTenantUsageObserver {
     async fn record_chat(&self, _tenant: &TenantContext, record: &ChatUsageRecord) {
-        let tenant = self.tenant.read().await.clone();
-        self.inner.record_chat_for(&tenant, record).await;
+        let (tenant, billable) = self.tenant.read().await.clone();
+        let inner = if billable { &self.inner } else { &self.free_inner };
+        inner.record_chat_for(&tenant, record).await;
     }
 
     async fn record_embedding(&self, _tenant: &TenantContext, record: &EmbeddingUsageRecord) {
-        let tenant = self.tenant.read().await.clone();
-        self.inner.record_embedding_for(&tenant, record).await;
+        let (tenant, billable) = self.tenant.read().await.clone();
+        let inner = if billable { &self.inner } else { &self.free_inner };
+        inner.record_embedding_for(&tenant, record).await;
     }
 }
 
