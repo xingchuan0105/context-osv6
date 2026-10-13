@@ -2,6 +2,7 @@
 //! 正文 + 右侧本页目录；<768px 导航收进抽屉。登录/匿名共用同一布局，不渲染业务左栏。
 
 use crate::components::icons::{ContextOsMark, Icon, IconView};
+use crate::components::shell::PublicFooter;
 use crate::components::shell::app_context::last_app_context;
 use crate::docs::{self, DocEntry, DocSection, markdown::TocEntry};
 use crate::i18n::{UiLocale, lookup};
@@ -132,7 +133,7 @@ pub fn HelpShell(
 
     view! {
         <div class="help-shell" data-testid="help-shell">
-            <header class="help-topbar">
+            <header class="help-topbar" data-testid="app-top-bar">
                 <button
                     type="button"
                     class="help-nav-toggle cos-icon-btn"
@@ -190,6 +191,11 @@ pub fn HelpShell(
                     </Show>
                 </div>
                 <div class="help-top-actions">
+                    // 帮助壳无营销页头；「定价」是公开商业入口，登录/匿名同可见。
+                    <a class="help-login-link" data-testid="help-pricing-link"
+                        href=move || if locale == UiLocale::En { "/en/pricing" } else { "/pricing" }>
+                        {t("productChrome.pricing")}
+                    </a>
                     <span class="mkt-lang" role="group" aria-label="Language">
                         <a class="cos-btn cos-btn--sm" class:is-active=move || locale == UiLocale::ZhCn
                             href=move || zh_href.get() data-testid="help-lang-zh">
@@ -204,7 +210,7 @@ pub fn HelpShell(
                         Some(ctx) => view! {
                             <a class="help-return-link" data-testid="help-return" href=ctx.path>
                                 <IconView kind=Icon::ArrowLeft size=14/>
-                                {t("docsHelp.returnTo")}{" "}{ctx.label}
+                                <span class="help-return-label">{t("docsHelp.returnTo")}{" "}{ctx.label}</span>
                             </a>
                         }.into_any(),
                         None => view! {
@@ -227,6 +233,8 @@ pub fn HelpShell(
                 </main>
                 {toc_rail}
             </div>
+            // 文档壳取代营销页头后丢掉的商业/法律链接由页脚收回：定价、充值、法律中心。
+            <PublicFooter locale_override=locale/>
             <div class="help-drawer" class:open=move || drawer_open.get() data-testid="help-drawer">
                 <div class="help-drawer-head">
                     <span class="help-brand-text">{t("docsHelp.navMenu")}</span>

@@ -90,6 +90,59 @@ pub fn SoftwareApplicationJsonLd(locale: &'static str) -> impl IntoView {
     script(payload.to_string())
 }
 
+/// 从 FAQ Markdown 提取「**问题** 整行 + 后续正文段」的问答对。
+/// 与页面可见内容同源，避免 ld+json 与正文漂移。只认整行加粗——段内 `**` 不算问题。
+pub fn parse_faq_items(body: &str) -> Vec<(String, String)> {
+    let mut items = Vec::new();
+    let mut lines = body.lines().peekable();
+    while let Some(raw) = lines.next() {
+        let line = raw.trim();
+        let question = line
+            .strip_prefix("**")
+            .and_then(|l| l.strip_suffix("**"))
+            .map(str::trim)
+            .filter(|q| !q.is_empty());
+        let Some(question) = question else { continue };
+        let mut answer = String::new();
+        while let Some(next) = lines.peek() {
+            let next = next.trim();
+            if next.is_empty() {
+                lines.next();
+                break;
+            }
+            if !answer.is_empty() {
+                answer.push(' ');
+            }
+            answer.push_str(next);
+            lines.next();
+        }
+        let answer = strip_inline_md(&answer);
+        if !answer.is_empty() {
+            items.push((strip_inline_md(question), answer));
+        }
+    }
+    items
+}
+
+/// 去掉答案里的行内 Markdown：`[文字](url)` → `文字`，`**…**`/`` `…` `` → 原文。
+fn strip_inline_md(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find('[') {
+        let Some(mid) = rest[start..].find("](").map(|i| start + i) else {
+            break;
+        };
+        let Some(end) = rest[mid + 2..].find(')').map(|i| mid + 2 + i) else {
+            break;
+        };
+        out.push_str(&rest[..start]);
+        out.push_str(&rest[start + 1..mid]);
+        rest = &rest[end + 1..];
+    }
+    out.push_str(rest);
+    out.replace("**", "").replace('`', "")
+}
+
 /// FAQPage 结构化数据（与页面可见问答同源）。
 #[component]
 pub fn FaqPageJsonLd(items: Vec<(String, String)>, locale: &'static str) -> impl IntoView {
@@ -113,4 +166,24 @@ pub fn FaqPageJsonLd(items: Vec<(String, String)>, locale: &'static str) -> impl
         "mainEntity": main_entity,
     });
     script(payload.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_faq_items;
+
+    #[test]
+    fn faq_items_come_from_boldline_plus_paragraph() {
+        let body = "## 分组\n\n**甲问题？**\n甲答案见[链接](/help/x)。\n\n段内 **加粗** 不算问题。\n\n**乙问题？**\n乙答案。\n";
+        let items = parse_faq_items(body);
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].0, "甲问题？");
+        assert_eq!(items[0].1, "甲答案见链接。");
+        assert_eq!(items[1], ("乙问题？".to_string(), "乙答案。".to_string()));
+    }
+
+    #[test]
+    fn faq_items_skip_answerless_questions() {
+        assert!(parse_faq_items("**无答**\n\n正文。").is_empty());
+    }
 }

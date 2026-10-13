@@ -106,6 +106,8 @@ test('notification failure has retry, not an empty inbox message', async ({ page
   await page.route('**/api/v1/notifications', route => route.fulfill({ status: 503, body: 'notifications unavailable' }));
   await page.goto('/chat/p/ws-materials');
   await expect(page.getByTestId('workspace-open-panel')).toBeEnabled();
+  // SSR 按钮在水合前已可点；菜单依赖事件绑定，先等水合。
+  await expect(page.locator('html')).toHaveAttribute('data-hydrated', '1');
   // B6：通知从用户菜单进入抽屉
   await page.getByTestId('dashboard-account-menu-trigger').click();
   await page.getByTestId('account-notifications').click();

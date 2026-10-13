@@ -1372,6 +1372,33 @@ const server = http.createServer((req, res) => {
       jsonOk(res, preferencesState);
       return;
     }
+    if (pathname.endsWith('/api/v1/billing/usage/summary')) {
+      jsonOk(res, {
+        ok: true,
+        data: {
+          days: 7,
+          total_tokens: 4200,
+          total_cost_fen: 35,
+          by_model: [
+            {
+              provider: 'typesafe',
+              model: 'jev-lite',
+              requests: 12,
+              prompt_tokens: 3000,
+              completion_tokens: 1200,
+              cached_tokens: 0,
+              total_tokens: 4200,
+              cost_fen: 35,
+            },
+          ],
+          daily: [
+            { date: '2026-10-12', model: 'jev-lite', tokens: 2400, cost_fen: 20 },
+            { date: '2026-10-13', model: 'jev-lite', tokens: 1800, cost_fen: 15 },
+          ],
+        },
+      });
+      return;
+    }
     if (pathname.endsWith('/api/v1/billing/usage/window')) {
       jsonOk(res, {
         ok: true,
@@ -1464,6 +1491,31 @@ const server = http.createServer((req, res) => {
     }
     if (pathname.endsWith('/api/v1/documents') && url.searchParams.has('workspace_id')) {
       jsonOk(res, { documents: workspaceDocsState });
+      return;
+    }
+    // D2：非终态资料的状态推送流。发一条 snapshot（当前态）后保持连接；
+    // 浏览器导航或测试结束时客户端自行断开。
+    const docStreamMatch = pathname.match(/\/api\/v1\/documents\/([^/]+)\/status\/stream$/);
+    if (docStreamMatch) {
+      const docId = decodeURIComponent(docStreamMatch[1]);
+      const doc = workspaceDocsState.find((d) => d.id === docId);
+      if (!doc) {
+        res.writeHead(404, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, data: null, error: 'document not found' }));
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+      });
+      const payload = { document_id: doc.id, status: doc.status };
+      if (doc.pipeline_stage) {
+        payload.pipeline_stage = doc.pipeline_stage;
+        payload.pipeline_done = doc.pipeline_done;
+        payload.pipeline_total = doc.pipeline_total;
+      }
+      res.write(`event: snapshot\ndata: ${JSON.stringify(payload)}\n\n`);
       return;
     }
     const wsNotesMatch = pathname.match(/\/api\/v1\/workspaces\/([^/]+)\/notes$/);

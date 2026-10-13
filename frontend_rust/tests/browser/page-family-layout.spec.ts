@@ -16,9 +16,15 @@ for (const width of [390, 768, 1280, 1440]) {
       page.on('pageerror', error => errors.push(error.message));
       for (const path of ['/admin/accounts','/pricing','/help','/help/faq','/integrations/mcp','/legal/terms','/en/legal/terms','/upgrade/paywall','/upgrade/success']) {
         await page.goto(path);
-        if (path.startsWith('/admin') || path === '/help') {
+        if (path.startsWith('/admin')) {
           await expect(page.getByTestId('app-top-bar')).toHaveCount(1);
           await expect(page.getByTestId('product-chrome-footer')).toHaveCount(0);
+        } else if (path === '/help' || path.startsWith('/help/') || path.startsWith('/integrations/')) {
+          // Markdown 文档族：统一帮助壳 + 顶栏 + 公开页脚（定价/充值/法律），无会话栏
+          await expect(page.getByTestId('help-shell')).toHaveCount(1);
+          await expect(page.getByTestId('app-top-bar')).toHaveCount(1);
+          await expect(page.getByTestId('product-chrome-footer')).toHaveCount(1);
+          await expect(page.getByTestId('session-list')).toHaveCount(0);
         } else if (path === '/upgrade/paywall' || path === '/pricing') {
           await expect(page.locator('.focus-shell')).toHaveCount(1);
           await expect(page.getByTestId('session-list')).toHaveCount(0);

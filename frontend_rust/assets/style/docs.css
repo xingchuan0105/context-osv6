@@ -143,7 +143,7 @@
     align-items: center;
     gap: 0.625rem;
     margin-left: auto;
-    flex-shrink: 0;
+    min-width: 0;
 }
 
 .help-return-link,
@@ -155,6 +155,16 @@
     font-size: var(--font-size-control);
     text-decoration: none;
     min-height: 24px;
+    min-width: 0;
+}
+
+/* 项目名等长文本截断，防顶栏溢出 */
+.help-return-label {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .help-return-link:hover,

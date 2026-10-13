@@ -22,6 +22,7 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
             "新增本地 MCP 文档（/integrations/mcp）：context-os-mcp stdio 接入、Jev 三种凭证方式、本地内容分享须先上传云端项目",
             "接入 Cursor / Claude Desktop 改为双路径配方：云端项目填远程 MCP 地址，本机内容走 stdio 本地实例",
             "Agent API 参考（/help/api-access/agents）升级为双轨协议事实源：补充 jev.* 与 llm.forward 本地工具目录",
+            "帮助壳顶栏补「定价」入口：文档页不再只有返回链，定价页两跳内可达",
         ],
         items_en: &[
             "External-agent access splits into two tracks by where content lives: Cloud API (hosted content, queries run by the platform agent) and Local MCP (content stays on your machine, a local instance does the work — only Jev verdicts may leave, with keys you choose)",
@@ -29,6 +30,7 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
             "New Local MCP guide (/integrations/mcp): context-os-mcp stdio setup, three Jev credential options, and sharing local content means uploading to a cloud project first",
             "Cursor / Claude Desktop recipes now offer both paths: remote MCP URL for cloud projects, stdio context-os-mcp for on-machine content",
             "The Agent API reference (/help/api-access/agents) is now the two-track protocol source of truth, including the jev.* and llm.forward local tool catalog",
+            "Help shell gains a Pricing entry in the top bar: doc pages are no longer a dead end — pricing is within two hops",
         ],
     },
     ReleaseEntry {

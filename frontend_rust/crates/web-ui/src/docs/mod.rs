@@ -612,7 +612,7 @@ pub fn search(locale: UiLocale, query: &str) -> Vec<&'static DocSearchEntry> {
 pub fn llms_txt() -> String {
     let base = "https://app.contextlm.top";
     let mut out = String::with_capacity(4096);
-    out.push_str("# Context OS\n\n");
+    out.push_str("# Context OS by ContextLM\n\n");
     out.push_str(
         "> Context OS：把资料整理成可分享、可被 Agent 检索的知识库（项目）。本文件列出公开帮助文档的机器可读 Markdown 版本。\n\n",
     );

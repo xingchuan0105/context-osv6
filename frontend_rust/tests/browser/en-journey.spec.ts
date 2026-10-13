@@ -63,9 +63,9 @@ test.describe('英文公共站（E4.4）', () => {
     const errors = collectPageErrors(page);
     await page.goto('/en/help/faq', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.getByTestId('help-faq-page-en')).toBeVisible();
-    await expect(page.getByTestId('help-faq-body')).toContainText('What is Context OS?');
-    await expect(page.getByTestId('help-faq-body').locator('h2')).toHaveCount(12);
+    await expect(page.getByTestId('help-doc')).toBeVisible();
+    await expect(page.getByTestId('help-doc-body')).toContainText('What is Context OS?');
+    await expect(page.getByTestId('help-doc-body')).toContainText('cloud key');
 
     const canonical = page.locator('link[rel="canonical"]');
     await expect(canonical).toHaveAttribute('href', '/en/help/faq');
@@ -87,15 +87,13 @@ test.describe('英文公共站（E4.4）', () => {
     const errors = collectPageErrors(page);
     await page.goto('/en/help/compare', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.getByTestId('help-compare-page-en')).toBeVisible();
-    await expect(page.getByTestId('help-compare-table').locator('tbody tr')).toHaveCount(5);
-    await expect(page.getByTestId('help-compare-body')).toContainText('owner-pays');
+    await expect(page.getByTestId('help-doc')).toBeVisible();
+    await expect(page.getByTestId('help-doc-body')).toContainText('Capability comparison');
+    await expect(page.getByTestId('help-doc-body').locator('table').first()).toBeVisible();
 
     await page.goto('/en/help/api-access', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByTestId('help-api-access-page-en')).toBeVisible();
-    await expect(page.getByTestId('api-access-overview')).toContainText(
-      'Each project can create and revoke its own API keys',
-    );
+    await expect(page.getByTestId('help-doc')).toBeVisible();
+    await expect(page.getByTestId('help-doc-body')).toContainText('Create a cloud key');
 
     expect(errors).toEqual([]);
   });
@@ -127,8 +125,8 @@ test.describe('英文公共站（E4.4）', () => {
     const errors = collectPageErrors(page);
     await page.goto('/en/help/api-access/agents', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.getByTestId('help-agent-api-page-en')).toBeVisible();
-    await expect(page.getByTestId('agent-api-doc-body')).toContainText('workspace.rag_query');
+    await expect(page.getByTestId('help-doc')).toBeVisible();
+    await expect(page.getByTestId('help-doc-body')).toContainText('workspace.rag_query');
 
     const canonical = page.locator('link[rel="canonical"]');
     await expect(canonical).toHaveAttribute('href', '/en/help/api-access/agents');

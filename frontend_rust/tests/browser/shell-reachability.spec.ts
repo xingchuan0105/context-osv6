@@ -121,7 +121,10 @@ test.describe('E5.2 全局壳可达性', () => {
       if (missing.length === 0) {
         continue;
       }
-      const hops = ['/chat', '/help', '/settings', '/legal', '/usage'].filter(href => first.has(href));
+      // 设置模态以 ?tab= 区分分区（锚点 href 完整携带查询串）；法律与条款
+      // 页签是法律页在产品内的唯一入口，按 ?tab=legal 直达采集。
+      const hops = ['/chat', '/help', '/settings', '/settings?tab=legal', '/legal', '/usage', '/pricing']
+        .filter((href) => first.has(href.split('?')[0]));
       expect(hops.length, `no second-hop from ${start}`).toBeGreaterThan(0);
       const union = new Set(first);
       for (const hop of hops) {

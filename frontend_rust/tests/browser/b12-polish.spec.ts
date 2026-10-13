@@ -83,29 +83,28 @@ test.describe('B12 表单与打磨', () => {
     await expect(page.getByTestId('login-password')).toHaveAttribute('type', 'text');
   });
 
-  test('帮助中心分组渲染、整卡可点、搜索过滤', async ({ page }) => {
+  test('帮助中心分区渲染、起步卡可点、搜索过滤', async ({ page }) => {
     const errors = collectPageErrors(page);
     await gotoApp(page, '/help');
 
-    await expect(page.getByTestId('help-group-guides')).toBeVisible();
-    await expect(page.getByTestId('help-group-integrations')).toBeVisible();
-    await expect(page.getByTestId('help-group-account')).toBeVisible();
+    await expect(page.getByTestId('help-home')).toBeVisible();
+    await expect(page.getByTestId('help-sections').locator('.help-section-card').first()).toBeVisible();
 
-    // 整卡可点：卡片描述区点击命中 stretched-link 覆盖层（::after 属主链接）
-    await page.getByTestId('help-card-write').locator('.help-card-desc').click({ force: true });
-    await expect(page).toHaveURL(/\/help\/write$/);
+    // 起步卡整卡可点，进入文章页
+    await page.getByTestId('help-start').locator('a.help-start-item').first().click();
+    await expect(page.getByTestId('help-doc')).toBeVisible({ timeout: 15_000 });
     await page.goBack();
-    await expect(page.getByTestId('help-page')).toBeVisible();
+    await expect(page.getByTestId('help-home')).toBeVisible();
 
-    // 搜索过滤：命中标题/描述，未命中卡隐藏，组随成员显隐
-    await page.getByTestId('help-search-input').fill('mcp');
-    await expect(page.getByTestId('help-card-mcp')).toBeVisible();
-    await expect(page.getByTestId('help-card-write')).toBeHidden();
-    await expect(page.getByTestId('help-group-guides')).toBeHidden(); // 组内卡片全部隐藏时整组隐藏
-    await expect(page.getByTestId('help-empty')).toBeHidden();
+    // 搜索过滤：命中出结果列表，未命中出空态
+    await page.getByTestId('help-home-search-input').fill('mcp');
+    await expect(page.getByTestId('help-home-results')).toBeVisible();
+    await expect(
+      page.getByTestId('help-home-results').locator('a.help-home-hit').first(),
+    ).toBeVisible();
 
-    await page.getByTestId('help-search-input').fill('不存在的主题词');
-    await expect(page.getByTestId('help-empty')).toBeVisible();
+    await page.getByTestId('help-home-search-input').fill('不存在的主题词');
+    await expect(page.getByTestId('help-home-results')).toContainText('没有匹配的文档');
 
     expect(errors).toEqual([]);
   });

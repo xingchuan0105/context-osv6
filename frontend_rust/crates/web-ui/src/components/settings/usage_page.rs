@@ -157,10 +157,11 @@ fn SubscriptionCard() -> impl IntoView {
                         </span>
                     </div>
                 </div>
-                <CosButton size=CosButtonSize::Sm href=crate::routes::dest::PRICING test_id="usage-upgrade">
-                    {move || i18n.t("usage.upgradeAction")}
-                </CosButton>
             </Show>
+            // 升级入口是导航件：套餐读取中/失败也不能让它消失（与充值入口同规）。
+            <CosButton size=CosButtonSize::Sm href=crate::routes::dest::PRICING test_id="usage-upgrade">
+                {move || i18n.t("usage.upgradeAction")}
+            </CosButton>
         </section>
     }
 }

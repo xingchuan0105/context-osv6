@@ -91,7 +91,7 @@ test.describe('抓取协议与站长验证（E4.3）', () => {
       .evaluateAll((scripts) => scripts.map((s) => s.textContent ?? ''));
     const faqLd = ldTexts.find((text) => text.includes('FAQPage'));
     expect(faqLd).toBeTruthy();
-    expect(faqLd).toContain('MCP 工具是什么？');
+    expect(faqLd).toContain('Context OS 是什么？');
     expect(errors).toEqual([]);
   });
 });

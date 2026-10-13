@@ -13,31 +13,47 @@ function collectPageErrors(page: Page, allow: RegExp[] = []) {
   return errors;
 }
 
-test.describe('应用内帮助中心（E3.5）', () => {
-  test('帮助中心入口卡渲染并覆盖已挂载规范路由', async ({ page }) => {
+test.describe('帮助中心（Markdown 文档体系）', () => {
+  test('首页渲染起步卡、分区导航与搜索入口', async ({ page }) => {
     const errors = collectPageErrors(page);
     await page.goto('/help', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.getByTestId('help-page')).toBeVisible();
-    await expect(page.getByTestId('help-card-write')).toBeVisible();
-    await expect(page.getByTestId('help-card-api-access')).toBeVisible();
-    await expect(page.getByTestId('help-card-pricing')).toBeVisible();
-    await expect(page.getByTestId('help-card-project')).toBeVisible();
+    await expect(page.getByTestId('help-home')).toBeVisible();
+    await expect(page.getByTestId('help-start')).toBeVisible();
+    await expect(page.getByTestId('help-start').locator('a.help-start-item').first()).toBeVisible();
+    await expect(page.getByTestId('help-sections')).toBeVisible();
+    await expect(page.getByTestId('help-more')).toBeVisible();
+    await expect(page.getByTestId('help-home-search-input')).toBeVisible();
 
     expect(errors).toEqual([]);
   });
 
-  test('帮助中心与长文指引互链可达', async ({ page }) => {
+  test('首页搜索过滤文档并可进入文章页', async ({ page }) => {
     const errors = collectPageErrors(page);
     await page.goto('/help', { waitUntil: 'domcontentloaded' });
 
-    await page.getByTestId('help-card-write').getByRole('link').click();
-    await expect(page.getByTestId('help-write-page')).toBeVisible();
-    await expect(page.getByTestId('help-write-page')).toContainText('长文写作');
-    await expect(page.getByTestId('help-write-page')).toContainText('提示词编写建议');
+    await page.getByTestId('help-home-search-input').fill('mcp');
+    const results = page.getByTestId('help-home-results');
+    await expect(results).toBeVisible();
+    await expect(results.locator('a.help-home-hit').first()).toBeVisible();
 
-    await page.getByRole('link', { name: '← 返回帮助中心' }).click();
-    await expect(page.getByTestId('help-page')).toBeVisible();
+    await page.getByTestId('help-home-search-input').fill('不存在的主题词');
+    await expect(page.getByTestId('help-home-results')).toContainText('没有匹配的文档');
+
+    expect(errors).toEqual([]);
+  });
+
+  test('帮助首页与文章页互链可达', async ({ page }) => {
+    const errors = collectPageErrors(page);
+    await page.goto('/help', { waitUntil: 'domcontentloaded' });
+
+    await page.getByTestId('help-start').locator('a.help-start-item').first().click();
+    await expect(page.getByTestId('help-doc')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('help-doc-title')).toBeVisible();
+    await expect(page.getByTestId('help-doc-body')).not.toBeEmpty();
+
+    await page.getByTestId('help-breadcrumb').getByRole('link', { name: '帮助中心' }).click();
+    await expect(page.getByTestId('help-home')).toBeVisible();
 
     expect(errors).toEqual([]);
   });

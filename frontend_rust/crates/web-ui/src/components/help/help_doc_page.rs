@@ -2,6 +2,7 @@
 //! 相关文档 / 上一篇·下一篇 / 反馈。内容由清单解析 + Markdown 渲染。
 
 use crate::components::help::help_shell::HelpShell;
+use crate::components::help::json_ld::{FaqPageJsonLd, parse_faq_items};
 use crate::components::shell::feedback_dialog::FeedbackDialog;
 use crate::components::ui::{CosButton, CosButtonSize};
 use crate::docs::markdown::{TocEntry, render_doc_markdown_for};
@@ -28,9 +29,22 @@ pub fn HelpDocPage(locale: UiLocale) -> impl IntoView {
                 resolved: None,
                 html: String::new(),
                 toc: Vec::new(),
+                faq_items: Vec::new(),
+                seo: Some(DocSeo::new(entry, wanted, entry.nav_title(wanted), None)),
             });
         }
         let resolved = docs::resolve(entry, wanted)?;
+        let faq_items = if entry.id == "faq" {
+            parse_faq_items(resolved.body)
+        } else {
+            Vec::new()
+        };
+        let seo = Some(DocSeo::new(
+            entry,
+            wanted,
+            resolved.meta.title.clone(),
+            Some(resolved.meta.description.clone()),
+        ));
         let (mut html, toc) = render_doc_markdown_for(resolved.body, resolved.served_locale);
         if resolved.served_locale == UiLocale::En {
             html = rewrite_links_en(&html);
@@ -41,14 +55,38 @@ pub fn HelpDocPage(locale: UiLocale) -> impl IntoView {
             resolved: Some(resolved),
             html,
             toc,
+            faq_items,
+            seo,
         })
     });
 
+    // leptos_meta 组件只在主渲染通道注册——包在 AnyView/条件子树里到不了 head。
+    // Title 走响应式闭包（客户端换文档也更新）；Link/Meta 的 href/content 非响应式，
+    // 取挂载时快照（SEO 消费 SSR HTML，客户端留旧值无影响）。
+    let seo_head = page.get_untracked().and_then(|m| m.seo.clone());
+    let seo_title = move || {
+        page.get()
+            .and_then(|m| m.seo.as_ref().map(|s| s.title.clone()))
+            .unwrap_or_else(|| "Context OS".to_string())
+    };
+
     view! {
+        <leptos_meta::Title text=seo_title/>
+        {seo_head.as_ref().and_then(|s| s.description.clone()).map(|d| {
+            view! { <leptos_meta::Meta name="description" content=d/> }
+        })}
+        {seo_head.map(|DocSeo { canonical, zh_href, en_href, .. }| {
+            view! {
+                <leptos_meta::Link rel="canonical" href=canonical/>
+                <leptos_meta::Link rel="alternate" hreflang="zh-CN" href=zh_href.clone()/>
+                {en_href.map(|h| view! { <leptos_meta::Link rel="alternate" hreflang="en" href=h/> })}
+                <leptos_meta::Link rel="alternate" hreflang="x-default" href=zh_href/>
+            }
+        })}
         {move || match page.get() {
             None => view! { <HelpDocMissing locale=locale/> }.into_any(),
             Some(model) => {
-                let DocPageModel { entry, requested, resolved, html, toc } = model;
+                let DocPageModel { entry, requested, resolved, html, toc, faq_items, .. } = model;
                 match entry.kind {
                     DocKind::Article => match resolved {
                         Some(r) => view! {
@@ -63,6 +101,7 @@ pub fn HelpDocPage(locale: UiLocale) -> impl IntoView {
                                 served=r.served_locale
                                 html=html
                                 toc=toc
+                                faq_items=faq_items
                                 feedback_open=feedback_open
                             />
                         }.into_any(),
@@ -115,6 +154,36 @@ struct DocPageModel {
     resolved: Option<docs::ResolvedDoc>,
     html: String,
     toc: Vec<TocEntry>,
+    faq_items: Vec<(String, String)>,
+    seo: Option<DocSeo>,
+}
+
+/// 文档页 SEO 头内容：canonical 指当前 locale 路径，hreflang 双语互指
+/// （en 仅在译文存在时声明）。
+#[derive(Clone, PartialEq)]
+struct DocSeo {
+    title: String,
+    description: Option<String>,
+    canonical: String,
+    zh_href: String,
+    en_href: Option<String>,
+}
+
+impl DocSeo {
+    fn new(
+        entry: &'static DocEntry,
+        locale: UiLocale,
+        title: String,
+        description: Option<String>,
+    ) -> Self {
+        Self {
+            title: format!("{title} · Context OS"),
+            description,
+            canonical: entry.locale_path(locale),
+            zh_href: entry.path.to_string(),
+            en_href: entry.en.is_some().then(|| format!("/en{}", entry.path)),
+        }
+    }
 }
 
 /// Page 类条目的轻量 chrome：面包屑（复用文章页形态），正文由专用组件渲染。
@@ -148,6 +217,7 @@ fn ArticleView(
     served: UiLocale,
     html: String,
     toc: Vec<TocEntry>,
+    faq_items: Vec<(String, String)>,
     feedback_open: RwSignal<bool>,
 ) -> impl IntoView {
     let t = move |key: &'static str| lookup(locale, key);
@@ -175,6 +245,14 @@ fn ArticleView(
 
     view! {
         <HelpShell locale=locale doc=entry toc=toc>
+            {(!faq_items.is_empty()).then(|| {
+                view! {
+                    <FaqPageJsonLd
+                        items=faq_items.clone()
+                        locale=if served == UiLocale::En { "en" } else { "zh-CN" }
+                    />
+                }
+            })}
             <nav class="help-breadcrumb" data-testid="help-breadcrumb" aria-label="Breadcrumb">
                 <a href=home_href>{t("docsHelp.brand")}</a>
                 <span class="help-breadcrumb-sep">"/"</span>

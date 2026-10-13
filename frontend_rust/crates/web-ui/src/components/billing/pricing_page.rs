@@ -210,7 +210,7 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
             view! {
                 <PublicSiteHeader locale=if locale_override == Some(UiLocale::En) { "en" } else { "zh" } active="pricing"/>
                 {content()}
-                <PublicFooter/>
+                <PublicFooter locale_override=locale_override.unwrap_or_else(|| i18n.locale.get())/>
             }.into_any()
         }}
     }

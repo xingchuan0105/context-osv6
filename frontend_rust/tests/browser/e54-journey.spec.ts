@@ -29,8 +29,15 @@ test.describe('E5.4 业务页真数据与交互件', () => {
     const errors = collectPageErrors(page);
     await gotoApp(page, '/usage');
     await expect(page.getByTestId('usage-page')).toBeVisible();
-    await expect(page.getByTestId('usage-5h')).toHaveText('120 / 1000', { timeout: 15_000 });
-    await expect(page.getByTestId('usage-7d')).toHaveText('800 / 8000');
+    // 套餐卡：当前套餐 + 可分享名额
+    await expect(page.getByTestId('usage-plan')).toContainText('免费体验版', { timeout: 15_000 });
+    await expect(page.getByTestId('usage-share-quota')).toContainText('1');
+    // 钱包卡：余额 + 充值入口
+    await expect(page.getByTestId('usage-wallet-balance')).toContainText('¥25');
+    // 用量区：时段 chips + 合计 + 按模型表 + 趋势图
+    await expect(page.getByTestId('usage-period-7')).toBeVisible();
+    await expect(page.getByTestId('usage-period-tokens')).toContainText('4.2K');
+    await expect(page.getByTestId('usage-model-table')).toContainText('jev-lite');
     await expect(page.getByTestId('usage-trend-chart')).toBeVisible();
     expect(errors).toEqual([]);
   });

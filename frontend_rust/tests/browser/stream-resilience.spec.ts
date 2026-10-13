@@ -77,8 +77,13 @@ test.describe('确定性流式控制', () => {
     await page.getByTestId('stop-button').click();
     await expect(page.getByTestId('stop-button')).toBeHidden();
     await expect(page.getByTestId('composer-input')).toBeEnabled();
-    const state = await (await request.get(`${FIXTURE_BASE}/admin/state`)).json();
-    expect(state.aborted).toBe(true);
+    // 客户端 AbortController 断流到 TCP close 传回夹具存在链路延迟，轮询收敛。
+    await expect
+      .poll(async () => {
+        const state = await (await request.get(`${FIXTURE_BASE}/admin/state`)).json();
+        return state.aborted;
+      }, { timeout: 5_000, intervals: [200] })
+      .toBe(true);
     await request.post(`${FIXTURE_BASE}/admin/resume-stream`);
   });
 

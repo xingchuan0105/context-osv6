@@ -14,14 +14,14 @@ function collectPageErrors(page: Page, allow: RegExp[] = []) {
 }
 
 test.describe('公开帮助页（E4.1）', () => {
-  test('FAQ 页渲染 12 条问答与证据区，SEO 头包含 canonical', async ({ page }) => {
+  test('FAQ 页渲染问答内容，SEO 头包含 canonical', async ({ page }) => {
     const errors = collectPageErrors(page);
     await page.goto('/help/faq', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.getByTestId('help-faq-page')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Context OS 常见问题');
-    await expect(page.getByTestId('help-faq-body').locator('h2')).toHaveCount(12);
-    await expect(page.getByTestId('help-faq-body')).toContainText('MCP 工具是什么？');
+    await expect(page.getByTestId('help-doc')).toBeVisible();
+    await expect(page.getByTestId('help-doc-title')).toContainText('常见问题');
+    await expect(page.getByTestId('help-doc-body')).toContainText('Context OS 是什么？');
+    await expect(page.getByTestId('help-doc-body')).toContainText('云端密钥和本地密钥有什么区别？');
 
     const canonical = page.locator('link[rel="canonical"]');
     await expect(canonical).toHaveAttribute('href', '/help/faq');
@@ -38,10 +38,12 @@ test.describe('公开帮助页（E4.1）', () => {
     const errors = collectPageErrors(page);
     await page.goto('/help/compare', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.getByTestId('help-compare-page')).toBeVisible();
-    await expect(page.getByTestId('help-compare-table')).toBeVisible();
-    await expect(page.getByTestId('help-compare-table').locator('tbody tr')).toHaveCount(5);
-    await expect(page.getByTestId('help-compare-body')).toContainText('Owner-pays');
+    await expect(page.getByTestId('help-doc')).toBeVisible();
+    await expect(page.getByTestId('help-doc-body')).toContainText('能力对照');
+    await expect(
+      page.getByTestId('help-doc-body').locator('table').first(),
+    ).toBeVisible();
+    await expect(page.getByTestId('help-doc-body')).toContainText('访客问答由所有者付费');
 
     expect(errors).toEqual([]);
   });
@@ -50,15 +52,13 @@ test.describe('公开帮助页（E4.1）', () => {
     const errors = collectPageErrors(page);
     await page.goto('/help/api-access', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.getByTestId('help-api-access-page')).toBeVisible();
-    await expect(page.getByTestId('api-access-overview')).toBeVisible();
-    await expect(page.getByTestId('api-access-automation')).toBeVisible();
+    await expect(page.getByTestId('help-doc')).toBeVisible();
+    await expect(page.getByTestId('help-doc-body')).toContainText('云端密钥');
 
-    await page.getByTestId('api-access-automation').getByRole('link').first().click();
-    await expect(page.getByTestId('help-agent-api-page')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId('agent-api-doc-body')).toBeVisible();
-    await expect(page.getByTestId('agent-api-doc-body').locator('table').first()).toBeVisible();
-    await expect(page.getByTestId('agent-api-doc-body')).toContainText('workspace.rag_query');
+    await page.getByRole('link', { name: 'Agent API 参考' }).click();
+    await expect(page.getByTestId('help-doc')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('help-doc-body')).toContainText('workspace.rag_query');
+    await expect(page.getByTestId('help-doc-body').locator('table').first()).toBeVisible();
 
     expect(errors).toEqual([]);
   });
@@ -69,30 +69,33 @@ test.describe('集成承接页（E4.1）', () => {
     const errors = collectPageErrors(page);
     await page.goto('/integrations', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.getByTestId('integrations-page')).toBeVisible();
-    await expect(page.getByTestId('integrations-card-mcp')).toBeVisible();
-    await expect(page.getByTestId('integrations-card-cursor')).toBeVisible();
-    await expect(page.getByTestId('integrations-card-claude-desktop')).toBeVisible();
-    await expect(page.getByTestId('integrations-index-body')).toContainText('Agent API 文档');
+    const index = page.getByTestId('integrations-page');
+    await expect(index).toBeVisible();
+    await expect(index.getByRole('link', { name: /本地 MCP/ })).toBeVisible();
+    await expect(index.getByRole('link', { name: /接入 Cursor/ })).toBeVisible();
+    await expect(index.getByRole('link', { name: /接入 Claude Desktop/ })).toBeVisible();
+    await expect(index.getByRole('link', { name: '先创建云端密钥 →' })).toBeVisible();
 
     expect(errors).toEqual([]);
   });
 
-  test('Cursor 承接页渲染步骤与配置代码块，可返回索引', async ({ page }) => {
+  test('Cursor 承接页渲染双路径与配置代码块', async ({ page }) => {
     const errors = collectPageErrors(page);
     await page.goto('/integrations', { waitUntil: 'domcontentloaded' });
 
-    await page.getByTestId('integrations-card-cursor').click();
-    await expect(page.getByTestId('integrations-doc-page')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId('integrations-doc-body')).toContainText('方式 A：本地 stdio');
-    await expect(page.getByTestId('integrations-doc-body').locator('pre code')).toHaveCount(1);
-    await expect(page.getByTestId('integrations-doc-body')).toContainText('CONTEXT_OS_API_BASE');
+    await page
+      .getByTestId('integrations-page')
+      .getByRole('link', { name: /接入 Cursor/ })
+      .click();
+    await expect(page.getByTestId('help-doc')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('help-doc-body')).toContainText('路径 A：云端项目（远程 MCP）');
+    await expect(page.getByTestId('help-doc-body')).toContainText('CONTEXT_OS_API_BASE');
+    await expect(
+      page.getByTestId('help-doc-body').locator('pre code').first(),
+    ).toBeVisible();
 
     const canonical = page.locator('link[rel="canonical"]');
     await expect(canonical).toHaveAttribute('href', '/integrations/cursor');
-
-    await page.getByRole('link', { name: '全部集成' }).click();
-    await expect(page.getByTestId('integrations-page')).toBeVisible();
 
     expect(errors).toEqual([]);
   });
@@ -101,13 +104,14 @@ test.describe('集成承接页（E4.1）', () => {
     const errors = collectPageErrors(page);
     await page.goto('/help/faq', { waitUntil: 'domcontentloaded' });
 
-    await page.getByRole('link', { name: '集成（Cursor / Claude / MCP）' }).click();
-    await expect(page.getByTestId('integrations-page')).toBeVisible({ timeout: 15_000 });
-
-    await page.getByTestId('integrations-card-claude-desktop').click();
-    await expect(page.getByTestId('integrations-doc-body')).toContainText('claude_desktop_config', {
-      timeout: 15_000,
-    });
+    await page
+      .getByTestId('help-doc-body')
+      .getByRole('link', { name: '本地 MCP', exact: true })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/integrations\/mcp$/, { timeout: 15_000 });
+    await expect(page.getByTestId('help-doc-title')).toContainText('本地 MCP');
+    await expect(page.getByTestId('help-doc-body')).toContainText('context-os-mcp');
 
     expect(errors).toEqual([]);
   });
