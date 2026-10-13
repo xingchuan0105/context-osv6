@@ -20,28 +20,17 @@ pub fn MessageActions(
     regenerate_enabled: Option<Signal<bool>>,
 ) -> impl IntoView {
     let token = expect_context::<RwSignal<String>>();
-    let copied = RwSignal::new(false);
+    let i18n = use_i18n();
     let rating = RwSignal::new(None::<&'static str>);
     let feedback_error = RwSignal::new(None::<String>);
     let busy = RwSignal::new(false);
-
-    let i18n = use_i18n();
-    let copy_content = content.clone();
-    let on_copy = move |_| {
-        copy_to_clipboard(copy_content.clone());
-        copied.set(true);
-        leptos::task::spawn_local(async move {
-            sleep_ms(2000).await;
-            copied.set(false);
-        });
-    };
 
     let sid_for_actions = session_id.clone();
     let has_ids = session_id.is_some() && message_id.is_some();
 
     view! {
         <div class="chat-message-actions" data-testid="message-actions">
-            <CosIconButton icon=Signal::derive(move || if copied.get() { Icon::Check } else { Icon::Copy }) size=CosButtonSize::Sm test_id="copy-answer-button" aria_label=move || i18n.t(if copied.get() { "workspaceChatCodeCopied" } else { "chat.copyAnswer" }) on_click=Callback::new(on_copy)/>
+            <ChatCopyButton content=content label_key="chat.copyAnswer" test_id="copy-answer-button"/>
             {has_ids.then(move || {
                 let sid_up = sid_for_actions.clone();
                 let sid_down = sid_for_actions.clone();
@@ -105,6 +94,29 @@ pub fn MessageActions(
                 })
             }}
         </div>
+    }
+}
+
+/// 消息级复制：助手回答与用户 query 共用，图标在 Check/Copy 间切换。
+#[component]
+pub fn ChatCopyButton(
+    content: String,
+    /// 静置态 aria-label 词条键；助手用 `chat.copyAnswer`，用户消息用 `workspaceChatActionCopy`。
+    #[prop(default = "chat.copyAnswer")] label_key: &'static str,
+    #[prop(optional, into)] test_id: MaybeProp<String>,
+) -> impl IntoView {
+    let i18n = use_i18n();
+    let copied = RwSignal::new(false);
+    let on_copy = move |_| {
+        copy_to_clipboard(content.clone());
+        copied.set(true);
+        leptos::task::spawn_local(async move {
+            sleep_ms(2000).await;
+            copied.set(false);
+        });
+    };
+    view! {
+        <CosIconButton icon=Signal::derive(move || if copied.get() { Icon::Check } else { Icon::Copy }) size=CosButtonSize::Sm test_id=test_id aria_label=move || i18n.t(if copied.get() { "workspaceChatCodeCopied" } else { label_key }) on_click=Callback::new(on_copy)/>
     }
 }
 

@@ -196,7 +196,7 @@ citations */
     padding: 0.625rem 1rem;
 }
 
-.chat-message[data-role="user"] > .cos-icon-btn {
+.chat-message[data-role="user"] > .chat-message-actions {
     margin-top: 0.25rem;
 }
 

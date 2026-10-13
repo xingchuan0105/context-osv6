@@ -1,6 +1,6 @@
 use crate::api_base::poc_api_base;
 use crate::components::chat::{
-    ChatCanvasModel, ChatComposer, MessageActions, PreparedUserTurn,
+    ChatCanvasModel, ChatComposer, ChatCopyButton, MessageActions, PreparedUserTurn,
 };
 use crate::components::icons::{Icon, IconView};
 use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize, CosIconButton};
@@ -1935,22 +1935,29 @@ fn message_view(
             // 编辑并重发：仅持久化的用户消息可编辑；embedded 曲面隐藏入口，
             // 流式/历史加载期禁用。点击回填输入框并记录 pending_edit，
             // 发送时被确认框拦截（真截断，非预填）。
-            {(is_user && allow_edit).then(|| {
-                message.message_id.map(|mid| {
-                    view! {
-                        <CosIconButton
-                            icon=Icon::Pencil
-                            size=CosButtonSize::Sm
-                            test_id="edit-user-message"
-                            aria_label=move || i18n.t("workspaceChatActionEdit")
-                            disabled=move || !can_edit.get()
-                            on_click=Callback::new(move |_| {
-                                pending_edit.set(Some(mid));
-                                composer.set(edit_text.clone());
+            {is_user.then(|| {
+                view! {
+                    <div class="chat-message-actions">
+                        <ChatCopyButton content=message.content.clone() label_key="workspaceChatActionCopy" test_id="copy-user-message"/>
+                        {allow_edit.then(|| {
+                            message.message_id.map(|mid| {
+                                view! {
+                                    <CosIconButton
+                                        icon=Icon::Pencil
+                                        size=CosButtonSize::Sm
+                                        test_id="edit-user-message"
+                                        aria_label=move || i18n.t("workspaceChatActionEdit")
+                                        disabled=move || !can_edit.get()
+                                        on_click=Callback::new(move |_| {
+                                            pending_edit.set(Some(mid));
+                                            composer.set(edit_text.clone());
+                                        })
+                                    />
+                                }
                             })
-                        />
-                    }
-                })
+                        })}
+                    </div>
+                }
             })}
             {notice_view(message.degrade_reasons.clone(), message.guarded)}
             {web_sources_button(message.citations.clone(), web_sources_open)}
