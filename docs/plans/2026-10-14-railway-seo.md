@@ -179,7 +179,7 @@ llms.txt · {path}.md · /api/v1/mcp · manifest 端点
 
 在既有 integrations 模板（真实步骤 + 边界如实 + 证据链 + 三链 CTA）上扩展，每页一个 client，只写有远程 MCP 支持且能核到官方文档的。这些页同时兼任 G15 的「按 agent 分页」入口（每页自带 `.md` twin，url 即 markdown）。
 
-- 第一批（2026-10-14 按用户裁决改为中文高占有优先，已落地）：**Trae**（字节 IDE，设置>MCP，stdio/HTTP）、**WorkBuddy**（腾讯 CodeBuddy 系，`~/.workbuddy/mcp.json` 两级配置）、**Cherry Studio**、**ChatWise**、**通义灵码**（个人设置>MCP 服务，STDIO/SSE）。**豆包核实无 MCP 客户端面**（消费端不开放自定义 MCP 接入，网上全是"把豆包模型包成 MCP server"的反向用法）——写不出真实步骤，不做页。远程鉴权不可行的客户端统一用 `npx mcp-remote` stdio 桥接。
+- 第一批（2026-10-14 按用户裁决改为中文高占有优先，已落地 10 页）：IDE/平台类 **Trae**（字节，设置>MCP，stdio/HTTP）、**WorkBuddy**（腾讯 CodeBuddy 系，`~/.workbuddy/mcp.json` 两级）、**Cherry Studio**、**ChatWise**、**通义灵码**（个人设置>MCP 服务）；模型厂自研 harness **Kimi Code**（`kimi mcp add --transport http`）、**MiniMax Code**（`~/.minimax/mcp.json`）、**Qwen Code**（`qwen mcp add --transport http`）、**ZCode**（智谱系 IDE，设置>MCP 服务器，headers）、**DeepSeek Harness**（cordis.yml `@deepseek-ai/dsh-mcp-client` 插件，streamable-http）。全部核实官方文档有真实 MCP 客户端面。**豆包核实无 MCP 客户端面**（消费端不开放自定义接入）不做页；远程鉴权不可行的客户端（WorkBuddy/灵码等）用 `npx mcp-remote` stdio 桥接，其余直连带 `Authorization` 头。
 - 第二批（远程 MCP 成熟，英文向）：Claude Code（`claude mcp add`）、Cline、VS Code Copilot（`mcp.json`）、Windsurf、Zed。
 - 每页必须过既有验收线：GEOHub warning=0、就绪度 ≥90、无 JS 正文 ≥500 字；事实锚定 agents 参考与目标 client 官方文档，不确定处写「以客户端当前版本为准」。
 - en 翻译随 P2 补齐节奏走，不阻塞 zh 上线。
@@ -284,4 +284,4 @@ Railway「被选中」的机制不是语料，是写进 agent harness 的 skill�
 3. **D-c 公开分享画廊（G14）**：是否做 opt-in 的可索引公开分享页（默认 noindex，所有者自填简介）？涉隐私边界，需明确授权模型。
 4. **skill 仓归属**：`context-os` skill 放哪个公共仓（本 monorepo GitHub 即 `xingchuan0105/context-osv6` 已可被引用；还是独立 `contextlm/context-os-skill` 仓）？
 5. **逐竞品首批名单**：§5.4 的 4–6 个对象是否认可（或指定对手）？
-6. ~~client 优先级~~ **已裁决（2026-10-14，用户）**：中文高占有优先——首批 Trae/WorkBuddy/Cherry Studio/ChatWise/通义灵码已上线；豆包无 MCP 客户端面不做页；英文一线转第二批。
+6. ~~client 优先级~~ **已裁决（2026-10-14，用户）**：中文高占有优先——首批 10 页已上线（IDE/平台 5 + 模型厂 harness 5：Kimi Code、MiniMax Code、Qwen Code、ZCode、DeepSeek Harness）；豆包无 MCP 客户端面不做页；英文一线转第二批。
