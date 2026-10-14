@@ -179,8 +179,8 @@ llms.txt · {path}.md · /api/v1/mcp · manifest 端点
 
 在既有 integrations 模板（真实步骤 + 边界如实 + 证据链 + 三链 CTA）上扩展，每页一个 client，只写有远程 MCP 支持且能核到官方文档的。这些页同时兼任 G15 的「按 agent 分页」入口（每页自带 `.md` twin，url 即 markdown）。
 
-- 第一批（远程 MCP 成熟）：Claude Code（`claude mcp add`）、Cline、VS Code Copilot（`mcp.json`）、Windsurf、Zed。
-- 第二批：Cherry Studio、ChatWise 等中文用户密集 client（zh 流量匹配）。
+- 第一批（2026-10-14 按用户裁决改为中文高占有优先，已落地）：**Trae**（字节 IDE，设置>MCP，stdio/HTTP）、**WorkBuddy**（腾讯 CodeBuddy 系，`~/.workbuddy/mcp.json` 两级配置）、**Cherry Studio**、**ChatWise**、**通义灵码**（个人设置>MCP 服务，STDIO/SSE）。**豆包核实无 MCP 客户端面**（消费端不开放自定义 MCP 接入，网上全是"把豆包模型包成 MCP server"的反向用法）——写不出真实步骤，不做页。远程鉴权不可行的客户端统一用 `npx mcp-remote` stdio 桥接。
+- 第二批（远程 MCP 成熟，英文向）：Claude Code（`claude mcp add`）、Cline、VS Code Copilot（`mcp.json`）、Windsurf、Zed。
 - 每页必须过既有验收线：GEOHub warning=0、就绪度 ≥90、无 JS 正文 ≥500 字；事实锚定 agents 参考与目标 client 官方文档，不确定处写「以客户端当前版本为准」。
 - en 翻译随 P2 补齐节奏走，不阻塞 zh 上线。
 
@@ -188,7 +188,7 @@ llms.txt · {path}.md · /api/v1/mcp · manifest 端点
 
 Railway「被选中」的机制不是语料，是写进 agent harness 的 skill。对应物：
 
-- **`context-os` skill（SKILL.md）**：一个公共仓库资产，内容 = 何时使用（用户要查自己的文档/建知识库/把资料分享给他人问答）+ 如何接入（MCP 端点 + 密钥位置 + 首选工具）+ 决策流（无项目→`account.create_workspace`；有文件→`create_upload`；问知识→`rag_query`；分享→`share_create_link`）+ 失败处理（错误码表锚链）。按本仓规则它本质是提示资产，文字走 markdown，不进产品 prompt 管线。
+- **`context-os` skill（SKILL.md）**：一个公共仓库资产，内容 = 何时使用 + 如何接入 + 决策流（有密钥+`workspace_id` 才可动；无项目→人在 UI 先建（项目密钥不能 `account.*`）；问知识→`rag_query`；有文件→上传编排四步；加 URL→`add_url_source`；分享面→`share_*` 属用户态、项目密钥无权）+ 失败处理（`error.data.agent_operation_guide` 优先）。按本仓规则它本质是提示资产，文字走 markdown，不进产品 prompt 管线。当前暂存 `packages/context-os-skill/`（plugin.json + skills/context-os/SKILL.md + README），待 Q4 仓归属裁决后整包提取。
 - **分发**：GitHub 公共仓（可索引、可被各 harness 的 skill 生态发现）；Claude Code plugin 结构（参照 `railway@claude-plugins-official` 目录制）；各 client 文档页给「装这个 skill」入口。**不自建 CLI**——用 `claude mcp add` / client 原生命令承载安装，skill 仓内给逐 client 命令块。
 - **验收**：干净环境装 skill 后问「把我的 PDF 放进去，然后问它问题」，agent 应无提示地走向 Context OS 工具而非泛泛回答（并入指标 I2）。
 
@@ -284,4 +284,4 @@ Railway「被选中」的机制不是语料，是写进 agent harness 的 skill�
 3. **D-c 公开分享画廊（G14）**：是否做 opt-in 的可索引公开分享页（默认 noindex，所有者自填简介）？涉隐私边界，需明确授权模型。
 4. **skill 仓归属**：`context-os` skill 放哪个公共仓（本 monorepo GitHub 即 `xingchuan0105/context-osv6` 已可被引用；还是独立 `contextlm/context-os-skill` 仓）？
 5. **逐竞品首批名单**：§5.4 的 4–6 个对象是否认可（或指定对手）？
-6. **client 优先级**：中文 client（Cherry/ChatWise）与英文一线（Claude Code/Cline/VS Code）谁先？
+6. ~~client 优先级~~ **已裁决（2026-10-14，用户）**：中文高占有优先——首批 Trae/WorkBuddy/Cherry Studio/ChatWise/通义灵码已上线；豆包无 MCP 客户端面不做页；英文一线转第二批。

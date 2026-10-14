@@ -27,6 +27,17 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     },
     ReleaseEntry {
         date: "2026-10-14",
+        group_zh: "集成",
+        group_en: "Integrations",
+        items_zh: &[
+            "新增 5 个客户端接入页：Trae、WorkBuddy（腾讯）、Cherry Studio、ChatWise、通义灵码——云端项目走远程 MCP / mcp-remote 桥接，本地内容走 context-os-mcp stdio",
+        ],
+        items_en: &[
+            "Five new client integration pages: Trae, WorkBuddy (Tencent), Cherry Studio, ChatWise, and Tongyi Lingma — cloud projects connect via remote MCP or an mcp-remote bridge, local content via context-os-mcp stdio",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-10-14",
         group_zh: "产品站",
         group_en: "Product site",
         items_zh: &[
