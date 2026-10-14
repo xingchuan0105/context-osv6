@@ -141,19 +141,33 @@ product footer. */
     color: var(--cos-text-muted);
 }
 
+.app-notify-empty strong {
+    font-weight: var(--font-weight-medium);
+    color: var(--cos-text);
+}
+
 .app-notify-list {
     list-style: none;
     margin: 0;
     padding: 0;
 }
 
-.app-notify-item .cos-btn {
+/* 通知条目：语义 button，不用 cos-btn（其 nowrap/居中会截断正文）。 */
+.app-notify-item {
+    border-radius: var(--cos-radius-sm);
+}
+
+.app-notify-item.is-unread {
+    background: var(--cos-bg-secondary);
+}
+
+.notify-row {
     display: flex;
-    flex-direction: column;
     align-items: flex-start;
-    gap: 0.2rem;
+    gap: 0.55rem;
     width: 100%;
     border: 0;
+    border-radius: var(--cos-radius-sm);
     background: transparent;
     text-align: left;
     font: inherit;
@@ -162,13 +176,84 @@ product footer. */
     cursor: pointer;
 }
 
-.app-notify-item.is-unread {
-    background: var(--cos-bg-secondary);
+.notify-row:hover {
+    background: var(--cos-surface-hover);
 }
 
-.app-notify-item .cos-btn span {
+.notify-dot {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    margin-top: 0.4rem;
+    border-radius: 50%;
+    background: transparent;
+}
+
+.app-notify-item.is-unread .notify-dot {
+    background: var(--cos-accent);
+}
+
+.notify-row-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.notify-row-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.notify-row-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: var(--font-weight-medium);
+}
+
+.app-notify-item:not(.is-unread) .notify-row-title {
+    font-weight: normal;
+    color: var(--cos-text-secondary);
+}
+
+.notify-row-time {
+    flex: 0 0 auto;
     color: var(--cos-text-muted);
     font-size: var(--font-size-caption);
+}
+
+.notify-row-body {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    color: var(--cos-text-muted);
+    font-size: var(--font-size-caption);
+}
+
+.notify-detail-title {
+    margin: 0;
+    font-size: var(--font-size-title-sm);
+    font-weight: var(--font-weight-medium);
+    overflow-wrap: anywhere;
+}
+
+.notify-detail-meta {
+    margin: 0.3rem 0 0.8rem;
+    color: var(--cos-text-muted);
+    font-size: var(--font-size-caption);
+}
+
+.notify-detail-body {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.55;
 }
 
 .product-chrome-footer {

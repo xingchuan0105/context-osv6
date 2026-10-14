@@ -40,6 +40,29 @@ async fn router_exposes_only_post_chat_contract() {
 }
 
 #[tokio::test]
+async fn notification_read_all_route_rejects_anonymous_requests() {
+    let app = transport_http::build_router(AppState::new(AppConfig::default()));
+
+    let response = app
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/notifications/read-all")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert!(
+        response.status() == StatusCode::UNAUTHORIZED
+            || response.status() == StatusCode::FORBIDDEN,
+        "unexpected status {}",
+        response.status()
+    );
+}
+
+#[tokio::test]
 async fn admin_routes_reject_org_only_proxy_auth_before_repo_access() {
     let app = transport_http::build_router(AppState::new(AppConfig::default()));
     let paths = ["/api/v1/admin/billing", "/api/v1/admin/feature-flags"];

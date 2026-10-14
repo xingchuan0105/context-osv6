@@ -449,6 +449,10 @@ impl BrowserRestClient {
         self.unavailable()
     }
 
+    pub async fn mark_all_notifications_read(&self) -> Result<(), TransportError> {
+        self.unavailable()
+    }
+
     pub async fn get_billing_plans(
         &self,
     ) -> Result<crate::billing_api::BillingPlansResponse, TransportError> {
@@ -1518,6 +1522,20 @@ impl BrowserRestClient {
             self,
             "POST",
             &crate::notifications::notification_read_url(&self.base_url, notification_id),
+            Some(body),
+            Some("application/json"),
+            true,
+        )
+        .await?;
+        Ok(())
+    }
+
+    pub async fn mark_all_notifications_read(&self) -> Result<(), TransportError> {
+        let body = b"{}";
+        wasm_request::request_bytes(
+            self,
+            "POST",
+            &crate::notifications::notifications_read_all_url(&self.base_url),
             Some(body),
             Some("application/json"),
             true,

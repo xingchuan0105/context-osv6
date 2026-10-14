@@ -14,6 +14,19 @@ pub struct ReleaseEntry {
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
         date: "2026-10-14",
+        group_zh: "通知",
+        group_en: "Notifications",
+        items_zh: &[
+            "通知抽屉新增「全部标为已读」与「全部/未读」过滤；未读条目带蓝点与底色，已读条目降灰",
+            "通知条目点击打开详情弹窗，展示完整标题、正文与时间，打开即置读；列表正文按两行预览，长文不再截断丢失",
+        ],
+        items_en: &[
+            "The notification drawer gains Mark all as read and an All/Unread filter; unread rows carry an accent dot and tint, read rows dim",
+            "Clicking a notification opens a detail dialog with the full title, body, and timestamp, and marks it read; the list previews two lines of body text instead of truncating",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-10-14",
         group_zh: "项目资料管理",
         group_en: "Project sources",
         items_zh: &[

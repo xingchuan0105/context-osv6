@@ -96,6 +96,17 @@
             .map_err(map_pg_error)
     }
 
+    async fn mark_all_notifications_read(
+        &self,
+        auth: &AuthContext,
+        user_id: Uuid,
+    ) -> Result<usize, AppError> {
+        self.repo
+            .auth().mark_all_notifications_read(auth, user_id)
+            .await
+            .map_err(map_pg_error)
+    }
+
     async fn broadcast_notification(
         &self,
         auth: &AuthContext,

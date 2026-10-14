@@ -225,6 +225,23 @@ impl AdminContext {
         })
     }
 
+    /// 当前用户全部未读一次置读（抽屉「全部标为已读」）。
+    pub async fn mark_all_notifications_read(
+        &self,
+        auth: &AuthContext,
+        storage: &StorageContext,
+    ) -> Result<StatusOnlyResponse, AppError> {
+        let store = require_admin_store(storage)?;
+        let user_id = auth
+            .actor_id()
+            .map(|value| value.into_uuid())
+            .ok_or_else(|| AppError::unauthorized("notification access requires a user"))?;
+        store.mark_all_notifications_read(auth, user_id).await?;
+        Ok(StatusOnlyResponse {
+            status: "ok".to_string(),
+        })
+    }
+
     /// D-FB feedback inbox: any signed-in user may submit; input is validated
     /// at the transport boundary and re-checked here for invariants.
     pub async fn submit_feedback(

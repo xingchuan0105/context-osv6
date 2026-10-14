@@ -207,6 +207,11 @@ a.rail-project-name:hover, a.rail-session-open:hover { background: var(--cos-sur
 .notify-drawer-title { margin: 0; font-size: var(--font-size-title-sm); font-weight: var(--font-weight-medium); }
 .notify-drawer-close { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; border: 0; border-radius: var(--cos-radius-sm); background: transparent; color: var(--cos-text-secondary); cursor: pointer; }
 .notify-drawer-close:hover { background: var(--cos-surface-hover); color: var(--cos-text); }
+.notify-drawer-actions { display: flex; align-items: center; gap: 0.4rem; }
+.notify-filter { display: inline-flex; align-items: center; gap: 2px; align-self: flex-start; flex-shrink: 0; padding: 2px; margin: 0 0 0.6rem; border-radius: var(--cos-radius-pill); background: var(--cos-bg-secondary); }
+.notify-filter-btn { border: 0; border-radius: var(--cos-radius-pill); background: transparent; color: var(--cos-text-secondary); font-size: var(--font-size-caption); padding: 0.25rem 0.7rem; cursor: pointer; }
+.notify-filter-btn:hover { color: var(--cos-text); }
+.notify-filter-btn.is-active { background: var(--cos-bg); color: var(--cos-text); box-shadow: 0 1px 2px hsl(var(--dashboard-overlay) / 0.08); }
 
 /* §3.1 个人聊天页无顶栏时，窄屏抽屉关闭状态下提供浮动 rail 开关 */
 .chat-rail-fab { display: none; }

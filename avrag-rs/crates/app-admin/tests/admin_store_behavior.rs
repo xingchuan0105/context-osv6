@@ -144,6 +144,14 @@ impl AdminStorePort for OrgBlockingStore {
         Err(AppError::internal("not implemented"))
     }
 
+    async fn mark_all_notifications_read(
+        &self,
+        _auth: &AuthContext,
+        _user_id: Uuid,
+    ) -> Result<usize, AppError> {
+        Err(AppError::internal("not implemented"))
+    }
+
     async fn broadcast_notification(
         &self,
         _auth: &AuthContext,

@@ -307,6 +307,26 @@ impl AdminStorePort for MemoryAdminStore {
         Ok(false)
     }
 
+    async fn mark_all_notifications_read(
+        &self,
+        _auth: &AuthContext,
+        user_id: Uuid,
+    ) -> Result<usize, AppError> {
+        let uid = user_id.to_string();
+        let mut state = self.state.write().await;
+        let mut marked = 0usize;
+        for item in state
+            .notifications
+            .iter_mut()
+            .filter(|item| item.user_id == uid && item.read_at.is_none())
+        {
+            item.read_at = Some(now_rfc3339());
+            item.updated_at = now_rfc3339();
+            marked += 1;
+        }
+        Ok(marked)
+    }
+
     async fn broadcast_notification(
         &self,
         auth: &AuthContext,

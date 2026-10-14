@@ -105,6 +105,13 @@ pub trait AdminStorePort: Send + Sync {
         notification_id: Uuid,
     ) -> Result<bool, AppError>;
 
+    /// 该用户全部未读通知一次置读；返回实际标记行数。
+    async fn mark_all_notifications_read(
+        &self,
+        auth: &AuthContext,
+        user_id: Uuid,
+    ) -> Result<usize, AppError>;
+
     /// Admin broadcast to all users (in-app). Returns rows created.
     async fn broadcast_notification(
         &self,

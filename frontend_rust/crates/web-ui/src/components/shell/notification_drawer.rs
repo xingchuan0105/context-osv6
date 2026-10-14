@@ -1,6 +1,6 @@
 use crate::api_base::poc_api_base;
 use crate::components::icons::{Icon, IconView};
-use crate::components::ui::{CosButton, CosButtonSize};
+use crate::components::ui::{AppDialog, CosButton, CosButtonSize};
 use crate::i18n::use_i18n;
 use leptos::prelude::*;
 use web_sdk::{read_browser_auth, BrowserRestClient, NotificationRow};
@@ -12,6 +12,7 @@ pub struct Notifications {
     pub items: RwSignal<Vec<NotificationRow>>,
     pub loading: RwSignal<bool>,
     pub error: RwSignal<Option<String>>,
+    pub marking_all: RwSignal<bool>,
     fetched: RwSignal<bool>,
 }
 
@@ -21,6 +22,7 @@ impl Notifications {
             items: RwSignal::new(Vec::new()),
             loading: RwSignal::new(false),
             error: RwSignal::new(None),
+            marking_all: RwSignal::new(false),
             fetched: RwSignal::new(false),
         }
     }
@@ -80,9 +82,39 @@ impl Notifications {
             }
         });
     }
+
+    /// 抽屉头部「全部标为已读」：单次 POST，成功后就地置读。
+    pub fn mark_all_read(self) {
+        let tok = self.token();
+        if tok.is_empty() || self.marking_all.get_untracked() {
+            return;
+        }
+        self.marking_all.set(true);
+        let state = self;
+        leptos::task::spawn_local(async move {
+            let client = BrowserRestClient::new(&poc_api_base(), Some(tok));
+            match client.mark_all_notifications_read().await {
+                Ok(()) => state.items.update(|list| {
+                    for row in list.iter_mut() {
+                        if row.read_at.is_none() {
+                            row.read_at = Some("read".to_string());
+                        }
+                    }
+                }),
+                Err(err) => state.error.set(Some(crate::errors::describe_transport(&err))),
+            }
+            state.marking_all.set(false);
+        });
+    }
+}
+
+/// RFC3339 `created_at` 截为 `YYYY-MM-DD HH:MM`；不做时区换算。
+fn short_timestamp(raw: &str) -> String {
+    raw.trim().chars().take(16).collect::<String>().replace('T', " ")
 }
 
 /// §3.3 通知抽屉：从用户菜单「通知」打开，贴 rail 右缘自左滑出。
+/// 条目点击开详情弹窗并置读；头部提供全部/未读过滤与「全部标为已读」。
 #[component]
 pub fn NotificationDrawer(
     open: RwSignal<bool>,
@@ -91,6 +123,8 @@ pub fn NotificationDrawer(
 ) -> impl IntoView {
     let i18n = use_i18n();
     let close_button = NodeRef::<leptos::html::Button>::new();
+    let unread_only = RwSignal::new(false);
+    let detail = RwSignal::new(None::<NotificationRow>);
     #[cfg(not(target_arch = "wasm32"))]
     let _ = trigger;
     let close = move |_| {
@@ -136,15 +170,46 @@ pub fn NotificationDrawer(
                     data-testid="notification-drawer">
                     <header class="notify-drawer-head">
                         <h2 class="notify-drawer-title">{move || i18n.t("notifications.trigger")}</h2>
-                        <button type="button" class="notify-drawer-close"
-                            node_ref=close_button
-                            aria-label=move || i18n.t("notifications.close")
-                            data-testid="notification-drawer-close"
-                            on:click=close>
-                            <IconView kind=Icon::Close size=16/>
-                        </button>
+                        <div class="notify-drawer-actions">
+                            <CosButton size=CosButtonSize::Sm
+                                test_id="notification-mark-all"
+                                disabled=move || state.unread() == 0 || state.marking_all.get()
+                                loading=Signal::derive(move || state.marking_all.get())
+                                on_click=Callback::new(move |_| state.mark_all_read())>
+                                {move || i18n.t("notifications.markAllRead")}
+                            </CosButton>
+                            <button type="button" class="notify-drawer-close"
+                                node_ref=close_button
+                                aria-label=move || i18n.t("notifications.close")
+                                data-testid="notification-drawer-close"
+                                on:click=close>
+                                <IconView kind=Icon::Close size=16/>
+                            </button>
+                        </div>
                     </header>
+                    <div class="notify-filter" role="group" aria-label=move || i18n.t("notifications.filterLabel")>
+                        <button type="button"
+                            class=move || if unread_only.get() { "notify-filter-btn" } else { "notify-filter-btn is-active" }
+                            aria-pressed=move || (!unread_only.get()).to_string()
+                            data-testid="notification-filter-all"
+                            on:click=move |_| unread_only.set(false)>
+                            {move || i18n.t("notifications.filterAll")}
+                        </button>
+                        <button type="button"
+                            class=move || if unread_only.get() { "notify-filter-btn is-active" } else { "notify-filter-btn" }
+                            aria-pressed=move || unread_only.get().to_string()
+                            data-testid="notification-filter-unread"
+                            on:click=move |_| unread_only.set(true)>
+                            {move || i18n.t("notifications.filterUnread")}
+                        </button>
+                    </div>
                     {move || {
+                        let filtered: Vec<NotificationRow> = state
+                            .items
+                            .get()
+                            .into_iter()
+                            .filter(|row| !unread_only.get() || row.read_at.is_none())
+                            .collect();
                         if state.loading.get() && !state.fetched.get() {
                             view! { <p class="app-notify-empty" data-testid="notification-loading">{i18n.t("notifications.loading")}</p> }.into_any()
                         } else if let Some(message) = state.error.get() {
@@ -163,22 +228,50 @@ pub fn NotificationDrawer(
                                     <p>{i18n.t("notifications.emptyBody")}</p>
                                 </div>
                             }.into_any()
+                        } else if filtered.is_empty() {
+                            view! {
+                                <p class="app-notify-empty" data-testid="notification-no-unread">
+                                    {i18n.t("notifications.noUnread")}
+                                </p>
+                            }.into_any()
                         } else {
                             view! {
                                 <ul class="app-notify-list">
                                     <For
-                                        each=move || state.items.get()
+                                        each=move || filtered.clone()
                                         key=|row| (row.id.clone(), row.read_at.clone())
                                         children=move |row| {
-                                            let id = row.id.clone();
                                             let unread = row.read_at.is_none();
+                                            let row_for_click = row.clone();
+                                            let row_for_label = row.clone();
                                             view! {
                                                 <li class=if unread { "app-notify-item is-unread" } else { "app-notify-item" }
                                                     data-testid="notification-item">
-                                                    <CosButton size=CosButtonSize::Sm block=true on_click=Callback::new(move |_| state.mark_read(id.clone()))>
-                                                        <strong>{row.title.clone()}</strong>
-                                                        <span>{row.body.clone()}</span>
-                                                    </CosButton>
+                                                    <button type="button" class="notify-row"
+                                                        on:click=move |_| {
+                                                            if row_for_click.read_at.is_none() {
+                                                                state.mark_read(row_for_click.id.clone());
+                                                            }
+                                                            detail.set(Some(row_for_click.clone()));
+                                                        }>
+                                                        <span class="notify-dot" aria-hidden="true"></span>
+                                                        <span class="sr-only">
+                                                            {move || {
+                                                                if row_for_label.read_at.is_none() {
+                                                                    i18n.t("notifications.unreadRow")
+                                                                } else {
+                                                                    i18n.t("notifications.readRow")
+                                                                }
+                                                            }}
+                                                        </span>
+                                                        <span class="notify-row-main">
+                                                            <span class="notify-row-head">
+                                                                <strong class="notify-row-title">{row.title.clone()}</strong>
+                                                                <time class="notify-row-time">{short_timestamp(&row.created_at)}</time>
+                                                            </span>
+                                                            <span class="notify-row-body">{row.body.clone()}</span>
+                                                        </span>
+                                                    </button>
                                                 </li>
                                             }
                                         }
@@ -190,5 +283,25 @@ pub fn NotificationDrawer(
                 </aside>
             </div>
         </Show>
+        <AppDialog
+            open=Signal::derive(move || detail.get().is_some())
+            title_key="notifications.detailTitle"
+            test_id="notification-detail-dialog"
+            on_close=Callback::new(move |_| detail.set(None))>
+            {move || {
+                let Some(row) = detail.get() else {
+                    return view! { <p></p> }.into_any();
+                };
+                view! {
+                    <article class="notify-detail" data-testid="notification-detail">
+                        <h3 class="notify-detail-title">{row.title.clone()}</h3>
+                        <p class="notify-detail-meta">
+                            <time>{short_timestamp(&row.created_at)}</time>
+                        </p>
+                        <p class="notify-detail-body">{row.body.clone()}</p>
+                    </article>
+                }.into_any()
+            }}
+        </AppDialog>
     }
 }

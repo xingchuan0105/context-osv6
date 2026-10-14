@@ -15,6 +15,10 @@ pub fn notification_read_url(base_url: &str, notification_id: &str) -> String {
     )
 }
 
+pub fn notifications_read_all_url(base_url: &str) -> String {
+    format!("{}/api/v1/notifications/read-all", trim_base_url(base_url))
+}
+
 pub fn parse_notifications(body: &[u8]) -> Result<NotificationsResponse, TransportError> {
     serde_json::from_slice(body).map_err(TransportError::from)
 }

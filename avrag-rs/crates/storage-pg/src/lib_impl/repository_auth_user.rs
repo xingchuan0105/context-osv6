@@ -148,6 +148,28 @@ impl AuthRepository {
         Ok(result.rows_affected() > 0)
     }
 
+    /// 该用户全部未读一次置读；已读行不动（幂等）。
+    pub async fn mark_all_notifications_read(
+        &self,
+        context: &AuthContext,
+        user_id: Uuid,
+    ) -> Result<usize, PgStorageError> {
+        let mut tx = self.pool.begin(context).await?;
+        let result = sqlx::query(
+            r#"
+            update notifications
+            set read_at = coalesce(read_at, now()),
+                updated_at = now()
+            where user_id = $1 and read_at is null
+            "#,
+        )
+        .bind(user_id)
+        .execute(tx.inner())
+        .await?;
+        tx.commit().await?;
+        Ok(result.rows_affected() as usize)
+    }
+
     pub async fn create_notification(
         &self,
         context: &AuthContext,

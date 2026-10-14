@@ -3275,6 +3275,10 @@
     "en": "Close notifications",
     "zh": "关闭通知"
   },
+  "notifications.detailTitle": {
+    "en": "Notification",
+    "zh": "通知详情"
+  },
   "notifications.emptyBody": {
     "en": "Account notifications will show up here.",
     "zh": "账户通知会显示在这里。"
@@ -3282,6 +3286,18 @@
   "notifications.emptyTitle": {
     "en": "No notifications",
     "zh": "暂无通知"
+  },
+  "notifications.filterAll": {
+    "en": "All",
+    "zh": "全部"
+  },
+  "notifications.filterLabel": {
+    "en": "Filter notifications",
+    "zh": "筛选通知"
+  },
+  "notifications.filterUnread": {
+    "en": "Unread",
+    "zh": "未读"
   },
   "notifications.listLabel": {
     "en": "Notifications",
@@ -3291,9 +3307,25 @@
     "en": "Loading notifications…",
     "zh": "正在加载通知…"
   },
+  "notifications.markAllRead": {
+    "en": "Mark all as read",
+    "zh": "全部标为已读"
+  },
+  "notifications.noUnread": {
+    "en": "No unread notifications.",
+    "zh": "没有未读通知。"
+  },
+  "notifications.readRow": {
+    "en": "Read notification",
+    "zh": "已读通知"
+  },
   "notifications.trigger": {
     "en": "Notifications",
     "zh": "通知"
+  },
+  "notifications.unreadRow": {
+    "en": "Unread notification",
+    "zh": "未读通知"
   },
   "pageTitle.admin": {
     "en": "Admin · Context OS",

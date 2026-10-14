@@ -136,6 +136,14 @@ impl AdminStorePort for RecordingAdminStore {
         Ok(false)
     }
 
+    async fn mark_all_notifications_read(
+        &self,
+        _auth: &AuthContext,
+        _user_id: Uuid,
+    ) -> Result<usize, AppError> {
+        Ok(0)
+    }
+
     async fn broadcast_notification(
         &self,
         _auth: &AuthContext,
@@ -426,6 +434,59 @@ fn storage_with_admin_store(store: Arc<dyn AdminStorePort>) -> StorageContext {
 }
 
 #[tokio::test]
+async fn memory_mode_mark_all_notifications_read_is_user_scoped_and_idempotent() {
+    let admin = AdminContext::new();
+    let storage = memory_storage();
+    let auth = test_auth();
+    let user_id = auth.actor_id().unwrap().into_uuid();
+    let other_user_id = Uuid::new_v4();
+
+    let row = |uid: Uuid, tag: &str| NotificationRow {
+        id: format!("n-{tag}"),
+        owner_user_id: uid.to_string(),
+        user_id: uid.to_string(),
+        event_type: "test".to_string(),
+        title: tag.to_string(),
+        body: "body".to_string(),
+        data: BTreeMap::new(),
+        read_at: None,
+        created_at: "2026-01-01T00:00:00Z".to_string(),
+        updated_at: "2026-01-01T00:00:00Z".to_string(),
+    };
+    {
+        let mut state = storage.memory().inner.write().await;
+        state.notifications.push(row(user_id, "a"));
+        state.notifications.push(row(user_id, "b"));
+        state.notifications.push(row(other_user_id, "other"));
+    }
+
+    admin
+        .mark_all_notifications_read(&auth, &storage)
+        .await
+        .unwrap();
+    let mine = admin
+        .list_notifications(&auth, &storage, 10, 0)
+        .await
+        .unwrap();
+    assert_eq!(mine.len(), 2);
+    assert!(mine.iter().all(|item| item.read_at.is_some()));
+    {
+        let state = storage.memory().inner.read().await;
+        let other = state
+            .notifications
+            .iter()
+            .find(|item| item.user_id == other_user_id.to_string())
+            .unwrap();
+        assert!(other.read_at.is_none(), "other user's row must stay unread");
+    }
+
+    admin
+        .mark_all_notifications_read(&auth, &storage)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
 async fn memory_mode_preferences_round_trip_via_memory_admin_store() {
     let admin = AdminContext::new();
     let storage = memory_storage();
@@ -588,6 +649,14 @@ impl AdminStorePort for SeededProfileAdminStore {
         _notification_id: Uuid,
     ) -> Result<bool, AppError> {
         Ok(false)
+    }
+
+    async fn mark_all_notifications_read(
+        &self,
+        _auth: &AuthContext,
+        _user_id: Uuid,
+    ) -> Result<usize, AppError> {
+        Ok(0)
     }
 
     async fn broadcast_notification(

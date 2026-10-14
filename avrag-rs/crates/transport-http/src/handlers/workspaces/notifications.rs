@@ -49,3 +49,18 @@ pub(crate) async fn mark_notification_read_handler(
         Err(error) => app_error_response(error),
     }
 }
+
+pub(crate) async fn mark_all_notifications_read_handler(
+    Extension(RequestState(state)): Extension<RequestState>,
+) -> Response {
+    if let Err(error) = require_user_session(
+        state.auth(),
+        "this endpoint requires a signed-in user session",
+    ) {
+        return app_error_response(error);
+    }
+    match state.admin_api().mark_all_notifications_read().await {
+        Ok(_) => (StatusCode::OK, Json(contracts::auth::EmptyResponse {})).into_response(),
+        Err(error) => app_error_response(error),
+    }
+}

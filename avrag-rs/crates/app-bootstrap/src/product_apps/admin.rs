@@ -120,6 +120,14 @@ impl<'a> AdminApp<'a> {
             .await
     }
 
+    pub async fn mark_all_notifications_read(
+        &self,
+    ) -> Result<common::StatusOnlyResponse, common::AppError> {
+        self.admin
+            .mark_all_notifications_read(self.auth, self.storage)
+            .await
+    }
+
     /// D-FB: user submits feedback; admin lists the inbox.
     pub async fn submit_feedback(
         &self,

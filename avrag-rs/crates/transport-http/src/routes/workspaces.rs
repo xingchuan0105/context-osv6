@@ -53,6 +53,10 @@ pub(crate) fn router() -> Router<AppState> {
         )
         .route("/notifications", get(handlers::list_notifications_handler))
         .route(
+            "/notifications/read-all",
+            axum::routing::post(handlers::mark_all_notifications_read_handler),
+        )
+        .route(
             "/notifications/{notification_id}/read",
             axum::routing::post(handlers::mark_notification_read_handler),
         )
