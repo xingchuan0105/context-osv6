@@ -24,6 +24,22 @@ async fn llms_txt() -> impl axum::response::IntoResponse {
     )
 }
 
+/// robots.txt 由 web-server 直接生成（公开路由表在 web_ui::docs 单一维护）。
+async fn robots_txt() -> impl axum::response::IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+        web_ui::docs::robots_txt(),
+    )
+}
+
+/// sitemap.xml 由文档清单 + 公开路由表生成（同一事实源）。
+async fn sitemap_xml() -> impl axum::response::IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "application/xml; charset=utf-8")],
+        web_ui::docs::sitemap_xml(),
+    )
+}
+
 /// Baidu 站长文件验证。
 async fn baidu_verify() -> impl axum::response::IntoResponse {
     (
@@ -104,6 +120,8 @@ async fn main() {
     let mut app = Router::new()
         .route("/healthz", get(healthz))
         .route("/llms.txt", get(llms_txt))
+        .route("/robots.txt", get(robots_txt))
+        .route("/sitemap.xml", get(sitemap_xml))
         .route("/baidu_verify_codeva-THd6TRYMwv.html", get(baidu_verify))
         .route(
             "/legal/third-party-notices.md",

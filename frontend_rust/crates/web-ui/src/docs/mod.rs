@@ -222,18 +222,29 @@ pub const DOCS: &[DocEntry] = &[
         section: DocSection::Api,
         path: "/help/api-access",
         nav_order: 1,
-        related: &["agents-api", "integrations-index", "faq"],
+        related: &["agent-quickstart", "agents-api", "integrations-index", "faq"],
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("api-access"),
         en: en!("api-access"),
     },
     DocEntry {
+        id: "agent-quickstart",
+        section: DocSection::Api,
+        path: "/help/api-access/agent-quickstart",
+        nav_order: 2,
+        related: &["api-access", "agents-api", "integrations-mcp"],
+        kind: DocKind::Article,
+        title_key: "",
+        zh: zh!("api-access/agent-quickstart"),
+        en: en!("api-access/agent-quickstart"),
+    },
+    DocEntry {
         id: "agents-api",
         section: DocSection::Api,
         path: "/help/api-access/agents",
-        nav_order: 2,
-        related: &["api-access"],
+        nav_order: 3,
+        related: &["agent-quickstart", "api-access"],
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("api-access/agents"),
@@ -243,7 +254,7 @@ pub const DOCS: &[DocEntry] = &[
         id: "integrations-index",
         section: DocSection::Api,
         path: "/integrations",
-        nav_order: 3,
+        nav_order: 4,
         related: &["api-access"],
         kind: DocKind::IntegrationsIndex,
         title_key: "docsHelp.integrationsIndex",
@@ -254,7 +265,7 @@ pub const DOCS: &[DocEntry] = &[
         id: "integrations-mcp",
         section: DocSection::Api,
         path: "/integrations/mcp",
-        nav_order: 4,
+        nav_order: 5,
         related: &["integrations-cursor", "integrations-claude", "agents-api"],
         kind: DocKind::Article,
         title_key: "",
@@ -265,7 +276,7 @@ pub const DOCS: &[DocEntry] = &[
         id: "integrations-cursor",
         section: DocSection::Api,
         path: "/integrations/cursor",
-        nav_order: 5,
+        nav_order: 6,
         related: &["integrations-mcp", "api-access"],
         kind: DocKind::Article,
         title_key: "",
@@ -276,7 +287,7 @@ pub const DOCS: &[DocEntry] = &[
         id: "integrations-claude",
         section: DocSection::Api,
         path: "/integrations/claude-desktop",
-        nav_order: 6,
+        nav_order: 7,
         related: &["integrations-mcp", "api-access"],
         kind: DocKind::Article,
         title_key: "",
@@ -664,6 +675,65 @@ pub fn llms_txt() -> String {
     out
 }
 
+// ---------- robots.txt / sitemap.xml ----------
+
+const SITE_BASE: &str = "https://app.contextlm.top";
+
+/// 公开可索引的非文档页（文档页另由 DOCS 驱动）。应用壳、计费、邀请、
+/// 登录态与功能页一律不列。
+const SITEMAP_PAGES: &[&str] = &[
+    "/", "/en",
+    "/pricing", "/en/pricing",
+    "/help", "/en/help",
+    "/legal", "/en/legal",
+    "/legal/terms", "/en/legal/terms",
+    "/legal/privacy", "/en/legal/privacy",
+    "/legal/licenses", "/en/legal/licenses",
+    "/legal/licenses/project", "/en/legal/licenses/project",
+    "/legal/licenses/third-party", "/en/legal/licenses/third-party",
+];
+
+/// robots.txt：全站可抓，仅屏蔽应用壳、计费、邀请与 API 子树。
+/// `.md` twin 已由响应头 `x-robots-tag: noindex` 控制，无需再禁抓。
+pub fn robots_txt() -> String {
+    let mut out = String::with_capacity(512);
+    out.push_str("User-agent: *\nAllow: /\n");
+    for p in [
+        "/chat", "/dashboard", "/settings", "/usage", "/shares", "/admin",
+        "/invite/", "/checkout", "/topup", "/upgrade/", "/reset-password",
+        "/api/", "/v1/", "/uploads/", "/webhooks/",
+    ] {
+        out.push_str(&format!("Disallow: {p}\n"));
+    }
+    out.push_str(&format!("\nSitemap: {SITE_BASE}/sitemap.xml\n"));
+    out
+}
+
+/// sitemap.xml：SITEMAP_PAGES + 全部 DOCS 条目。zh 一律收 canonical 路径；
+/// en 仅在有译文或非 Article 类（组件渲染、双语壳）时列出，口径同 llms.txt。
+/// Article 条目带 <lastmod>（frontmatter updated）。
+pub fn sitemap_xml() -> String {
+    let mut out = String::with_capacity(8192);
+    out.push_str(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
+    );
+    for p in SITEMAP_PAGES {
+        out.push_str(&format!("  <url><loc>{SITE_BASE}{p}</loc></url>\n"));
+    }
+    for d in DOCS {
+        out.push_str(&format!("  <url><loc>{SITE_BASE}{}</loc>", d.path));
+        if let Some(r) = resolve(d, UiLocale::ZhCn) {
+            out.push_str(&format!("<lastmod>{}</lastmod>", r.meta.updated));
+        }
+        out.push_str("</url>\n");
+        if d.en.is_some() || (d.zh.is_none() && d.en.is_none()) {
+            out.push_str(&format!("  <url><loc>{SITE_BASE}/en{}</loc></url>\n", d.path));
+        }
+    }
+    out.push_str("</urlset>\n");
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -870,6 +940,32 @@ mod tests {
                 assert!(seen.insert(d.nav_order), "{:?}: dup nav_order {}", section, d.nav_order);
             }
         }
+    }
+
+    #[test]
+    fn sitemap_covers_public_pages_and_docs() {
+        let xml = sitemap_xml();
+        for p in SITEMAP_PAGES {
+            assert!(xml.contains(&format!("<loc>{SITE_BASE}{p}</loc>")), "missing {p}");
+        }
+        for d in DOCS {
+            assert!(xml.contains(&format!("<loc>{SITE_BASE}{}</loc>", d.path)), "missing {}", d.path);
+        }
+        assert!(
+            !xml.contains(&format!("<loc>{SITE_BASE}/chat</loc>")),
+            "app shell must not be in sitemap"
+        );
+        assert!(!xml.contains("/api/"), "api must not be in sitemap");
+    }
+
+    #[test]
+    fn robots_disallows_private_only() {
+        let text = robots_txt();
+        assert!(text.contains("Sitemap: https://app.contextlm.top/sitemap.xml"));
+        assert!(text.contains("Disallow: /chat"));
+        assert!(text.contains("Disallow: /api/"));
+        assert!(!text.contains("Disallow: /help"), "public docs must stay crawlable");
+        assert!(!text.contains("Disallow: /shared"), "shared links must stay crawlable");
     }
 
     #[test]
