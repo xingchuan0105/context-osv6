@@ -14,6 +14,17 @@ pub struct ReleaseEntry {
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
         date: "2026-10-14",
+        group_zh: "产品站",
+        group_en: "Product site",
+        items_zh: &[
+            "首页扩为完整公开产品页：能力说明、Agent 接入双轨（云端 API / 本地 MCP）、公开内容面入口（帮助、访客问答说明、选型对比、发行说明）与显式「进入应用」入口，匿名访问即可完整浏览",
+        ],
+        items_en: &[
+            "The homepage is now a complete public product page: capabilities, the two agent-integration tracks (Cloud API / Local MCP), entry points into the public content surface (help, guest Q&A, comparison, release notes), and an explicit app entry — fully browsable without signing in",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-10-14",
         group_zh: "通知",
         group_en: "Notifications",
         items_zh: &[

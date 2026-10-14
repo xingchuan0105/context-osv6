@@ -8,6 +8,8 @@
 
 **2026-10-14 接入方式双轨命名（优先于下文冲突条款；已实施）**：对外接入按「内容在哪」分两条产品线：**云端 API / Cloud API**——内容托管云端、查询由平台 Agent 执行，凭证为**云端密钥 / Cloud key**（分享中心「云端 API」页签签发，单项目 `index`/`query`）；**本地 MCP / Local MCP**——内容留在本机、入库与检索由本机 Context OS 实例完成，Agent 经 `context-os-mcp`（stdio→本机网关）接入，仅 `jev.*`/`llm.forward` 可按需出本机（TypeSafe 官方密钥直连、contextlm 密钥经 `/api/v1/jev` 中继计云端钱包、或自带 LLM 密钥），凭证为**本地密钥 / Local key**（本机实例签发）。两轨共用 `workspace.*` 工具目录与 `/api/v1/mcp` 报文形状；云端 `/api/v1/mcp` 端点归类为「云端 API 的 MCP 兼容面」，不复用「MCP」作产品名。分享均为云端能力：云端项目直接生成链接，本地内容须先上传云端项目。营销页头与用户菜单的接入入口改称「本地 MCP」，指向 `/integrations/mcp`；分享中心页签改称「云端 API」。
 
+**2026-10-14 产品站公开层阵地（railway-seo S0；已确认，分批实施）**：主站分两路——品牌站 `contextlm.top` 承担叙事与编辑型获客；`app.contextlm.top` 公开面承担产品事实与 agent 接入（railway 式内容的主阵地），**产品站不直达应用**：匿名访 `/` 是完整公开产品页（能力 → 现场可看 → agent 面 → 公开树入口 → 定价），「进入应用」是显式 CTA；登录态访 `/` 经会话 cookie 跳 `/chat`（沿用现状）。§3.1 新增三个公开族：逐竞品 `/compare/:slug`（自 `/help/compare` 下钻，固定维度表、只写可核验项）；场景→方案 `/scenarios` + `/scenarios/:slug`（选题按「资料形态 × 消费者 × 动作」矩阵对照 `catalog.rs` 工具核格，每页须挂可现场问答的公开分享 `/shared/kb/:token`，挂不出真实 demo 的格不上）；`/explore` 公开分享画廊（属 D-c 产品决策，未批不实现，仅登记意向位）。canonical 约束沿用 integrations 既定：深入口页只链 canonical（`/pricing`、`/chat`、`/help/api-access/agents`、公开分享链接），不得出现第二结账/下载路径；族页面沿用 docs-as-code 清单驱动或等价 SSR，公开可索引、附 `.md`。设计全文：`docs/plans/2026-10-14-railway-seo.md` §5.0。
+
 **2026-10-12 帮助文档系统重构（优先于下文冲突条款；已确认，待实施）**：`/help`、`/help/*`、`/integrations*` 及对应 `/en/*` 统一使用「帮助壳」：顶栏（品牌 · 帮助中心 / 搜索 / 语言 / 登录态「← 回到 {label}」、匿名态「登录 · 进入应用」）+ 左侧帮助导航 + 正文 + 右侧本页目录；登录与匿名同一布局，不渲染业务左栏（帮助导航只在帮助壳内出现，不构成 §7 反模式 1）。`/help` 改为公开、可索引的帮助首页，取代原「noindex 不进 sitemap」约定。帮助正文改为仓库内 Markdown（ADR-0014），每篇附 `{path}.md`；`llms.txt` 由应用按清单生成，删除 nginx 内联副本。外部契约 URL 不变：`/help/faq`、`/help/compare`、`/help/api-access`、`/help/api-access/agents`、`/help/release-notes`、`/integrations`、`/integrations/:client`；`/help/write` 拆入新文章后删除。营销页头增「帮助」。设计全文：`docs/design/2026-10-12-help-docs-system.md`。
 
 **2026-09-10 GPUI 本机服务入口**：聊天上下文顶栏的“本机服务”打开原生服务面板，可返回原聊天并保留草稿与历史。此入口属于 J7 的本机运行管理，显示实际连接与生命周期状态，不占用工作区主导航位置，也不创建第二套业务设置或云端登录入口。
@@ -73,7 +75,12 @@ Client (desktop) — 【已下线 ADR-0013：桌面产品线取消（09-24 起�
 ### 3.1 营销 / 发现（Marketing shell）
 
 ```text
+/                      产品站公开层首页（PublicLayout；公开 SSR 产品页，匿名完整可读；登录态经会话 cookie → /chat；显式「进入应用」CTA；2026-10-14 起从薄摘要扩为阵地首页）
 /pricing                 会员档位（月付/年付；canonical 订阅入口；充值已拆至 /topup）
+/compare/:slug          逐竞品对比（计划中；自 /help/compare 下钻，固定维度表 + 只写可核验项）
+/scenarios              场景→方案索引（计划中）
+/scenarios/:slug        场景页（计划中；每页须挂公开分享 /shared/kb/:token 现场 demo）
+/explore                公开分享画廊（计划中；D-c 决策项，未批不实现）
 /desktop                 【下线，见 ADR-0013】桌面产品线已取消；301 → /
 /desktop/buy             【下线，见 ADR-0013】404
 /legal/*                 法律

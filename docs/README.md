@@ -82,6 +82,7 @@
 
 ## 进行中的计划
 
+- `plans/2026-10-14-railway-seo.md` — **Railway 式 AI 渠道设计**：公开面四层 gap 分析（语料/机器可读/agent 可执行/无摩擦首值）+ 分期切片；接续 08-11 GEO 计划与 09-02 需求承接面（暂停）
 - `plans/2026-09-24-online-retrieval-runtime-upgrade.md` — **线上检索运行时范式升级**（Jev-wiki 置换 embedding/summary/triplet/struct_tables；ingestion 只保留转换+词法+分面编译；计费收敛 jev+llm；会话 DAG；Windows 客户端取消）；产品规格 `design/2026-09-24-jev-wiki-runtime-spec.md`
 - `vgi/README.md` — **VGI-RAG 设计文档 DAG**（docs 为源、代码再生）。过程：`vgi/AGENTS.md`。**2026-09-24 用户裁定：VGI 属检索范式探索废案，jev-wiki 范式进产品；本 DAG 不再推进，文档保留为规格与实测记录**
 - ~~`plans/2026-09-07-subtex-m2-m3-dev-plan.md`~~ — **Subtex M2/M3 切片**（2026-09-24 裁定：Subtex 属检索范式探索废案，计划终止）

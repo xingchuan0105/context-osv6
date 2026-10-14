@@ -12,58 +12,91 @@ struct HomeCopy {
     h1: &'static str,
     subtitle: &'static str,
     updated: &'static str,
+    /// 能力分区标题 + (小节标题, 正文)
+    capabilities_title: &'static str,
+    capabilities: &'static [(&'static str, &'static str)],
+    /// Agent 接入双轨分区标题 + (轨名, 说明, 链接文案, href)
+    agent_title: &'static str,
+    agent_lead: &'static str,
+    agent_tracks: &'static [(&'static str, &'static str, &'static str, &'static str)],
+    /// 公开面入口分区标题 + (链接文案, href, 一句说明)
+    live_title: &'static str,
+    live_links: &'static [(&'static str, &'static str, &'static str)],
     cta_enter: &'static str,
     cta_pricing: &'static str,
-    cta_agents: &'static str,
-    cta_faq: &'static str,
-    cta_compare: &'static str,
-    sections: &'static [(&'static str, &'static str)],
+    cta_help: &'static str,
     canonical: &'static str,
 }
 
 const HOME_ZH: HomeCopy = HomeCopy {
-    seo_title: "Context OS（ContextLM 旗下）— 可检索、可分享的个人 AI 知识库",
-    seo_description: "个人 AI 知识库：文档入库即问答，答案引用到原文；支持 MCP / API 接入外接 Agent，可把项目分享给访客免登录浏览。",
+    seo_title: "Context OS（ContextLM 旗下）— 可检索、可分享、可被 Agent 调用的个人 AI 知识库",
+    seo_description: "个人 AI 知识库：文档入库即问答，答案引用到原文；项目可分享给访客免登录提问；Agent 经云端 API 或本地 MCP 接入检索。",
     h1: "Context OS（ContextLM 旗下）— 可检索、可分享的个人 AI 知识库",
-    subtitle: "把分散的文档变成可检索、可分享、可被 AI 引用的个人 AI 知识库：自己问答，也可以把库开放给访客或外接 Agent。",
-    updated: "页面说明更新日期：2026-08-29",
+    subtitle: "把分散的文档变成可检索、可分享、可被 Agent 调用的知识库：自己问答，把项目开放给访客免登录提问，或接入你正在用的 AI 助手。",
+    updated: "页面说明更新日期：2026-10-14",
+    capabilities_title: "它能做什么",
+    capabilities: &[
+        ("文档入库与问答", "上传文件或粘贴链接即成资料；提问限定在项目内检索，回答附引用、可回到原文。"),
+        ("项目分享与访客问答", "项目可开公开链接，访客免登录浏览并提问；问答费用由项目所有者承担，分享范围与访问数据可控可查。"),
+        ("外接 Agent", "把项目接进 Cursor、Claude Code 等你正在用的 Agent：内容托管云端走云端 API，留在本机走本地 MCP。"),
+        ("差异化定位", "文档入库即成结构化检索面，同一项目可同时服务本人、访客与外部 Agent（详见选型对比）。"),
+    ],
+    agent_title: "接入你的 Agent：两条路",
+    agent_lead: "按「内容在哪」选接入方式，两轨共用同一套项目工具目录。",
+    agent_tracks: &[
+        ("云端 API", "项目托管云端，分享中心签发云端密钥，Agent 经 MCP 兼容端点完成入库、检索与问答。", "云端 API 接入说明", "/help/api-access"),
+        ("本地 MCP", "内容留在本机：context-os-mcp 把本机项目暴露给 Agent，仅模型调用按需出本机。", "本地 MCP 接入", "/integrations/mcp"),
+        ("Agent API 参考", "面向 Agent 的工具目录、鉴权与错误码完整参考（英文原文）。", "Agent API 文档", "/help/api-access/agents"),
+    ],
+    live_title: "现在就能看到",
+    live_links: &[
+        ("帮助中心", "/help", "本站的文档体系本身就是这套机器可读内容面的实例：每篇附 Markdown 版，llms.txt 同源生成。"),
+        ("访客问答如何工作", "/help/sharing/owner-pays", "所有者付费、访客免登录即可对公开项目提问——分享即演示。"),
+        ("选型对比", "/help/compare", "Context OS 与笔记 AI、第二大脑、通用 RAG 套件的类别级对比。"),
+        ("发行说明", "/help/release-notes", "产品最近改了什么，按版本持续记录。"),
+    ],
     cta_enter: "进入应用",
     cta_pricing: "查看定价",
-    cta_agents: "Agent 接入说明",
-    cta_faq: "FAQ",
-    cta_compare: "选型对比",
-    sections: &[
-        ("文档入库与问答", "文档入库与问答：上传文件或粘贴 URL 即成资料源；提问可按库限定检索范围，回答可溯源到具体文档。"),
-        ("外接 Agent（MCP / API）", "外接 Agent（MCP / API）：每个项目可单独创建密钥，通过 MCP 或 HTTP API 把项目接进 Cursor、Claude 等 Agent。"),
-        ("套餐与可分享名额", "套餐与分享名额：免费档即可建仓；升级套餐获得更多可分享名额，访客免登录浏览公开库。"),
-        ("核心优势与差异化定位", "独特优势在于开放连接：与单机笔记或封闭知识库形成显著差异，Context OS 文档入库后即成结构化检索面，可直接通过 MCP / API 开放给外部 Agent 调用，并支持向访客分享免登录公开库（详见选型对比）。"),
-    ],
+    cta_help: "浏览帮助中心",
     canonical: "/",
 };
 
 const HOME_EN: HomeCopy = HomeCopy {
-    seo_title: "Context OS by ContextLM — a searchable, shareable personal AI knowledge base",
-    seo_description: "A personal AI knowledge base: ingest documents and ask questions with answers cited to source; connect external agents via MCP / API; share projects with guests — no sign-in needed.",
+    seo_title: "Context OS by ContextLM — a personal AI knowledge base that agents can query",
+    seo_description: "A personal AI knowledge base: ingest documents and get answers cited to source; share projects so guests can ask without signing in; connect agents via Cloud API or Local MCP.",
     h1: "Context OS by ContextLM — a searchable, shareable personal AI knowledge base",
-    subtitle: "Turn scattered documents into a searchable, shareable, AI-citable personal AI knowledge base — ask questions yourself, or open a project to guests and external agents.",
-    updated: "Page copy last updated: 2026-08-29",
+    subtitle: "Turn scattered documents into a knowledge base you can query, share with guests — no sign-in needed — and plug into the agents you already use.",
+    updated: "Page copy last updated: 2026-10-14",
+    capabilities_title: "What it does",
+    capabilities: &[
+        ("Documents in, answers out", "Upload files or paste links as sources; questions are scoped to a project and answers cite back to the original text."),
+        ("Shared projects & guest Q&A", "Open a public link for a project and guests can browse and ask without an account; the owner pays for guest questions, with sharing scope and visit data under your control."),
+        ("Plug into your agents", "Connect projects to agents like Cursor or Claude Code: hosted content goes over Cloud API, on-device content over Local MCP."),
+        ("Why it's different", "Ingested documents become a structured retrieval surface that serves you, your guests, and external agents at once (see the comparison)."),
+    ],
+    agent_title: "Connect your agent: two tracks",
+    agent_lead: "Pick by where your content lives; both tracks share the same workspace tool catalog.",
+    agent_tracks: &[
+        ("Cloud API", "Projects hosted in the cloud. Mint a cloud key in the share center; agents call the MCP-compatible endpoint to ingest, retrieve, and query.", "Cloud API guide", "/en/help/api-access"),
+        ("Local MCP", "Content stays on your machine: context-os-mcp exposes local projects to agents; only model calls leave the device when needed.", "Local MCP guide", "/en/integrations/mcp"),
+        ("Agent API reference", "Full tool catalog, authentication, and error codes for agents (original English doc).", "Agent API docs", "/en/help/api-access/agents"),
+    ],
+    live_title: "See it live",
+    live_links: &[
+        ("Help center", "/en/help", "This site's doc surface is itself a working instance: every page ships a Markdown twin and llms.txt is generated from the same manifest."),
+        ("How guest Q&A works", "/en/help/sharing/owner-pays", "Owners pay, guests ask without an account — sharing is the demo."),
+        ("Comparison", "/en/help/compare", "Context OS vs note-taking AI, second brains, and general RAG suites."),
+        ("Release notes", "/en/help/release-notes", "What changed recently, tracked per release."),
+    ],
     cta_enter: "Open the app",
     cta_pricing: "View pricing",
-    cta_agents: "Agent access guide",
-    cta_faq: "FAQ",
-    cta_compare: "Compare",
-    sections: &[
-        ("Documents & Q&A", "Docs in, answers out: upload files or paste URLs as sources; scope retrieval per project, with answers traceable to specific documents."),
-        ("External agents (MCP / API)", "External agents (MCP / API): mint per-project keys and connect the knowledge base to agents like Cursor or Claude over MCP or HTTP API."),
-        ("Plans & share slots", "Plans & share slots: start free; upgrade for more shareable slots so guests can browse public projects without signing in."),
-        ("Core advantages & differentiation", "Unique advantage in open connectivity: differing from standalone notes, Context OS turns ingested docs into structured retrieval surfaces accessible to external agents via MCP/API, with shareable guest projects (see comparison guide)."),
-    ],
+    cta_help: "Browse the help center",
     canonical: "/en",
 };
 
-/// `/`（zh）与 `/en`（en）产品根：SSR 输出可被抓取的价值主张，
-/// 浏览器端按会话 cookie 跳转 `/chat` 或 `/login`（与 Next HomeClient 一致；
-/// Tauri 分流属桌面宿主，web 侧不需要）。
+/// `/`（zh）与 `/en`（en）产品站公开层首页：完整公开产品页（能力 → Agent
+/// 双轨 → 公开面入口 → CTA），SSR 输出可被抓取。登录态经会话 cookie 跳
+/// `/chat`（PRODUCT_IA 2026-10-14 阵地修订）。
 #[component]
 pub fn ProductHomePage(locale: &'static str) -> impl IntoView {
     let t = if locale == "en" { &HOME_EN } else { &HOME_ZH };
@@ -105,24 +138,56 @@ pub fn ProductHomePage(locale: &'static str) -> impl IntoView {
                     <p class="pub-muted">{t.updated}</p>
                 </header>
 
-                {t.sections
-                    .iter()
-                    .map(|(section_title, body)| {
-                        view! {
-                            <section class="pub-section">
-                                <h2 class="pub-h2">{*section_title}</h2>
-                                <p class="pub-muted">{*body}</p>
-                            </section>
-                        }
-                    })
-                    .collect_view()}
+                <section class="pub-section" data-testid="home-capabilities">
+                    <h2 class="pub-h2">{t.capabilities_title}</h2>
+                    {t.capabilities
+                        .iter()
+                        .map(|(title, body)| {
+                            view! {
+                                <p class="pub-p"><strong>{*title}</strong>{"："}{*body}</p>
+                            }
+                        })
+                        .collect_view()}
+                </section>
+
+                <section class="pub-section" data-testid="home-agent-tracks">
+                    <h2 class="pub-h2">{t.agent_title}</h2>
+                    <p class="pub-muted">{t.agent_lead}</p>
+                    {t.agent_tracks
+                        .iter()
+                        .map(|(name, body, link_label, href)| {
+                            view! {
+                                <div class="pub-card">
+                                    <p class="pub-p"><strong>{*name}</strong>{"："}{*body}</p>
+                                    <a class="pub-muted" href=*href>{*link_label}{" →"}</a>
+                                </div>
+                            }
+                        })
+                        .collect_view()}
+                </section>
+
+                <section class="pub-section" data-testid="home-live">
+                    <h2 class="pub-h2">{t.live_title}</h2>
+                    <ul class="pub-list">
+                        {t.live_links
+                            .iter()
+                            .map(|(label, href, desc)| {
+                                view! {
+                                    <li><a href=*href>{*label}</a>{" — "}{*desc}</li>
+                                }
+                            })
+                            .collect_view()}
+                    </ul>
+                </section>
 
                 <div class="cos-btn-row">
                     <CosButton href="/chat">{t.cta_enter}</CosButton>
-                    <CosButton href="/pricing">{t.cta_pricing}</CosButton>
-                    <CosButton href="/help/api-access/agents">{t.cta_agents}</CosButton>
-                    <CosButton href="/help/faq">{t.cta_faq}</CosButton>
-                    <CosButton href="/help/compare">{t.cta_compare}</CosButton>
+                    <CosButton href=if locale == "en" { "/en/pricing" } else { "/pricing" }>
+                        {t.cta_pricing}
+                    </CosButton>
+                    <CosButton href=if locale == "en" { "/en/help" } else { "/help" }>
+                        {t.cta_help}
+                    </CosButton>
                 </div>
             </div>
             <LegalFooterLinks locale=locale/>
