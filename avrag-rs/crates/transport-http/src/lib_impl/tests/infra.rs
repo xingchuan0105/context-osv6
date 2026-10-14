@@ -75,6 +75,23 @@ async fn billing_plans_is_public_for_pricing_page() {
 }
 
 #[tokio::test]
+async fn source_groups_routes_require_auth() {
+    // 匿名一律 401：GET 读分组要鉴权，POST/DELETE 是写侧操作更要鉴权。
+    let ws = format!("/api/v1/workspaces/{}/sources/group", Uuid::new_v4());
+    for method in ["GET", "POST", "DELETE"] {
+        let state = test_app_state();
+        let app = build_router(state);
+        let req = Request::builder()
+            .uri(&ws)
+            .method(method)
+            .body(Body::empty())
+            .unwrap();
+        let response = app.oneshot(req).await.unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED, "{method}");
+    }
+}
+
+#[tokio::test]
 async fn protected_routes_require_auth() {
     let state = test_app_state();
     let app = build_router(state);

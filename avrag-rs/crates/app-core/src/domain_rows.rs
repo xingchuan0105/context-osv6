@@ -58,3 +58,12 @@ pub struct DocumentScopeState {
     pub document_id: Uuid,
     pub status: DocumentStatus,
 }
+
+/// One `doc_facet` row (MAX(p) per axis:label) for grouping input.
+#[derive(Debug, Clone)]
+pub struct DocumentFacetLabelRow {
+    pub doc_id: Uuid,
+    pub axis: String,
+    pub label: String,
+    pub p: f64,
+}

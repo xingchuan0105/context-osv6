@@ -123,6 +123,53 @@ impl DocumentStorePort for PgDocumentStoreAdapter {
             .map(|rows| rows.into_iter().map(document_scope_state).collect())
     }
 
+    async fn document_facet_labels(
+        &self,
+        auth: &AuthContext,
+        document_ids: &[Uuid],
+    ) -> Result<Vec<app_core::domain_rows::DocumentFacetLabelRow>, AppError> {
+        self.repo
+            .chunks()
+            .document_facet_labels(auth, document_ids)
+            .await
+            .map_err(map_pg_error)
+            .map(|rows| {
+                rows.into_iter()
+                    .map(crate::domain_row_convert::document_facet_label_row)
+                    .collect()
+            })
+    }
+
+    async fn workspace_source_groups(
+        &self,
+        auth: &AuthContext,
+        workspace_id: Uuid,
+    ) -> Result<Option<serde_json::Value>, AppError> {
+        self.repo
+            .bootstrap()
+            .workspace_source_groups(auth, workspace_id)
+            .await
+            .map_err(map_pg_error)
+    }
+
+    async fn save_workspace_source_groups(
+        &self,
+        auth: &AuthContext,
+        workspace_id: Uuid,
+        groups: Option<&serde_json::Value>,
+    ) -> Result<(), AppError> {
+        let wrote = self
+            .repo
+            .bootstrap()
+            .save_workspace_source_groups(auth, workspace_id, groups)
+            .await
+            .map_err(map_pg_error)?;
+        if !wrote {
+            return Err(AppError::not_found("workspace_not_found", "workspace not found"));
+        }
+        Ok(())
+    }
+
     async fn list_sources(
         &self,
         auth: &AuthContext,

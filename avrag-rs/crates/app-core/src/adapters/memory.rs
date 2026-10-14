@@ -3,7 +3,7 @@ use crate::{
     BillingQuotaPort, ConversationBindingRow, DocumentStorePort, MemoryState, WorkspaceBindingRow,
     current_owner_user_id, current_user_id,
     domain_rows::{
-        DocumentDeletionOutcome, DocumentScopeState, DocumentTaskSeed,
+        DocumentDeletionOutcome, DocumentFacetLabelRow, DocumentScopeState, DocumentTaskSeed,
         DocumentUploadMutationOutcome, DocumentUploadQueueOutcome, WorkspaceBindingVersion,
     },
 };
@@ -259,6 +259,56 @@ impl DocumentStorePort for MemoryDocumentStore {
             }
         }
         Ok(result)
+    }
+
+    /// Memory mode has no facet data plane — grouping input is empty.
+    async fn document_facet_labels(
+        &self,
+        _auth: &AuthContext,
+        _document_ids: &[Uuid],
+    ) -> Result<Vec<DocumentFacetLabelRow>, AppError> {
+        Ok(Vec::new())
+    }
+
+    async fn workspace_source_groups(
+        &self,
+        auth: &AuthContext,
+        workspace_id: Uuid,
+    ) -> Result<Option<serde_json::Value>, AppError> {
+        let state = self.state.read().await;
+        let key = workspace_id.to_string();
+        let Some(ws) = state.workspaces.get(&key) else {
+            return Ok(None);
+        };
+        if !org_matches(auth, &ws.owner_user_id) {
+            return Ok(None);
+        }
+        Ok(state.workspace_source_groups.get(&key).cloned())
+    }
+
+    async fn save_workspace_source_groups(
+        &self,
+        auth: &AuthContext,
+        workspace_id: Uuid,
+        groups: Option<&serde_json::Value>,
+    ) -> Result<(), AppError> {
+        let mut state = self.state.write().await;
+        let key = workspace_id.to_string();
+        let Some(ws) = state.workspaces.get(&key) else {
+            return Err(AppError::not_found("workspace_not_found", "workspace not found"));
+        };
+        if !org_matches(auth, &ws.owner_user_id) {
+            return Err(AppError::not_found("workspace_not_found", "workspace not found"));
+        }
+        match groups {
+            Some(value) => {
+                state.workspace_source_groups.insert(key, value.clone());
+            }
+            None => {
+                state.workspace_source_groups.remove(&key);
+            }
+        }
+        Ok(())
     }
 
     async fn list_sources(

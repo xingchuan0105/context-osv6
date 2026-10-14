@@ -16,6 +16,7 @@ impl From<AppBootstrapResult> for AppState {
             auth: result.auth,
             storage: result.storage,
             llm_ctx: result.llm_ctx,
+            quick_chat_llm: result.quick_chat_llm,
             orchestrator: result.orchestrator,
             analytics: result.analytics,
             billing: result.billing,

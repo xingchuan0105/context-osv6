@@ -353,6 +353,46 @@ impl BootstrapRepository {
         Ok(result.rows_affected() > 0)
     }
 
+    /// Persisted AI source-grouping blob (migration 0101 `source_groups` JSONB).
+    /// `None` when the workspace never grouped or the blob was cleared.
+    pub async fn workspace_source_groups(
+        &self,
+        context: &AuthContext,
+        workspace_id: Uuid,
+    ) -> Result<Option<serde_json::Value>, PgStorageError> {
+        let mut tx = self.pool.begin(context).await?;
+        let row = sqlx::query(
+            "select source_groups from workspaces where id = $1 and owner_user_id = $2",
+        )
+        .bind(workspace_id)
+        .bind(context.user_id().into_uuid())
+        .fetch_optional(tx.inner())
+        .await?;
+        tx.commit().await?;
+        Ok(row.and_then(|r| r.try_get::<Option<serde_json::Value>, _>("source_groups").ok().flatten()))
+    }
+
+    /// Write the source-grouping blob; `None` clears it. Not-found surfaces as
+    /// `Ok(false)` — callers translate to the product error.
+    pub async fn save_workspace_source_groups(
+        &self,
+        context: &AuthContext,
+        workspace_id: Uuid,
+        groups: Option<&serde_json::Value>,
+    ) -> Result<bool, PgStorageError> {
+        let mut tx = self.pool.begin(context).await?;
+        let result = sqlx::query(
+            "update workspaces set source_groups = $2, updated_at = now() where id = $1 and owner_user_id = $3",
+        )
+        .bind(workspace_id)
+        .bind(groups)
+        .bind(context.user_id().into_uuid())
+        .execute(tx.inner())
+        .await?;
+        tx.commit().await?;
+        Ok(result.rows_affected() > 0)
+    }
+
     pub async fn delete_workspace(
         &self,
         context: &AuthContext,

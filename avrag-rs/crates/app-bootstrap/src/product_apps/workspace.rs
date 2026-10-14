@@ -11,6 +11,8 @@ pub struct WorkspaceApp<'a> {
     pub(crate) billing: &'a app_billing::BillingContext,
     pub(crate) analytics: &'a AnalyticsServiceCtx,
     pub(crate) publish: &'a super::WorkspacePublishRuntime,
+    /// Flash-nonthinking lane for workspace-side one-shot calls (source grouping).
+    pub(crate) quick_chat_llm: Option<&'a avrag_llm::LlmClient>,
 }
 
 impl<'a> WorkspaceApp<'a> {
@@ -209,5 +211,42 @@ impl<'a> WorkspaceApp<'a> {
         self.docs
             .list_sources(self.auth, self.storage, workspace_id)
             .await
+    }
+
+    /// 资料主题分组：doc_facet 标签 → quick-chat lane → 持久化分组。
+    pub async fn group_workspace_sources(
+        &self,
+        workspace_id: &str,
+    ) -> Result<contracts::workspaces::SourceGroupsResponse, common::AppError> {
+        self.docs
+            .group_workspace_sources(
+                self.auth,
+                self.storage,
+                self.billing,
+                self.quick_chat_llm,
+                workspace_id,
+            )
+            .await
+    }
+
+    pub async fn workspace_source_groups(
+        &self,
+        workspace_id: &str,
+    ) -> Result<contracts::workspaces::SourceGroupsResponse, common::AppError> {
+        self.docs
+            .load_workspace_source_groups(self.auth, self.storage, workspace_id)
+            .await
+    }
+
+    pub async fn clear_workspace_source_groups(
+        &self,
+        workspace_id: &str,
+    ) -> Result<common::StatusOnlyResponse, common::AppError> {
+        self.docs
+            .clear_workspace_source_groups(self.auth, self.storage, workspace_id)
+            .await?;
+        Ok(common::StatusOnlyResponse {
+            status: "ok".to_string(),
+        })
     }
 }

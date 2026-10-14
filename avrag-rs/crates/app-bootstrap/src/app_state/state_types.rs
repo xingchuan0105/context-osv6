@@ -20,6 +20,9 @@ pub struct AppState {
     pub(crate) auth: AuthContext,
     pub(crate) storage: StorageContext,
     pub(crate) llm_ctx: app_chat::LlmContext,
+    /// Flash-nonthinking lane (QUICK_CHAT_LLM_*): cheap one-shot calls such as
+    /// workspace source grouping. `None` when the lane is unconfigured.
+    pub(crate) quick_chat_llm: Option<avrag_llm::LlmClient>,
     pub(crate) orchestrator: app_chat::OrchestratorContext,
     pub(crate) analytics: app_core::AnalyticsServiceCtx,
     pub(crate) billing: app_billing::BillingContext,

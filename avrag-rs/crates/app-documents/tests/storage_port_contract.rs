@@ -145,6 +145,31 @@ impl DocumentStorePort for RecordingDocumentStore {
         Ok(Vec::new())
     }
 
+    async fn document_facet_labels(
+        &self,
+        _auth: &AuthContext,
+        _document_ids: &[Uuid],
+    ) -> Result<Vec<app_core::domain_rows::DocumentFacetLabelRow>, AppError> {
+        Ok(Vec::new())
+    }
+
+    async fn workspace_source_groups(
+        &self,
+        _auth: &AuthContext,
+        _workspace_id: Uuid,
+    ) -> Result<Option<serde_json::Value>, AppError> {
+        Ok(None)
+    }
+
+    async fn save_workspace_source_groups(
+        &self,
+        _auth: &AuthContext,
+        _workspace_id: Uuid,
+        _groups: Option<&serde_json::Value>,
+    ) -> Result<(), AppError> {
+        Ok(())
+    }
+
     async fn list_sources(
         &self,
         _auth: &AuthContext,

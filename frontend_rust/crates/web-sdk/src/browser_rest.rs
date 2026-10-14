@@ -263,6 +263,35 @@ impl BrowserRestClient {
         self.unavailable()
     }
 
+    pub async fn rename_document(
+        &self,
+        _document_id: &str,
+        _filename: &str,
+    ) -> Result<contracts::documents::Document, TransportError> {
+        self.unavailable()
+    }
+
+    pub async fn group_workspace_sources(
+        &self,
+        _workspace_id: &str,
+    ) -> Result<contracts::workspaces::SourceGroupsResponse, TransportError> {
+        self.unavailable()
+    }
+
+    pub async fn workspace_source_groups(
+        &self,
+        _workspace_id: &str,
+    ) -> Result<contracts::workspaces::SourceGroupsResponse, TransportError> {
+        self.unavailable()
+    }
+
+    pub async fn clear_workspace_source_groups(
+        &self,
+        _workspace_id: &str,
+    ) -> Result<(), TransportError> {
+        self.unavailable()
+    }
+
     pub async fn list_workspace_notes(
         &self,
         _workspace_id: &str,
@@ -1048,6 +1077,74 @@ impl BrowserRestClient {
                 &self.base_url,
                 document_id,
             ),
+            None,
+            None,
+            true,
+        )
+        .await?;
+        Ok(())
+    }
+
+    pub async fn rename_document(
+        &self,
+        document_id: &str,
+        filename: &str,
+    ) -> Result<contracts::documents::Document, TransportError> {
+        let body = serde_json::to_vec(&serde_json::json!({"filename": filename}))?;
+        serde_json::from_slice(
+            &wasm_request::request_bytes(
+                self,
+                "PUT",
+                &crate::workspace_api::document_url(&self.base_url, document_id),
+                Some(&body),
+                Some("application/json"),
+                true,
+            )
+            .await?,
+        )
+        .map_err(TransportError::from)
+    }
+
+    pub async fn group_workspace_sources(
+        &self,
+        workspace_id: &str,
+    ) -> Result<contracts::workspaces::SourceGroupsResponse, TransportError> {
+        serde_json::from_slice(
+            &wasm_request::request_bytes(
+                self,
+                "POST",
+                &crate::workspace_api::workspace_source_groups_url(&self.base_url, workspace_id),
+                None,
+                None,
+                true,
+            )
+            .await?,
+        )
+        .map_err(TransportError::from)
+    }
+
+    pub async fn workspace_source_groups(
+        &self,
+        workspace_id: &str,
+    ) -> Result<contracts::workspaces::SourceGroupsResponse, TransportError> {
+        serde_json::from_slice(
+            &wasm_request::get_bytes(
+                self,
+                &crate::workspace_api::workspace_source_groups_url(&self.base_url, workspace_id),
+            )
+            .await?,
+        )
+        .map_err(TransportError::from)
+    }
+
+    pub async fn clear_workspace_source_groups(
+        &self,
+        workspace_id: &str,
+    ) -> Result<(), TransportError> {
+        wasm_request::request_bytes(
+            self,
+            "DELETE",
+            &crate::workspace_api::workspace_source_groups_url(&self.base_url, workspace_id),
             None,
             None,
             true,

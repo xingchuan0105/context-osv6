@@ -61,6 +61,7 @@ impl AppState {
             billing: &self.billing,
             analytics: &self.analytics,
             publish: &self.publish,
+            quick_chat_llm: self.quick_chat_llm.as_ref(),
         }
     }
 

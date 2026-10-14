@@ -73,6 +73,17 @@ pub fn document_scope_state(value: avrag_storage_pg::DocumentScopeState) -> Docu
     }
 }
 
+pub fn document_facet_label_row(
+    value: avrag_storage_pg::DocumentFacetLabelRow,
+) -> app_core::domain_rows::DocumentFacetLabelRow {
+    app_core::domain_rows::DocumentFacetLabelRow {
+        doc_id: value.doc_id,
+        axis: value.axis,
+        label: value.label,
+        p: value.p,
+    }
+}
+
 pub fn user_profile_row_to_pg(value: &UserProfileRow) -> avrag_storage_pg::UserProfileRow {
     avrag_storage_pg::UserProfileRow {
         user_id: value.user_id,

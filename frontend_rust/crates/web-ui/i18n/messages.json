@@ -7566,5 +7566,37 @@
   "docsHelp.apiAccessLink": {
     "zh": "先创建云端密钥 →",
     "en": "Create a cloud key first →"
+  },
+  "workbench.sourceActions": {
+    "en": "Source actions",
+    "zh": "来源操作"
+  },
+  "workbench.renameSource": {
+    "en": "Rename source",
+    "zh": "重命名来源"
+  },
+  "workbench.removeSource": {
+    "en": "Remove source",
+    "zh": "移除来源"
+  },
+  "workbench.sourceNamePlaceholder": {
+    "en": "Source name",
+    "zh": "资料名称"
+  },
+  "workbench.groupByTopic": {
+    "en": "Group by topic",
+    "zh": "按主题分组"
+  },
+  "workbench.regroup": {
+    "en": "Regroup",
+    "zh": "重新分组"
+  },
+  "workbench.ungroup": {
+    "en": "Clear grouping",
+    "zh": "取消分组"
+  },
+  "workbench.selectGroup": {
+    "en": "Select group {name}",
+    "zh": "选择分组 {name}"
   }
 }

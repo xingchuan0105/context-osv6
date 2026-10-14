@@ -7,8 +7,8 @@ use ingestion_types::{AuditRecord, IngestionTask};
 use uuid::Uuid;
 
 use crate::domain_rows::{
-    DocumentDeletionOutcome, DocumentScopeState, DocumentTaskSeed, DocumentUploadMutationOutcome,
-    DocumentUploadQueueOutcome, WorkspaceBindingVersion,
+    DocumentDeletionOutcome, DocumentFacetLabelRow, DocumentScopeState, DocumentTaskSeed,
+    DocumentUploadMutationOutcome, DocumentUploadQueueOutcome, WorkspaceBindingVersion,
 };
 
 #[async_trait]
@@ -57,6 +57,31 @@ pub trait DocumentStorePort: Send + Sync {
         auth: &AuthContext,
         document_ids: &[Uuid],
     ) -> Result<Vec<DocumentScopeState>, AppError>;
+
+    /// Positive facet labels (`doc_facet`, p above the caller cutoff is the
+    /// caller's concern) for the given documents — the grouping feature's
+    /// input. Empty when the data plane has no facet rows (memory adapters).
+    async fn document_facet_labels(
+        &self,
+        auth: &AuthContext,
+        document_ids: &[Uuid],
+    ) -> Result<Vec<DocumentFacetLabelRow>, AppError>;
+
+    /// Persisted AI source grouping blob on the workspace row (`None` when
+    /// never grouped or cleared).
+    async fn workspace_source_groups(
+        &self,
+        auth: &AuthContext,
+        workspace_id: Uuid,
+    ) -> Result<Option<serde_json::Value>, AppError>;
+
+    /// Write the source grouping blob; `None` clears the column.
+    async fn save_workspace_source_groups(
+        &self,
+        auth: &AuthContext,
+        workspace_id: Uuid,
+        groups: Option<&serde_json::Value>,
+    ) -> Result<(), AppError>;
 
     async fn list_sources(
         &self,

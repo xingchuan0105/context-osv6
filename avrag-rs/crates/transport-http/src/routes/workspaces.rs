@@ -107,6 +107,12 @@ fn workspace_scoped_router(prefix: &str) -> Router<AppState> {
             axum::routing::post(handlers::add_url_source_handler),
         )
         .route(
+            &format!("{prefix}/{{id}}/sources/group"),
+            axum::routing::post(handlers::group_workspace_sources_handler)
+                .get(handlers::get_workspace_source_groups_handler)
+                .delete(handlers::clear_workspace_source_groups_handler),
+        )
+        .route(
             &format!("{prefix}/{{id}}/analysis"),
             get(handlers::get_workspace_analysis_handler),
         )

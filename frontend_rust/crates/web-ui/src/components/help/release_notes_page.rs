@@ -14,6 +14,21 @@ pub struct ReleaseEntry {
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
         date: "2026-10-14",
+        group_zh: "项目资料管理",
+        group_en: "Project sources",
+        items_zh: &[
+            "资料条目新增 ⋮ 溢出菜单：「重命名来源」与「移除来源」收进同一菜单，行内不再常驻删除按钮；重命名直接生效并保存",
+            "资料面板新增「按主题分组」：一次调用基于已编译的六维文档标签把资料归成可折叠的主题组，组名由 AI 生成并保存在项目上；分组后新上传的资料自动尾随平铺；点「取消分组」回到平铺列表",
+            "分组支持组级勾选：组头勾选框一键圈选/取消整组检索范围，含半选态",
+        ],
+        items_en: &[
+            "Each source row gains an overflow menu folding Rename and Remove together — the always-visible delete button is gone; renames apply and persist immediately",
+            "Sources panel gains Group by topic: one call clusters sources into collapsible groups from the compiled six-axis document labels, with AI-generated names saved on the project; sources uploaded afterward trail the list ungrouped; Clear grouping returns to the flat list",
+            "Groups support group-level selection: the header checkbox selects or clears an entire group's retrieval scope, with an indeterminate state",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-10-14",
         group_zh: "修复与打磨",
         group_en: "Fixes and polish",
         items_zh: &[

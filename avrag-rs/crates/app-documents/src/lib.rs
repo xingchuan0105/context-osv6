@@ -1,6 +1,7 @@
 mod analytics_helpers;
 mod document_context;
 mod documents;
+mod grouping;
 mod helpers;
 mod ingest;
 mod workspaces;

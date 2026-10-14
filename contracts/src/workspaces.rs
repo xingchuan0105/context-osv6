@@ -185,6 +185,23 @@ pub struct PromoteWorkspaceNoteResponse {
     pub source_id: String,
 }
 
+/// 资料主题分组：Jev 六轴标签喂给 quick-chat lane 生成的折叠组。
+/// `doc_ids` 按文档 id 键控（重命名/重灌不受影响）；失效 id 渲染侧过滤。
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct SourceGroup {
+    pub label: String,
+    pub doc_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct SourceGroupsResponse {
+    pub groups: Vec<SourceGroup>,
+    #[serde(default)]
+    pub generated_at: String,
+    #[serde(default)]
+    pub model: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct WorkspaceAnalysisOverview {
     pub title: String,

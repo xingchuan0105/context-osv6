@@ -496,3 +496,106 @@ button.rail-note-title:focus-visible { outline: none; box-shadow: var(--shadow-f
     justify-content: flex-end;
     gap: 0.375rem;
 }
+
+/* 资料表头动作组：分组/取消分组贴右侧，与「全选」成簇 */
+.rail-section-header--selectable .rail-head-actions {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+.rail-section-header--selectable .rail-head-actions + .rail-doc-select-all {
+    margin-left: 0.5rem;
+}
+.rail-head-actions .cos-icon-btn {
+    width: 26px;
+    height: 26px;
+}
+
+/* 行内 ⋮ 溢出菜单：重命名/移除折叠进同一菜单（NotebookLM 形态） */
+.rail-doc-actions {
+    position: relative;
+    flex: none;
+}
+/* 菜单开着时保持触发区可见（hover 移出行不撤掉菜单）。 */
+.rail-doc-item .rail-doc-actions:has(.rail-doc-menu) {
+    opacity: 1;
+    visibility: visible;
+}
+.rail-doc-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.25rem);
+    min-width: 9.5rem;
+    background: var(--cos-surface);
+    border: 1px solid var(--cos-border);
+    border-radius: var(--cos-radius-md);
+    padding: 0.35rem;
+    z-index: var(--z-modal);
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+
+/* 主题分组：组头 = chevron + 组名 + 计数 + 组级勾选（右缘对齐全选列） */
+.rail-doc-groups {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.rail-doc-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+.rail-doc-group-head {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.625rem 0.125rem 0;
+}
+button.rail-doc-group-toggle {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--cos-radius-sm);
+    background: transparent;
+    color: var(--cos-text);
+    font: inherit;
+    font-size: var(--font-size-control);
+    text-align: left;
+    cursor: pointer;
+}
+button.rail-doc-group-toggle:hover {
+    color: var(--cos-accent);
+}
+button.rail-doc-group-toggle:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus-ring);
+}
+.rail-doc-group-chevron {
+    flex: none;
+    color: var(--cos-text-subtle);
+}
+.rail-doc-group-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--font-weight-medium, 500);
+}
+.rail-doc-group-count {
+    flex: none;
+    color: var(--cos-text-subtle);
+    font-size: var(--font-size-caption);
+}
+.rail-doc-sublist {
+    padding-left: 1.125rem;
+}

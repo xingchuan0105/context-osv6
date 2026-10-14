@@ -119,6 +119,15 @@ pub struct DocumentScopeState {
     pub status: DocumentStatus,
 }
 
+/// One `doc_facet` row (axis:label + MAX(p)) feeding the source-grouping input.
+#[derive(Debug, Clone)]
+pub struct DocumentFacetLabelRow {
+    pub doc_id: Uuid,
+    pub axis: String,
+    pub label: String,
+    pub p: f64,
+}
+
 pub use common::IndexedChunk;
 
 pub fn map_notebook(row: PgRow) -> Result<Workspace, PgStorageError> {

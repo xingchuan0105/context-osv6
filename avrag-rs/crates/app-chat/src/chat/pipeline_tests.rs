@@ -1278,6 +1278,30 @@ mod tests {
             *self.scope_state_calls.lock().unwrap() += 1;
             self.inner.get_document_scope_states(auth, document_ids).await
         }
+        async fn document_facet_labels(
+            &self,
+            auth: &AuthContext,
+            document_ids: &[Uuid],
+        ) -> Result<Vec<app_core::domain_rows::DocumentFacetLabelRow>, AppError> {
+            self.inner.document_facet_labels(auth, document_ids).await
+        }
+        async fn workspace_source_groups(
+            &self,
+            auth: &AuthContext,
+            workspace_id: Uuid,
+        ) -> Result<Option<serde_json::Value>, AppError> {
+            self.inner.workspace_source_groups(auth, workspace_id).await
+        }
+        async fn save_workspace_source_groups(
+            &self,
+            auth: &AuthContext,
+            workspace_id: Uuid,
+            groups: Option<&serde_json::Value>,
+        ) -> Result<(), AppError> {
+            self.inner
+                .save_workspace_source_groups(auth, workspace_id, groups)
+                .await
+        }
         async fn list_sources(
             &self,
             auth: &AuthContext,

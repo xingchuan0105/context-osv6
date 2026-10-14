@@ -39,6 +39,14 @@ pub fn document_url(base_url: &str, document_id: &str) -> String {
     )
 }
 
+pub fn workspace_source_groups_url(base_url: &str, workspace_id: &str) -> String {
+    format!(
+        "{}/api/v1/workspaces/{}/sources/group",
+        trim_base_url(base_url),
+        encode_path_segment(workspace_id)
+    )
+}
+
 pub fn workspace_notes_url(base_url: &str, workspace_id: &str) -> String {
     format!(
         "{}/api/v1/workspaces/{}/notes",

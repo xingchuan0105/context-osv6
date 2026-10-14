@@ -10,6 +10,7 @@ analytics = { path = "../analytics" }
 anyhow.workspace = true
 app-billing = { path = "../app-billing" }
 app-core = { path = "../app-core" }
+avrag-llm = { path = "../llm" }
 async-trait.workspace = true
 avrag-rag-core = { path = "../rag-core" }
 bytes = "1"

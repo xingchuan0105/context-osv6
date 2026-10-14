@@ -37,6 +37,43 @@ impl ChunkRepository {
             .collect()
     }
 
+    /// `doc_facet` rows for the given documents — the source-grouping input.
+    /// No p cutoff here: the feature owns the threshold (rows per doc ≤ 34).
+    pub async fn document_facet_labels(
+        &self,
+        context: &AuthContext,
+        doc_ids: &[Uuid],
+    ) -> Result<Vec<DocumentFacetLabelRow>, PgStorageError> {
+        if doc_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut tx = self.pool.begin(context).await?;
+        let rows = sqlx::query(
+            r#"
+            select doc_id, axis, label, p
+            from doc_facet
+            where doc_id = any($1)
+              and owner_user_id = $2
+            order by doc_id, p desc
+            "#,
+        )
+        .bind(doc_ids)
+        .bind(context.user_id().into_uuid())
+        .fetch_all(tx.inner())
+        .await?;
+        tx.commit().await?;
+        rows.into_iter()
+            .map(|row| {
+                Ok(DocumentFacetLabelRow {
+                    doc_id: row.try_get("doc_id")?,
+                    axis: row.try_get("axis")?,
+                    label: row.try_get("label")?,
+                    p: row.try_get::<f32, _>("p")? as f64,
+                })
+            })
+            .collect()
+    }
+
     pub async fn get_chunk_by_id(
         &self,
         context: &AuthContext,

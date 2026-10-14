@@ -1,10 +1,10 @@
 use crate::api_base::poc_api_base;
 use crate::components::icons::{Icon, IconView};
 use crate::components::notes::NoteEditor;
-use crate::components::ui::{AppDialog, CosButton, CosButtonKind, CosButtonSize, CosIconButton, SidePanel, Toaster};
+use crate::components::ui::{AppDialog, CosButton, CosButtonKind, CosButtonSize, CosIconButton, CosMenuItem, SidePanel, Toaster};
 use crate::i18n::{t_now, use_i18n};
 use contracts::documents::Document;
-use contracts::workspaces::{Workspace, WorkspaceNote};
+use contracts::workspaces::{SourceGroup, Workspace, WorkspaceNote};
 use leptos::prelude::*;
 use leptos_router::hooks::{query_signal, use_navigate};
 use leptos_router::NavigateOptions;
@@ -41,6 +41,17 @@ pub struct ProjectStore {
     pub preview_refresh: RwSignal<u64>,
     pub knowledge_scope: Signal<Vec<String>>,
     pub selected_scope: Signal<Vec<String>>,
+    /// 持久化的主题分组（空 = 平铺列表）。按 doc id 键控，渲染侧过滤失效 id。
+    pub source_groups: RwSignal<Vec<SourceGroup>>,
+    /// 主题分组 LLM 调用进行中（复用 busy 以外的独立锁：调用长，不应锁死行内操作）。
+    pub grouping: RwSignal<bool>,
+    /// 折叠中的组名集合；组头 chevron 切换。
+    pub collapsed_groups: RwSignal<HashSet<String>>,
+    /// 行内 ⋮ 菜单当前打开的文档 id（同一时间至多一个）。
+    pub doc_menu_for: RwSignal<Option<String>>,
+    /// 重命名弹窗目标文档 id + 输入框草稿。
+    pub rename_for: RwSignal<Option<String>>,
+    pub rename_value: RwSignal<String>,
 }
 
 impl ProjectStore {
@@ -70,6 +81,12 @@ impl ProjectStore {
             preview_error: RwSignal::new(None),
             preview_loading: RwSignal::new(false),
             preview_refresh: RwSignal::new(0),
+            source_groups: RwSignal::new(Vec::new()),
+            grouping: RwSignal::new(false),
+            collapsed_groups: RwSignal::new(HashSet::new()),
+            doc_menu_for: RwSignal::new(None),
+            rename_for: RwSignal::new(None),
+            rename_value: RwSignal::new(String::new()),
             knowledge_scope: Signal::derive(move || {
                 documents
                     .get()
@@ -214,6 +231,11 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
             store.show_upload.set(false);
             store.url_input_open.set(false);
             store.editing_note_id.set(None);
+            store.source_groups.set(Vec::new());
+            store.collapsed_groups.set(Default::default());
+            store.doc_menu_for.set(None);
+            store.rename_for.set(None);
+            store.grouping.set(false);
             store.active_tab.set("sources");
             let (title, content) = crate::components::notes::draft::read(&wid);
             store.is_creating_note.set(!title.is_empty() || !content.is_empty());
@@ -232,6 +254,12 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                 Ok::<_, web_sdk::TransportError>((workspace, docs, ws_notes))
             }
             .await;
+            // 分组独立取：失败只意味着回到平铺，不拖累主列表。
+            let groups = client
+                .workspace_source_groups(&wid)
+                .await
+                .map(|resp| resp.groups)
+                .unwrap_or_default();
             if workspace_id.try_get_untracked().as_deref() != Some(wid.as_str())
                 || store.refresh_gen.try_get_untracked() != Some(generation)
             {
@@ -247,6 +275,7 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                     store.current.set(Some(workspace));
                     store.documents.set(docs);
                     store.notes.set(ws_notes);
+                    store.source_groups.set(groups);
                 }
                 Err(err) => store.load_error.set(Some(crate::errors::describe_transport(&err))),
             }
@@ -479,6 +508,232 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
         );
     };
 
+    // 行内 ⋮ 菜单 → 重命名：PUT /documents/{id}，成功后 refresh_gen 触发列表重取。
+    let on_rename_doc = move |ev: leptos::ev::SubmitEvent| {
+        ev.prevent_default();
+        let name = store.rename_value.get_untracked().trim().to_string();
+        let Some(doc_id) = store.rename_for.get_untracked() else {
+            return;
+        };
+        if name.is_empty() {
+            return;
+        }
+        let tok = current_token(token);
+        run_project_action(
+            workspace_id,
+            store,
+            async move {
+                BrowserRestClient::new(&poc_api_base(), Some(tok))
+                    .rename_document(&doc_id, &name)
+                    .await
+                    .map(|_| ())
+            },
+            Callback::new(move |_| {
+                store.rename_for.set(None);
+            }),
+        );
+    };
+
+    // 主题分组：POST 走 quick-chat（Jev 标签），独立 grouping 锁不锁死行内操作。
+    let on_group_sources = move |_| {
+        let wid = workspace_id.get_untracked();
+        let tok = current_token(token);
+        if wid.is_empty() || store.grouping.get_untracked() {
+            return;
+        }
+        store.grouping.set(true);
+        store.action_error.set(None);
+        leptos::task::spawn_local(async move {
+            let result = BrowserRestClient::new(&poc_api_base(), Some(tok))
+                .group_workspace_sources(&wid)
+                .await;
+            if workspace_id.try_get_untracked().as_deref() != Some(wid.as_str()) {
+                store.grouping.set(false);
+                return;
+            }
+            match result {
+                Ok(resp) => {
+                    store.source_groups.set(resp.groups);
+                    store.collapsed_groups.set(Default::default());
+                }
+                Err(err) => {
+                    store.action_error.set(Some(crate::errors::describe_transport(&err)))
+                }
+            }
+            store.grouping.set(false);
+        });
+    };
+
+    let on_clear_groups = move |_| {
+        let wid = workspace_id.get_untracked();
+        let tok = current_token(token);
+        if wid.is_empty() || store.grouping.get_untracked() {
+            return;
+        }
+        store.grouping.set(true);
+        store.action_error.set(None);
+        leptos::task::spawn_local(async move {
+            let result = BrowserRestClient::new(&poc_api_base(), Some(tok))
+                .clear_workspace_source_groups(&wid)
+                .await;
+            if workspace_id.try_get_untracked().as_deref() != Some(wid.as_str()) {
+                store.grouping.set(false);
+                return;
+            }
+            match result {
+                Ok(()) => {
+                    store.source_groups.set(Vec::new());
+                    store.collapsed_groups.set(Default::default());
+                }
+                Err(err) => {
+                    store.action_error.set(Some(crate::errors::describe_transport(&err)))
+                }
+            }
+            store.grouping.set(false);
+        });
+    };
+
+    let open_rename = move |doc_id: String, name: String| {
+        store.doc_menu_for.set(None);
+        store.rename_value.set(name);
+        store.rename_for.set(Some(doc_id));
+    };
+
+    // 行渲染闭包：平铺列表与分组子列表共用同一行结构。
+    // （⋮ 菜单/勾选/预览语义一致，差别只在父容器。）
+    let render_doc_row = move |doc: Document| {
+        let select_id = doc.id.clone();
+        let checked_id = doc.id.clone();
+        let preview_id = doc.id.clone();
+        let menu_esc_id = doc.id.clone();
+        let menu_aria_id = doc.id.clone();
+        let menu_toggle_id = doc.id.clone();
+        let menu_show_id = doc.id.clone();
+        let rename_id = doc.id.clone();
+        let del_id = doc.id.clone();
+        let name_aria = doc.file_name.clone();
+        let rename_name = doc.file_name.clone();
+        let status_key = match doc.status.as_str() {
+            "completed" => "dashboardStatusReady",
+            "failed" | "upload_invalid" => "dashboardStatusFailed",
+            _ => "dashboardStatusProcessing",
+        };
+        // D1: while processing, prefer the reported
+        // pipeline stage + inner progress over the
+        // generic "处理中" label.
+        let stage_key = match doc.pipeline_stage.as_deref() {
+            Some("parse_validate") => Some("docStage.parseValidate"),
+            Some("ir_project") => Some("docStage.irProject"),
+            Some("materialize") => Some("docStage.materialize"),
+            Some("index") => Some("docStage.index"),
+            Some("facet_compile") => Some("docStage.facetCompile"),
+            _ => None,
+        };
+        let progress = match (doc.pipeline_done, doc.pipeline_total) {
+            (Some(done), Some(total)) if total > 0 => Some(format!("{done}/{total}")),
+            _ => None,
+        };
+        let processing = doc.status == "processing";
+        let selectable = doc.status == "completed";
+        // Callback 提升到行体：Copy 语义可安全进 <Show> children（Fn 环境），
+        // 内联 move 闭包会把 id 吃掉把外层降成 FnOnce。
+        let on_menu_click = Callback::new(move |_| {
+            store.doc_menu_for.update(|cur| {
+                *cur = if cur.as_deref() == Some(menu_toggle_id.as_str()) {
+                    None
+                } else {
+                    Some(menu_toggle_id.clone())
+                };
+            });
+        });
+        let on_menu_dismiss = Callback::new(move |_| store.doc_menu_for.set(None));
+        let on_rename_click = Callback::new(move |_| {
+            open_rename(rename_id.clone(), rename_name.clone());
+        });
+        let on_delete_click = Callback::new(move |_| {
+            store.doc_menu_for.set(None);
+            on_delete_doc(del_id.clone());
+        });
+        let menu_open = Signal::derive(move || {
+            store.doc_menu_for.get().as_deref() == Some(menu_show_id.as_str())
+        });
+        view! {
+            <li class="rail-doc-item" data-testid="workspace-doc-item" data-status=doc.status.clone()>
+                <span class="rail-doc-icon" aria-hidden="true"><IconView kind=Icon::File size=15/></span>
+                <div class="rail-doc-info">
+                    <button type="button" class="rail-doc-name" data-testid="preview-doc"
+                        on:click=move |_| set_source_query.set(Some(preview_id.clone()))>
+                        {doc.file_name}
+                    </button>
+                    <span class="rail-doc-status">{move || {
+                        let base = match stage_key {
+                            Some(key) if processing => i18n.t(key),
+                            _ => i18n.t(status_key),
+                        };
+                        match &progress {
+                            Some(p) if processing => format!("{base} {p}"),
+                            _ => base,
+                        }
+                    }}</span>
+                </div>
+                <div class="cos-row-actions rail-doc-actions"
+                    on:keydown=move |ev: leptos::ev::KeyboardEvent| {
+                        if ev.key() == "Escape"
+                            && store.doc_menu_for.get_untracked().as_deref() == Some(menu_esc_id.as_str())
+                        {
+                            ev.prevent_default();
+                            ev.stop_propagation();
+                            store.doc_menu_for.set(None);
+                        }
+                    }>
+                    <CosIconButton icon=Icon::DotsVertical test_id="doc-menu-btn"
+                        aria_label=move || i18n.t("workbench.sourceActions")
+                        aria_expanded=Signal::derive(move || {
+                            store.doc_menu_for.get().as_deref() == Some(menu_aria_id.as_str())
+                        })
+                        on_click=on_menu_click/>
+                    {move || {
+                        menu_open.get().then(|| {
+                            view! {
+                                <button
+                                    type="button"
+                                    class="app-menu-dismiss"
+                                    tabindex="-1"
+                                    aria-label=move || i18n.t("commonMenuClose")
+                                    on:click=move |_| on_menu_dismiss.run(())
+                                />
+                                <div class="rail-doc-menu" role="menu" data-testid="doc-menu">
+                                    <CosMenuItem icon=Icon::Pencil test_id="rename-doc-btn" on_click=on_rename_click>
+                                        {move || i18n.t("workbench.renameSource")}
+                                    </CosMenuItem>
+                                    <CosMenuItem icon=Icon::Trash test_id="delete-doc-btn" on_click=on_delete_click>
+                                        {move || i18n.t("workbench.removeSource")}
+                                    </CosMenuItem>
+                                </div>
+                            }
+                        })
+                    }}
+                </div>
+                <label class="rail-doc-select">
+                    <input
+                        type="checkbox"
+                        aria-label=move || i18n.tf("workbench.selectDoc", &[("name", &name_aria)])
+                        data-testid="doc-select"
+                        disabled=!selectable
+                        prop:checked=move || store.selected_docs.get().contains(&checked_id)
+                        on:change=move |_| {
+                            store.selected_docs.update(|set| {
+                                if !set.insert(select_id.clone()) {
+                                    set.remove(&select_id);
+                                }
+                            });
+                        }
+                    />
+                </label>
+            </li>
+        }
+    };
+
     let on_save_note = move |ev: leptos::ev::SubmitEvent| {
         ev.prevent_default();
         let title = store.new_note_title.get().trim().to_string();
@@ -581,6 +836,22 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                     i18n.tf("workbench.docCount", &[("count", count.as_str())])
                                 }}
                             </span>
+                            <span class="rail-head-actions">
+                                <CosIconButton icon=Icon::Layers test_id="group-sources-btn"
+                                    loading=move || store.grouping.get()
+                                    disabled=move || store.knowledge_scope.get().is_empty()
+                                    aria_label=move || i18n.t(if store.source_groups.get().is_empty() {
+                                        "workbench.groupByTopic"
+                                    } else {
+                                        "workbench.regroup"
+                                    })
+                                    on_click=Callback::new(move |_| on_group_sources(()))/>
+                                <Show when=move || !store.source_groups.get().is_empty()>
+                                    <CosIconButton icon=Icon::Close test_id="ungroup-sources-btn"
+                                        aria_label=move || i18n.t("workbench.ungroup")
+                                        on_click=Callback::new(move |_| on_clear_groups(()))/>
+                                </Show>
+                            </span>
                             <label class="rail-doc-select rail-doc-select-all">
                                 <span class="rail-select-all-label">{move || i18n.t("workspaceRightRail.selectAllAction")}</span>
                                 <input
@@ -625,85 +896,151 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                 {move || i18n.t("common.retry")}
                             </CosButton>
                         </div>
-                        <ul class="rail-doc-list">
-                            <For
-                                each=move || store.documents.get()
-                                key=|doc| (doc.id.clone(), doc.status.clone(), doc.file_name.clone())
-                                children=move |doc| {
-                                    let doc_id = doc.id.clone();
-                                    let select_id = doc.id.clone();
-                                    let checked_id = doc.id.clone();
-                                    let preview_id = doc.id.clone();
-                                    let name_aria = doc.file_name.clone();
-                                    let status_key = match doc.status.as_str() {
-                                        "completed" => "dashboardStatusReady",
-                                        "failed" | "upload_invalid" => "dashboardStatusFailed",
-                                        _ => "dashboardStatusProcessing",
-                                    };
-                                    // D1: while processing, prefer the reported
-                                    // pipeline stage + inner progress over the
-                                    // generic "处理中" label.
-                                    let stage_key = match doc.pipeline_stage.as_deref() {
-                                        Some("parse_validate") => Some("docStage.parseValidate"),
-                                        Some("ir_project") => Some("docStage.irProject"),
-                                        Some("materialize") => Some("docStage.materialize"),
-                                        Some("index") => Some("docStage.index"),
-                                        Some("facet_compile") => Some("docStage.facetCompile"),
-                                        _ => None,
-                                    };
-                                    let progress = match (doc.pipeline_done, doc.pipeline_total) {
-                                        (Some(done), Some(total)) if total > 0 => {
-                                            Some(format!("{done}/{total}"))
-                                        }
-                                        _ => None,
-                                    };
-                                    let processing = doc.status == "processing";
-                                    view! {
-                                        <li class="rail-doc-item" data-testid="workspace-doc-item" data-status=doc.status.clone()>
-                                            <span class="rail-doc-icon" aria-hidden="true"><IconView kind=Icon::File size=15/></span>
-                                            <div class="rail-doc-info">
-                                                <button type="button" class="rail-doc-name" data-testid="preview-doc"
-                                                    on:click=move |_| set_source_query.set(Some(preview_id.clone()))>
-                                                    {doc.file_name}
-                                                </button>
-                                                <span class="rail-doc-status">{move || {
-                                                    let base = match stage_key {
-                                                        Some(key) if processing => i18n.t(key),
-                                                        _ => i18n.t(status_key),
-                                                    };
-                                                    match &progress {
-                                                        Some(p) if processing => {
-                                                            format!("{base} {p}")
-                                                        }
-                                                        _ => base,
-                                                    }
-                                                }}</span>
-                                            </div>
-                                            <span class="cos-row-actions">
-                                                <CosIconButton icon=Icon::Trash test_id="delete-doc-btn" disabled=move || store.busy.get()
-                                                    aria_label=move || i18n.t("dashboardActionDelete") on_click=Callback::new(move |_| on_delete_doc(doc_id.clone()))/>
-                                            </span>
-                                            <label class="rail-doc-select">
-                                                <input
-                                                    type="checkbox"
-                                                    aria-label=move || i18n.tf("workbench.selectDoc", &[("name", &name_aria)])
-                                                    data-testid="doc-select"
-                                                    disabled=doc.status != "completed"
-                                                    prop:checked=move || store.selected_docs.get().contains(&checked_id)
-                                                    on:change=move |_| {
-                                                        store.selected_docs.update(|set| {
-                                                            if !set.insert(select_id.clone()) {
-                                                                set.remove(&select_id);
-                                                            }
-                                                        });
-                                                    }
-                                                />
-                                            </label>
-                                        </li>
-                                    }
+                        <Show
+                            when=move || !store.source_groups.get().is_empty()
+                            fallback=move || {
+                                view! {
+                                    <ul class="rail-doc-list">
+                                        <For
+                                            each=move || store.documents.get()
+                                            key=|doc| (doc.id.clone(), doc.status.clone(), doc.file_name.clone())
+                                            children=render_doc_row
+                                        />
+                                    </ul>
                                 }
-                            />
-                        </ul>
+                            }
+                        >
+                            <ul class="rail-doc-groups">
+                                <For
+                                    each=move || store.source_groups.get()
+                                    key=|group| group.label.clone()
+                                    children=move |group| {
+                                        let label = group.label.clone();
+                                        let toggle_key = group.label.clone();
+                                        let aria_key = group.label.clone();
+                                        let check_aria = group.label.clone();
+                                        let member_set: HashSet<String> =
+                                            group.doc_ids.iter().cloned().collect();
+                                        // 派生 Signal（Copy）喂多个属性绑定；
+                                        // 失效 id 按 documents 实况过滤。
+                                        let resolved = Signal::derive(move || {
+                                            store
+                                                .documents
+                                                .get()
+                                                .into_iter()
+                                                .filter(|d| member_set.contains(&d.id))
+                                                .collect::<Vec<_>>()
+                                        });
+                                        let completed_ids = Signal::derive(move || {
+                                            resolved
+                                                .get()
+                                                .into_iter()
+                                                .filter(|d| d.status == "completed")
+                                                .map(|d| d.id)
+                                                .collect::<Vec<_>>()
+                                        });
+                                        let collapsed = Signal::derive(move || {
+                                            store.collapsed_groups.get().contains(&toggle_key)
+                                        });
+                                        view! {
+                                            <li class="rail-doc-group" data-testid="doc-group">
+                                                <div class="rail-doc-group-head">
+                                                    <button
+                                                        type="button"
+                                                        class="rail-doc-group-toggle"
+                                                        data-testid="doc-group-toggle"
+                                                        aria-expanded=move || (!collapsed.get()).to_string()
+                                                        on:click=move |_| {
+                                                            store.collapsed_groups.update(|set| {
+                                                                if !set.remove(&aria_key) {
+                                                                    set.insert(aria_key.clone());
+                                                                }
+                                                            });
+                                                        }
+                                                    >
+                                                        {move || {
+                                                            if collapsed.get() {
+                                                                view! { <IconView kind=Icon::ChevronRight size=12 class="rail-doc-group-chevron"/> }
+                                                                    .into_any()
+                                                            } else {
+                                                                view! { <IconView kind=Icon::ChevronDown size=12 class="rail-doc-group-chevron"/> }
+                                                                    .into_any()
+                                                            }
+                                                        }}
+                                                        <span class="rail-doc-group-label">{label.clone()}</span>
+                                                        <span class="rail-doc-group-count">
+                                                            {move || format!("({})", resolved.get().len())}
+                                                        </span>
+                                                    </button>
+                                                    <label class="rail-doc-select rail-doc-group-select">
+                                                        <input
+                                                            type="checkbox"
+                                                            aria-label=move || i18n.tf("workbench.selectGroup", &[("name", &check_aria)])
+                                                            data-testid="doc-group-select"
+                                                            disabled=move || completed_ids.get().is_empty()
+                                                            prop:checked=move || {
+                                                                let ids = completed_ids.get();
+                                                                let selected = store.selected_docs.get();
+                                                                !ids.is_empty()
+                                                                    && ids.iter().all(|id| selected.contains(id))
+                                                            }
+                                                            prop:indeterminate=move || {
+                                                                let ids = completed_ids.get();
+                                                                let selected = store.selected_docs.get();
+                                                                ids.iter().any(|id| selected.contains(id))
+                                                                    && !ids.iter().all(|id| selected.contains(id))
+                                                            }
+                                                            on:change=move |_| {
+                                                                let ids = completed_ids.get();
+                                                                store.selected_docs.update(|set| {
+                                                                    if !ids.is_empty()
+                                                                        && ids.iter().all(|id| set.contains(id))
+                                                                    {
+                                                                        for id in &ids {
+                                                                            set.remove(id);
+                                                                        }
+                                                                    } else {
+                                                                        for id in ids {
+                                                                            set.insert(id);
+                                                                        }
+                                                                    }
+                                                                });
+                                                            }
+                                                        />
+                                                    </label>
+                                                </div>
+                                                <ul class="rail-doc-list rail-doc-sublist" hidden=move || collapsed.get()>
+                                                    <For
+                                                        each=move || resolved.get()
+                                                        key=|doc| (doc.id.clone(), doc.status.clone(), doc.file_name.clone())
+                                                        children=render_doc_row
+                                                    />
+                                                </ul>
+                                            </li>
+                                        }
+                                    }
+                                />
+                                // 分组后新入库/未纳入任何组的文档平铺尾随（可选中、可预览）。
+                                <For
+                                    each=move || {
+                                        let grouped: HashSet<String> = store
+                                            .source_groups
+                                            .get()
+                                            .into_iter()
+                                            .flat_map(|g| g.doc_ids)
+                                            .collect();
+                                        store
+                                            .documents
+                                            .get()
+                                            .into_iter()
+                                            .filter(|d| !grouped.contains(&d.id))
+                                            .collect::<Vec<_>>()
+                                    }
+                                    key=|doc| (doc.id.clone(), doc.status.clone(), doc.file_name.clone())
+                                    children=render_doc_row
+                                />
+                            </ul>
+                        </Show>
                     </section>
                 </Show>
                 <Show when=move || store.active_tab.get() == "notes">
@@ -767,6 +1104,31 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                 {move || i18n.t("common.retry")}
             </CosButton>
             <pre class="source-preview-text">{move || store.preview.get()}</pre>
+        </AppDialog>
+        <AppDialog
+            open=Signal::derive(move || store.rename_for.get().is_some())
+            title_key="workbench.renameSource"
+            test_id="rename-source-dialog"
+            on_close=Callback::new(move |_| store.rename_for.set(None))
+        >
+            <form class="rail-note-form" on:submit=on_rename_doc>
+                <input
+                    type="text"
+                    required
+                    placeholder=move || i18n.t("workbench.sourceNamePlaceholder")
+                    data-testid="rename-source-input"
+                    prop:value=move || store.rename_value.get()
+                    on:input=move |ev| store.rename_value.set(event_target_value(&ev))
+                />
+                <div class="rail-note-form-actions">
+                    <CosButton on_click=Callback::new(move |_| store.rename_for.set(None))>
+                        {move || i18n.t("commonCancel")}
+                    </CosButton>
+                    <CosButton kind=CosButtonKind::Primary button_type="submit" test_id="rename-source-submit" disabled=move || store.busy.get()>
+                        {move || i18n.t("commonSave")}
+                    </CosButton>
+                </div>
+            </form>
         </AppDialog>
         <AppDialog
             open=Signal::derive(move || store.is_creating_note.get() || store.editing_note_id.get().is_some())

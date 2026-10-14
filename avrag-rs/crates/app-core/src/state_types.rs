@@ -56,6 +56,8 @@ pub struct MemoryState {
     pub notifications: Vec<NotificationRow>,
     /// D-FB feedback inbox rows (submitter-owned; admin lists all).
     pub feedback: Vec<common::FeedbackRow>,
+    /// AI source-grouping blob per workspace (mirrors `workspaces.source_groups`).
+    pub workspace_source_groups: BTreeMap<String, serde_json::Value>,
     pub next_message_id: i64,
 }
 
