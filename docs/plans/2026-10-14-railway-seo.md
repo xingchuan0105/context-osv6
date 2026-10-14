@@ -213,7 +213,10 @@ Railway「被选中」的机制不是语料，是写进 agent harness 的 skill�
 
 核验后 Railway 给了具体工程范式（§2.4），不再是抽象「做试用」：
 
-- **决策项 D-a（匿名→认领）**：匿名 demo workspace——访客（或 agent 经 manifest 指示）拿到一个限时只读/限额写 workspace，内置示例资料，可直接 `rag_query`；产物以「认领链接」保留，注册后过户进正式账户。这正是 Railway 60min/24h claim 模式。边界：限额（查询次数/资料数上限）、安全判定（`workspaceGuardIntervened` 对匿名同用）、 abuse 防护（Railway 用 IP 限频+每日额度，可参照）。涉计费与安全，需单独产品决策。
+- **决策项 D-a（匿名→认领）——已裁决（2026-10-14）：拆三档，批两档，否一档**：
+  - **D-a1 官方示例语料（批准，随 S3）**：官方账号建 3–5 个公开分享 workspace，`/shared/kb/:token` 访客免登录问答即现场 demo。零新基建（owner-pays 下平台自当 owner，成本随场景页流量有界，进 I3 月度复核）。场景页与 `/`「现在就能看到」位由其供弹药。
+  - **D-a2 agent 可达演示（批准，随 S2 验证）**：确认分享链接访客问答面可被 agent 经 HTTP 触达（或补最小入口），写进 skill/quickstart「先体验再接」段。
+  - **D-a3 真·匿名供给+认领（本期否决）**：上传+问答+认领过户是全路线图单项最大工程（匿名会话身份/配额/过户事务/TTL 回收/UGC 审核/IP 限频皆净增），且守的是转化漏斗最底层——上游匿名流量现为零，先建流量再修转化。**重启触发**：S5 首份月度指标后，若场景/demo 页有实际匿名流量且注册转化是实测瓶颈，限定范围重开；中间档优先评估「一次性沙箱免认领」（砍过户事务）。Railway 模式参照留存：60min/24h claim、IP 限频+每日额度、认领前不可公开、`workspaceGuardIntervened` 对匿名同用。
 - **决策项 D-b**：分享链接访客问答页加「建你自己的」转化入口；示例分享链接进对外叙事（integrations/compare 页第四链）。
 - **决策项 D-c（公开分享画廊，G14）**：分享设置加 opt-in「收录到公开示例」，被收录的分享获得可索引公开页（标题/简介由所有者写，默认仍 noindex）。这是 Railway 模板市场的 UGC 等价物——每页是真实内容 + 现场问答演示 + 「built with Context OS」。隐私敏感：默认不收录、可随时撤出、收录页不显示私有原文只显示所有者自填简介。需产品决策。
 
@@ -245,7 +248,7 @@ Railway「被选中」的机制不是语料，是写进 agent harness 的 skill�
 | S2 | **L3c `context-os` skill 仓 + plugin 结构 + L3b 第一批 5 个 client 页（zh）** | I2(b) 干净环境抽检：agent 自主选用 Context OS 工具；每页过既有验收线；`llms.txt`/sitemap 自动收录 |
 | S3 | L3d 能力 manifest 端点 + L1 首批内容页（逐竞品 4 页 + 场景 3 页，各挂官方示例 `/shared/kb/:token` demo）+ L4 分享入口叙事（含 D-b 若获批） | manifest 200 且与 `catalog.rs` 一致；竞品/场景页验收线（warning=0、≥90、≥500 字 + 每页 demo 可现场问答）；compare 下钻与 scenarios 索引上线 |
 | S4 | 目录收录调研/提交（Claude connectors、Cursor/VS Code 列表、skill 市场） | 提交回执或条件记录归档 |
-| S5 | en 补齐（agent 面优先）+ L0 指标首次月度记录 + D-a/D-c 若获批则启动设计 | en 覆盖 ≥12/全部 agent 面；I1–I3 首份基线归档 |
+| S5 | en 补齐（agent 面优先）+ L0 指标首次月度记录 + 按 §5.5 触发条件评估 D-a3/D-c | en 覆盖 ≥12/全部 agent 面；I1–I3 首份基线归档 |
 
 注：场景页 demo 不依赖 D-c——`/shared/kb/:token` 分享链接已是公开面，官方示例库直接生成链接即可挂页；D-c 画廊只是其上的索引/发现层。
 
@@ -272,11 +275,11 @@ Railway「被选中」的机制不是语料，是写进 agent harness 的 skill�
 | 逐竞品页被指不中立 | 沿用「无编造竞品数据、不确定即不写」；对比维度聚焦产品事实（agent 接入/分享/计费） |
 | skill 仓与产品能力漂移 | skill 的决策流只引用 `catalog.rs` 既有工具名与文档 URL；工具名清单变化时同步 skill 仓（列入发版前检查候选） |
 | 公开画廊被滥用（SEO 垃圾/不当内容被收录） | opt-in + 所有者自填简介 + 可随时撤出；上线前定义审核与下架流程（D-c 获批才启动） |
-| 匿名供给被薅（D-a） | Railway 参照：IP 限频 + 每日额度 + 限时限额 + 认领前不可公开；滥用指标进 I3 月度复核 |
+| 匿名供给被薅（D-a3 重启时适用） | Railway 参照：IP 限频 + 每日额度 + 限时限额 + 认领前不可公开；滥用指标进 I3 月度复核 |
 
 ## 9. 开放问题（需用户裁决）
 
-1. **D-a 匿名→认领**：是否做匿名 demo workspace（限时限额 + 认领过户，Railway 60min/24h 模式）？这是与 `ssh railway.new` 的真正差距，涉计费/安全/abuse 边界。
+1. ~~D-a 匿名→认领~~ **已裁决（2026-10-14）**：a1 官方示例语料、a2 agent 可达演示批准随片落地；a3 匿名写+认领本期否决，重启条件见 §5.5。
 2. **D-b 分享链接转化位**：访客问答页是否加「建你自己的」入口？
 3. **D-c 公开分享画廊（G14）**：是否做 opt-in 的可索引公开分享页（默认 noindex，所有者自填简介）？涉隐私边界，需明确授权模型。
 4. **skill 仓归属**：`context-os` skill 放哪个公共仓（本 monorepo GitHub 即 `xingchuan0105/context-osv6` 已可被引用；还是独立 `contextlm/context-os-skill` 仓）？
