@@ -792,7 +792,6 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
 
     view! {
         <p role="status" hidden=move || !store.loading.get()>{move || i18n.t("common.loading")}</p>
-        <p role="alert" data-testid="project-action-error">{move || store.action_error.get()}</p>
         <SidePanel
             open=store.panel_open
             on_close=Callback::new(move |_| set_panel_param.set(Some("closed".to_string())))
@@ -823,6 +822,9 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                 </button>
             </div>
             <div class="rail-content">
+                {move || store.action_error.get().map(|message| view! {
+                    <p role="alert" class="chat-error" data-testid="project-action-error">{message}</p>
+                })}
                 <Show when=move || store.active_tab.get() == "sources">
                     <section class="rail-section" data-testid="sources-section">
                         <CosButton kind=CosButtonKind::Primary block=true icon=Icon::Plus test_id="workspace-add-source"

@@ -30,7 +30,7 @@
 .rail-session-search { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 0 8px; border: 1px solid var(--cos-border); border-radius: var(--cos-radius-sm); background: var(--cos-surface); color: var(--cos-text-muted); }
 .rail-session-search:focus-within { border-color: var(--cos-accent); }
 .rail-session-search-input { flex: 1; min-width: 0; padding: 6px 0; border: 0; background: transparent; color: var(--cos-text); font: inherit; font-size: var(--font-size-control); outline: none; }
-.app-side-panel .rail-content { padding: 16px 0; overflow: visible; }
+.app-side-panel .rail-content { padding: 16px 0; flex: 1; min-height: 0; overflow-y: auto; }
 .rail-nav-link { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 8px; color: var(--cos-text); text-decoration: none; font-size: var(--font-size-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: var(--cos-radius-sm); }
 .rail-new-project { color: var(--cos-text-secondary); }
 .rail-new-project:hover { color: var(--cos-text); background: var(--cos-surface-hover); }
@@ -42,7 +42,8 @@ a.rail-project-name:hover, a.rail-session-open:hover { background: var(--cos-sur
 .focus-shell-content { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 /* 宽屏：文档流内停靠栏（show() 非模态），推挤画布不遮挡；
    <1200px：模态抽屉（showModal()），fixed 覆盖 + backdrop。 */
-.app-side-panel { position: static; align-self: stretch; flex: 0 0 auto; width: 336px; max-width: 45vw; max-height: none; margin: 0; padding: 12px 16px; border: 0; border-left: 1px solid var(--cos-border); background: var(--cos-bg-secondary); color: var(--cos-text); overflow-y: auto; }
+.app-side-panel { position: static; align-self: stretch; flex: 0 0 auto; display: flex; flex-direction: column; width: 336px; max-width: 45vw; max-height: none; margin: 0; padding: 12px 16px; border: 0; border-left: 1px solid var(--cos-border); background: var(--cos-bg-secondary); color: var(--cos-text); overflow: hidden; }
+.app-side-panel > .rail-tabs, .app-side-panel > .app-side-panel-header { flex: none; }
 .app-side-panel::backdrop { background: hsl(var(--dashboard-overlay) / 0.4); }
 .app-side-panel-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .app-side-panel-header h2 { font-size: var(--font-size-body-lg); margin: 0; }

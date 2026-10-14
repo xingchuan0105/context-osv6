@@ -218,7 +218,7 @@ echo "deploy-backend: runtime image OK (markitdown+anydoc-extract+lit+pdfium)"
 
 # Point env at in-image binaries.
 if [[ -f /etc/avrag-rs/avrag.env ]]; then
-  export RATES_JSON_B64 EMBEDDING_PROVIDER_RPM EMBEDDING_PROVIDER_TPM JEV_API_KEY
+  export RATES_JSON_B64 EMBEDDING_PROVIDER_RPM EMBEDDING_PROVIDER_TPM JEV_API_KEY QUICK_CHAT_LLM_TIMEOUT_MS
   python3 - <<'PY'
 import base64, os
 from pathlib import Path
@@ -233,6 +233,9 @@ updates = {
 jev_key = os.environ.get("JEV_API_KEY", "").strip()
 if jev_key:
     updates["JEV_API_KEY"] = jev_key
+qc_timeout = os.environ.get("QUICK_CHAT_LLM_TIMEOUT_MS", "").strip()
+if qc_timeout:
+    updates["QUICK_CHAT_LLM_TIMEOUT_MS"] = qc_timeout
 rates_b64 = os.environ.get("RATES_JSON_B64", "").strip()
 if rates_b64:
     updates["PLATFORM_OFFICIAL_RATES_JSON"] = base64.b64decode(rates_b64).decode()
