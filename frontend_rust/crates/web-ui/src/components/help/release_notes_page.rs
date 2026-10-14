@@ -14,15 +14,17 @@ pub struct ReleaseEntry {
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
         date: "2026-10-14",
-        group_zh: "定价页",
-        group_en: "Pricing",
+        group_zh: "修复与打磨",
+        group_en: "Fixes and polish",
         items_zh: &[
             "修复匿名访问定价页「套餐方案加载失败」：套餐目录改为公开数据，未登录也可查看价格",
             "修复页头折叠按钮在宽屏可见但点击无效：该按钮本属窄屏菜单，现宽屏下正确隐藏",
+            "项目资料列表新增全选框：表头勾选一键全选/全取消检索范围，支持半选态；勾选框尺寸从 24px 收敛到 15px，与文件名比例协调",
         ],
         items_en: &[
             "Fixed anonymous pricing visits failing with \"plan catalog failed\": the plan catalog is now public data, so prices render before sign-up",
             "Fixed the header collapse button showing on wide screens but doing nothing: it belongs to the narrow-screen menu and is now correctly hidden there",
+            "Project sources list gains a select-all header checkbox for the retrieval scope (all/none toggle with an indeterminate state); checkboxes shrink from 24px to 15px to match the filename text",
         ],
     },
     ReleaseEntry {
