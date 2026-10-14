@@ -14,6 +14,17 @@ pub struct ReleaseEntry {
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
         date: "2026-10-14",
+        group_zh: "Agent 接入",
+        group_en: "Agent access",
+        items_zh: &[
+            "新增 `GET /api/v1/mcp/manifest`：匿名可读的能力清单端点，返回与 `tools/list` 同源的工具目录，并按 `workspace` / `account` / `user_session` 标注每个工具的凭证范围",
+        ],
+        items_en: &[
+            "New `GET /api/v1/mcp/manifest`: an anonymous-readable capability manifest returning the same tool catalog as `tools/list`, with each tool's credential scope (`workspace` / `account` / `user_session`)",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-10-14",
         group_zh: "帮助中心",
         group_en: "Help center",
         items_zh: &[

@@ -252,6 +252,8 @@ Railway「被选中」的机制不是语料，是写进 agent harness 的 skill�
 
 注：场景页 demo 不依赖 D-c——`/shared/kb/:token` 分享链接已是公开面，官方示例库直接生成链接即可挂页；D-c 画廊只是其上的索引/发现层。
 
+**S3 进度（2026-10-14）**：`GET /api/v1/mcp/manifest` 已落地（avrag-rs `mcp/catalog.rs` 派生，`auth_scope` 三级标注与 `auth_guard.rs` 运行时边界一致；中间件匿名放行沿用 billing/plans 先例）。竞品/场景页卡点：仓内无现存 share token，官方示例库需 owner 账户在站上实建——未拿到链接前两族不上线（验收线要求每页 demo 可现场问答）。
+
 依赖与边界：S0 为 IA + 前端小刀（`/` 扩写、新增族路由沿用 docs-as-code 管线）；S1–S3 为内容+小刀工程（新增=md 文件+清单一行）；S2 的 skill 仓为独立公共仓库（非本仓产物）；S3 manifest 需后端小刀；部署走 `scripts/deploy-frontend.sh`，nginx 变更需用户批准；S5 含人工录制（I1/D2）。D-a/D-c 获批前不动工。
 
 ## 7. 与既有计划的关系

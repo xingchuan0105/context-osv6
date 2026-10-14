@@ -259,6 +259,64 @@ fn query_tools() -> Vec<Value> {
     ]
 }
 
+/// Public agent-facing capability manifest (GET /api/v1/mcp/manifest).
+/// Derived from this catalog — the tool list can never drift from tools/list.
+/// `auth_scope` mirrors the runtime guard in mcp/tools/* (auth_guard.rs):
+/// workspace API key → workspace.*; org credential → account.*; user session → share/quota.
+pub(crate) fn mcp_manifest() -> Value {
+    let tools: Vec<Value> = mcp_all_tools()
+        .into_iter()
+        .map(|mut tool| {
+            if let Some(name) = tool.get("name").and_then(|value| value.as_str()) {
+                tool["auth_scope"] = json!(mcp_tool_auth_scope(name));
+            }
+            tool
+        })
+        .collect();
+    json!({
+        "schema": "context-os/mcp-agent-manifest@1",
+        "name": "Context OS",
+        "vendor": "ContextLM",
+        "endpoint": "/api/v1/mcp",
+        "transports": {
+            "jsonrpc_post": "/api/v1/mcp",
+            "sse_get": "/api/v1/mcp"
+        },
+        "auth": {
+            "scheme": "bearer",
+            "header": "Authorization",
+            "key_acquisition_doc": "/help/api-access",
+            "scopes": {
+                "workspace": "Workspace API key scoped to one workspace; covers ingest and query tools.",
+                "account": "Account-level credential (user session or account API key); covers account.* workspace management. Rejected for workspace-scoped keys.",
+                "user_session": "Signed-in user session only; covers share link/member management and share quota. Not available to any API key."
+            }
+        },
+        "docs": {
+            "quickstart": "/help/api-access/agent-quickstart",
+            "reference": "/help/api-access/agents",
+            "integrations": "/integrations",
+            "llms_txt": "/llms.txt"
+        },
+        "tools": tools
+    })
+}
+
+fn mcp_tool_auth_scope(name: &str) -> &'static str {
+    match name {
+        "account.share_quota"
+        | "workspace.share_create_link"
+        | "workspace.share_get_settings"
+        | "workspace.share_update_settings"
+        | "workspace.share_revoke_link"
+        | "workspace.share_invite_member" => "user_session",
+        "account.create_workspace" | "account.list_workspaces" => "account",
+        // ingest/query workspace.* tools accept workspace-scoped API keys.
+        // New tools default here — least-privileged scope; tighten explicitly if needed.
+        _ => "workspace",
+    }
+}
+
 pub(crate) fn operation_guide_mode_for_tool(tool_name: &str) -> Option<&'static str> {
     match tool_name {
         "workspace.rag_query" | "workspace.chat" => Some("rag"),

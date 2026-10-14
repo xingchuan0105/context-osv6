@@ -1,5 +1,6 @@
 use app_bootstrap::AppState;
 use axum::{
+    Json,
     body::Bytes,
     extract::Extension,
     http::StatusCode,
@@ -20,6 +21,12 @@ pub(crate) async fn unified_mcp_jsonrpc_handler(
     body: Bytes,
 ) -> Response {
     handle_mcp_jsonrpc(&state, None, body).await
+}
+
+/// GET /api/v1/mcp/manifest — anonymous-readable agent discovery document.
+/// Mirrors the billing/plans anonymous pass-through in middleware.rs.
+pub(crate) async fn mcp_manifest_handler() -> Response {
+    (StatusCode::OK, Json(catalog::mcp_manifest())).into_response()
 }
 
 pub(crate) async fn unified_mcp_sse_handler(

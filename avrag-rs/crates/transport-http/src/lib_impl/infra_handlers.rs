@@ -194,6 +194,7 @@ pub(crate) async fn openapi_handler() -> Response {
                 "/api/auth/usage-limit": {},
                 "/api/v1/chat": {},
                 "/api/v1/mcp": {},
+                "/api/v1/mcp/manifest": {},
                 "/v1/workspaces/{workspace_id}/chat/completions": {},
                 "/mcp/workspaces/{workspace_id}": {},
                 "/mcp/workspaces/{workspace_id}/tools/call": {},

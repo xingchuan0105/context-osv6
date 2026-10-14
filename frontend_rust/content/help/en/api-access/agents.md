@@ -60,6 +60,7 @@ Create cloud keys (product path): `POST /api/v1/workspaces/{workspace_id}/api-ke
 | --- | --- | --- |
 | `POST` | `/api/v1/mcp` | JSON-RPC: `initialize`, `tools/list`, `tools/call` |
 | `GET` | `/api/v1/mcp` | SSE `ready` event with tool catalog summary |
+| `GET` | `/api/v1/mcp/manifest` | Anonymous-readable capability manifest — full tool catalog with `auth_scope` (`workspace` / `account` / `user_session`), auth scheme, and doc links; derived from the same catalog as `tools/list` |
 
 ### Project tools (require `arguments.workspace_id`)
 

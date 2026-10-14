@@ -26,6 +26,8 @@ updated: 2026-10-14
 3. 检索与问答：`workspace.rag_query`（`query` = 用户问题）。项目尚无就绪资料时按上传编排：`create_upload` → HTTP PUT `upload_url` → `complete_upload` → `document_status` 轮询至 `completed` → 再 `rag_query`。
 4. 调用失败时读 JSON-RPC `error.data.agent_operation_guide`（HTTP 状态仍为 200），按其指引修正后重试；错误码对照见 [Agent API 参考](/help/api-access/agents)。
 
+没有密钥时也可先 `GET {api_base}/api/v1/mcp/manifest` 匿名读取能力清单——工具目录、鉴权方式与文档入口都在其中。
+
 ## 指令块：直接交给 Agent
 
 下面这段是自包含指令，连同 Agent Pack 一起粘贴给 Cursor / Claude 即可执行：

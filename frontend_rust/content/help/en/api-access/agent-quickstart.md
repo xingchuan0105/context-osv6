@@ -27,6 +27,8 @@ With the Agent Pack (`api_base`, `api_key`, `workspace_id`, `mcp_http`):
 3. Retrieval and Q&A: `workspace.rag_query` (`query` = the user's question). When the project has no completed sources yet, orchestrate the upload: `create_upload` → HTTP PUT `upload_url` → `complete_upload` → poll `document_status` until `completed` → then `rag_query`.
 4. On failure read `error.data.agent_operation_guide` in the JSON-RPC error (HTTP status stays 200), fix and retry; error codes are listed in the [Agent API reference](/help/api-access/agents).
 
+Without a key you can still `GET {api_base}/api/v1/mcp/manifest` anonymously — the tool catalog, auth scheme, and doc entry points are all in it.
+
 ## Instruction block: hand this to your agent
 
 The block below is self-contained — paste it into Cursor / Claude together with the Agent Pack:

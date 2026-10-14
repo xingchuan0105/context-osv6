@@ -135,3 +135,68 @@ async fn org_mcp_create_workspace_returns_workspace_id() {
         Some("workspace.create")
     );
 }
+
+#[tokio::test]
+async fn mcp_manifest_is_anonymous_and_matches_catalog() {
+    let state = test_app_state();
+    let app = build_router(state);
+
+    // Anonymous GET passes the session-middleware pass-through.
+    let req = Request::builder()
+        .uri("/api/v1/mcp/manifest")
+        .method("GET")
+        .body(Body::empty())
+        .unwrap();
+    let resp = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let body = to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+    let manifest: serde_json::Value = serde_json::from_slice(&body).unwrap();
+
+    assert_eq!(
+        manifest["schema"].as_str().unwrap(),
+        "context-os/mcp-agent-manifest@1"
+    );
+    assert_eq!(manifest["endpoint"].as_str().unwrap(), "/api/v1/mcp");
+
+    // Manifest tools are derived from the same catalog as tools/list —
+    // name sets must match exactly (no hardcoded count; catalog grows).
+    let tools = manifest["tools"].as_array().unwrap();
+    let manifest_names: std::collections::BTreeSet<&str> = tools
+        .iter()
+        .filter_map(|tool| tool["name"].as_str())
+        .collect();
+    let catalog_names: std::collections::BTreeSet<String> = crate::mcp::catalog::mcp_all_tools()
+        .iter()
+        .filter_map(|tool| tool["name"].as_str().map(str::to_string))
+        .collect();
+    assert_eq!(
+        manifest_names,
+        catalog_names.iter().map(String::as_str).collect()
+    );
+    let by_name: std::collections::HashMap<&str, &serde_json::Value> = tools
+        .iter()
+        .filter_map(|tool| tool["name"].as_str().map(|name| (name, tool)))
+        .collect();
+    for sentinel in [
+        ("workspace.rag_query", "workspace"),
+        ("workspace.create_upload", "workspace"),
+        ("account.create_workspace", "account"),
+        ("workspace.share_create_link", "user_session"),
+        ("account.share_quota", "user_session"),
+    ] {
+        let tool = by_name.get(sentinel.0).expect("tool present in manifest");
+        assert_eq!(tool["auth_scope"].as_str().unwrap(), sentinel.1);
+    }
+
+    // The anonymous pass-through must not leak into the RPC endpoint itself.
+    let rpc_req = Request::builder()
+        .uri("/api/v1/mcp")
+        .method("POST")
+        .header("Content-Type", "application/json")
+        .body(Body::from(
+            r#"{"jsonrpc":"2.0","id":"1","method":"tools/list","params":{}}"#,
+        ))
+        .unwrap();
+    let rpc_resp = app.oneshot(rpc_req).await.unwrap();
+    assert_eq!(rpc_resp.status(), StatusCode::UNAUTHORIZED);
+}

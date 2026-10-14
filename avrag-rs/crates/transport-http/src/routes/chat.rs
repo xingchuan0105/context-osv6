@@ -72,6 +72,7 @@ pub(crate) fn router() -> Router<AppState> {
             "/mcp",
             get(crate::mcp::unified_mcp_sse_handler).post(crate::mcp::unified_mcp_jsonrpc_handler),
         )
+        .route("/mcp/manifest", get(crate::mcp::mcp_manifest_handler))
 }
 
 pub(crate) fn compat_router() -> Router<AppState> {
