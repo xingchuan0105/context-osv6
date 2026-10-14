@@ -1,7 +1,7 @@
 use crate::api_base::poc_api_base;
 use crate::components::icons::{Icon, IconView};
 use crate::components::notes::NoteEditor;
-use crate::components::ui::{AppDialog, CosButton, CosButtonKind, CosButtonSize, SidePanel, Toaster};
+use crate::components::ui::{AppDialog, CosButton, CosButtonKind, CosButtonSize, CosIconButton, SidePanel, Toaster};
 use crate::i18n::{t_now, use_i18n};
 use contracts::documents::Document;
 use contracts::workspaces::{Workspace, WorkspaceNote};
@@ -575,7 +575,14 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                             {move || i18n.t("workbench.addSource")}
                         </CosButton>
                         <div class="rail-section-header rail-section-header--selectable">
-                            <label class="rail-doc-select">
+                            <span class="rail-section-count">
+                                {move || {
+                                    let count = store.documents.get().len().to_string();
+                                    i18n.tf("workbench.docCount", &[("count", count.as_str())])
+                                }}
+                            </span>
+                            <label class="rail-doc-select rail-doc-select-all">
+                                <span class="rail-select-all-label">{move || i18n.t("workspaceRightRail.selectAllAction")}</span>
                                 <input
                                     type="checkbox"
                                     aria-label=move || i18n.t("workspaceRightRail.selectAllAction")
@@ -607,13 +614,6 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                     }
                                 />
                             </label>
-                            <span class="rail-section-title">{move || i18n.t("workbench.fileList")}</span>
-                            <span class="rail-section-count">
-                                {move || {
-                                    let count = store.documents.get().len().to_string();
-                                    i18n.tf("workbench.docCount", &[("count", count.as_str())])
-                                }}
-                            </span>
                         </div>
                         <p class="page-status-empty" data-testid="sources-empty"
                             hidden=move || store.loading.get() || store.load_error.get().is_some() || !store.documents.get().is_empty()>
@@ -660,22 +660,7 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                     let processing = doc.status == "processing";
                                     view! {
                                         <li class="rail-doc-item" data-testid="workspace-doc-item" data-status=doc.status.clone()>
-                                            <label class="rail-doc-select">
-                                                <input
-                                                    type="checkbox"
-                                                    aria-label=move || i18n.tf("workbench.selectDoc", &[("name", &name_aria)])
-                                                    data-testid="doc-select"
-                                                    disabled=doc.status != "completed"
-                                                    prop:checked=move || store.selected_docs.get().contains(&checked_id)
-                                                    on:change=move |_| {
-                                                        store.selected_docs.update(|set| {
-                                                            if !set.insert(select_id.clone()) {
-                                                                set.remove(&select_id);
-                                                            }
-                                                        });
-                                                    }
-                                                />
-                                            </label>
+                                            <span class="rail-doc-icon" aria-hidden="true"><IconView kind=Icon::File size=15/></span>
                                             <div class="rail-doc-info">
                                                 <button type="button" class="rail-doc-name" data-testid="preview-doc"
                                                     on:click=move |_| set_source_query.set(Some(preview_id.clone()))>
@@ -695,10 +680,25 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                                                 }}</span>
                                             </div>
                                             <span class="cos-row-actions">
-                                                <CosButton size=CosButtonSize::Sm kind=CosButtonKind::Danger test_id="delete-doc-btn" disabled=move || store.busy.get() on_click=Callback::new(move |_| on_delete_doc(doc_id.clone()))>
-                                                    {move || i18n.t("dashboardActionDelete")}
-                                                </CosButton>
+                                                <CosIconButton icon=Icon::Trash test_id="delete-doc-btn" disabled=move || store.busy.get()
+                                                    aria_label=move || i18n.t("dashboardActionDelete") on_click=Callback::new(move |_| on_delete_doc(doc_id.clone()))/>
                                             </span>
+                                            <label class="rail-doc-select">
+                                                <input
+                                                    type="checkbox"
+                                                    aria-label=move || i18n.tf("workbench.selectDoc", &[("name", &name_aria)])
+                                                    data-testid="doc-select"
+                                                    disabled=doc.status != "completed"
+                                                    prop:checked=move || store.selected_docs.get().contains(&checked_id)
+                                                    on:change=move |_| {
+                                                        store.selected_docs.update(|set| {
+                                                            if !set.insert(select_id.clone()) {
+                                                                set.remove(&select_id);
+                                                            }
+                                                        });
+                                                    }
+                                                />
+                                            </label>
                                         </li>
                                     }
                                 }

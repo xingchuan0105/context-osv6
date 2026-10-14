@@ -6415,10 +6415,6 @@
     "en": "PDF, documents, images, and more",
     "zh": "支持 PDF、文档、图片等格式"
   },
-  "workbench.fileList": {
-    "en": "Files",
-    "zh": "持久文件列表"
-  },
   "workbench.linkSubmitted": {
     "en": "Link submitted",
     "zh": "已提交链接"

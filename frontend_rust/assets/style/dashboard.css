@@ -212,14 +212,17 @@
     margin-bottom: 0.75rem;
 }
 
-/* 列表全选表头：勾选框与条目勾选列对齐，计数钉在右缘 */
+/* 列表表头（NotebookLM 形态）：左「N 篇」计数，右「全选 ☑」与条目勾选列对齐 */
 .rail-section-header--selectable {
     justify-content: flex-start;
-    gap: 0.375rem;
-    padding-left: 0.125rem;
 }
-.rail-section-header--selectable .rail-section-count {
+.rail-section-header--selectable .rail-doc-select-all {
     margin-left: auto;
+    gap: 0.375rem;
+}
+.rail-select-all-label {
+    font-size: var(--font-size-control);
+    color: var(--cos-text-secondary);
 }
 
 .rail-section-title {
@@ -258,6 +261,11 @@
 }
 .rail-doc-select input[type="checkbox"]:disabled {
     cursor: not-allowed;
+}
+.rail-doc-icon {
+    display: inline-flex;
+    flex: none;
+    color: var(--cos-text-subtle);
 }
 
 .rail-doc-info,
