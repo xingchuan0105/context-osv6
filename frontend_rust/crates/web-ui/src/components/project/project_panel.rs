@@ -574,7 +574,39 @@ pub fn ProjectPanel(store: ProjectStore, workspace_id: Signal<String>) -> impl I
                             on_click=Callback::new(move |_| { store.url_input_open.set(false); store.show_upload.set(true); })>
                             {move || i18n.t("workbench.addSource")}
                         </CosButton>
-                        <div class="rail-section-header">
+                        <div class="rail-section-header rail-section-header--selectable">
+                            <label class="rail-doc-select">
+                                <input
+                                    type="checkbox"
+                                    aria-label=move || i18n.t("workspaceRightRail.selectAllAction")
+                                    data-testid="doc-select-all"
+                                    disabled=move || store.knowledge_scope.get().is_empty()
+                                    prop:checked=move || {
+                                        let scope = store.knowledge_scope.get();
+                                        let selected = store.selected_docs.get();
+                                        !scope.is_empty() && scope.iter().all(|id| selected.contains(id))
+                                    }
+                                    prop:indeterminate=move || {
+                                        let scope = store.knowledge_scope.get();
+                                        let selected = store.selected_docs.get();
+                                        scope.iter().any(|id| selected.contains(id))
+                                            && !scope.iter().all(|id| selected.contains(id))
+                                    }
+                                    on:change=move |_| {
+                                        let scope_ids = store.knowledge_scope.get_untracked();
+                                        store.selected_docs.update(|set| {
+                                            if !scope_ids.is_empty()
+                                                && scope_ids.iter().all(|id| set.contains(id))
+                                            {
+                                                set.clear();
+                                            } else {
+                                                // 全选同时清掉已失效 id（删除/重灌期间勾选残留）
+                                                *set = scope_ids.iter().cloned().collect();
+                                            }
+                                        });
+                                    }
+                                />
+                            </label>
                             <span class="rail-section-title">{move || i18n.t("workbench.fileList")}</span>
                             <span class="rail-section-count">
                                 {move || {
