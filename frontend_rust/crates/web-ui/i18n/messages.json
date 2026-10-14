@@ -7587,6 +7587,22 @@
     "zh": "发行说明",
     "en": "Release notes"
   },
+  "docsHelp.compareIndex": {
+    "zh": "对比",
+    "en": "Comparisons"
+  },
+  "docsHelp.compareSub": {
+    "zh": "按固定维度核验 Context OS 与常见方案、检索范式的差异，只写可核验项。",
+    "en": "Fixed-dimension, verifiable comparisons of Context OS against common alternatives and retrieval paradigms."
+  },
+  "docsHelp.scenariosIndex": {
+    "zh": "场景方案",
+    "en": "Scenarios"
+  },
+  "docsHelp.scenariosSub": {
+    "zh": "按资料形态 × 使用者 × 动作穷举的场景方案，每页挂可现场问答的公开示例库。",
+    "en": "Scenario playbooks across content shapes, audiences, and actions — each backed by a live public demo workspace."
+  },
   "docsHelp.integrationsIndex": {
     "zh": "客户端集成",
     "en": "Client integrations"

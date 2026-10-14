@@ -14,6 +14,17 @@ pub struct ReleaseEntry {
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
         date: "2026-10-14",
+        group_zh: "对比",
+        group_en: "Comparisons",
+        items_zh: &[
+            "新增「对比」索引页 /compare：首篇为检索范式对比（向量检索 / 知识图谱 / PageIndex 式 vs 本产品的 Jev 编译式检索）",
+        ],
+        items_en: &[
+            "New comparison index at /compare — first page contrasts retrieval paradigms (vector / knowledge-graph / PageIndex-style vs our compiled Jev retrieval)",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-10-14",
         group_zh: "Agent 接入",
         group_en: "Agent access",
         items_zh: &[

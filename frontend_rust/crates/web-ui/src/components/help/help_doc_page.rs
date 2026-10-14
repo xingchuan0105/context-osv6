@@ -123,6 +123,13 @@ pub fn HelpDocPage(locale: UiLocale) -> impl IntoView {
                             </PageChrome>
                         </HelpShell>
                     }.into_any(),
+                    DocKind::CollectionIndex => view! {
+                        <HelpShell locale=requested>
+                            <PageChrome locale=requested entry=entry>
+                                <crate::components::collection_index::collection_index_body::CollectionIndexBody locale=requested entry=entry/>
+                            </PageChrome>
+                        </HelpShell>
+                    }.into_any(),
                 }
             }
         }}

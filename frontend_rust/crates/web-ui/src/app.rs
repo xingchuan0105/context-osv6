@@ -112,6 +112,14 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/integrations/:client") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::ZhCn/>}.into_any()/>
                 <Route path=path!("/en/integrations") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::En/>}.into_any()/>
                 <Route path=path!("/en/integrations/:client") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::En/>}.into_any()/>
+                <Route path=path!("/compare") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::ZhCn/>}.into_any()/>
+                <Route path=path!("/compare/:slug") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::ZhCn/>}.into_any()/>
+                <Route path=path!("/en/compare") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::En/>}.into_any()/>
+                <Route path=path!("/en/compare/:slug") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::En/>}.into_any()/>
+                <Route path=path!("/scenarios") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::ZhCn/>}.into_any()/>
+                <Route path=path!("/scenarios/:slug") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::ZhCn/>}.into_any()/>
+                <Route path=path!("/en/scenarios") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::En/>}.into_any()/>
+                <Route path=path!("/en/scenarios/:slug") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::En/>}.into_any()/>
                 // ADR-0013：桌面公开面已下线；这两条曾被搜索引擎收录，保留跳转首页。
                 <Route path=path!("/desktop") view=move || view!{<leptos_router::components::Redirect path="/"/>}.into_any()/>
                 <Route path=path!("/en/desktop") view=move || view!{<leptos_router::components::Redirect path="/en"/>}.into_any()/>

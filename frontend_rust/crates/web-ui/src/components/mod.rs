@@ -2,6 +2,7 @@ pub mod admin;
 pub mod auth;
 pub mod billing;
 pub mod chat;
+pub mod collection_index;
 pub mod help;
 pub mod icons;
 pub mod integrations;

@@ -57,6 +57,8 @@ pub enum DocKind {
     Article,
     ReleaseNotes,
     IntegrationsIndex,
+    /// `/compare`、`/scenarios` 等下钻族的索引页：卡片按 `{path}/` 前缀自动派生。
+    CollectionIndex,
 }
 
 #[derive(Debug, PartialEq)]
@@ -496,6 +498,29 @@ pub const DOCS: &[DocEntry] = &[
         en: en!("compare"),
     },
     DocEntry {
+        id: "compare-index",
+        section: DocSection::Reference,
+        path: "/compare",
+        nav_order: 3,
+        related: &["compare", "faq"],
+        kind: DocKind::CollectionIndex,
+        title_key: "docsHelp.compareIndex",
+        zh: None,
+        en: None,
+    },
+    DocEntry {
+        id: "compare-retrieval-paradigms",
+        section: DocSection::Reference,
+        path: "/compare/retrieval-paradigms",
+        nav_order: 10,
+        related: &["compare", "compare-index", "agents-api"],
+        kind: DocKind::Article,
+        title_key: "",
+        zh: zh!("compare/retrieval-paradigms"),
+        en: None,
+    },
+    // scenarios-index 与场景子页随官方示例库（/shared/kb/:token）一并注册上线。
+    DocEntry {
         id: "release-notes",
         section: DocSection::Reference,
         path: "/help/release-notes",
@@ -873,7 +898,7 @@ mod tests {
     const KNOWN_PREFIXES: &[&str] = &[
         "/help", "/integrations", "/legal", "/pricing", "/chat", "/usage",
         "/settings", "/topup", "/checkout", "/login", "/register", "/shared",
-        "/dashboard", "/invite", "/api/",
+        "/dashboard", "/invite", "/api/", "/compare", "/scenarios",
     ];
 
     fn all_sources() -> Vec<(&'static DocEntry, UiLocale, &'static str)> {

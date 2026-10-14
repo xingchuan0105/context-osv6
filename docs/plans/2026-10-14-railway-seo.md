@@ -252,7 +252,7 @@ Railway「被选中」的机制不是语料，是写进 agent harness 的 skill�
 
 注：场景页 demo 不依赖 D-c——`/shared/kb/:token` 分享链接已是公开面，官方示例库直接生成链接即可挂页；D-c 画廊只是其上的索引/发现层。
 
-**S3 进度（2026-10-14）**：`GET /api/v1/mcp/manifest` 已落地（avrag-rs `mcp/catalog.rs` 派生，`auth_scope` 三级标注与 `auth_guard.rs` 运行时边界一致；中间件匿名放行沿用 billing/plans 先例）。竞品/场景页卡点：仓内无现存 share token，官方示例库需 owner 账户在站上实建——未拿到链接前两族不上线（验收线要求每页 demo 可现场问答）。
+**S3 进度（2026-10-14）**：`GET /api/v1/mcp/manifest` 已落地（avrag-rs `mcp/catalog.rs` 派生，`auth_scope` 三级标注与 `auth_guard.rs` 运行时边界一致；中间件匿名放行沿用 billing/plans 先例）。前端管线就绪：`DocKind::CollectionIndex` 通用索引组件（按 path 前缀自动派生子页卡片），`/compare`、`/scenarios` 及 en 镜像路由接入 `HelpDocPage`；`/compare` 索引 + 首篇 `/compare/retrieval-paradigms`（向量/图谱/PageIndex vs Jev 编译式，底稿 `2026-09-24-jev-wiki-runtime-spec.md`）已上线，首页「现在就能看到」的对比入口改指 `/compare`。已写未注册（验收线要求每页 demo 可现场问答，待 owner 账户建官方示例库拿 `/shared/kb/:token`）：竞品页 notion-ai / notebooklm / ima / obsidian-ai，场景页 paper-library / public-kb-qa / agent-kb；各页 demo 位留 `SHARE_TOKEN_TODO` 标记，token 到位即填入并注册清单条目。
 
 依赖与边界：S0 为 IA + 前端小刀（`/` 扩写、新增族路由沿用 docs-as-code 管线）；S1–S3 为内容+小刀工程（新增=md 文件+清单一行）；S2 的 skill 仓为独立公共仓库（非本仓产物）；S3 manifest 需后端小刀；部署走 `scripts/deploy-frontend.sh`，nginx 变更需用户批准；S5 含人工录制（I1/D2）。D-a/D-c 获批前不动工。
 

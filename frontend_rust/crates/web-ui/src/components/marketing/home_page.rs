@@ -52,7 +52,7 @@ const HOME_ZH: HomeCopy = HomeCopy {
     live_links: &[
         ("帮助中心", "/help", "本站的文档体系本身就是这套机器可读内容面的实例：每篇附 Markdown 版，llms.txt 同源生成。"),
         ("访客问答如何工作", "/help/sharing/owner-pays", "所有者付费、访客免登录即可对公开项目提问——分享即演示。"),
-        ("选型对比", "/help/compare", "Context OS 与笔记 AI、第二大脑、通用 RAG 套件的类别级对比。"),
+        ("选型对比", "/compare", "按固定维度核验的对比面：逐竞品页 + 向量/图谱/PageIndex 与本产品编译式检索的范式对照。"),
         ("发行说明", "/help/release-notes", "产品最近改了什么，按版本持续记录。"),
     ],
     cta_enter: "进入应用",
@@ -85,7 +85,7 @@ const HOME_EN: HomeCopy = HomeCopy {
     live_links: &[
         ("Help center", "/en/help", "This site's doc surface is itself a working instance: every page ships a Markdown twin and llms.txt is generated from the same manifest."),
         ("How guest Q&A works", "/en/help/sharing/owner-pays", "Owners pay, guests ask without an account — sharing is the demo."),
-        ("Comparison", "/en/help/compare", "Context OS vs note-taking AI, second brains, and general RAG suites."),
+        ("Comparison", "/en/compare", "Fixed-dimension comparisons: per-competitor pages plus vector/graph/PageIndex vs our compiled retrieval."),
         ("Release notes", "/en/help/release-notes", "What changed recently, tracked per release."),
     ],
     cta_enter: "Open the app",
