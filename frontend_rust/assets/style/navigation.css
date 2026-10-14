@@ -42,7 +42,11 @@ a.rail-project-name:hover, a.rail-session-open:hover { background: var(--cos-sur
 .focus-shell-content { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 /* 宽屏：文档流内停靠栏（show() 非模态），推挤画布不遮挡；
    <1200px：模态抽屉（showModal()），fixed 覆盖 + backdrop。 */
-.app-side-panel { position: static; align-self: stretch; flex: 0 0 auto; display: flex; flex-direction: column; width: 336px; max-width: 45vw; max-height: none; margin: 0; padding: 12px 16px; border: 0; border-left: 1px solid var(--cos-border); background: var(--cos-bg-secondary); color: var(--cos-text); overflow: hidden; }
+/* height:100% 是必须的：dialog 的 UA 样式 height:fit-content 使
+   align-self:stretch 不生效（stretch 只吃 auto），面板会按内容高度撑开、
+   被 .app-layout 的 overflow:hidden 裁成一屏。钉死高度后 rail-content
+   的 flex:1+min-height:0 才有界，列表才能在栏内滚动。 */
+.app-side-panel { position: static; align-self: stretch; flex: 0 0 auto; display: flex; flex-direction: column; height: 100%; min-height: 0; width: 336px; max-width: 45vw; max-height: none; margin: 0; padding: 12px 16px; border: 0; border-left: 1px solid var(--cos-border); background: var(--cos-bg-secondary); color: var(--cos-text); overflow: hidden; }
 .app-side-panel > .rail-tabs, .app-side-panel > .app-side-panel-header { flex: none; }
 .app-side-panel::backdrop { background: hsl(var(--dashboard-overlay) / 0.4); }
 .app-side-panel-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
