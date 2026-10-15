@@ -41,9 +41,16 @@ impl ChatContext {
         // Share visitors cannot pick a doc scope: the shared workspace's
         // completed corpus is the only permitted scope, so an empty
         // doc_scope means "everything this share exposes" rather than
-        // triggering the select-documents clarify.
-        if req.source_type.as_deref() == Some("share") && req.doc_scope.is_empty() {
-            req.doc_scope = state.workspace_doc_scope().await?;
+        // triggering the select-documents clarify. The bare documented
+        // payload also carries no capabilities — a share call is asking
+        // against that corpus, so default to rag when none were given.
+        if req.source_type.as_deref() == Some("share") {
+            if req.doc_scope.is_empty() {
+                req.doc_scope = state.workspace_doc_scope().await?;
+            }
+            if req.capabilities.is_none() {
+                req.capabilities = Some(vec!["rag".to_string()]);
+            }
         }
         enforce_agent_scope(&state, &mut req, &turn_scope_facts, effective_workspace_id).await?;
         execute_pipeline(state, req, PipelineLane::Agent, turn_scope_facts).await
