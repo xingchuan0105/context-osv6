@@ -17,6 +17,19 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
         group_zh: "分享",
         group_en: "Sharing",
         items_zh: &[
+            "修复公开分享页问答：访客提问不再被「请先选择文档范围」拦截，分享链接的问答范围默认就是该项目的全部资料",
+            "修复模型供应商下架 DeepSeek-V4-Flash 导致的问答 500：全部 LLM 路由切换至 DeepSeek-V4.1-Flash",
+        ],
+        items_en: &[
+            "Fixed public shared-workspace Q&A: visitor questions no longer hit the \"select a document scope\" dead end — the whole shared corpus is the default scope",
+            "Fixed the Q&A 500 caused by the provider delisting DeepSeek-V4-Flash: all LLM routes moved to DeepSeek-V4.1-Flash",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-10-15",
+        group_zh: "分享",
+        group_en: "Sharing",
+        items_zh: &[
             "分享中心「链接与权限」新增「访客免登录提问」开关：勾选后任何拿到链接的人无需注册即可提问（对应项目公开档），可设每位访客每日问题上限（默认 10，0 为不限）",
             "修复分享中心「云端 API」页签在宽屏下的表单错位问题",
         ],
