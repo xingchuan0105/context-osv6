@@ -40,6 +40,15 @@ async fn sitemap_xml() -> impl axum::response::IntoResponse {
     )
 }
 
+/// MCP server card：Smithery 等目录的静态发现卡片（SEP-1649）。
+/// 内容镜像 /api/v1/mcp/manifest 的工具表，工具变更时需同步刷新该文件。
+async fn mcp_server_card() -> impl axum::response::IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "application/json; charset=utf-8")],
+        include_str!("../../../assets/.well-known/mcp/server-card.json"),
+    )
+}
+
 /// Baidu 站长文件验证。
 async fn baidu_verify() -> impl axum::response::IntoResponse {
     (
@@ -122,6 +131,10 @@ async fn main() {
         .route("/llms.txt", get(llms_txt))
         .route("/robots.txt", get(robots_txt))
         .route("/sitemap.xml", get(sitemap_xml))
+        .route(
+            "/.well-known/mcp/server-card.json",
+            get(mcp_server_card),
+        )
         .route("/baidu_verify_codeva-THd6TRYMwv.html", get(baidu_verify))
         .route(
             "/legal/third-party-notices.md",

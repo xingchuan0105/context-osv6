@@ -1,0 +1,349 @@
+{
+  "serverInfo": {
+    "name": "Context OS",
+    "version": "1.0.0"
+  },
+  "authentication": {
+    "required": true,
+    "schemes": [
+      "bearer"
+    ]
+  },
+  "tools": [
+    {
+      "name": "account.create_workspace",
+      "description": "Create a new workspace under the current personal account.",
+      "inputSchema": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "account.list_workspaces",
+      "description": "List workspaces accessible under the current personal account.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "name": "account.share_quota",
+      "description": "Owner share-enabled workspace quota (used/max/plan). User session only; not available to workspace API keys.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "name": "workspace.create_upload",
+      "description": "Start a file upload; PUT bytes to returned upload_url, then complete_upload.",
+      "inputSchema": {
+        "properties": {
+          "file_size": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace (notebook) UUID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "filename",
+          "mime_type",
+          "file_size"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "workspace.complete_upload",
+      "description": "Finalize a file upload after PUT to upload_url.",
+      "inputSchema": {
+        "properties": {
+          "document_id": {
+            "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace (notebook) UUID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "document_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "workspace.document_status",
+      "description": "Poll document ingest/index status.",
+      "inputSchema": {
+        "properties": {
+          "document_id": {
+            "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace (notebook) UUID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "document_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "workspace.add_url_source",
+      "description": "Add a URL source to a workspace for crawling and indexing.",
+      "inputSchema": {
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace (notebook) UUID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "url"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "workspace.list_sources",
+      "description": "List indexed sources in a workspace.",
+      "inputSchema": {
+        "properties": {
+          "workspace_id": {
+            "description": "Workspace (notebook) UUID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "workspace.rag_query",
+      "description": "Run a notebook-scoped RAG query over indexed sources (codegen/SDK).",
+      "inputSchema": {
+        "properties": {
+          "doc_scope": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "query": {
+            "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace (notebook) UUID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "query"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "workspace.search_query",
+      "description": "Run a notebook-scoped web search agent (native web_search tools).",
+      "inputSchema": {
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace (notebook) UUID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "query"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "workspace.chat",
+      "description": "Legacy alias for workspace.rag_query. Prefer agent_type rag|search|chat (or REST capabilities[]). agent_type=write is rejected (write_mode_disabled).",
+      "inputSchema": {
+        "properties": {
+          "agent_type": {
+            "description": "Legacy mode: rag|search|chat. write is product-offline (write_mode_disabled).",
+            "type": "string"
+          },
+          "doc_scope": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "query": {
+            "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace (notebook) UUID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "query"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "workspace.share_create_link",
+      "description": "Create a share link and enable sharing for a workspace (consumes owner plan share slot per ADR-0010). User session only.",
+      "inputSchema": {
+        "properties": {
+          "expires_at": {
+            "description": "RFC3339 expiry; alternative to expires_in_secs",
+            "type": "string"
+          },
+          "expires_in_secs": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "role": {
+            "description": "viewer|editor|owner (default viewer)",
+            "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace (notebook) UUID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "workspace.share_get_settings",
+      "description": "Get share settings, tokens, and members for a workspace. User session only.",
+      "inputSchema": {
+        "properties": {
+          "workspace_id": {
+            "description": "Workspace (notebook) UUID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "workspace.share_update_settings",
+      "description": "Update access_level (private|link|public), allow_download, and daily question limits. Enabling link/public uses share quota. User session only.",
+      "inputSchema": {
+        "properties": {
+          "access_level": {
+            "description": "private|link|public",
+            "type": "string"
+          },
+          "allow_download": {
+            "type": "boolean"
+          },
+          "anon_question_limit": {
+            "description": "Daily anon visitor question cap; 0 = unlimited",
+            "type": "integer"
+          },
+          "member_question_limit": {
+            "description": "Daily registered visitor cap; null clears to unlimited"
+          },
+          "workspace_id": {
+            "description": "Workspace (notebook) UUID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "workspace.share_revoke_link",
+      "description": "Revoke a share token. User session only.",
+      "inputSchema": {
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace (notebook) UUID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "token"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "workspace.share_invite_member",
+      "description": "Invite a member by email (viewer|editor|owner). User session only.",
+      "inputSchema": {
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "description": "viewer|editor|owner (default viewer)",
+            "type": "string"
+          },
+          "workspace_id": {
+            "description": "Workspace (notebook) UUID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "email"
+        ],
+        "type": "object"
+      }
+    }
+  ],
+  "resources": [],
+  "prompts": []
+}
