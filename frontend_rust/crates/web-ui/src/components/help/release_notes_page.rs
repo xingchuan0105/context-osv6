@@ -17,11 +17,13 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
         group_zh: "分享",
         group_en: "Sharing",
         items_zh: &[
-            "修复公开分享页问答：访客提问不再被「请先选择文档范围」拦截，分享链接的问答范围默认就是该项目的全部资料",
+            "公开分享页新增资料勾选面板：每份资料可勾选、支持全选，提问只检索勾选范围（默认全选 = 项目全部资料）",
+            "修复公开分享页问答：访客提问不再被「请先选择文档范围」拦截；资料列表与会话改为独立滚动，翻阅长列表不再顶开会话",
             "修复模型供应商下架 DeepSeek-V4-Flash 导致的问答 500：全部 LLM 路由切换至 DeepSeek-V4.1-Flash",
         ],
         items_en: &[
-            "Fixed public shared-workspace Q&A: visitor questions no longer hit the \"select a document scope\" dead end — the whole shared corpus is the default scope",
+            "Public shared pages gain a document-scope picker: per-document checkboxes and select-all — questions retrieve only the checked documents (default: everything)",
+            "Fixed public shared-workspace Q&A: visitor questions no longer hit the \"select a document scope\" dead end; the document list and chat now scroll independently",
             "Fixed the Q&A 500 caused by the provider delisting DeepSeek-V4-Flash: all LLM routes moved to DeepSeek-V4.1-Flash",
         ],
     },
