@@ -1,0 +1,70 @@
+# ADR 0015: 本地源新鲜度——查询入口脏检 + 内容寻址增量编译
+
+## Status
+
+**Accepted** — 2026-10-15（本地 MCP 文件更新链路与用户逐轮评审后裁决）。
+
+关联：VOC 调研 [`docs/plans/geo-seo-briefs/voc-report-2026-10-15.md`](../plans/geo-seo-briefs/voc-report-2026-10-15.md)（快照过期/改字重导是双语圈高频痛点）；`ReindexReason`（`avrag-rs/crates/ingestion-types/src/lib.rs`）；facet 复用键（`avrag-rs/crates/storage-pgvector/src/facet.rs`）。
+
+## Context
+
+VOC 调研确认「库内容过期不更新」是知识库产品的多源高频抱怨：NotebookLM 静态快照（删了的来源还在答）、ima「没有更新概念，改几个字重新导入」、Notion 要求用户手动打 outdated 标签。Context OS 现状：
+
+- 文档入库即拍快照进对象存储（`object://`），文件路径上传后丢弃；本地 MCP（`context-os-mcp` → `127.0.0.1:18080`）与云端走同一条 `create_upload → PUT 字节 → complete_upload` 管线。
+- 重传同文件不去重，生成新 document_id（`duplicate_upload.rs` 明文记录）。
+- 存在文档级手动 `reindex`（替换式覆写）；`ReindexReason` 已定义 `DriftDetected`/`ParserUpgrade`/`EmbeddingUpgrade` 但仅有 `Manual` 被使用——漂移检测未接线。
+- facet 复用键为 (body_offset, body_len, text_sha256) 三元组：中间插入导致后续 chunk 全部移位即全部重判，增量复用实际只覆盖文末追加。
+- 云端文档是字节副本，源文件不存在于服务侧——「传新删旧」是物理边界，无法提供源内更新。
+
+本地 MCP 场景文件在用户盘上，具备做「真新鲜度」的不对称条件。问题落在两处：如何检测变更（触发与判定），以及变更后如何让重编译够便宜（块级复用）。
+
+## Decision
+
+1. **云端/本地分治**。云端维持快照语义，产品承诺止于「原地重编译 + 删除真清出检索面」，不宣称随源更新。本地 MCP 形态提供文件级新鲜度，产品承诺为「**下一次查询必然覆盖已保存的最新版**」——不承诺保存瞬间实时。
+
+2. **路径绑定**。本地绑定的文档保留文件系统路径（新增存储字段）；绑定关系支持「目录 → workspace」，`readdir` 对比文件名集合检测新增与删除——「往目录丢文件自动入库」作为顺带能力。云端上传文档不持有路径，不进入本机制。
+
+3. **触发与判定分离**。触发源（git commit hook、MCP 会话建立 reconcile、手动 `reindex`、可选文件监听）仅是「去核查该文档」的提示，**不承担变更判定**。判定永远是指纹比对：per-document 记录 `(path, mtime_ns, size, sha256, last_scan_ts)`。任何单一触发源缺席不影响正确性——用户保存未 commit 时由查询入口脏检兜底。
+
+4. **脏检前置到查询入口**，而非引用时刻。每次检索/问答请求先对库内绑定路径做 `stat` 扫描：
+
+   | stat 结果 | 判定 | 动作 |
+   |---|---|---|
+   | (mtime, size) 不变 | 干净 | 放行（µs/文件） |
+   | mtime 或 size 变 | 疑似 | 算 sha256：同→仅更新记录；异→重编译 |
+   | stat 失败 | 删除 | 墓碑 + 摘除检索面 |
+   | 新路径（目录绑定） | 新增 | 注册文档 + 编译 |
+
+   引用时刻校验存在两个结构性缺陷，故否决：新内容不在索引中永远不会被命中（漏检盲区）；大改后旧标签照常命中但读出的是已不存在的内容（幽灵引用）。
+
+5. **脏文档即时摘除**。检出变更的文档立刻退出检索面并排队重编译，状态面显示「更新中」；宁可短暂缺席，不可引用已不存在的内容——引用幻觉比普通幻觉更伤信任。无人查询时不编译：未观测的过期没有后果。
+
+6. **两级指纹，git index 同款**。
+   - stat 粗筛：缓存 dentry 上 µs 级，万级文件串行 <10ms，必要时并行遍历。
+   - sha256 复核：SHA-NI 下 ~1–2 GB/s，受磁盘读限速；仅跑疑似文件，拦截「mtime 变内容未变」的编辑器 touch 误报——一次 10ms 哈希换一次秒级 Jev 调用。
+   - **racy-clean**（git 同款规则）：文件 mtime ≥ last_scan_ts 的进待定名单，下次查询强制 sha 复核一次。
+   - **mtime 回拨**（`touch -d`、tar 还原时间戳）stat 层会漏：缓解为低频后台全量 sha 巡检 + 手动 reindex 兜底；残留窗口可接受，不为其加重运行时成本。
+
+7. **内容寻址认块**。facet/chunk 复用键从 (body_offset, body_len, text_sha256) 降为 **text_sha256**（body_len 作一致性校验）：偏移是坐标不是身份。中间插入编辑只重判文字真变的 chunk，未变块跨位置复用旧判定——「增量编译」方名实相符。
+
+8. **复用既有任务通道**。脏文档走 `ReindexDocument` + `ReindexReason::DriftDetected`（枚举已定义未接线，本 ADR 启用）；删除走既有 cleanup 级联（清索引/facet）；重编译沿用 `replace_document_index` / `replace_document_facets` 替换语义。
+
+9. **git 仓库加速通道**（可选 hint，非必需）。库绑定 git 仓库时，`git diff --name-only <last-indexed-HEAD>` 直接给出变更集；post-commit hook 调 `context-os reindex` 让脏检提前发生。覆盖的是「已提交」子集，未提交保存仍由 §4 兜底。
+
+## Considered Options
+
+- **文件监听（notify/fsnotify）常驻**：改动秒级感知，但跨平台行为不一致；编辑器原子写（临时文件+rename）事件落旧 inode 易丢；进程不在期间的事件永久丢失。「没人问时保持索引热乎」对本地知识库是伪需求——未观测的过期没有后果。可作可选加速 hint，不作判定依据。
+- **引用时刻校验（validate-on-read）**：只 stat 被引文档，成本最小，但见 §4 两个结构性缺陷——漏检新内容、放行幽灵引用。否决。
+- **每查询全量 sha**：1 GB 语料 ≈ 0.5–3s/次查询，不可接受；stat 粗筛是必要前置。
+- **维持手动 reindex 现状**：无法兑现「保存即生效」，且与竞品同弱——ima 式「改字重导」恰是 VOC 高频槽点，本地形态放弃差异化。
+- **云端也做路径绑定/新鲜度**：物理不可行——云端持有的是字节副本，无源可比对。
+
+## Consequences
+
+- **待建**：文档→本地路径绑定字段（含目录绑定）、指纹元组存储、查询入口 stat 脏检（置于 `workspace.rag_query`/检索路径前段）、摘除式过期状态面、readdir 增删检测、后台 sha 巡检（低优先级）。
+- **待改**：复用键去 offset 化（`facet_reuse_candidates_impl` 及调用方）；`ReindexReason::DriftDetected` 接线。
+- **开放验证项**：chunker 边界策略未核实——若为定长窗口，中间插入导致后续块内容错位、sha256 全变，内容寻址也救不回复用率；需确认切块为结构边界感知（标题/段落/section），否则需先改 chunker 或接受编辑点下游全量重判。
+- **首次变更后的首个查询变慢**（触发重编译），语义为「慢一点但必然正确」；此后正常。
+- **摘除窗口**：大文档重编译期间检索缺席——优先选正确性而非可用性；窗口时长 = 单文档编译时延。
+- **云端收益**：「删除即清出检索面」可对 NotebookLM「删了还在答」形成可写差异点（级联清理已存在）。
+- **移除条件**：本地部署形态取消则本机制整体移除；若云端引入源连接器（Drive/Notion 同步类），路径绑定泛化为「外部源指针 + 源端指纹」，判定机制可复用。
