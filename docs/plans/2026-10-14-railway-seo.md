@@ -278,7 +278,7 @@ S4 执行门槛：官方 Registry 发布需要 DNS 验证（用户动作）或 i
 - **PulseMCP**：提交暂停（管线重构公告），恢复后自动从官方 Registry 拉取——已覆盖，无需动作。
 - **Anthropic Connectors 目录**：表单审核制（周期长），需提交方主体信息——待用户决定是否发起。
 
-**S5 进度（2026-10-15）**：en 覆盖达标——agent 面 21 篇全部翻译并注册 `DOCS.en`（13 integrations + 5 compare + 3 scenarios），en 条目 6→27；译文约定：frontmatter 带 `translated_from`、内链写 canonical 路径由渲染器加 `/en`。首份月度基线归档 `geo-seo-briefs/gsc-directory-baseline-2026-10.md`：I4 已跑（GEOHub diagnose 两批，内容页 Struct/Extr 100；`/shared/kb/:token` 的 warning 属 JS 应用壳设计内）；I2 机器面已验（manifest/server-card/initialize 行为正确）；I1/I2(b)/I3 的会话采样与 GSC 导出为用户动作。**遗留**：JSON-LD `dateModified` 待补（Freshness 52）。en 译文随 rev `f4a4d44b` 已部署，`/en/integrations/*`、`/en/compare/*`、`/en/scenarios/*` 抽检 200。
+**S5 进度（2026-10-15）**：en 覆盖达标——agent 面 21 篇全部翻译并注册 `DOCS.en`（13 integrations + 5 compare + 3 scenarios），en 条目 6→27；译文约定：frontmatter 带 `translated_from`、内链写 canonical 路径由渲染器加 `/en`。首份月度基线归档 `geo-seo-briefs/gsc-directory-baseline-2026-10.md`：I4 已跑（GEOHub diagnose 两批，内容页 Struct/Extr 100；`/shared/kb/:token` 的 warning 属 JS 应用壳设计内）；I2 机器面已验（manifest/server-card/initialize 行为正确）；I1/I2(b)/I3 的会话采样与 GSC 导出为用户动作。en 译文随 rev `f4a4d44b` 已部署，`/en/integrations/*`、`/en/compare/*`、`/en/scenarios/*` 抽检 200；rev `dffbac47` 补 `TechArticle` JSON-LD（dateModified/publisher，对 Freshness 52 缺口）并修 `rewrite_links_en` 漏 `/compare`、`/scenarios` 导致 en 内链跳 zh 的问题。
 
 依赖与边界：S0 为 IA + 前端小刀（`/` 扩写、新增族路由沿用 docs-as-code 管线）；S1–S3 为内容+小刀工程（新增=md 文件+清单一行）；S2 的 skill 仓为独立公共仓库（非本仓产物）；S3 manifest 需后端小刀；部署走 `scripts/deploy-frontend.sh`，nginx 变更需用户批准；S5 含人工录制（I1/D2）。D-a/D-c 获批前不动工。
 
