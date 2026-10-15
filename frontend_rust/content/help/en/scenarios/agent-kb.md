@@ -20,6 +20,7 @@ Agents inside Cursor / Claude / vendor harnesses need to read one of your knowle
 ## Try it live
 
 - Official public example library (Ontology teaching / engineering-practice corpus): [open and ask on the spot](https://app.contextlm.top/shared/kb/6a2d1cb1-61a5-48ee-b072-5d71a3ff771f)
+- Engineering corpus (285 sources): [query the deep library live](https://app.contextlm.top/shared/kb/db5ce973-a03c-4049-84f1-94900051156a) — the scale agents most need to verify against
 - Discovery endpoint: `GET /api/v1/mcp/manifest` (anonymous-readable tool catalog with credential scopes)
 
 ## Fit or not

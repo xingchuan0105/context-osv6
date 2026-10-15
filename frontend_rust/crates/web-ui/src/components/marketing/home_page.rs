@@ -51,6 +51,7 @@ const HOME_ZH: HomeCopy = HomeCopy {
     live_title: "现在就能看到",
     live_links: &[
         ("官方公开示例库", "/shared/kb/6a2d1cb1-61a5-48ee-b072-5d71a3ff771f", "Ontology 教学/工程实践语料的公开项目：打开即浏览、现场可提问——分享即演示。"),
+        ("工程实践深库（285 篇）", "/shared/kb/db5ce973-a03c-4049-84f1-94900051156a", "同领域的工程实践大库：285 份语料全量可勾选，跨大资料量的检索覆盖与引用密度现场验证。"),
         ("帮助中心", "/help", "本站的文档体系本身就是这套机器可读内容面的实例：每篇附 Markdown 版，llms.txt 同源生成。"),
         ("访客问答如何工作", "/help/sharing/owner-pays", "所有者付费、访客免登录即可对公开项目提问。"),
         ("选型对比", "/compare", "按固定维度核验的对比面：逐竞品页 + 向量/图谱/PageIndex 与本产品编译式检索的范式对照。"),
@@ -86,6 +87,7 @@ const HOME_EN: HomeCopy = HomeCopy {
     live_title: "See it live",
     live_links: &[
         ("Public demo workspace", "/shared/kb/6a2d1cb1-61a5-48ee-b072-5d71a3ff771f", "An open project on Ontology teaching and engineering practice: browse it and ask on the spot — sharing is the demo."),
+        ("Engineering corpus (285 sources)", "/shared/kb/db5ce973-a03c-4049-84f1-94900051156a", "The deeper engineering-practice corpus in the same domain: 285 sources, all selectable — verify retrieval coverage and citation density at scale."),
         ("Help center", "/en/help", "This site's doc surface is itself a working instance: every page ships a Markdown twin and llms.txt is generated from the same manifest."),
         ("How guest Q&A works", "/en/help/sharing/owner-pays", "Owners pay, guests ask without an account — sharing is the demo."),
         ("Comparison", "/en/compare", "Fixed-dimension comparisons: per-competitor pages plus vector/graph/PageIndex vs our compiled retrieval."),
