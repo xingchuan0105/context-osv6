@@ -121,6 +121,17 @@ Example `tools/call`:
 4. Poll `workspace.document_status` until `completed`
 5. `workspace.rag_query`
 
+## Public share Q&A (no key required)
+
+A public share link (`/shared/kb/<token>`) is itself an agent-callable surface when the owner enabled visitor Q&A:
+
+```
+POST {api_base}/api/v1/chat
+{ "query": "<question>", "source_type": "share", "source_token": "<token>" }
+```
+
+No `Authorization` header. Answers bill to the share owner; per-visitor daily caps may apply; a Turnstile token may be required if the deployment configures it (`turnstile_required`).
+
 ## REST endpoints (advanced / UI)
 
 REST routes enforce the **same project scope and permission rules** as MCP. A project key cannot access another project's resources. UI-only routes (share, members, notes, notifications, key management) require a **user session** — project keys receive `403 api_key_forbidden`.

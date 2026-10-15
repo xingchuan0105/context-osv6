@@ -298,6 +298,17 @@ pub(crate) fn mcp_manifest() -> Value {
             "integrations": "/integrations",
             "llms_txt": "/llms.txt"
         },
+        "public_share_qa": {
+            "endpoint": "/api/v1/chat",
+            "method": "POST",
+            "payload": {
+                "query": "<question>",
+                "source_type": "share",
+                "source_token": "<share-link-token>"
+            },
+            "auth": "none — reachable anonymously when the owner enabled visitor Q&A on the share link (/shared/kb/<token>)",
+            "notes": "Billed to the share owner; per-visitor daily caps may apply; Cloudflare Turnstile enforced only when the deployment configures it."
+        },
         "tools": tools
     })
 }

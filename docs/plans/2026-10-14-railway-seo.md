@@ -252,6 +252,15 @@ Railway「被选中」的机制不是语料，是写进 agent harness 的 skill�
 
 注：场景页 demo 不依赖 D-c——`/shared/kb/:token` 分享链接已是公开面，官方示例库直接生成链接即可挂页；D-c 画廊只是其上的索引/发现层。
 
+**S4 调研结论（2026-10-15，提交动作待办）**：收录面分两层——官方 MCP Registry 是事实源头（registry.modelcontextprotocol.io，社区运营，`mcp-publisher` CLI 发布 `server.json`，命名空间需验证），下游目录（Glama、PulseMCP、GitHub MCP Registry→VS Code 扩展面板）从它爬取。分层建议：
+
+- **Tier 1（先做）**：官方 MCP Registry——远端 server `https://app.contextlm.top/api/v1/mcp`（Streamable HTTP + Bearer 项目密钥）可发布为 `top.contextlm/context-os` 反域名空间，验证需 DNS TXT 或 HTTP challenge（需域名控制权，属用户动作）；skills.sh（Vercel 的 skill 目录，~55 agent 支持、有安装量计量）——依赖 Q4 skill 仓公开；Anthropic Connectors 目录（审核期长，值得早递）。
+- **Tier 2**：PulseMCP（人工日审）、Smithery（需 `smithery.yaml`）。
+- **Tier 3（跳过）**：mcp.so / Glama / mcpmarket / awesome 列表（无客户端集成、纯计数）；ClawHub（有恶意包记录）。
+- **零成本项**：Cursor deeplink 可在 integrations/cursor 页直接加，无需收录审批——但配置含每用户密钥，deeplink 只能预填端点，价值打折，暂不做。
+
+S4 执行门槛：官方 Registry 发布需要 DNS 验证（用户动作）或 io.github.* 命名空间（需公共 GitHub 组织 `contextlm`——与 Q4 skill 仓同源，建议一并裁决）。
+
 **S3 进度（2026-10-14）**：`GET /api/v1/mcp/manifest` 已落地（avrag-rs `mcp/catalog.rs` 派生，`auth_scope` 三级标注与 `auth_guard.rs` 运行时边界一致；中间件匿名放行沿用 billing/plans 先例）。前端管线就绪：`DocKind::CollectionIndex` 通用索引组件（按 path 前缀自动派生子页卡片），`/compare`、`/scenarios` 及 en 镜像路由接入 `HelpDocPage`；`/compare` 索引 + 首篇 `/compare/retrieval-paradigms`（向量/图谱/PageIndex vs Jev 编译式，底稿 `2026-09-24-jev-wiki-runtime-spec.md`）已上线，首页「现在就能看到」的对比入口改指 `/compare`。已写未注册（验收线要求每页 demo 可现场问答，待 owner 账户建官方示例库拿 `/shared/kb/:token`）：竞品页 notion-ai / notebooklm / ima / obsidian-ai，场景页 paper-library / public-kb-qa / agent-kb；各页 demo 位留 `SHARE_TOKEN_TODO` 标记，token 到位即填入并注册清单条目。
 
 依赖与边界：S0 为 IA + 前端小刀（`/` 扩写、新增族路由沿用 docs-as-code 管线）；S1–S3 为内容+小刀工程（新增=md 文件+清单一行）；S2 的 skill 仓为独立公共仓库（非本仓产物）；S3 manifest 需后端小刀；部署走 `scripts/deploy-frontend.sh`，nginx 变更需用户批准；S5 含人工录制（I1/D2）。D-a/D-c 获批前不动工。

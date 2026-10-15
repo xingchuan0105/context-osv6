@@ -157,6 +157,17 @@ async fn mcp_manifest_is_anonymous_and_matches_catalog() {
         "context-os/mcp-agent-manifest@1"
     );
     assert_eq!(manifest["endpoint"].as_str().unwrap(), "/api/v1/mcp");
+    // Public share links double as an agent-callable Q&A surface (D-a2).
+    assert_eq!(
+        manifest["public_share_qa"]["endpoint"].as_str().unwrap(),
+        "/api/v1/chat"
+    );
+    assert_eq!(
+        manifest["public_share_qa"]["payload"]["source_type"]
+            .as_str()
+            .unwrap(),
+        "share"
+    );
 
     // Manifest tools are derived from the same catalog as tools/list —
     // name sets must match exactly (no hardcoded count; catalog grows).
