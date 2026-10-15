@@ -96,6 +96,9 @@ impl ChatContext {
                 .map(|messages| messages.len())?,
             _ => 0,
         };
+        // Same share-surface defaults as the non-streaming entry (SSE is
+        // the share page's live path): the shared corpus is the scope.
+        state.apply_share_defaults(&mut req).await?;
         crate::chat::enforce_agent_scope(&state, &mut req, &turn_scope_facts, workspace_id).await?;
         crate::chat::execute_pipeline_stream(
             state,

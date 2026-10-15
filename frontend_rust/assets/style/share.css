@@ -57,7 +57,8 @@
 .shared-kb-shell {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    height: 100vh;
+    overflow: hidden;
     background: var(--cos-bg);
 }
 
@@ -127,16 +128,20 @@
 .shared-kb-body {
     display: flex;
     flex: 1;
+    min-height: 0;
+    overflow: hidden;
 }
 
 .shared-kb-sources {
-    width: 260px;
+    width: 280px;
     border-right: 1px solid var(--cos-border);
     background: var(--cos-surface);
     padding: 1rem;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .shared-kb-sources h3 {
@@ -144,6 +149,26 @@
     font-weight: var(--font-weight-regular);
     margin: 0;
     color: var(--cos-text);
+}
+
+.shared-sources-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+
+.shared-select-all {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: var(--font-size-control);
+    color: var(--cos-text);
+    cursor: pointer;
+}
+
+.shared-selected-count {
+    font-size: var(--font-size-caption);
+    color: var(--cos-text-subtle);
 }
 
 .shared-source-list {
@@ -156,13 +181,31 @@
 }
 
 .shared-source-item {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
     font-size: var(--font-size-control);
     color: var(--cos-text-secondary);
+}
+
+.shared-source-check {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.shared-source-item .shared-source-chip {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
 }
 
 .shared-kb-chat {
     flex: 1;
     min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
 }
 
 .shared-kb-error-box {

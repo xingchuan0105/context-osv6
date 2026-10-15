@@ -44,14 +44,7 @@ impl ChatContext {
         // triggering the select-documents clarify. The bare documented
         // payload also carries no capabilities — a share call is asking
         // against that corpus, so default to rag when none were given.
-        if req.source_type.as_deref() == Some("share") {
-            if req.doc_scope.is_empty() {
-                req.doc_scope = state.workspace_doc_scope().await?;
-            }
-            if req.capabilities.is_none() {
-                req.capabilities = Some(vec!["rag".to_string()]);
-            }
-        }
+        state.apply_share_defaults(&mut req).await?;
         enforce_agent_scope(&state, &mut req, &turn_scope_facts, effective_workspace_id).await?;
         execute_pipeline(state, req, PipelineLane::Agent, turn_scope_facts).await
     }

@@ -4827,9 +4827,17 @@
     "en": "{count} documents",
     "zh": "{count} 篇资料"
   },
+  "share.selectAll": {
+    "en": "Select all",
+    "zh": "全选"
+  },
+  "share.selectedCount": {
+    "en": "{count} selected",
+    "zh": "已选 {count} 份"
+  },
   "share.sources": {
-    "en": "Included documents (read-only)",
-    "zh": "包含资料（只读）"
+    "en": "Document scope",
+    "zh": "资料范围"
   },
   "share.unavailable": {
     "en": "Share unavailable",

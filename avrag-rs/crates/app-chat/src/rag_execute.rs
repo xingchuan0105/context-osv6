@@ -49,4 +49,26 @@ impl ChatContext {
             .completed_workspace_doc_ids(&self.auth, &self.storage, &workspace_id.to_string())
             .await
     }
+
+    /// Share-surface defaults: a share call is asking against the shared
+    /// workspace's corpus. Empty doc_scope resolves to the workspace's
+    /// completed documents (the share store exposes the whole set — there
+    /// is no partial-source share); absent capabilities default to rag.
+    /// Explicit caller scope/capabilities always win. Shared by the
+    /// streaming and non-streaming chat entries.
+    pub(crate) async fn apply_share_defaults(
+        &self,
+        req: &mut contracts::chat::ChatRequest,
+    ) -> Result<(), AppError> {
+        if req.source_type.as_deref() != Some("share") {
+            return Ok(());
+        }
+        if req.doc_scope.is_empty() {
+            req.doc_scope = self.workspace_doc_scope().await?;
+        }
+        if req.capabilities.is_none() {
+            req.capabilities = Some(vec!["rag".to_string()]);
+        }
+        Ok(())
+    }
 }

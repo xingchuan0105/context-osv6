@@ -33,6 +33,20 @@ pub fn SharedKbPage() -> impl IntoView {
     let challenge = super::turnstile::ShareChallenge::new();
     // 外置输入草稿：资料标题芯片点击后填入「概括《标题》的要点」。
     let composer_draft = RwSignal::new(String::new());
+    // 访客可勾选的检索范围：载入时默认全选（= 分享可见的全部 completed 语料）。
+    let checked = RwSignal::new(Vec::<String>::new());
+    let completed_ids = Signal::derive(move || {
+        payload
+            .get()
+            .map(|p| {
+                p.sources
+                    .iter()
+                    .filter(|s| s.status == "completed")
+                    .map(|s| s.id.clone())
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default()
+    });
 
     Effect::new(move |_| {
         let _ = retry.get();
@@ -52,6 +66,13 @@ pub fn SharedKbPage() -> impl IntoView {
             if load_gen.get_untracked() != generation { return; }
             match result {
                 Ok(data) => {
+                    checked.set(
+                        data.sources
+                            .iter()
+                            .filter(|s| s.status == "completed")
+                            .map(|s| s.id.clone())
+                            .collect(),
+                    );
                     payload.set(Some(data));
                 }
                 Err(err) => {
@@ -107,13 +128,49 @@ pub fn SharedKbPage() -> impl IntoView {
 
                             <div class="shared-kb-body">
                                 <aside class="shared-kb-sources">
-                                    <h3>{move || i18n.t("share.sources")}</h3>
+                                    <div class="shared-sources-head">
+                                        <h3>{move || i18n.t("share.sources")}</h3>
+                                        <label class="shared-select-all">
+                                            <input type="checkbox" data-testid="shared-select-all"
+                                                checked=move || {
+                                                    let ids = completed_ids.get();
+                                                    !ids.is_empty() && ids.iter().all(|id| checked.get().contains(id))
+                                                }
+                                                on:change=move |ev| {
+                                                    let on = event_target_checked(&ev);
+                                                    checked.set(if on { completed_ids.get_untracked() } else { Vec::new() });
+                                                }
+                                            />
+                                            {move || i18n.t("share.selectAll")}
+                                        </label>
+                                        <span class="shared-selected-count">{move || i18n.tf("share.selectedCount", &[("count", checked.get().len().to_string().as_str())])}</span>
+                                    </div>
                                     <ul class="shared-source-list">
                                         {sources.into_iter().map(|s| {
                                             let title = s.file_name;
                                             let ask = title.clone();
+                                            let sid = s.id.clone();
+                                            let sid_for_checked = s.id.clone();
+                                            let done = s.status == "completed";
                                             view! {
                                                 <li class="shared-source-item" data-testid="shared-source-item">
+                                                    <label class="shared-source-check">
+                                                        <input type="checkbox" class="shared-source-checkbox"
+                                                            disabled=!done
+                                                            checked=move || checked.get().contains(&sid_for_checked)
+                                                            on:change=move |ev| {
+                                                                let on = event_target_checked(&ev);
+                                                                let id = sid.clone();
+                                                                checked.update(|v| {
+                                                                    if on {
+                                                                        if !v.contains(&id) { v.push(id); }
+                                                                    } else {
+                                                                        v.retain(|x| *x != id);
+                                                                    }
+                                                                });
+                                                            }
+                                                        />
+                                                    </label>
                                                     <button type="button" class="shared-source-chip" data-testid="shared-source-chip"
                                                         title=move || i18n.t("sharedPublic.sourceAskAction")
                                                         on:click=move |_| {
@@ -138,6 +195,7 @@ pub fn SharedKbPage() -> impl IntoView {
                                         composer_draft=composer_draft
                                         share_challenge=challenge
                                         knowledge_scope=Signal::derive(move || payload.get().map(|p| p.sources.into_iter().filter(|s| s.status == "completed").map(|s| s.id).collect::<Vec<_>>()).unwrap_or_default())
+                                        selected_scope=Signal::derive(move || checked.get())
                                         share_source=Signal::derive(move || (token.get(), payload.get().map(|p| p.knowledge_base.id).unwrap_or_default()))
                                     />
                                 </div>
