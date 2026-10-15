@@ -2,7 +2,7 @@
 //! 相关文档 / 上一篇·下一篇 / 反馈。内容由清单解析 + Markdown 渲染。
 
 use crate::components::help::help_shell::HelpShell;
-use crate::components::help::json_ld::{FaqPageJsonLd, parse_faq_items};
+use crate::components::help::json_ld::{FaqPageJsonLd, TechArticleJsonLd, parse_faq_items};
 use crate::components::shell::feedback_dialog::FeedbackDialog;
 use crate::components::ui::{CosButton, CosButtonSize};
 use crate::docs::markdown::{TocEntry, render_doc_markdown_for};
@@ -252,6 +252,13 @@ fn ArticleView(
 
     view! {
         <HelpShell locale=locale doc=entry toc=toc>
+            <TechArticleJsonLd
+                title=title.clone()
+                description=description.clone()
+                date_modified=updated.clone()
+                canonical_path=entry.locale_path(locale)
+                locale=if served == UiLocale::En { "en" } else { "zh-CN" }
+            />
             {(!faq_items.is_empty()).then(|| {
                 view! {
                     <FaqPageJsonLd
@@ -348,7 +355,7 @@ fn ArticleView(
 /// 只改路由白名单；应用内路径（/chat、/usage…）无 /en 版，不动。
 fn rewrite_links_en(html: &str) -> String {
     let mut out = html.to_string();
-    for prefix in ["/help", "/integrations", "/legal", "/pricing"] {
+    for prefix in ["/help", "/integrations", "/legal", "/pricing", "/compare", "/scenarios"] {
         out = out.replace(
             &format!("href=\"{prefix}"),
             &format!("href=\"/en{prefix}"),

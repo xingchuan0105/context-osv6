@@ -168,6 +168,42 @@ pub fn FaqPageJsonLd(items: Vec<(String, String)>, locale: &'static str) -> impl
     script(payload.to_string())
 }
 
+/// TechArticle 结构化数据：文章页携带 dateModified/publisher 等
+/// freshness 与 authority 信号（GEO 依据由 JSON-LD 承载，设计 §6.3）。
+#[component]
+pub fn TechArticleJsonLd(
+    title: String,
+    description: String,
+    date_modified: String,
+    canonical_path: String,
+    locale: &'static str,
+) -> impl IntoView {
+    let language = if locale == "en" { "en" } else { "zh-CN" };
+    let payload = json!({
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        "headline": title,
+        "description": description,
+        "dateModified": date_modified,
+        "inLanguage": language,
+        "mainEntityOfPage": {
+            "@type": "WebPage",
+            "@id": format!("https://app.contextlm.top{canonical_path}"),
+        },
+        "author": {
+            "@type": "Organization",
+            "name": "ContextLM",
+            "url": "https://contextlm.top/",
+        },
+        "publisher": {
+            "@type": "Organization",
+            "name": "ContextLM",
+            "url": "https://contextlm.top/",
+        },
+    });
+    script(payload.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::parse_faq_items;
