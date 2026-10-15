@@ -109,25 +109,13 @@ pub fn SharedKbPage() -> impl IntoView {
                         let owner = data.owner;
                         let sources = data.sources;
                         view! {
-                            <header class="shared-kb-header" data-testid="shared-kb-header">
-                                <div class="shared-kb-meta">
-                                    <span class="shared-kb-badge">{move || i18n.t("share.publicKnowledge")}</span>
-                                    <h1 class="shared-kb-title">{kb.title}</h1>
-                                    <p class="shared-kb-desc">{kb.description.unwrap_or_default()}</p>
-                                </div>
-                                {owner.map(|o| {
-                                    view! {
-                                        <div class="shared-owner-card" data-testid="owner-card">
-                                            <span class="shared-owner-label">{move || i18n.t("share.owner")}</span>
-                                            <span class="shared-owner-name">{o.display_name}</span>
-                                            {o.bio.map(|bio| view! { <p class="shared-owner-bio">{bio}</p> })}
-                                        </div>
-                                    }
-                                })}
-                            </header>
-
                             <div class="shared-kb-body">
                                 <aside class="shared-kb-sources">
+                                    <div class="shared-kb-meta">
+                                        <span class="shared-kb-badge">{move || i18n.t("share.publicKnowledge")}</span>
+                                        <h1 class="shared-kb-title">{kb.title}</h1>
+                                        <p class="shared-kb-desc">{kb.description.unwrap_or_default()}</p>
+                                    </div>
                                     <div class="shared-sources-head">
                                         <h3>{move || i18n.t("share.sources")}</h3>
                                         <label class="shared-select-all">
@@ -182,8 +170,19 @@ pub fn SharedKbPage() -> impl IntoView {
                                             }
                                         }).collect::<Vec<_>>()}
                                     </ul>
-                                    <div class="shared-turnstile-slot">
-                                        <super::turnstile::Turnstile challenge=challenge/>
+                                    <div class="shared-sources-footer">
+                                        {owner.map(|o| {
+                                            view! {
+                                                <div class="shared-owner-card" data-testid="owner-card">
+                                                    <span class="shared-owner-label">{move || i18n.t("share.owner")}</span>
+                                                    <span class="shared-owner-name">{o.display_name}</span>
+                                                    {o.bio.map(|bio| view! { <p class="shared-owner-bio">{bio}</p> })}
+                                                </div>
+                                            }
+                                        })}
+                                        <div class="shared-turnstile-slot">
+                                            <super::turnstile::Turnstile challenge=challenge/>
+                                        </div>
                                     </div>
                                 </aside>
 

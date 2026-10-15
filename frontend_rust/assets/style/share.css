@@ -63,23 +63,12 @@
     background: var(--cos-bg);
 }
 
-.shared-kb-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.5rem 1.25rem;
-    background: var(--cos-surface);
-    border-bottom: 1px solid var(--cos-border);
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    flex-shrink: 0;
-}
-
+/* 栏首 meta：公开徽标 + 知识库标题 + 描述，替代原通栏标题行 */
 .shared-kb-meta {
     display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.375rem;
 }
 
 .shared-kb-badge {
@@ -92,8 +81,9 @@
 }
 
 .shared-kb-title {
-    font-size: var(--font-size-body-strong);
+    font-size: var(--font-size-title);
     font-weight: var(--font-weight-regular);
+    line-height: 1.18;
     margin: 0;
     color: var(--cos-text);
 }
@@ -103,8 +93,9 @@
     color: var(--cos-text-secondary);
     margin: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
 }
 
 .shared-owner-card {
@@ -147,7 +138,8 @@
     flex-direction: column;
     gap: 0.75rem;
     min-height: 0;
-    overflow-y: auto;
+    overflow: hidden;
+    flex-shrink: 0;
 }
 
 .shared-kb-sources h3 {
@@ -184,6 +176,9 @@
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .shared-source-item {
@@ -214,9 +209,16 @@
     flex-direction: column;
 }
 
-.shared-turnstile-slot {
+.shared-sources-footer {
     margin-top: auto;
-    padding-top: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-top: 0.5rem;
+}
+
+.shared-turnstile-slot {
+    padding-top: 0.25rem;
 }
 
 
