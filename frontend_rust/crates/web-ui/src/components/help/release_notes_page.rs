@@ -13,6 +13,19 @@ pub struct ReleaseEntry {
 
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
+        date: "2026-10-15",
+        group_zh: "对比与场景",
+        group_en: "Comparisons & scenarios",
+        items_zh: &[
+            "新增 4 个竞品对比页（Notion AI / NotebookLM / ima / Obsidian + AI 插件）与「场景方案」索引 /scenarios 及 3 个场景页：论文/文献库问答、对外公开知识库问答、给 Agent 接入的可检索知识库",
+            "每页挂官方公开示例库（Ontology 教学/工程实践语料），打开即可现场提问；首页「现在就能看到」首卡直达该示例库",
+        ],
+        items_en: &[
+            "Four new comparison pages (Notion AI / NotebookLM / ima / Obsidian + AI plugins) plus the /scenarios index with three playbooks: paper & literature Q&A, public knowledge-base Q&A, and an agent-facing searchable knowledge base",
+            "Each page links the official public demo workspace (Ontology teaching & engineering practice corpus), askable on the spot; the homepage's first live link now goes straight to it",
+        ],
+    },
+    ReleaseEntry {
         date: "2026-10-14",
         group_zh: "对比",
         group_en: "Comparisons",

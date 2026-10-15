@@ -18,7 +18,7 @@ updated: 2026-10-14
 
 ## 现场试试
 
-- 官方示例库（公开论文集，待上线填入链接）：`SHARE_TOKEN_TODO`
+- 官方公开示例库（Ontology 教学/工程实践语料）：[打开并现场提问](https://app.contextlm.top/shared/kb/93464e20-56e2-4fec-aa80-ef8a234d52c9)
 
 ## 适合与否
 

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "top.contextlm/context-os",
+  "title": "Context OS",
+  "description": "Workspace knowledge bases agents ingest, search, and query over MCP.",
+  "version": "1.0.0",
+  "websiteUrl": "https://app.contextlm.top",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://app.contextlm.top/api/v1/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Workspace API key minted in the project's share center.",
+          "isRequired": true,
+          "isSecret": true,
+          "value": "Bearer {workspace_api_key}",
+          "variables": {
+            "workspace_api_key": {
+              "description": "Workspace-scoped key: ingest + query tools. See /help/api-access/agent-quickstart.",
+              "isRequired": true,
+              "isSecret": true
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "docs": {
+        "quickstart": "https://app.contextlm.top/help/api-access/agent-quickstart",
+        "agents": "https://app.contextlm.top/help/api-access/agents",
+        "manifest": "https://app.contextlm.top/api/v1/mcp/manifest",
+        "llmsTxt": "https://app.contextlm.top/llms.txt"
+      }
+    }
+  }
+}

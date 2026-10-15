@@ -18,7 +18,7 @@ updated: 2026-10-14
 | 核心对象 | 页面 / 数据库 / Wiki，AI 为文档内能力 | 项目：资料、问答、分享、密钥都挂在项目上 |
 | 入库与问答 | 在已有文档/库上问答与写作 | 上传文件或 URL 成资料源，回答带出处证据 |
 | 对外分享 | 公开页面为静态发布；协作以成员/访客账号为单位 | 库级分享链接：访客免登录问答，费用由所有者承担，套餐控制分享名额 |
-| 外接 Agent | 官方 hosted MCP（`mcp.notion.com`，OAuth），操作工作区页面对象 | 云端 API（项目密钥 + `/api/v1/mcp` JSON-RPC）与本地 MCP 双轨，工具面为项目检索/入库/分享 |
+| 外接 Agent | 官方 hosted MCP（`mcp.notion.com`，OAuth），操作页面/数据库对象 | 云端 API（项目密钥 + `/api/v1/mcp` JSON-RPC）与本地 MCP 双轨，工具面为项目检索/入库/分享 |
 | 计费模型 | 席位订阅，AI 能力随套餐档 | 套餐（分享名额）与钱包（平台模型用量）分离 |
 
 ## Context OS 的适用点
@@ -35,7 +35,7 @@ updated: 2026-10-14
 
 ## 现场试试
 
-- 公开示例库（待官方示例上线填入链接）：`SHARE_TOKEN_TODO`
+- 官方公开示例库（Ontology 教学/工程实践语料）：[打开并现场提问](https://app.contextlm.top/shared/kb/93464e20-56e2-4fec-aa80-ef8a234d52c9)
 - 自己接入跑通：[Agent 快速接入](/help/api-access/agent-quickstart)
 
 ## 相关

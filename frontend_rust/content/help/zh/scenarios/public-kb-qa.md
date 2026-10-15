@@ -14,11 +14,11 @@ updated: 2026-10-14
 2. 开库级分享：`access_level` 设为 link/public，拿到 `/shared/kb/<token>` 链接；可设访客每日问题上限。
 3. 把链接挂到你的站点/文档里——访客打开即问，无需注册。
 4. 费用与配额：访客问答计入所有者套餐与钱包；分享名额由套餐控制，超量按规则提示。
-5. 运营回收：撤销链接、调整访问级别与限额都走分享设置（`workspace.share_*`，用户态）。
+5. 运营回收：撤销链接、调整访问级别与限额都走分享设置（`workspace.share_update_settings` / `workspace.share_revoke_link`，用户态）。
 
 ## 现场试试
 
-- 官方示例库（产品文档语料，待上线填入链接）：`SHARE_TOKEN_TODO`
+- 官方公开示例库（Ontology 教学/工程实践语料）：[打开并现场提问](https://app.contextlm.top/shared/kb/93464e20-56e2-4fec-aa80-ef8a234d52c9)
 
 ## 适合与否
 

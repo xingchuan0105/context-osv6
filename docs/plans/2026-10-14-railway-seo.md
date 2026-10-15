@@ -261,7 +261,9 @@ Railway「被选中」的机制不是语料，是写进 agent harness 的 skill�
 
 S4 执行门槛：官方 Registry 发布需要 DNS 验证（用户动作）或 io.github.* 命名空间（需公共 GitHub 组织 `contextlm`——与 Q4 skill 仓同源，建议一并裁决）。
 
-**S3 进度（2026-10-14）**：`GET /api/v1/mcp/manifest` 已落地（avrag-rs `mcp/catalog.rs` 派生，`auth_scope` 三级标注与 `auth_guard.rs` 运行时边界一致；中间件匿名放行沿用 billing/plans 先例）。前端管线就绪：`DocKind::CollectionIndex` 通用索引组件（按 path 前缀自动派生子页卡片），`/compare`、`/scenarios` 及 en 镜像路由接入 `HelpDocPage`；`/compare` 索引 + 首篇 `/compare/retrieval-paradigms`（向量/图谱/PageIndex vs Jev 编译式，底稿 `2026-09-24-jev-wiki-runtime-spec.md`）已上线，首页「现在就能看到」的对比入口改指 `/compare`。已写未注册（验收线要求每页 demo 可现场问答，待 owner 账户建官方示例库拿 `/shared/kb/:token`）：竞品页 notion-ai / notebooklm / ima / obsidian-ai，场景页 paper-library / public-kb-qa / agent-kb；各页 demo 位留 `SHARE_TOKEN_TODO` 标记，token 到位即填入并注册清单条目。
+**S3 进度（2026-10-15）**：`GET /api/v1/mcp/manifest` 已落地（含 `public_share_qa` 块：匿名 `POST /api/v1/chat` + `source_type=share`+`source_token`，owner-pays、访客日限额、Turnstile 条件启用）；前端管线就绪（`DocKind::CollectionIndex` + `/compare`、`/scenarios` 及 en 镜像路由）。官方示例库到位：`/shared/kb/93464e20-56e2-4fec-aa80-ef8a234d52c9`（Ontology 教学/工程实践语料，全部源 completed，owner-pays 演示面）。7 页已填链接并注册清单：竞品页 notion-ai / notebooklm / ima / obsidian-ai，场景页 paper-library / public-kb-qa / agent-kb，加 `/scenarios` 索引；首页「现在就能看到」首卡即该示例库。**上线前还差一步用户动作：该分享链接的「访客问答」开关未开（实测匿名提问返回 `login_required`），需在分享设置中开启，部署前复验匿名 `POST /api/v1/chat` 返回 200**。部署待全部就绪后统一走 `deploy-frontend.sh` + 后端发布。
+
+**S4 进度（2026-10-15）**：命名空间裁决已落——建公共 GitHub 组织 `contextlm`（同时解 Q4 skill 仓归属），Registry 发布用 `top.contextlm/context-os` 域名空间（DNS TXT 验证），`io.github.contextlm` 备用身份；`server.json` 已备在仓根，待组织创建与 DNS 记录后跑 `mcp-publisher`。
 
 依赖与边界：S0 为 IA + 前端小刀（`/` 扩写、新增族路由沿用 docs-as-code 管线）；S1–S3 为内容+小刀工程（新增=md 文件+清单一行）；S2 的 skill 仓为独立公共仓库（非本仓产物）；S3 manifest 需后端小刀；部署走 `scripts/deploy-frontend.sh`，nginx 变更需用户批准；S5 含人工录制（I1/D2）。D-a/D-c 获批前不动工。
 
