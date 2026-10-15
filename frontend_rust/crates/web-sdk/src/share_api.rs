@@ -123,8 +123,15 @@ struct RawShareTokenInfo {
 struct RawShareSettings {
     access_level: String,
     allow_download: bool,
+    /// Daily anonymous visitor question cap; 0 = unlimited. Server default is 10.
+    #[serde(default = "default_anon_question_limit")]
+    anon_question_limit: i32,
     #[serde(default)]
     share_tokens: Vec<RawShareTokenInfo>,
+}
+
+fn default_anon_question_limit() -> i32 {
+    10
 }
 
 #[derive(serde::Deserialize)]
@@ -159,6 +166,7 @@ pub fn parse_share_settings(body: &[u8]) -> Result<ShareSettings, TransportError
         access_level: raw.access_level,
         expires_at,
         allow_download: raw.allow_download,
+        anon_question_limit: raw.anon_question_limit,
     })
 }
 

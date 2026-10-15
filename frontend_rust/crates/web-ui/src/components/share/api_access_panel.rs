@@ -261,7 +261,7 @@ pub fn ApiAccessPanel(workspace_id: Signal<String>) -> impl IntoView {
 
             <h3 class="share-subhead">{move || i18n.t("apiAccess.createTitle")}</h3>
             <p class="settings-panel-desc">{move || i18n.t("apiAccess.createSubtitle")}</p>
-            <div class="share-invite-form api-create-form">
+            <div class="api-create-form">
                 <label class="settings-field-label" for="api-key-name">{move || i18n.t("apiAccess.nameLabel")}</label>
                 <input id="api-key-name" type="text" class="share-input" data-testid="api-key-name"
                     prop:value=move || name.get()

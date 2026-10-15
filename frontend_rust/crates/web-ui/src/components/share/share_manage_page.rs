@@ -256,6 +256,8 @@ pub fn WorkspaceSharePage() -> impl IntoView {
     let validity = RwSignal::new(Validity::D30);
     let validity_touched = RwSignal::new(false);
     let pending_validity = RwSignal::new(None::<Validity>);
+    // 访客问答意图：access_level 第三档 public=匿名可问；主开关重开时按它恢复。
+    let guest_qa = RwSignal::new(false);
     let busy = RwSignal::new(false);
     let copied = RwSignal::new(false);
     let action_error = RwSignal::new(None::<String>);
@@ -415,6 +417,18 @@ pub fn WorkspaceSharePage() -> impl IntoView {
         });
     };
 
+    // 服务端档位回填意图（refresh 与挂载加载都走这里同步）；private 不回写，
+    // 否则分享关→开会丢掉用户此前的访客问答选择。
+    Effect::new(move |_| {
+        if let Some(s) = settings.get() {
+            match s.access_level.as_str() {
+                "public" => guest_qa.set(true),
+                "link" => guest_qa.set(false),
+                _ => {}
+            }
+        }
+    });
+
     let on_toggle = move |_| {
         let wid = wid_signal.get_untracked();
         let tok = current_token();
@@ -425,6 +439,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
         action_error.set(None);
         action_msg.set(None);
         let was_active = share_active.get_untracked();
+        let visibility = if guest_qa.get_untracked() { "public" } else { "link" };
         let current_token_value = settings.get_untracked().map(|s| s.share_token).unwrap_or_default();
         let validity_choice = validity.get_untracked();
         leptos::task::spawn_local(async move {
@@ -435,13 +450,13 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                 }
                 if was_active {
                     client
-                        .update_share_settings(&wid, "private", false)
+                        .update_share_settings(&wid, "private", false, None)
                         .await?;
                 } else {
                     client
                         .create_share(&wid, validity_choice.days().map(iso_plus_days).as_deref())
                         .await?;
-                    client.update_share_settings(&wid, "link", false).await?;
+                    client.update_share_settings(&wid, visibility, false, None).await?;
                 }
                 Ok::<(), web_sdk::TransportError>(())
             };
@@ -465,6 +480,7 @@ pub fn WorkspaceSharePage() -> impl IntoView {
         action_msg.set(None);
         let current_token_value = settings.get_untracked().map(|s| s.share_token).unwrap_or_default();
         let validity_choice = validity.get_untracked();
+        let visibility = if guest_qa.get_untracked() { "public" } else { "link" };
         leptos::task::spawn_local(async move {
             let client = BrowserRestClient::new(&poc_api_base(), Some(tok));
             let run = async {
@@ -474,11 +490,70 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                 client
                     .create_share(&wid, validity_choice.days().map(iso_plus_days).as_deref())
                     .await?;
-                client.update_share_settings(&wid, "link", false).await
+                client.update_share_settings(&wid, visibility, false, None).await
             };
             match run.await {
                 Ok(_) => {
                     action_msg.set(Some(crate::i18n::t_now("shareCenter.regenerateSuccess")));
+                    refresh_settings(wid);
+                }
+                Err(err) => action_error.set(Some(crate::errors::describe_transport(&err))),
+            }
+            busy.set(false);
+        });
+    };
+
+    // 访客问答开关：access_level 第三档——link=登录访客可问，public=匿名可问。
+    let on_guest_qa = move |enabled: bool| {
+        let wid = wid_signal.get_untracked();
+        let tok = current_token();
+        if wid.is_empty() || tok.is_empty() || busy.get_untracked() {
+            return;
+        }
+        busy.set(true);
+        action_error.set(None);
+        action_msg.set(None);
+        leptos::task::spawn_local(async move {
+            let client = BrowserRestClient::new(&poc_api_base(), Some(tok));
+            let level = if enabled { "public" } else { "link" };
+            match client.update_share_settings(&wid, level, false, None).await {
+                Ok(_) => {
+                    guest_qa.set(enabled);
+                    action_msg.set(Some(crate::i18n::t_now("shareCenter.guestQaSaved")));
+                    refresh_settings(wid);
+                }
+                Err(err) => action_error.set(Some(crate::errors::describe_transport(&err))),
+            }
+            busy.set(false);
+        });
+    };
+
+    // 匿名访客每日问题上限（0=不限）；access_level 维持现状不动。
+    let on_guest_cap = move |raw: String| {
+        let wid = wid_signal.get_untracked();
+        let tok = current_token();
+        let Some(cap) = raw.trim().parse::<i32>().ok().filter(|v| *v >= 0) else {
+            action_error.set(Some(i18n.t("shareCenter.guestQaCapInvalid")));
+            return;
+        };
+        if wid.is_empty() || tok.is_empty() || busy.get_untracked() {
+            return;
+        }
+        busy.set(true);
+        action_error.set(None);
+        action_msg.set(None);
+        let level = settings
+            .get_untracked()
+            .map(|s| s.access_level)
+            .unwrap_or_else(|| "public".to_string());
+        leptos::task::spawn_local(async move {
+            let client = BrowserRestClient::new(&poc_api_base(), Some(tok));
+            match client
+                .update_share_settings(&wid, &level, false, Some(cap))
+                .await
+            {
+                Ok(_) => {
+                    action_msg.set(Some(crate::i18n::t_now("shareCenter.guestQaSaved")));
                     refresh_settings(wid);
                 }
                 Err(err) => action_error.set(Some(crate::errors::describe_transport(&err))),
@@ -785,6 +860,26 @@ pub fn WorkspaceSharePage() -> impl IntoView {
                         <span class="share-link-text" data-testid="share-url">
                             {move || if share_url.get().is_empty() { i18n.t("shareCenter.controlBarNoLink") } else { share_url.get() }}
                         </span>
+                    </div>
+
+                    <div class="share-guest-qa">
+                        <label class="share-guest-qa-row">
+                            <input type="checkbox" data-testid="share-guest-qa"
+                                prop:checked=move || settings.get().map(|s| s.access_level == "public").unwrap_or(false)
+                                disabled=move || busy.get() || !share_active.get()
+                                on:change=move |ev| on_guest_qa(event_target_checked(&ev))/>
+                            <span>{move || i18n.t("shareCenter.guestQaLabel")}</span>
+                        </label>
+                        <p class="settings-field-hint">{move || i18n.t("shareCenter.guestQaHint")}</p>
+                        <Show when=move || settings.get().map(|s| s.access_level == "public").unwrap_or(false) && share_active.get()>
+                            <div class="share-guest-qa-row">
+                                <label class="settings-field-label" for="share-guest-cap">{move || i18n.t("shareCenter.guestQaCapLabel")}</label>
+                                <input id="share-guest-cap" type="number" min="0" class="share-input share-guest-cap-input" data-testid="share-guest-cap"
+                                    prop:value=move || settings.get().map(|s| s.anon_question_limit.to_string()).unwrap_or_default()
+                                    disabled=move || busy.get()
+                                    on:change=move |ev| on_guest_cap(event_target_value(&ev))/>
+                            </div>
+                        </Show>
                     </div>
 
                     <div class="share-action-row">

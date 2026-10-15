@@ -11,6 +11,13 @@ pub struct ShareSettings {
     pub access_level: String,
     pub expires_at: Option<String>,
     pub allow_download: bool,
+    /// Daily anonymous visitor question cap; 0 = unlimited. Server default is 10.
+    #[serde(default = "default_anon_question_limit")]
+    pub anon_question_limit: i32,
+}
+
+fn default_anon_question_limit() -> i32 {
+    10
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -336,6 +336,7 @@ impl BrowserRestClient {
         _workspace_id: &str,
         _access_level: &str,
         _allow_download: bool,
+        _anon_question_limit: Option<i32>,
     ) -> Result<contracts::share::ShareSettings, TransportError> {
         self.unavailable()
     }
@@ -1288,12 +1289,16 @@ impl BrowserRestClient {
         workspace_id: &str,
         access_level: &str,
         allow_download: bool,
+        anon_question_limit: Option<i32>,
     ) -> Result<contracts::share::ShareSettings, TransportError> {
-        let body = serde_json::json!({
+        let mut body = serde_json::json!({
             "access_level": access_level,
             "allow_download": allow_download,
-        })
-        .to_string();
+        });
+        if let Some(limit) = anon_question_limit {
+            body["anon_question_limit"] = serde_json::json!(limit);
+        }
+        let body = body.to_string();
         crate::share_api::parse_share_settings(
             &wasm_request::request_bytes(
                 self,

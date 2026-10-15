@@ -14,6 +14,19 @@ pub struct ReleaseEntry {
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
         date: "2026-10-15",
+        group_zh: "分享",
+        group_en: "Sharing",
+        items_zh: &[
+            "分享中心「链接与权限」新增「访客免登录提问」开关：勾选后任何拿到链接的人无需注册即可提问（对应项目公开档），可设每位访客每日问题上限（默认 10，0 为不限）",
+            "修复分享中心「云端 API」页签在宽屏下的表单错位问题",
+        ],
+        items_en: &[
+            "Share center's link tab gains a \"Guest Q&A without sign-in\" toggle: anyone with the link can ask without an account (the workspace's public level), with an optional per-visitor daily cap (default 10, 0 = unlimited)",
+            "Fixed the garbled form layout on the share center's Cloud API tab at wide viewports",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-10-15",
         group_zh: "对比与场景",
         group_en: "Comparisons & scenarios",
         items_zh: &[

@@ -5523,6 +5523,26 @@
     "en": "Share link",
     "zh": "分享链接"
   },
+  "shareCenter.guestQaLabel": {
+    "en": "Guest Q&A without sign-in",
+    "zh": "访客免登录提问"
+  },
+  "shareCenter.guestQaHint": {
+    "en": "When on, anyone with the link can browse and ask without an account; guest questions bill to your plan and wallet.",
+    "zh": "开启后，拿到链接的人无需注册即可浏览并提问；访客问答计入你的套餐与钱包。"
+  },
+  "shareCenter.guestQaCapLabel": {
+    "en": "Per-visitor daily question cap (0 = unlimited)",
+    "zh": "每位访客每日问题上限（0 = 不限）"
+  },
+  "shareCenter.guestQaCapInvalid": {
+    "en": "Cap must be a non-negative integer",
+    "zh": "上限需为非负整数"
+  },
+  "shareCenter.guestQaSaved": {
+    "en": "Guest Q&A settings saved",
+    "zh": "访客问答设置已保存"
+  },
   "shareCenter.shareUrlPlaceholder": {
     "en": "The share link will appear here after it is generated",
     "zh": "生成链接后会显示在这里"

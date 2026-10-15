@@ -459,7 +459,12 @@
 
 /* 分享中心 · API 访问页签 */
 .share-subhead { margin: 1.4rem 0 0.15rem; font-size: var(--font-size-body); font-weight: 500; color: var(--cos-text); }
-.api-create-form { display: grid; gap: 0.5rem; max-width: 26rem; }
+.share-guest-qa { display: flex; flex-direction: column; gap: 0.35rem; }
+.share-guest-qa-row { display: flex; align-items: center; gap: 0.5rem; }
+.share-guest-qa-row .settings-field-label { margin: 0; }
+.share-guest-cap-input { width: 6rem; min-height: 2rem; }
+
+.api-create-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; max-width: 26rem; }
 .api-perm { display: flex; align-items: center; gap: 0.4rem; font-size: var(--font-size-body); color: var(--cos-text); }
 .api-key-list { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
 .api-key-row { justify-content: space-between; }
