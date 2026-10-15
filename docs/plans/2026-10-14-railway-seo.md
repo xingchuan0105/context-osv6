@@ -272,6 +272,12 @@ S4 执行门槛：官方 Registry 发布需要 DNS 验证（用户动作）或 i
 - **已知 bug**：v1.8.x 设备流登录拿不到组织角色（registry issue #1468）；republish/验证组织空间须用 PAT 登录：`mcp-publisher login github --token "$(gh auth token)"`（gh token 自带 read:org）。域名空间 republish 走 `mcp-publisher login http --domain contextlm.top --private-key <hex>`（hex 由 key.pem 提取：`openssl pkey -in key.pem -noout -text | grep -A3 'priv:' | tail -n +2 | tr -d ' :\n'`）。
 - 组织成员可见性：Registry 校验组织空间要求成员身份 public，已把 `xingchuan0105` 在 `contextlm-zy` 的成员身份设为 public。
 
+**S4 分发面落地（2026-10-15）**：
+- **Smithery**：`smithery.ai/servers/contextlm/context-os` 已发布（namespace `contextlm` 已认领）。远端端点经其 gateway `context-os--contextlm.run.tools` 代理；configSchema 要求 `workspaceApiKey`。坑点：扫描器对鉴权端点按 OAuth 探测会卡死——解法是自托管 `/.well-known/mcp/server-card.json`（SEP-1649 静态卡片，web-server 端点，内容镜像 manifest 16 工具，**工具变更时需同步刷新该文件**）。CLI：`npx @smithery/cli`（登录态存于本机）。
+- **skills.sh**：无提交入口——目录靠 `npx skills add` 安装遥测自动收录；`npx skills add contextlm-zy/context-os-skill --list` 已验证仓内 `skills/context-os/SKILL.md` 可解析。收录随真实安装出现。
+- **PulseMCP**：提交暂停（管线重构公告），恢复后自动从官方 Registry 拉取——已覆盖，无需动作。
+- **Anthropic Connectors 目录**：表单审核制（周期长），需提交方主体信息——待用户决定是否发起。
+
 依赖与边界：S0 为 IA + 前端小刀（`/` 扩写、新增族路由沿用 docs-as-code 管线）；S1–S3 为内容+小刀工程（新增=md 文件+清单一行）；S2 的 skill 仓为独立公共仓库（非本仓产物）；S3 manifest 需后端小刀；部署走 `scripts/deploy-frontend.sh`，nginx 变更需用户批准；S5 含人工录制（I1/D2）。D-a/D-c 获批前不动工。
 
 ## 7. 与既有计划的关系
