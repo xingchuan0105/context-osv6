@@ -272,7 +272,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("integrations/mcp"),
-        en: None,
+        en: en!("integrations/mcp"),
     },
     DocEntry {
         id: "integrations-cursor",
@@ -283,7 +283,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("integrations/cursor"),
-        en: None,
+        en: en!("integrations/cursor"),
     },
     DocEntry {
         id: "integrations-claude",
@@ -294,7 +294,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("integrations/claude-desktop"),
-        en: None,
+        en: en!("integrations/claude-desktop"),
     },
     DocEntry {
         id: "integrations-trae",
@@ -305,7 +305,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("integrations/trae"),
-        en: None,
+        en: en!("integrations/trae"),
     },
     DocEntry {
         id: "integrations-workbuddy",
@@ -316,7 +316,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("integrations/workbuddy"),
-        en: None,
+        en: en!("integrations/workbuddy"),
     },
     DocEntry {
         id: "integrations-cherry-studio",
@@ -327,7 +327,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("integrations/cherry-studio"),
-        en: None,
+        en: en!("integrations/cherry-studio"),
     },
     DocEntry {
         id: "integrations-chatwise",
@@ -338,7 +338,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("integrations/chatwise"),
-        en: None,
+        en: en!("integrations/chatwise"),
     },
     DocEntry {
         id: "integrations-lingma",
@@ -349,7 +349,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("integrations/lingma"),
-        en: None,
+        en: en!("integrations/lingma"),
     },
     DocEntry {
         id: "integrations-kimi-code",
@@ -360,7 +360,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("integrations/kimi-code"),
-        en: None,
+        en: en!("integrations/kimi-code"),
     },
     DocEntry {
         id: "integrations-minimax-code",
@@ -371,7 +371,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("integrations/minimax-code"),
-        en: None,
+        en: en!("integrations/minimax-code"),
     },
     DocEntry {
         id: "integrations-qwen-code",
@@ -382,7 +382,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("integrations/qwen-code"),
-        en: None,
+        en: en!("integrations/qwen-code"),
     },
     DocEntry {
         id: "integrations-zcode",
@@ -393,7 +393,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("integrations/zcode"),
-        en: None,
+        en: en!("integrations/zcode"),
     },
     DocEntry {
         id: "integrations-deepseek-harness",
@@ -404,7 +404,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("integrations/deepseek-harness"),
-        en: None,
+        en: en!("integrations/deepseek-harness"),
     },
     // ---- 套餐与计费 ----
     DocEntry {
@@ -517,7 +517,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("compare/retrieval-paradigms"),
-        en: None,
+        en: en!("compare/retrieval-paradigms"),
     },
     DocEntry {
         id: "compare-notion-ai",
@@ -528,7 +528,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("compare/notion-ai"),
-        en: None,
+        en: en!("compare/notion-ai"),
     },
     DocEntry {
         id: "compare-notebooklm",
@@ -539,7 +539,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("compare/notebooklm"),
-        en: None,
+        en: en!("compare/notebooklm"),
     },
     DocEntry {
         id: "compare-ima",
@@ -550,7 +550,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("compare/ima"),
-        en: None,
+        en: en!("compare/ima"),
     },
     DocEntry {
         id: "compare-obsidian-ai",
@@ -561,7 +561,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("compare/obsidian-ai"),
-        en: None,
+        en: en!("compare/obsidian-ai"),
     },
     DocEntry {
         id: "scenarios-index",
@@ -583,7 +583,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("scenarios/paper-library"),
-        en: None,
+        en: en!("scenarios/paper-library"),
     },
     DocEntry {
         id: "scenarios-public-kb-qa",
@@ -594,7 +594,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("scenarios/public-kb-qa"),
-        en: None,
+        en: en!("scenarios/public-kb-qa"),
     },
     DocEntry {
         id: "scenarios-agent-kb",
@@ -605,7 +605,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("scenarios/agent-kb"),
-        en: None,
+        en: en!("scenarios/agent-kb"),
     },
     DocEntry {
         id: "release-notes",
