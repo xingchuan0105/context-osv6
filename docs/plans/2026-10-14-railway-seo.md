@@ -280,7 +280,7 @@ S4 执行门槛：官方 Registry 发布需要 DNS 验证（用户动作）或 i
 
 **S5 进度（2026-10-15）**：en 覆盖达标——agent 面 21 篇全部翻译并注册 `DOCS.en`（13 integrations + 5 compare + 3 scenarios），en 条目 6→27；译文约定：frontmatter 带 `translated_from`、内链写 canonical 路径由渲染器加 `/en`。首份月度基线归档 `geo-seo-briefs/gsc-directory-baseline-2026-10.md`：I4 已跑（GEOHub diagnose 两批，内容页 Struct/Extr 100；`/shared/kb/:token` 的 warning 属 JS 应用壳设计内）；I2 机器面已验（manifest/server-card/initialize 行为正确）；I1/I2(b)/I3 的会话采样与 GSC 导出为用户动作。en 译文随 rev `f4a4d44b` 已部署，`/en/integrations/*`、`/en/compare/*`、`/en/scenarios/*` 抽检 200；rev `dffbac47` 补 `TechArticle` JSON-LD（dateModified/publisher，对 Freshness 52 缺口）并修 `rewrite_links_en` 漏 `/compare`、`/scenarios` 导致 en 内链跳 zh 的问题。
 
-**S5 追加（2026-10-15 晚）**：集成页第三批 zh+en 上线（rev `eabf4c9d`）——Claude Code / Windsurf / Cline / Codex CLI / Gemini CLI，客户端配置格式均以官方文档现查为准（Cline `streamableHttp` 驼峰必填、Windsurf 用 `serverUrl`、Codex `bearer_token_env_var`）。同日发现并修复远端 nginx 遗留静态 `/llms.txt` 规则——该文件此前为手工旧版，未含 S2 之后全部新页；`ONLY_NGINX=1 NGINX_CONFS=app-contextlm.conf` 同步后恢复清单驱动生成（68 条目）。
+**S5 追加（2026-10-15 晚）**：集成页第三批 zh+en 上线（rev `eabf4c9d`）——Claude Code / Windsurf / Cline / Codex CLI / Gemini CLI，客户端配置格式均以官方文档现查为准（Cline `streamableHttp` 驼峰必填、Windsurf 用 `serverUrl`、Codex `bearer_token_env_var`）。同日发现并修复远端 nginx 遗留静态 `/llms.txt` 规则——该文件此前为手工旧版，未含 S2 之后全部新页；`ONLY_NGINX=1 NGINX_CONFS=app-contextlm.conf` 同步后恢复清单驱动生成（68 条目）。en 覆盖随后收官（rev `0a804f9f`）：剩余 14 篇用户文档（getting-started/chat/projects/sharing/billing/troubleshooting）全部译出，46 个文章条目 en 覆盖 100%。
 
 依赖与边界：S0 为 IA + 前端小刀（`/` 扩写、新增族路由沿用 docs-as-code 管线）；S1–S3 为内容+小刀工程（新增=md 文件+清单一行）；S2 的 skill 仓为独立公共仓库（非本仓产物）；S3 manifest 需后端小刀；部署走 `scripts/deploy-frontend.sh`，nginx 变更需用户批准；S5 含人工录制（I1/D2）。D-a/D-c 获批前不动工。
 
