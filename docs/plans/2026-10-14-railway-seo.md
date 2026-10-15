@@ -265,6 +265,13 @@ S4 执行门槛：官方 Registry 发布需要 DNS 验证（用户动作）或 i
 
 **S4 进度（2026-10-15）**：命名空间裁决已落——建公共 GitHub 组织 `contextlm`（同时解 Q4 skill 仓归属），Registry 发布用 `top.contextlm/context-os` 域名空间（DNS TXT 验证），`io.github.contextlm` 备用身份；`server.json` 已备在仓根，待组织创建与 DNS 记录后跑 `mcp-publisher`。
 
+**S4 Registry 已发布（2026-10-15）**：`top.contextlm/context-os` v1.0.0 已上架 registry.modelcontextprotocol.io（`GET /v0/servers?search=contextlm` 可检索）。执行实录：
+- 域名验证走 HTTP challenge 而非 DNS：`contextlm.top/.well-known/mcp-registry-auth`（文件在 `~/context-os-landing/public/.well-known/`，landing 仓已提交），签名密钥对 `~/.config/mcp-publisher/key.pem`（ed25519，勿泄露、勿删除——republish/更新版本时复用）。
+- GitHub 组织实为 `contextlm-zy`（`xingchuan0105` 是 admin）；skill 仓已推 `github.com/contextlm-zy/context-os-skill`，本机发布副本在 `~/repos/context-os-skill`（源文件仍在 `packages/context-os-skill/`，后续同步用 rsync 到副本仓再 push）。
+- **Registry 限制**：remote URL 全局唯一，`api/v1/mcp` 端点只能挂一个命名空间——`top.contextlm/context-os` 为 canonical 条目，`io.github.*` 组织空间放弃发布（同名点无法并存）。
+- **已知 bug**：v1.8.x 设备流登录拿不到组织角色（registry issue #1468）；republish/验证组织空间须用 PAT 登录：`mcp-publisher login github --token "$(gh auth token)"`（gh token 自带 read:org）。域名空间 republish 走 `mcp-publisher login http --domain contextlm.top --private-key <hex>`（hex 由 key.pem 提取：`openssl pkey -in key.pem -noout -text | grep -A3 'priv:' | tail -n +2 | tr -d ' :\n'`）。
+- 组织成员可见性：Registry 校验组织空间要求成员身份 public，已把 `xingchuan0105` 在 `contextlm-zy` 的成员身份设为 public。
+
 依赖与边界：S0 为 IA + 前端小刀（`/` 扩写、新增族路由沿用 docs-as-code 管线）；S1–S3 为内容+小刀工程（新增=md 文件+清单一行）；S2 的 skill 仓为独立公共仓库（非本仓产物）；S3 manifest 需后端小刀；部署走 `scripts/deploy-frontend.sh`，nginx 变更需用户批准；S5 含人工录制（I1/D2）。D-a/D-c 获批前不动工。
 
 ## 7. 与既有计划的关系
