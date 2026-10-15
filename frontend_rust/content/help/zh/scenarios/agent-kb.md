@@ -18,7 +18,7 @@ Cursor / Claude / 各模型厂 harness 里的 agent 要读你的一份知识库�
 
 ## 现场试试
 
-- 官方公开示例库（Ontology 教学/工程实践语料）：[打开并现场提问](https://app.contextlm.top/shared/kb/93464e20-56e2-4fec-aa80-ef8a234d52c9)
+- 官方公开示例库（Ontology 教学/工程实践语料）：[打开并现场提问](https://app.contextlm.top/shared/kb/6a2d1cb1-61a5-48ee-b072-5d71a3ff771f)
 - 发现端点：`GET /api/v1/mcp/manifest`（匿名可读的工具目录与凭证范围）
 
 ## 适合与否
