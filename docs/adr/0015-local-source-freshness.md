@@ -45,7 +45,7 @@ VOC 调研确认「库内容过期不更新」是知识库产品的多源高频�
    - **racy-clean**（git 同款规则）：文件 mtime ≥ last_scan_ts 的进待定名单，下次查询强制 sha 复核一次。
    - **mtime 回拨**（`touch -d`、tar 还原时间戳）stat 层会漏：缓解为低频后台全量 sha 巡检 + 手动 reindex 兜底；残留窗口可接受，不为其加重运行时成本。
 
-7. **内容寻址认块**。facet/chunk 复用键从 (body_offset, body_len, text_sha256) 降为 **text_sha256**（body_len 作一致性校验）：偏移是坐标不是身份。中间插入编辑只重判文字真变的 chunk，未变块跨位置复用旧判定——「增量编译」方名实相符。
+7. **文档级重编译，不做跨次块级复用**。脏文档整篇重切重判（`replace_document_index`/`replace_document_facets` 本即全量替换语义），一次编辑不管改几个字都全量重来。理由：编辑频率是人手级别的（一天几次到几十次），单文档全量 Jev 成本可接受，换来语义绝对简单——不存在「哪块变了」的判定边界问题。既有 (offset, len, sha256) 复用键保留不动，仅服务未变更文档的重跑场景；sha256 在本机制中只用于文件级脏检（mtime 变内容未变 → 免重编），不参与块身份。
 
 8. **复用既有任务通道**。脏文档走 `ReindexDocument` + `ReindexReason::DriftDetected`（枚举已定义未接线，本 ADR 启用）；删除走既有 cleanup 级联（清索引/facet）；重编译沿用 `replace_document_index` / `replace_document_facets` 替换语义。
 
@@ -62,8 +62,8 @@ VOC 调研确认「库内容过期不更新」是知识库产品的多源高频�
 ## Consequences
 
 - **待建**：文档→本地路径绑定字段（含目录绑定）、指纹元组存储、查询入口 stat 脏检（置于 `workspace.rag_query`/检索路径前段）、摘除式过期状态面、readdir 增删检测、后台 sha 巡检（低优先级）。
-- **待改**：复用键去 offset 化（`facet_reuse_candidates_impl` 及调用方）；`ReindexReason::DriftDetected` 接线。
-- **开放验证项**：chunker 边界策略未核实——若为定长窗口，中间插入导致后续块内容错位、sha256 全变，内容寻址也救不回复用率；需确认切块为结构边界感知（标题/段落/section），否则需先改 chunker 或接受编辑点下游全量重判。
+- **待改**：`ReindexReason::DriftDetected` 接线；文档级重编译复用现有 `reindex_document` 路径，无块级改动。
+- ~~开放验证项~~（已随文档级粒度消解）：chunker 边界策略无需核实——整篇重编译下切块策略不影响正确性与成本结构。
 - **首次变更后的首个查询变慢**（触发重编译），语义为「慢一点但必然正确」；此后正常。
 - **摘除窗口**：大文档重编译期间检索缺席——优先选正确性而非可用性；窗口时长 = 单文档编译时延。
 - **云端收益**：「删除即清出检索面」可对 NotebookLM「删了还在答」形成可写差异点（级联清理已存在）。
