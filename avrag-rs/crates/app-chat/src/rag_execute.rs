@@ -41,7 +41,7 @@ impl ChatContext {
     /// Empty only when auth carries no workspace scope (scope is then unenforced
     /// upstream). A missing/errored document store fails closed instead of
     /// degrading to an unenforced empty scope.
-    async fn workspace_doc_scope(&self) -> Result<Vec<String>, AppError> {
+    pub(crate) async fn workspace_doc_scope(&self) -> Result<Vec<String>, AppError> {
         let Some(workspace_id) = self.auth.workspace_id() else {
             return Ok(Vec::new());
         };
