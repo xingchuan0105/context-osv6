@@ -1410,12 +1410,16 @@ pub fn ChatPage(
                         !live_render.get().cards.is_empty()
                             && !model.with(|m| matches!(m.live_turn().status, TurnStatus::Done))
                     }>
-                        <section
+                        <details
                             class="chat-citations"
-                            aria-label=move || i18n.t("chat.citationsLabel")
                             data-testid="citations-region"
                         >
-                            <h2>{move || i18n.t("chat.citationsLabel")}</h2>
+                            <summary>
+                                {move || {
+                                    let n = live_render.get().cards.len();
+                                    format!("{} · {}", i18n.t("chat.citationsLabel"), n)
+                                }}
+                            </summary>
                             <ul class="chat-cite-cards">
                                 <For
                                     each=move || live_render.get().cards
@@ -1423,7 +1427,7 @@ pub fn ChatPage(
                                     children=move |card| source_card_view(card, active_cite, Some(open_source))
                                 />
                             </ul>
-                        </section>
+                        </details>
                     </Show>
 
                 </section>
@@ -1963,13 +1967,21 @@ fn message_view(
             })}
             {notice_view(message.degrade_reasons.clone(), message.guarded)}
             {web_sources_button(message.citations.clone(), web_sources_open)}
-            {(!cards.is_empty()).then(|| view! {
-                <ul class="chat-cite-cards chat-message-citations">
-                    {cards
-                        .into_iter()
-                        .map(|card| source_card_view(card, active_cite, open_source))
-                        .collect::<Vec<_>>()}
-                </ul>
+            {(!cards.is_empty()).then(|| {
+                let n = cards.len();
+                view! {
+                    <details class="chat-citations-fold">
+                        <summary>
+                            {format!("{} · {}", i18n.t("chat.citationsLabel"), n)}
+                        </summary>
+                        <ul class="chat-cite-cards chat-message-citations">
+                            {cards
+                                .into_iter()
+                                .map(|card| source_card_view(card, active_cite, open_source))
+                                .collect::<Vec<_>>()}
+                        </ul>
+                    </details>
+                }
             })}
             {(message.role == MessageRole::Assistant && message.resume_state.is_some()).then(|| {
                 let this_id = message.id.clone();
@@ -2239,12 +2251,12 @@ fn on_citation_chip_click(
 fn notice_view(reasons: Vec<String>, guarded: bool) -> impl IntoView {
     let i18n = use_i18n();
     let joined = reasons.join(" · ");
+    // 纯 degrade reasons（「检索观察 · 命中 N 份」类）是内部行话，两个界面
+    // 都不展示；只保留护栏处理这类用户可理解的告知。
     let body = if guarded && !reasons.is_empty() {
         i18n.tf("chat.guardedWithReasons", &[("reasons", joined.as_str())])
     } else if guarded {
         i18n.t("chat.guarded")
-    } else if !reasons.is_empty() {
-        i18n.tf("chat.degradeReasons", &[("reasons", joined.as_str())])
     } else {
         String::new()
     };

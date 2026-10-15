@@ -27,7 +27,7 @@ pub fn ChatComposer(
 ) -> impl IntoView {
     let i18n = use_i18n();
     let composer_ref = NodeRef::<leptos::html::Textarea>::new();
-    let composer_height = RwSignal::new(72_i32);
+    let composer_height = RwSignal::new(44_i32);
     let composing = RwSignal::new(false);
     let input_initialized = RwSignal::new(false);
     let send_disabled = Signal::derive(move || locked.get() || value.get().trim().is_empty());
@@ -92,7 +92,7 @@ pub fn ChatComposer(
                 id="chat-composer-input"
                 data-testid="composer-input"
                 node_ref=composer_ref
-                rows=2
+                rows=1
                 aria-describedby="chat-composer-hint"
                 placeholder=move || i18n.t("chat.composerPlaceholder")
                 on:input=move |ev| value.set(event_target_value(&ev))
@@ -176,9 +176,9 @@ fn autosize_composer(
         let html: &web_sys::HtmlElement = &area;
         let _ = html.style().set_property("height", "auto");
         let height = if area.value().is_empty() {
-            72
+            44
         } else {
-            html.scroll_height().clamp(72, 240)
+            html.scroll_height().clamp(44, 240)
         };
         composer_height.set(height);
         let _ = html.style().set_property("height", &format!("{height}px"));
