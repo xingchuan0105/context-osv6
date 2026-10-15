@@ -231,22 +231,24 @@ pub fn ChatPage(
         }
     });
 
-    Effect::new(move |_| {
-        let streaming = model.with(|m| matches!(m.live_turn().status, TurnStatus::Streaming));
-        if !streaming {
-            return;
+    // 常驻秒表：发送时清零、流式期间每秒累计。不能挂在「status ==
+    // Streaming」的 effect 上——每个 SSE 事件都重写 status，effect 反复
+    // 触发会把计时器重置回 0（表现为计时一直在刷新而不是累计）。
+    #[cfg(target_arch = "wasm32")]
+    {
+        if let Ok(handle) = set_interval_with_handle(
+            move || {
+                if model.with_untracked(|m| {
+                    matches!(m.live_turn().status, TurnStatus::Streaming)
+                }) {
+                    elapsed_secs.update(|n| *n = n.saturating_add(1));
+                }
+            },
+            std::time::Duration::from_secs(1),
+        ) {
+            on_cleanup(move || handle.clear());
         }
-        elapsed_secs.set(0);
-        #[cfg(target_arch = "wasm32")]
-        {
-            if let Ok(handle) = set_interval_with_handle(
-                move || elapsed_secs.update(|n| *n = n.saturating_add(1)),
-                std::time::Duration::from_secs(1),
-            ) {
-                on_cleanup(move || handle.clear());
-            }
-        }
-    });
+    }
 
     Effect::new(move |_| {
         let _chars = model.with(|m| m.live_turn().answer_text.len());
@@ -2466,6 +2468,7 @@ fn spawn_chat_stream(
     ws_gen: Option<RwSignal<u64>>,
     elapsed_secs: RwSignal<u32>,
 ) {
+    elapsed_secs.set(0);
     leptos::task::spawn_local(async move {
         let is_shared = turn.request.source_type.as_deref() == Some("share");
         let client = ChatClient::new(BrowserHttpTransport::new(&poc_api_base(), token.clone()));
@@ -2475,6 +2478,16 @@ fn spawn_chat_stream(
                 while let Some(item) = stream.next().await {
                     match item {
                         Ok(event) => {
+                            // 分享面不透出逐 token 推理：活动步骤已提供过程感，
+                            // 细粒度 CoT 文本只留给 owner 工作台。
+                            if is_shared
+                                && matches!(
+                                    event,
+                                    contracts::chat::ChatEvent::ReasoningSummaryDelta { .. }
+                                )
+                            {
+                                continue;
+                            }
                             let accepted = model.write().on_event(scope, event);
                             if accepted {
                                 // Done 落定后把本轮耗时写到刚追加的助手消息上，
