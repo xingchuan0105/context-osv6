@@ -57,7 +57,8 @@
 .shared-kb-shell {
     display: flex;
     flex-direction: column;
-    height: 100vh;
+    flex: 1;
+    min-height: 0;
     overflow: hidden;
     background: var(--cos-bg);
 }
@@ -212,6 +213,12 @@
     display: flex;
     flex-direction: column;
 }
+
+.shared-turnstile-slot {
+    margin-top: auto;
+    padding-top: 0.75rem;
+}
+
 
 .shared-kb-error-box {
     max-width: 480px;

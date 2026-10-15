@@ -1183,7 +1183,9 @@ pub fn ChatPage(
             </Show>
             <main
                 class=move || {
-                    if model.with(|m| m.manager().active.messages.is_empty()) && !history_loading.get()
+                    if model.with(|m| m.manager().active.messages.is_empty())
+                        && !history_loading.get()
+                        && !is_shared
                     {
                         "chat-canvas is-hero"
                     } else {
@@ -1202,7 +1204,9 @@ pub fn ChatPage(
                     on:scroll=move |_| on_transcript_scroll(transcript_ref, follow_bottom, far_from_bottom, last_scroll_top)
                 >
                     <Show when=move || {
-                        model.with(|m| m.manager().active.messages.is_empty()) && !history_loading.get()
+                        model.with(|m| m.manager().active.messages.is_empty())
+                            && !history_loading.get()
+                            && !is_shared
                     }>
                         <div class="chat-hero" data-testid="chat-hero">
                             <p class="chat-hero-title">{move || {

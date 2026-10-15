@@ -10,7 +10,11 @@
 .share-categories .settings-content { max-width: none; }
 .public-layout { min-height: 100dvh; display: flex; flex-direction: column; }
 .public-layout-content { flex: 1; min-width: 0; }
-.public-layout .shared-kb-shell { min-height: calc(100dvh - 52px); }
+/* 分享工作区页：页面锁视口高，由 shared-kb-shell 经 flex 填充剩余高度；
+   营销页头放宽到视口边距，使 logo 与会话/资料列左缘对齐。 */
+.public-layout:has(.shared-kb-shell) { height: 100dvh; min-height: 0; }
+.public-layout:has(.shared-kb-shell) .public-layout-content { display: flex; flex-direction: column; min-height: 0; }
+.public-layout:has(.shared-kb-shell) .mkt-chrome-inner { max-width: none; }
 .public-layout .shared-user-shell { max-width: 1120px; }
 .share-categories .share-log-item { flex-wrap: wrap; gap: 8px; overflow-wrap: anywhere; }
 .public-layout .auth-shell { min-height: calc(100dvh - 52px); }

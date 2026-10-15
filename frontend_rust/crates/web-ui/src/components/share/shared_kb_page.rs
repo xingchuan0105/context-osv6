@@ -182,16 +182,13 @@ pub fn SharedKbPage() -> impl IntoView {
                                             }
                                         }).collect::<Vec<_>>()}
                                     </ul>
+                                    <div class="shared-turnstile-slot">
+                                        <super::turnstile::Turnstile challenge=challenge/>
+                                    </div>
                                 </aside>
 
                                 <div class="shared-kb-chat">
-                                    <super::turnstile::Turnstile challenge=challenge/>
                                     <ChatPage
-                                        hero_title=Signal::derive(move || {
-                                            payload.get()
-                                                .map(|p| i18n.tf("sharedPublic.askKbTitle", &[("name", p.knowledge_base.title.as_str())]))
-                                                .unwrap_or_default()
-                                        })
                                         composer_draft=composer_draft
                                         share_challenge=challenge
                                         knowledge_scope=Signal::derive(move || payload.get().map(|p| p.sources.into_iter().filter(|s| s.status == "completed").map(|s| s.id).collect::<Vec<_>>()).unwrap_or_default())
