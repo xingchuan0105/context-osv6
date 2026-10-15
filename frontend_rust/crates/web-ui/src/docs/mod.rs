@@ -125,7 +125,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("getting-started/overview"),
-        en: None,
+        en: en!("getting-started/overview"),
     },
     DocEntry {
         id: "quickstart",
@@ -147,7 +147,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("getting-started/chat-vs-project"),
-        en: None,
+        en: en!("getting-started/chat-vs-project"),
     },
     // ---- 对话 ----
     DocEntry {
@@ -159,7 +159,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("chat/attachments"),
-        en: None,
+        en: en!("chat/attachments"),
     },
     DocEntry {
         id: "citations",
@@ -170,7 +170,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("chat/citations"),
-        en: None,
+        en: en!("chat/citations"),
     },
     DocEntry {
         id: "prompting",
@@ -181,7 +181,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("chat/prompting"),
-        en: None,
+        en: en!("chat/prompting"),
     },
     // ---- 项目与资料 ----
     DocEntry {
@@ -193,7 +193,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("projects/upload"),
-        en: None,
+        en: en!("projects/upload"),
     },
     DocEntry {
         id: "organize",
@@ -204,7 +204,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("projects/organize"),
-        en: None,
+        en: en!("projects/organize"),
     },
     // ---- 分享 ----
     DocEntry {
@@ -216,7 +216,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("sharing/owner-pays"),
-        en: None,
+        en: en!("sharing/owner-pays"),
     },
     // ---- 接入与 API ----
     DocEntry {
@@ -471,7 +471,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("billing/how-billing-works"),
-        en: None,
+        en: en!("billing/how-billing-works"),
     },
     DocEntry {
         id: "usage",
@@ -482,7 +482,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("billing/usage"),
-        en: None,
+        en: en!("billing/usage"),
     },
     // ---- 故障排查 ----
     DocEntry {
@@ -494,7 +494,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("troubleshooting/source-failed"),
-        en: None,
+        en: en!("troubleshooting/source-failed"),
     },
     DocEntry {
         id: "no-evidence",
@@ -505,7 +505,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("troubleshooting/no-evidence"),
-        en: None,
+        en: en!("troubleshooting/no-evidence"),
     },
     DocEntry {
         id: "blocked",
@@ -516,7 +516,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("troubleshooting/blocked"),
-        en: None,
+        en: en!("troubleshooting/blocked"),
     },
     DocEntry {
         id: "balance",
@@ -527,7 +527,7 @@ pub const DOCS: &[DocEntry] = &[
         kind: DocKind::Article,
         title_key: "",
         zh: zh!("troubleshooting/balance"),
-        en: None,
+        en: en!("troubleshooting/balance"),
     },
     // ---- 参考 ----
     DocEntry {
