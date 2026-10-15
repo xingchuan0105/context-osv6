@@ -1,0 +1,19 @@
+{
+  "subject": "Context OS / app.contextlm.top agent-facing discovery surface (S5)",
+  "scope": "site",
+  "evidence": [],
+  "locale": "zh-CN",
+  "audience": "AI agents and technical evaluators wiring an external knowledge base to Cursor/Claude/vendor harnesses",
+  "goals": [
+    "Verify machine-readable discovery surface is live (manifest, server card, sitemap)",
+    "Check answer-readiness of comparison, scenario, integration, and quickstart pages",
+    "Confirm the public demo share page loads and exposes Q&A affordance"
+  ],
+  "target_urls": [
+    "https://app.contextlm.top/",
+    "https://app.contextlm.top/compare",
+    "https://app.contextlm.top/compare/retrieval-paradigms",
+    "https://app.contextlm.top/scenarios",
+    "https://app.contextlm.top/integrations"
+  ]
+}
