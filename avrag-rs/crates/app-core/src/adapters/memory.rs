@@ -843,6 +843,83 @@ impl DocumentStorePort for MemoryDocumentStore {
         })
     }
 
+    async fn list_local_source_bindings(
+        &self,
+        auth: &AuthContext,
+        workspace_id: Uuid,
+    ) -> Result<Vec<crate::domain_rows::LocalSourceBinding>, AppError> {
+        let state = self.state.read().await;
+        let workspace_id = workspace_id.to_string();
+        Ok(state
+            .local_sources
+            .values()
+            .filter(|binding| org_matches(auth, &binding.owner_user_id))
+            .filter(|binding| {
+                state.workspace_document_bindings.iter().any(|row| {
+                    row.artifact_id == binding.document_id && row.workspace_id == workspace_id
+                })
+            })
+            .filter(|binding| {
+                state
+                    .documents
+                    .get(&binding.document_id)
+                    .map(|stored| !is_deleting_or_deleted(&stored.document.status))
+                    .unwrap_or(false)
+            })
+            .cloned()
+            .collect())
+    }
+
+    async fn upsert_local_source_binding(
+        &self,
+        auth: &AuthContext,
+        binding: &crate::domain_rows::LocalSourceBinding,
+    ) -> Result<(), AppError> {
+        let mut binding = binding.clone();
+        if binding.owner_user_id.is_empty() {
+            binding.owner_user_id = current_owner_user_id(auth);
+        }
+        let mut state = self.state.write().await;
+        state
+            .local_sources
+            .insert(binding.document_id.clone(), binding);
+        Ok(())
+    }
+
+    async fn update_local_source_fingerprint(
+        &self,
+        auth: &AuthContext,
+        document_id: Uuid,
+        mtime_ns: i64,
+        size_bytes: i64,
+        sha256_hex: Option<&str>,
+        scanned_at_ns: i64,
+    ) -> Result<bool, AppError> {
+        let mut state = self.state.write().await;
+        let key = document_id.to_string();
+        let Some(binding) = state.local_sources.get_mut(&key) else {
+            return Ok(false);
+        };
+        if !org_matches(auth, &binding.owner_user_id) {
+            return Ok(false);
+        }
+        binding.mtime_ns = mtime_ns;
+        binding.size_bytes = size_bytes;
+        binding.sha256_hex = sha256_hex.map(|value| value.to_string());
+        binding.last_scan_ns = scanned_at_ns;
+        Ok(true)
+    }
+
+    async fn delete_local_source_binding(
+        &self,
+        _auth: &AuthContext,
+        document_id: Uuid,
+    ) -> Result<(), AppError> {
+        let mut state = self.state.write().await;
+        state.local_sources.remove(&document_id.to_string());
+        Ok(())
+    }
+
     async fn enqueue_ingestion_task(&self, _task: &IngestionTask) -> Result<bool, AppError> {
         Ok(false)
     }

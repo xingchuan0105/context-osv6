@@ -8,7 +8,8 @@ use uuid::Uuid;
 
 use crate::domain_rows::{
     DocumentDeletionOutcome, DocumentFacetLabelRow, DocumentScopeState, DocumentTaskSeed,
-    DocumentUploadMutationOutcome, DocumentUploadQueueOutcome, WorkspaceBindingVersion,
+    DocumentUploadMutationOutcome, DocumentUploadQueueOutcome, LocalSourceBinding,
+    WorkspaceBindingVersion,
 };
 
 #[async_trait]
@@ -216,6 +217,40 @@ pub trait DocumentStorePort: Send + Sync {
         cursor: Option<&str>,
         limit: usize,
     ) -> Result<ParsedPreviewResponse, AppError>;
+
+    /// ADR-0015: local-path bindings of a workspace's documents (empty when the
+    /// workspace binds no local files — the reconcile fast bail).
+    async fn list_local_source_bindings(
+        &self,
+        auth: &AuthContext,
+        workspace_id: Uuid,
+    ) -> Result<Vec<LocalSourceBinding>, AppError>;
+
+    /// Insert or replace the binding + fingerprint for a bound document.
+    async fn upsert_local_source_binding(
+        &self,
+        auth: &AuthContext,
+        binding: &LocalSourceBinding,
+    ) -> Result<(), AppError>;
+
+    /// Refresh the stored fingerprint after a scan verdict (touch-only drift,
+    /// racy-clean confirm, or post-recompile). Bumps `last_scan_ns`.
+    async fn update_local_source_fingerprint(
+        &self,
+        auth: &AuthContext,
+        document_id: Uuid,
+        mtime_ns: i64,
+        size_bytes: i64,
+        sha256_hex: Option<&str>,
+        scanned_at_ns: i64,
+    ) -> Result<bool, AppError>;
+
+    /// Drop the binding when the source file is gone (document tombstoned).
+    async fn delete_local_source_binding(
+        &self,
+        auth: &AuthContext,
+        document_id: Uuid,
+    ) -> Result<(), AppError>;
 
     async fn enqueue_ingestion_task(&self, task: &IngestionTask) -> Result<bool, AppError>;
 

@@ -4,6 +4,7 @@ mod documents;
 mod grouping;
 mod helpers;
 mod ingest;
+mod local_sources;
 mod workspaces;
 mod url_fetch;
 mod url_imports;

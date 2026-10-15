@@ -193,6 +193,21 @@ fn ingest_tools() -> Vec<Value> {
             }
         }),
         json!({
+            "name": "workspace.add_local_source",
+            "description": "Bind a local file to a workspace: the server reads the path, snapshots it, indexes it, and keeps the document fresh — later edits are recompiled at the next query, deletions removed (ADR-0015). Local/self-hosted deployments only (AVRAG_LOCAL_SOURCES_ENABLED).",
+            "inputSchema": {
+                "type": "object",
+                "required": ["workspace_id", "path"],
+                "properties": {
+                    "workspace_id": workspace_id_property(),
+                    "path": {
+                        "type": "string",
+                        "description": "Absolute or resolvable path to a regular file on the API host."
+                    }
+                }
+            }
+        }),
+        json!({
             "name": "workspace.list_sources",
             "description": "List indexed sources in a workspace.",
             "inputSchema": {
@@ -259,8 +274,19 @@ fn query_tools() -> Vec<Value> {
     ]
 }
 
+/// tools/list payload for this deployment — local-only tools are hidden when
+/// the feature flag is off; dispatch hard-gates them regardless.
+pub(crate) fn mcp_tools_for(state: &app_bootstrap::AppState) -> Vec<Value> {
+    let mut tools = mcp_all_tools();
+    if !state.documents().local_sources_enabled() {
+        tools.retain(|tool| tool["name"].as_str() != Some("workspace.add_local_source"));
+    }
+    tools
+}
+
 /// Public agent-facing capability manifest (GET /api/v1/mcp/manifest).
-/// Derived from this catalog — the tool list can never drift from tools/list.
+/// Derived from the static catalog (all tools, including flagged-off ones —
+/// tools/list is the per-deployment subset via `mcp_tools_for`).
 /// `auth_scope` mirrors the runtime guard in mcp/tools/* (auth_guard.rs):
 /// workspace API key → workspace.*; org credential → account.*; user session → share/quota.
 pub(crate) fn mcp_manifest() -> Value {
@@ -335,7 +361,8 @@ pub(crate) fn operation_guide_mode_for_tool(tool_name: &str) -> Option<&'static 
         "workspace.create_upload"
         | "workspace.complete_upload"
         | "workspace.document_status"
-        | "workspace.add_url_source" => Some("index"),
+        | "workspace.add_url_source"
+        | "workspace.add_local_source" => Some("index"),
         "workspace.list_sources" => Some("query"),
         "account.create_workspace" | "account.list_workspaces" => Some("workspace.create"),
         "workspace.share_create_link"

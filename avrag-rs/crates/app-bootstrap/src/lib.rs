@@ -247,7 +247,8 @@ pub fn new_memory(config: AppConfig) -> AppBootstrapResult {
             config.quick_chat_llm.model.clone(),
         );
     let admin = AdminContext::new();
-    let documents = DocumentContext::new();
+    let documents =
+        DocumentContext::new().with_local_sources_enabled(config.enable_local_sources);
     let analytics = AnalyticsServiceCtx::new(None);
     let chat = build_chat_context(
         &auth,
@@ -419,7 +420,8 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
         // + ingest task via the same ports the upload finalize path uses.
         let stage_port: Arc<dyn avrag_rag_core_ports::StageDocumentPort> =
             Arc::new(RuntimeStageDocumentPort {
-                documents: DocumentContext::new(),
+                documents: DocumentContext::new()
+                    .with_local_sources_enabled(config.enable_local_sources),
                 store: Arc::new(PgDocumentStoreAdapter::new(pg_repo.clone())),
                 objects: Arc::new(ObjectStorePortAdapter::new(
                     object_store_handle.clone(),
@@ -545,7 +547,8 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
     );
 
     let admin = AdminContext::new();
-    let documents = DocumentContext::new();
+    let documents =
+        DocumentContext::new().with_local_sources_enabled(config.enable_local_sources);
     let chat = build_chat_context(
         &auth,
         &storage,

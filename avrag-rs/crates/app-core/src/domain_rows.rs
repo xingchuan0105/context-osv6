@@ -23,6 +23,21 @@ pub struct DocumentTaskSeed {
     pub status: DocumentStatus,
 }
 
+/// ADR-0015 §2/§6: local-path binding for file-level freshness. The fingerprint
+/// tuple is the authoritative drift verdict — `mtime_ns`/`size_bytes` coarse
+/// filter, `sha256_hex` confirm; `last_scan_ns` (unix nanos) drives the
+/// racy-clean recheck rule (`file_mtime >= last_scan` forces one sha pass).
+#[derive(Debug, Clone)]
+pub struct LocalSourceBinding {
+    pub document_id: String,
+    pub owner_user_id: String,
+    pub path: String,
+    pub mtime_ns: i64,
+    pub size_bytes: i64,
+    pub sha256_hex: Option<String>,
+    pub last_scan_ns: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DocumentUploadMutationOutcome {
     Updated,

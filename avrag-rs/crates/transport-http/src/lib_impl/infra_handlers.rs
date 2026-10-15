@@ -370,6 +370,14 @@ pub(crate) async fn openai_chat_completions_handler(
     Json(mut req): Json<contracts::chat::ChatRequest>,
 ) -> Response {
     req.workspace_id = Some(workspace_id.clone());
+    // ADR-0015 §4: reconcile bound local sources before doc-scope expansion —
+    // the expand step only admits completed documents, so drifted sources must
+    // already be evicted here. chat_post_handler reconciles again (stat-cheap,
+    // idempotent) after auth for the generic path.
+    state
+        .workspace()
+        .reconcile_local_sources(&workspace_id)
+        .await;
     if let Err(error) =
         crate::mcp::expand_external_workspace_rag_scope(&state, &workspace_id, &mut req).await
     {

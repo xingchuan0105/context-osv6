@@ -1,7 +1,7 @@
 use app_core::domain_rows::{
     ConversationHistoryHit, DocumentAssetRow, DocumentDeletionOutcome, DocumentScopeState,
     DocumentTaskSeed, DocumentUploadMutationOutcome, DocumentUploadQueueOutcome, IndexedChunk,
-    MultimodalChunkRow, NotificationCreateParams, UserProfileRow,
+    LocalSourceBinding, MultimodalChunkRow, NotificationCreateParams, UserProfileRow,
 };
 
 pub fn document_task_seed(value: avrag_storage_pg::DocumentTaskSeed) -> DocumentTaskSeed {
@@ -14,6 +14,32 @@ pub fn document_task_seed(value: avrag_storage_pg::DocumentTaskSeed) -> Document
         file_size: value.file_size,
         object_path: value.object_path,
         status: value.status,
+    }
+}
+
+pub fn local_source_binding(value: avrag_storage_pg::LocalSourceBindingRow) -> LocalSourceBinding {
+    LocalSourceBinding {
+        document_id: value.document_id,
+        owner_user_id: value.owner_user_id,
+        path: value.path,
+        mtime_ns: value.mtime_ns,
+        size_bytes: value.size_bytes,
+        sha256_hex: value.sha256_hex,
+        last_scan_ns: value.last_scan_ns,
+    }
+}
+
+pub fn local_source_binding_row(
+    value: &LocalSourceBinding,
+) -> avrag_storage_pg::LocalSourceBindingRow {
+    avrag_storage_pg::LocalSourceBindingRow {
+        document_id: value.document_id.clone(),
+        owner_user_id: value.owner_user_id.clone(),
+        path: value.path.clone(),
+        mtime_ns: value.mtime_ns,
+        size_bytes: value.size_bytes,
+        sha256_hex: value.sha256_hex.clone(),
+        last_scan_ns: value.last_scan_ns,
     }
 }
 

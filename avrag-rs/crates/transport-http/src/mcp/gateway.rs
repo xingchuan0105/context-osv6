@@ -42,7 +42,7 @@ pub(crate) async fn unified_mcp_sse_handler(
         "method": "ready",
         "params": {
             "request_id": request_id,
-            "tools": catalog::mcp_all_tools(),
+            "tools": catalog::mcp_tools_for(&state),
             "rpc_endpoint": "/api/v1/mcp",
         }
     });
@@ -82,7 +82,9 @@ pub(crate) async fn handle_mcp_jsonrpc(
                 }
             }),
         ),
-        "tools/list" => jsonrpc::jsonrpc_response(id, json!({ "tools": catalog::mcp_all_tools() })),
+        "tools/list" => {
+            jsonrpc::jsonrpc_response(id, json!({ "tools": catalog::mcp_tools_for(state) }))
+        }
         "tools/call" => {
             let tool_name = request_json
                 .pointer("/params/name")

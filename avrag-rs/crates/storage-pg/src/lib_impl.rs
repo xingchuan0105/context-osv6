@@ -19,6 +19,7 @@ mod repository_cleanup_queue;
 mod repository_search;
 mod repository_audit;
 mod repository_conversation_memory;
+mod repository_local_sources;
 mod dynamic_queries;
 
 #[cfg(test)]
@@ -32,12 +33,12 @@ pub use {
     repository_retrieval::*, repository_retrieval_lifecycle::*, repository_retrieval_cleanup::*,
     repository_sessions::*, repository_sessions_jobs::*, repository_ingestion_queue::*,
     repository_cleanup_queue::*, repository_search::*, repository_audit::*,
-    repository_conversation_memory::*, dynamic_queries::*,
+    repository_conversation_memory::*, repository_local_sources::*, dynamic_queries::*,
 };
 
 #[allow(unused_imports)]
 pub use core::{
     AssetRepository, AuditRepository, AuthRepository, BootstrapRepository,
     ChunkRepository, ConversationMemoryRepository, DocumentRepository,
-    IngestionQueueRepository, SessionRepository,
+    IngestionQueueRepository, LocalSourcesRepository, SessionRepository,
 };

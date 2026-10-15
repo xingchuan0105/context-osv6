@@ -213,6 +213,36 @@ impl<'a> WorkspaceApp<'a> {
             .await
     }
 
+    /// ADR-0015 §2: bind a local file path to a fresh workspace document.
+    /// Gated by `AVRAG_LOCAL_SOURCES_ENABLED` — self-hosted/local-MCP only.
+    pub async fn add_local_source(
+        &self,
+        workspace_id: &str,
+        path: &str,
+    ) -> Result<contracts::documents::AddLocalSourceResponse, common::AppError> {
+        self.docs
+            .add_local_source(
+                self.auth,
+                self.storage,
+                self.billing,
+                self.analytics,
+                workspace_id,
+                path,
+            )
+            .await
+    }
+
+    /// ADR-0015 §4: query-entry freshness reconcile — stat-bound paths, evict
+    /// and recompile drifted documents, tombstone missing files. Best-effort.
+    pub async fn reconcile_local_sources(
+        &self,
+        workspace_id: &str,
+    ) -> contracts::documents::LocalSourceScanReport {
+        self.docs
+            .reconcile_local_sources(self.auth, self.storage, workspace_id)
+            .await
+    }
+
     /// 资料主题分组：doc_facet 标签 → quick-chat lane → 持久化分组。
     pub async fn group_workspace_sources(
         &self,

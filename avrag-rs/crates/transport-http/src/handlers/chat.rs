@@ -140,6 +140,17 @@ pub(crate) async fn chat_post_handler(
         .workspace_id
         .as_deref()
         .and_then(|value| Uuid::parse_str(value).ok());
+    if source_type.as_deref() != Some("share") {
+        if let Some(workspace_uuid) = workspace_id {
+            // ADR-0015 §4: query-entry reconcile — evict drifted local sources
+            // before retrieval. Share/public queries keep snapshot semantics.
+            // Best-effort; never fails the chat request.
+            state
+                .workspace()
+                .reconcile_local_sources(&workspace_uuid.to_string())
+                .await;
+        }
+    }
     let agent_type = req.agent_type.clone();
     let query_len = req.query.len();
     let surface = if source_type.as_deref() == Some("share") {

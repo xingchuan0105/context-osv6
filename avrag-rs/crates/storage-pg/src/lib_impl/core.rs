@@ -136,6 +136,7 @@ define_repository!(DocumentRepository);
 define_repository!(ChunkRepository);
 define_repository!(SessionRepository);
 define_repository!(AuditRepository);
+define_repository!(LocalSourcesRepository);
 
 impl PgAppRepository {
     pub fn raw(&self) -> &PgPool { self.pool.raw() }
@@ -149,4 +150,5 @@ impl PgAppRepository {
     pub fn chunks(&self) -> ChunkRepository { ChunkRepository { pool: self.pool.clone() } }
     pub fn sessions(&self) -> SessionRepository { SessionRepository { pool: self.pool.clone() } }
     pub fn audit(&self) -> AuditRepository { AuditRepository { pool: self.pool.clone() } }
+    pub fn local_sources(&self) -> LocalSourcesRepository { LocalSourcesRepository { pool: self.pool.clone() } }
 }

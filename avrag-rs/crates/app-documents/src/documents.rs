@@ -565,7 +565,8 @@ impl DocumentContext {
             "filename": seed.filename.clone(),
             "reason": "manual",
         });
-        self.enqueue_reindex_task(auth, storage, seed).await?;
+        self.enqueue_reindex_task(auth, storage, seed, ingestion::ReindexReason::Manual)
+            .await?;
         record_product_event_if_available(
             auth,
             analytics,

@@ -2,13 +2,14 @@ use std::sync::Arc;
 
 use crate::domain_row_convert::{
     document_deletion_outcome, document_scope_state, document_task_seed,
-    document_upload_mutation_outcome, document_upload_queue_outcome,
+    document_upload_mutation_outcome, document_upload_queue_outcome, local_source_binding,
+    local_source_binding_row,
 };
 use crate::pg_error::map_pg_error;
 use app_core::{
     DocumentStorePort, domain_rows::DocumentDeletionOutcome, domain_rows::DocumentScopeState,
     domain_rows::DocumentTaskSeed, domain_rows::DocumentUploadMutationOutcome,
-    domain_rows::DocumentUploadQueueOutcome,
+    domain_rows::DocumentUploadQueueOutcome, domain_rows::LocalSourceBinding,
 };
 use async_trait::async_trait;
 use avrag_storage_pg::PgAppRepository;
@@ -421,6 +422,60 @@ impl DocumentStorePort for PgDocumentStoreAdapter {
             .await
             .map_err(map_pg_error)?
             .ok_or_else(|| AppError::not_found("document_not_found", "document not found"))
+    }
+
+    async fn list_local_source_bindings(
+        &self,
+        auth: &AuthContext,
+        workspace_id: Uuid,
+    ) -> Result<Vec<LocalSourceBinding>, AppError> {
+        let rows = self
+            .repo
+            .local_sources()
+            .list_bindings(auth, workspace_id)
+            .await
+            .map_err(map_pg_error)?;
+        Ok(rows.into_iter().map(local_source_binding).collect())
+    }
+
+    async fn upsert_local_source_binding(
+        &self,
+        auth: &AuthContext,
+        binding: &LocalSourceBinding,
+    ) -> Result<(), AppError> {
+        self.repo
+            .local_sources()
+            .upsert_binding(auth, &local_source_binding_row(binding))
+            .await
+            .map_err(map_pg_error)
+    }
+
+    async fn update_local_source_fingerprint(
+        &self,
+        auth: &AuthContext,
+        document_id: Uuid,
+        mtime_ns: i64,
+        size_bytes: i64,
+        sha256_hex: Option<&str>,
+        scanned_at_ns: i64,
+    ) -> Result<bool, AppError> {
+        self.repo
+            .local_sources()
+            .update_fingerprint(auth, document_id, mtime_ns, size_bytes, sha256_hex, scanned_at_ns)
+            .await
+            .map_err(map_pg_error)
+    }
+
+    async fn delete_local_source_binding(
+        &self,
+        auth: &AuthContext,
+        document_id: Uuid,
+    ) -> Result<(), AppError> {
+        self.repo
+            .local_sources()
+            .delete_binding(auth, document_id)
+            .await
+            .map_err(map_pg_error)
     }
 
     async fn enqueue_ingestion_task(&self, task: &IngestionTask) -> Result<bool, AppError> {

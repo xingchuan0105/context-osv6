@@ -46,6 +46,10 @@ pub struct AppConfig {
     /// Whether to enable the retrieval data plane (lexical index + publish).
     /// When false, PG-backed ingestion still runs but nothing is indexed.
     pub enable_rag: bool,
+    /// ADR-0015: local-path source binding + query-entry reconcile. Must stay
+    /// off on cloud deployments — path ingest reads the server's filesystem;
+    /// only self-hosted/local-MCP stacks set this.
+    pub enable_local_sources: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -386,6 +390,7 @@ impl Default for AppConfig {
             },
             max_upload_file_size_bytes: 100 * 1024 * 1024,
             enable_rag: true,
+            enable_local_sources: false,
         }
     }
 }
@@ -550,6 +555,8 @@ impl AppConfig {
             config.max_upload_file_size_bytes,
         );
         config.enable_rag = env_bool("AVRAG_ENABLE_RAG", config.enable_rag);
+        config.enable_local_sources =
+            env_bool("AVRAG_LOCAL_SOURCES_ENABLED", config.enable_local_sources);
 
         config
     }

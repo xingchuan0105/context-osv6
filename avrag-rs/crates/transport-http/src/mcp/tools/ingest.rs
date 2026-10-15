@@ -175,6 +175,40 @@ pub(crate) async fn add_url_source(state: &AppState, arguments: &Value) -> Resul
     ))
 }
 
+/// ADR-0015 §2: bind a local file path for snapshot ingest + freshness
+/// reconcile. Local/self-hosted only — domain gate rejects on cloud.
+pub(crate) async fn add_local_source(
+    state: &AppState,
+    arguments: &Value,
+) -> Result<Value, AppError> {
+    let workspace_id = require_workspace_id_arg(arguments)?;
+    authorize_workspace_tool(state.auth(), index_permission(), workspace_id)?;
+    let workspace_id_str = workspace_id.to_string();
+    let path = arguments
+        .get("path")
+        .and_then(|value| value.as_str())
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+    if path.is_empty() {
+        return Err(AppError::validation("path_required", "path is required"));
+    }
+
+    let result = state
+        .workspace()
+        .add_local_source(&workspace_id_str, &path)
+        .await?;
+    Ok(catalog::success_result(
+        "workspace.add_local_source",
+        Some(&workspace_id_str),
+        json!(result),
+        vec![
+            "workspace.document_status until completed",
+            "workspace.rag_query — the file stays fresh: edits recompile at the next query",
+        ],
+    ))
+}
+
 pub(crate) async fn list_sources(state: &AppState, arguments: &Value) -> Result<Value, AppError> {
     let workspace_id = require_workspace_id_arg(arguments)?;
     authorize_workspace_tool(state.auth(), query_permission(), workspace_id)?;

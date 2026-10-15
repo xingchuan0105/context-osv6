@@ -43,6 +43,28 @@ pub struct DocumentStatusResponse {
     pub status: String,
 }
 
+/// ADR-0015: result of `workspace.add_local_source` — the file was snapshotted
+/// into the workspace and bound to its local path for freshness reconcile.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AddLocalSourceResponse {
+    pub document_id: String,
+    pub path: String,
+    pub status: String,
+}
+
+/// ADR-0015 §4: query-entry reconcile outcome counts. `recompiled` covers both
+/// freshly-enqueued rebuilds and deduped cases where an in-flight task picks up
+/// the refreshed object; `deleted` counts tombstoned sources.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct LocalSourceScanReport {
+    pub bound: usize,
+    pub clean: usize,
+    pub refingerprinted: usize,
+    pub recompiled: usize,
+    pub deleted: usize,
+    pub failed: usize,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Document {
     pub id: String,

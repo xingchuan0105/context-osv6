@@ -53,14 +53,18 @@ impl DocumentContext {
         Ok(())
     }
 
+    /// Queue a document-level reindex; returns whether the task was actually
+    /// inserted (idempotency dedup may absorb it). `reason` distinguishes
+    /// operator-triggered rebuilds from ADR-0015 drift recompiles in audit.
     pub async fn enqueue_reindex_task(
         &self,
         auth: &AuthContext,
         storage: &StorageContext,
         seed: DocumentTaskSeed,
-    ) -> Result<(), AppError> {
+        reason: ReindexReason,
+    ) -> Result<bool, AppError> {
         let Some(store) = storage.document_store() else {
-            return Ok(());
+            return Ok(false);
         };
 
         let task = build_reindex_task(
@@ -69,7 +73,7 @@ impl DocumentContext {
             seed.document_id,
             Some(current_user_id(auth)),
             ReindexDocumentPayload {
-                reason: ReindexReason::Manual,
+                reason: reason.clone(),
                 requested_revision: (uuid::Uuid::new_v4().as_u128() & u32::MAX as u128) as u32,
             },
         );
@@ -82,11 +86,11 @@ impl DocumentContext {
                     serde_json::json!({
                         "kind": task.kind,
                         "document_id": task.document_id,
-                        "reason": "manual",
+                        "reason": serde_json::to_value(&reason).unwrap_or_default(),
                     }),
                 ))
                 .await?;
         }
-        Ok(())
+        Ok(inserted)
     }
 }

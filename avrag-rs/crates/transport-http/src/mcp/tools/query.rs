@@ -74,6 +74,12 @@ pub(crate) async fn execute_query_tool(
         attachments: Vec::new(),
         turnstile_token: None,
     };
+    // ADR-0015 §4: query-entry freshness reconcile — evict drifted documents
+    // and tombstone deleted files before scope/retrieval sees them.
+    state
+        .workspace()
+        .reconcile_local_sources(&workspace_id_str)
+        .await;
     expand_external_workspace_rag_scope(state, &workspace_id_str, &mut req).await?;
     let response = state.conversation().execute(req).await?;
     Ok(super::super::catalog::success_result(

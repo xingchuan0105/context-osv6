@@ -324,6 +324,42 @@ impl DocumentStorePort for RecordingDocumentStore {
         Err(AppError::internal("not implemented"))
     }
 
+    async fn list_local_source_bindings(
+        &self,
+        _auth: &AuthContext,
+        _workspace_id: Uuid,
+    ) -> Result<Vec<app_core::domain_rows::LocalSourceBinding>, AppError> {
+        Ok(Vec::new())
+    }
+
+    async fn upsert_local_source_binding(
+        &self,
+        _auth: &AuthContext,
+        _binding: &app_core::domain_rows::LocalSourceBinding,
+    ) -> Result<(), AppError> {
+        Ok(())
+    }
+
+    async fn update_local_source_fingerprint(
+        &self,
+        _auth: &AuthContext,
+        _document_id: Uuid,
+        _mtime_ns: i64,
+        _size_bytes: i64,
+        _sha256_hex: Option<&str>,
+        _scanned_at_ns: i64,
+    ) -> Result<bool, AppError> {
+        Ok(false)
+    }
+
+    async fn delete_local_source_binding(
+        &self,
+        _auth: &AuthContext,
+        _document_id: Uuid,
+    ) -> Result<(), AppError> {
+        Ok(())
+    }
+
     async fn enqueue_ingestion_task(
         &self,
         _task: &ingestion_types::IngestionTask,

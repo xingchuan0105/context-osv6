@@ -7,9 +7,14 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 #[derive(Clone, Default)]
-pub struct DocumentContext;
+pub struct DocumentContext {
+    /// ADR-0015: local-path binding gate — off unless the deployment opted in
+    /// (`AVRAG_LOCAL_SOURCES_ENABLED`). Default keeps cloud safe: path ingest
+    /// reads the host filesystem.
+    local_sources_enabled: bool,
+}
 
-fn require_document_store(
+pub(crate) fn require_document_store(
     storage: &StorageContext,
 ) -> Result<Arc<dyn DocumentStorePort>, AppError> {
     storage.document_store().ok_or_else(|| {
@@ -19,7 +24,27 @@ fn require_document_store(
 
 impl DocumentContext {
     pub fn new() -> Self {
-        Self
+        Self::default()
+    }
+
+    pub fn with_local_sources_enabled(mut self, enabled: bool) -> Self {
+        self.local_sources_enabled = enabled;
+        self
+    }
+
+    pub fn local_sources_enabled(&self) -> bool {
+        self.local_sources_enabled
+    }
+
+    pub(crate) fn ensure_local_sources_enabled(&self) -> Result<(), AppError> {
+        if self.local_sources_enabled {
+            Ok(())
+        } else {
+            Err(AppError::forbidden(
+                "local_sources_disabled",
+                "local sources require a self-hosted deployment (AVRAG_LOCAL_SOURCES_ENABLED)",
+            ))
+        }
     }
 
     pub async fn resolve_citation_asset_url(
