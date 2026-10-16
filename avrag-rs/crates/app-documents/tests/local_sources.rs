@@ -215,14 +215,58 @@ async fn reconcile_recompiles_dirty_document() {
         DocumentStatus::Queued,
         "drifted document evicted from the retrieval surface"
     );
-    // Memory enqueue returns not-inserted → fingerprint stays stale so the
-    // next scan re-verifies (ADR-0015 self-heal on deduped enqueue).
+    // First drift enqueue inserts → observed fingerprint persisted.
     let binding = state.local_sources.get(&document_id).expect("binding kept");
-    let (new_mtime, new_size, _sha) = fingerprint_of(&file);
+    let (new_mtime, new_size, new_sha) = fingerprint_of(&file);
+    assert_eq!(
+        (binding.mtime_ns, binding.size_bytes, binding.sha256_hex.as_deref()),
+        (new_mtime, new_size, Some(new_sha.as_str())),
+        "accepted enqueue persists the observed fingerprint"
+    );
+}
+
+/// A pre-occupied idempotency key (in-flight task) absorbs the enqueue; the
+/// stale fingerprint is left in place so the next scan re-detects the drift.
+#[tokio::test]
+async fn reconcile_deduped_enqueue_keeps_fingerprint_stale() {
+    let dir = std::env::temp_dir().join(format!("ls-dedup-{}", Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = write_file(&dir, "note.md", b"version one");
+
+    let ctx = DocumentContext::new().with_local_sources_enabled(true);
+    let (storage, memory) = memory_storage();
+    let auth = test_auth();
+    let billing = BillingContext::new(None, "shadow".to_string());
+    let analytics = AnalyticsServiceCtx::new(None);
+    let (workspace_id, document_id) =
+        bound_fixture(&ctx, &storage, &auth, &billing, &analytics, &file).await;
+
+    std::fs::write(&file, b"version two, a longer revision").unwrap();
+    let (new_mtime, _new_size, new_sha) = fingerprint_of(&file);
+    let revision = u32::from_str_radix(&new_sha[..8], 16).unwrap() ^ (new_mtime as u32);
+    let owner = memory
+        .read()
+        .await
+        .local_sources
+        .get(&document_id)
+        .unwrap()
+        .owner_user_id
+        .clone();
+    memory.write().await.ingestion_task_keys.insert(format!(
+        "{owner}:{document_id}:reindex:{revision}"
+    ));
+
+    let report = ctx
+        .reconcile_local_sources(&auth, &storage, &workspace_id)
+        .await;
+    assert_eq!(report.recompiled, 1, "deduped drift still reports recompile");
+
+    let state = memory.read().await;
+    let binding = state.local_sources.get(&document_id).expect("binding kept");
     assert_ne!(
-        (binding.mtime_ns, binding.size_bytes),
-        (new_mtime, new_size),
-        "deduped enqueue keeps the stale fingerprint"
+        binding.sha256_hex.as_deref(),
+        Some(new_sha.as_str()),
+        "deduped enqueue keeps the stale fingerprint for the next scan"
     );
 }
 

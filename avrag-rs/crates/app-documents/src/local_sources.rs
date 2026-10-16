@@ -186,71 +186,24 @@ impl DocumentContext {
             .await;
         let document_uuid =
             parse_uuid_or_app_error(&document.id, "document_not_found", "document not found")?;
-        let seed = store
-            .get_document_task_seed(auth, document_uuid)
-            .await?
-            .ok_or_else(|| AppError::not_found("document_not_found", "document not found"))?;
-        storage
-            .object_store()
-            .put(&seed.object_path, &bytes)
-            .await
-            .map_err(|error| AppError::internal(error.to_string()))?;
-
-        let task = build_ingest_task(
-            seed.owner_user_id.clone(),
-            seed.workspace_id.clone(),
-            seed.document_id.clone(),
-            Some(current_user_id(auth)),
-            IngestDocumentPayload {
-                source_uri: format!("local://{}", canonical_path),
-                object_path: seed.object_path.clone(),
-                mime_type: seed.mime_type.clone(),
-                filename: seed.filename.clone(),
-                file_size,
-            },
-        );
-        let queue_outcome = store
-            .queue_validated_document_upload(
+        // Every failure after create_document leaves an untracked orphan — a
+        // queued or pending doc with no binding that a retry would duplicate.
+        // Tombstone it on the way out.
+        if let Err(error) = self
+            .stage_local_document(
                 auth,
+                storage,
+                &store,
+                &document.id,
                 document_uuid,
+                &canonical_path,
+                &bytes,
+                &sha256_hex,
                 file_size,
-                Some(&sha256_hex),
-                &task,
-            )
-            .await?;
-        handle_upload_queue_outcome(queue_outcome)?;
-        store
-            .append_audit_record(&task_audit(
-                &task,
-                AuditAction::TaskEnqueued,
-                serde_json::json!({
-                    "kind": task.kind,
-                    "document_id": task.document_id,
-                    "object_path": seed.object_path,
-                    "local_path": canonical_path,
-                }),
-            ))
-            .await?;
-        if let Err(error) = store
-            .upsert_local_source_binding(
-                auth,
-                &LocalSourceBinding {
-                    document_id: document.id.clone(),
-                    owner_user_id: current_owner_user_id(auth),
-                    path: canonical_path.clone(),
-                    mtime_ns: metadata
-                        .modified()
-                        .map(unix_nanos)
-                        .unwrap_or_default(),
-                    size_bytes: i64::try_from(file_size).unwrap_or(i64::MAX),
-                    sha256_hex: Some(sha256_hex),
-                    last_scan_ns: now_nanos(),
-                },
+                metadata.modified().map(unix_nanos).unwrap_or_default(),
             )
             .await
         {
-            // The ingest task is already queued — without its binding row the
-            // doc becomes an untracked duplicate on retry, so tombstone it.
             let _ = store.delete_document(auth, document_uuid).await;
             return Err(error);
         }
@@ -280,6 +233,82 @@ impl DocumentContext {
             path: canonical_path,
             status: "queued".to_string(),
         })
+    }
+
+    /// Post-create stages of `add_local_source`: snapshot bytes → ingest queue
+    /// → audit → binding row. Any failure is compensated by the caller.
+    async fn stage_local_document(
+        &self,
+        auth: &AuthContext,
+        storage: &StorageContext,
+        store: &std::sync::Arc<dyn app_core::DocumentStorePort>,
+        document_id: &str,
+        document_uuid: Uuid,
+        canonical_path: &str,
+        bytes: &[u8],
+        sha256_hex: &str,
+        file_size: u64,
+        file_mtime_ns: i64,
+    ) -> Result<(), AppError> {
+        let seed = store
+            .get_document_task_seed(auth, document_uuid)
+            .await?
+            .ok_or_else(|| AppError::not_found("document_not_found", "document not found"))?;
+        storage
+            .object_store()
+            .put(&seed.object_path, bytes)
+            .await
+            .map_err(|error| AppError::internal(error.to_string()))?;
+
+        let task = build_ingest_task(
+            seed.owner_user_id.clone(),
+            seed.workspace_id.clone(),
+            seed.document_id.clone(),
+            Some(current_user_id(auth)),
+            IngestDocumentPayload {
+                source_uri: format!("local://{}", canonical_path),
+                object_path: seed.object_path.clone(),
+                mime_type: seed.mime_type.clone(),
+                filename: seed.filename.clone(),
+                file_size,
+            },
+        );
+        let queue_outcome = store
+            .queue_validated_document_upload(
+                auth,
+                document_uuid,
+                file_size,
+                Some(sha256_hex),
+                &task,
+            )
+            .await?;
+        handle_upload_queue_outcome(queue_outcome)?;
+        store
+            .append_audit_record(&task_audit(
+                &task,
+                AuditAction::TaskEnqueued,
+                serde_json::json!({
+                    "kind": task.kind,
+                    "document_id": task.document_id,
+                    "object_path": seed.object_path,
+                    "local_path": canonical_path,
+                }),
+            ))
+            .await?;
+        store
+            .upsert_local_source_binding(
+                auth,
+                &LocalSourceBinding {
+                    document_id: document_id.to_string(),
+                    owner_user_id: current_owner_user_id(auth),
+                    path: canonical_path.to_string(),
+                    mtime_ns: file_mtime_ns,
+                    size_bytes: i64::try_from(file_size).unwrap_or(i64::MAX),
+                    sha256_hex: Some(sha256_hex.to_string()),
+                    last_scan_ns: now_nanos(),
+                },
+            )
+            .await
     }
 
     /// ADR-0015 §4: query-entry reconcile. Stats every bound path, evicts and
@@ -404,6 +433,13 @@ impl DocumentContext {
                 return;
             }
         };
+        // stat→read TOCTOU: the file may have grown past the ingest cap while
+        // being read — unusable source, same resolution as oversized stat.
+        if bytes.len() as u64 > storage.max_upload_file_size_bytes() {
+            self.tombstone_source(auth, store, binding, document_uuid, report)
+                .await;
+            return;
+        }
         let scanned_at_ns = now_nanos();
         let observed = ObservedFingerprint {
             mtime_ns,
@@ -414,16 +450,7 @@ impl DocumentContext {
         if binding.sha256_hex.as_deref() == Some(observed.sha256_hex.as_str()) {
             // Editor touch / racy-clean confirmed: content identical, refresh
             // the observed tuple and stamp the scan — no recompile.
-            let _ = store
-                .update_local_source_fingerprint(
-                    auth,
-                    document_uuid,
-                    observed.mtime_ns,
-                    observed.size_bytes,
-                    Some(&observed.sha256_hex),
-                    observed.scanned_at_ns,
-                )
-                .await;
+            persist_fingerprint(store.as_ref(), auth, document_uuid, &observed).await;
             report.refingerprinted += 1;
             return;
         }
@@ -431,7 +458,8 @@ impl DocumentContext {
             .recompile_dirty(auth, storage, store, document_uuid, bytes, &observed)
             .await
         {
-            Ok(()) => report.recompiled += 1,
+            Ok(true) => report.recompiled += 1,
+            Ok(false) => {}
             Err(error) => {
                 warn!(
                     document_id = %binding.document_id,
@@ -478,7 +506,8 @@ impl DocumentContext {
     /// document-level recompile with DriftDetected. The fingerprint is only
     /// persisted when the task was actually queued — a deduped enqueue means
     /// an in-flight task may have already read the object, so the stale
-    /// fingerprint keeps the next scan honest.
+    /// fingerprint keeps the next scan honest. Returns whether work happened
+    /// (race aborts report `false` so `recompiled` stays honest).
     async fn recompile_dirty(
         &self,
         auth: &AuthContext,
@@ -487,14 +516,14 @@ impl DocumentContext {
         document_uuid: Uuid,
         bytes: Vec<u8>,
         observed: &ObservedFingerprint,
-    ) -> Result<(), AppError> {
+    ) -> Result<bool, AppError> {
         let seed = store
             .get_document_task_seed(auth, document_uuid)
             .await?
             .ok_or_else(|| AppError::not_found("document_not_found", "document not found"))?;
         if document_is_deleting_or_deleted(&seed.status) {
             let _ = store.delete_local_source_binding(auth, document_uuid).await;
-            return Ok(());
+            return Ok(false);
         }
         // Evict first (ADR §5: drifted content leaves the retrieval surface
         // immediately), then refresh the snapshot. A failed put leaves the doc
@@ -506,7 +535,7 @@ impl DocumentContext {
         if !evicted {
             // Raced with a delete — abort rather than enqueue a reindex that
             // lands after the tombstone sweep.
-            return Ok(());
+            return Ok(false);
         }
         storage
             .object_store()
@@ -523,19 +552,31 @@ impl DocumentContext {
             )
             .await?;
         if inserted {
-            store
-                .update_local_source_fingerprint(
-                    auth,
-                    document_uuid,
-                    observed.mtime_ns,
-                    observed.size_bytes,
-                    Some(&observed.sha256_hex),
-                    observed.scanned_at_ns,
-                )
-                .await?;
+            persist_fingerprint(store.as_ref(), auth, document_uuid, observed).await;
         }
-        Ok(())
+        Ok(true)
     }
+}
+
+/// Write the observed fingerprint back to the binding. Best-effort by design:
+/// a lost write leaves the stored tuple stale, and the next scan simply
+/// re-verifies (sha diff → recompile → dedup or fresh enqueue).
+async fn persist_fingerprint(
+    store: &dyn app_core::DocumentStorePort,
+    auth: &AuthContext,
+    document_uuid: Uuid,
+    observed: &ObservedFingerprint,
+) {
+    let _ = store
+        .update_local_source_fingerprint(
+            auth,
+            document_uuid,
+            observed.mtime_ns,
+            observed.size_bytes,
+            Some(&observed.sha256_hex),
+            observed.scanned_at_ns,
+        )
+        .await;
 }
 
 #[cfg(test)]

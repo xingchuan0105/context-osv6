@@ -61,6 +61,10 @@ pub struct MemoryState {
     /// ADR-0015 local-path bindings keyed by document id (mirrors
     /// `document_local_sources`, one row per bound document).
     pub local_sources: BTreeMap<String, crate::domain_rows::LocalSourceBinding>,
+    /// Enqueued ingestion idempotency keys — mirrors the PG unique constraint
+    /// on `ingestion_tasks.idempotency_key` so the dev adapter exercises the
+    /// same dedup contract instead of always reporting dedup.
+    pub ingestion_task_keys: std::collections::HashSet<String>,
     pub next_message_id: i64,
 }
 

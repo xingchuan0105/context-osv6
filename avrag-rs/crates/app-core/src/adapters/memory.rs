@@ -920,8 +920,9 @@ impl DocumentStorePort for MemoryDocumentStore {
         Ok(())
     }
 
-    async fn enqueue_ingestion_task(&self, _task: &IngestionTask) -> Result<bool, AppError> {
-        Ok(false)
+    async fn enqueue_ingestion_task(&self, task: &IngestionTask) -> Result<bool, AppError> {
+        let mut state = self.state.write().await;
+        Ok(state.ingestion_task_keys.insert(task.idempotency_key.clone()))
     }
 
     async fn append_audit_record(&self, _record: &AuditRecord) -> Result<(), AppError> {

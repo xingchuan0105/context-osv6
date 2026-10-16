@@ -47,7 +47,21 @@ impl IngestionQueueRepository {
                 queue_group, payload, status, attempt_count, max_attempts, available_at, enqueued_at, updated_at
             )
             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'queued', $10, $11, now(), $12, now())
-            on conflict (idempotency_key) do nothing
+            on conflict (idempotency_key) do update
+            set status = 'queued',
+                attempt_count = 0,
+                available_at = excluded.available_at,
+                locked_at = null,
+                locked_by = null,
+                last_error = null,
+                dead_lettered_at = null,
+                enqueued_at = now(),
+                updated_at = now(),
+                payload = excluded.payload,
+                queue_group = excluded.queue_group,
+                requested_by = excluded.requested_by,
+                max_attempts = excluded.max_attempts
+            where ingestion_tasks.status = 'dead_letter'
             "#,
         )
         .bind(
@@ -138,7 +152,21 @@ impl IngestionQueueRepository {
                 queue_group, payload, status, attempt_count, max_attempts, available_at, enqueued_at, updated_at
             )
             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'queued', $10, $11, now(), $12, now())
-            on conflict (idempotency_key) do nothing
+            on conflict (idempotency_key) do update
+            set status = 'queued',
+                attempt_count = 0,
+                available_at = excluded.available_at,
+                locked_at = null,
+                locked_by = null,
+                last_error = null,
+                dead_lettered_at = null,
+                enqueued_at = now(),
+                updated_at = now(),
+                payload = excluded.payload,
+                queue_group = excluded.queue_group,
+                requested_by = excluded.requested_by,
+                max_attempts = excluded.max_attempts
+            where ingestion_tasks.status = 'dead_letter'
             "#,
         )
         .bind(
