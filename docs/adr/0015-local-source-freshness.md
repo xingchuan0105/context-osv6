@@ -1,8 +1,10 @@
-# ADR 0015: 本地源新鲜度——查询入口脏检 + 内容寻址增量编译
+# ADR 0015: 本地源新鲜度——路径绑定 + 查询入口脏检 + 摘除式过期
 
 ## Status
 
-**Accepted / Slice-1 shipped** — 2026-10-15 裁决；2026-10-16 文件级绑定 + 查询入口 stat 脏检 + 摘除式过期落地（迁移 `0102_document_local_sources`，`AVRAG_LOCAL_SOURCES_ENABLED` 默认关）。目录绑定 readdir 增删检测、后台 sha 巡检、git hook 触发仍在 §9 待建。
+**Accepted / Slice-1+2 shipped** — 2026-10-15 裁决；2026-10-16 文件级绑定 + 查询入口 stat 脏检 + 摘除式过期（迁移 `0102`）、目录绑定 readdir 增删检测（迁移 `0103`，`workspace.add_local_dir`）落地，`AVRAG_LOCAL_SOURCES_ENABLED` 默认关。后台 sha 巡检、git hook 触发仍在 §9 待建。
+
+目录切片补记：**一文件一文档**由 `UNIQUE(owner_user_id, path)` 强制——手动重加/目录扫描竞态收敛到既有文档（响应 `status: "bound"`）；挂载根目录整体不可读（拔盘/权限崩坏）判定为环境故障，整棵子树跳过本轮 reconcile 不连坐墓碑，离线窗口内文档继续以快照可检索。
 
 已知残留（slice-1 不覆盖，与既有管线语义一致）：
 
@@ -69,8 +71,9 @@ VOC 调研确认「库内容过期不更新」是知识库产品的多源高频�
 
 ## Consequences
 
-- **待建**：文档→本地路径绑定字段（含目录绑定）、指纹元组存储、查询入口 stat 脏检（置于 `workspace.rag_query`/检索路径前段）、摘除式过期状态面、readdir 增删检测、后台 sha 巡检（低优先级）。
-- **待改**：`ReindexReason::DriftDetected` 接线；文档级重编译复用现有 `reindex_document` 路径，无块级改动。
+- **已建**：文档→本地路径绑定（`document_local_sources`）、目录挂载（`workspace_local_dirs` + 绑定 `dir_path` 归属标记）、指纹元组、查询入口 stat 脏检（四个检索入口前置）、摘除式过期、readdir 增删检测。
+- **待建**：后台 sha 巡检（低优先级，对抗 mtime 回拨残留窗口）、git hook 提前触发（可选 hint）。
+- **已改**：`ReindexReason::DriftDetected` 接线；文档级重编译复用现有 `reindex_document` 路径，无块级改动。
 - ~~开放验证项~~（已随文档级粒度消解）：chunker 边界策略无需核实——整篇重编译下切块策略不影响正确性与成本结构。
 - **首次变更后的首个查询变慢**（触发重编译），语义为「慢一点但必然正确」；此后正常。
 - **摘除窗口**：大文档重编译期间检索缺席——优先选正确性而非可用性；窗口时长 = 单文档编译时延。

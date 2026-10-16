@@ -15,8 +15,8 @@ impl LocalSourcesRepository {
         let mut tx = self.pool.begin(context).await?;
         let rows = sqlx::query(
             r#"
-            select dls.document_id, dls.owner_user_id, dls.path, dls.mtime_ns,
-                   dls.size_bytes, dls.sha256_hex, dls.last_scan_ns
+            select dls.document_id, dls.owner_user_id, dls.path, dls.dir_path,
+                   dls.mtime_ns, dls.size_bytes, dls.sha256_hex, dls.last_scan_ns
             from document_local_sources dls
             join workspace_document_bindings wb on wb.artifact_id = dls.document_id
             join documents d on d.id = dls.document_id
@@ -42,10 +42,11 @@ impl LocalSourcesRepository {
         sqlx::query(
             r#"
             insert into document_local_sources
-                (document_id, owner_user_id, path, mtime_ns, size_bytes, sha256_hex, last_scan_ns)
-            values ($1, $2, $3, $4, $5, $6, $7)
+                (document_id, owner_user_id, path, dir_path, mtime_ns, size_bytes, sha256_hex, last_scan_ns)
+            values ($1, $2, $3, $4, $5, $6, $7, $8)
             on conflict (document_id) do update
             set path = excluded.path,
+                dir_path = excluded.dir_path,
                 mtime_ns = excluded.mtime_ns,
                 size_bytes = excluded.size_bytes,
                 sha256_hex = excluded.sha256_hex,
@@ -60,6 +61,7 @@ impl LocalSourcesRepository {
             PgStorageError::Validation("local_source_binding", "invalid owner_user_id".to_string())
         })?)
         .bind(&binding.path)
+        .bind(&binding.dir_path)
         .bind(binding.mtime_ns)
         .bind(binding.size_bytes)
         .bind(&binding.sha256_hex)
@@ -68,6 +70,30 @@ impl LocalSourcesRepository {
         .await?;
         tx.commit().await?;
         Ok(())
+    }
+
+    /// (owner, path) UNIQUE lookup — add flows consult this before creating a
+    /// document so a re-add of an already-bound path is idempotent.
+    pub async fn find_binding_by_path(
+        &self,
+        context: &AuthContext,
+        path: &str,
+    ) -> Result<Option<LocalSourceBindingRow>, PgStorageError> {
+        let mut tx = self.pool.begin(context).await?;
+        let row = sqlx::query(
+            r#"
+            select document_id, owner_user_id, path, dir_path, mtime_ns,
+                   size_bytes, sha256_hex, last_scan_ns
+            from document_local_sources
+            where owner_user_id = $2 and path = $1
+            "#,
+        )
+        .bind(path)
+        .bind(context.user_id().into_uuid())
+        .fetch_optional(tx.inner())
+        .await?;
+        tx.commit().await?;
+        row.as_ref().map(map_local_source_binding_row).transpose()
     }
 
     /// Refresh the fingerprint after a scan verdict and stamp `last_scan_ns`.
@@ -124,6 +150,85 @@ impl LocalSourcesRepository {
         tx.commit().await?;
         Ok(())
     }
+
+    /// ADR-0015 §9: directory mounts of a workspace.
+    pub async fn list_dir_bindings(
+        &self,
+        context: &AuthContext,
+        workspace_id: Uuid,
+    ) -> Result<Vec<LocalDirBindingRow>, PgStorageError> {
+        let mut tx = self.pool.begin(context).await?;
+        let rows = sqlx::query(
+            r#"
+            select workspace_id, owner_user_id, path
+            from workspace_local_dirs
+            where workspace_id = $1 and owner_user_id = $2
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(context.user_id().into_uuid())
+        .fetch_all(tx.inner())
+        .await?;
+        tx.commit().await?;
+        rows.iter()
+            .map(|row| {
+                Ok(LocalDirBindingRow {
+                    workspace_id: row.try_get::<Uuid, _>("workspace_id")?.to_string(),
+                    owner_user_id: row.try_get::<Uuid, _>("owner_user_id")?.to_string(),
+                    path: row.try_get("path")?,
+                })
+            })
+            .collect()
+    }
+
+    pub async fn upsert_dir_binding(
+        &self,
+        context: &AuthContext,
+        binding: &LocalDirBindingRow,
+    ) -> Result<(), PgStorageError> {
+        let mut tx = self.pool.begin(context).await?;
+        sqlx::query(
+            r#"
+            insert into workspace_local_dirs (workspace_id, owner_user_id, path)
+            values ($1, $2, $3)
+            on conflict (workspace_id, path) do update
+            set updated_at = now()
+            "#,
+        )
+        .bind(Uuid::parse_str(&binding.workspace_id).map_err(|_| {
+            PgStorageError::Validation("local_dir_binding", "invalid workspace_id".to_string())
+        })?)
+        .bind(Uuid::parse_str(&binding.owner_user_id).map_err(|_| {
+            PgStorageError::Validation("local_dir_binding", "invalid owner_user_id".to_string())
+        })?)
+        .bind(&binding.path)
+        .execute(tx.inner())
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
+    pub async fn delete_dir_binding(
+        &self,
+        context: &AuthContext,
+        workspace_id: Uuid,
+        path: &str,
+    ) -> Result<(), PgStorageError> {
+        let mut tx = self.pool.begin(context).await?;
+        sqlx::query(
+            r#"
+            delete from workspace_local_dirs
+            where workspace_id = $1 and owner_user_id = $2 and path = $3
+            "#,
+        )
+        .bind(workspace_id)
+        .bind(context.user_id().into_uuid())
+        .bind(path)
+        .execute(tx.inner())
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    }
 }
 
 /// Storage-level row; app-bootstrap converts to `app_core::LocalSourceBinding`
@@ -133,10 +238,19 @@ pub struct LocalSourceBindingRow {
     pub document_id: String,
     pub owner_user_id: String,
     pub path: String,
+    pub dir_path: Option<String>,
     pub mtime_ns: i64,
     pub size_bytes: i64,
     pub sha256_hex: Option<String>,
     pub last_scan_ns: i64,
+}
+
+/// Storage-level row for `workspace_local_dirs`.
+#[derive(Debug, Clone)]
+pub struct LocalDirBindingRow {
+    pub workspace_id: String,
+    pub owner_user_id: String,
+    pub path: String,
 }
 
 fn map_local_source_binding_row(
@@ -146,6 +260,7 @@ fn map_local_source_binding_row(
         document_id: row.try_get::<Uuid, _>("document_id")?.to_string(),
         owner_user_id: row.try_get::<Uuid, _>("owner_user_id")?.to_string(),
         path: row.try_get("path")?,
+        dir_path: row.try_get("dir_path")?,
         mtime_ns: row.try_get("mtime_ns")?,
         size_bytes: row.try_get("size_bytes")?,
         sha256_hex: row.try_get("sha256_hex")?,

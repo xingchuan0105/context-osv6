@@ -174,7 +174,7 @@ async fn add_local_source_binds_file_and_first_scan_is_clean() {
     }
 
     let report = ctx
-        .reconcile_local_sources(&auth, &storage, &workspace_id)
+        .reconcile_local_sources(&auth, &storage, &billing, &workspace_id)
         .await;
     assert_eq!(report.bound, 1);
     assert!(
@@ -203,7 +203,7 @@ async fn reconcile_recompiles_dirty_document() {
     std::fs::write(&file, b"version two, a longer revision").unwrap();
 
     let report = ctx
-        .reconcile_local_sources(&auth, &storage, &workspace_id)
+        .reconcile_local_sources(&auth, &storage, &billing, &workspace_id)
         .await;
     assert_eq!(report.recompiled, 1, "dirty doc queued for recompile");
     assert_eq!(report.deleted, 0);
@@ -257,7 +257,7 @@ async fn reconcile_deduped_enqueue_keeps_fingerprint_stale() {
     ));
 
     let report = ctx
-        .reconcile_local_sources(&auth, &storage, &workspace_id)
+        .reconcile_local_sources(&auth, &storage, &billing, &workspace_id)
         .await;
     assert_eq!(report.recompiled, 1, "deduped drift still reports recompile");
 
@@ -287,7 +287,7 @@ async fn reconcile_tombstones_missing_file() {
     std::fs::remove_file(&file).unwrap();
 
     let report = ctx
-        .reconcile_local_sources(&auth, &storage, &workspace_id)
+        .reconcile_local_sources(&auth, &storage, &billing, &workspace_id)
         .await;
     assert_eq!(report.deleted, 1);
 
@@ -329,7 +329,7 @@ async fn reconcile_touch_only_refingerprints_without_recompile() {
         .unwrap();
 
     let report = ctx
-        .reconcile_local_sources(&auth, &storage, &workspace_id)
+        .reconcile_local_sources(&auth, &storage, &billing, &workspace_id)
         .await;
     assert_eq!(report.refingerprinted, 1, "sha-confirmed touch");
     assert_eq!(report.recompiled, 0);
@@ -374,7 +374,7 @@ async fn flag_off_disables_bind_and_reconcile() {
     assert_eq!(error.code(), "local_sources_disabled");
 
     let report = ctx
-        .reconcile_local_sources(&auth, &storage, &workspace.id)
+        .reconcile_local_sources(&auth, &storage, &billing, &workspace.id)
         .await;
     assert_eq!(report.bound, 0);
 }
@@ -410,7 +410,7 @@ async fn racy_clean_file_earns_one_sha_recheck() {
         .unwrap();
 
     let report = ctx
-        .reconcile_local_sources(&auth, &storage, &workspace_id)
+        .reconcile_local_sources(&auth, &storage, &billing, &workspace_id)
         .await;
     assert_eq!(report.refingerprinted, 1, "racy file sha-confirmed clean");
     assert_eq!(report.recompiled, 0);
@@ -421,4 +421,168 @@ async fn racy_clean_file_earns_one_sha_recheck() {
         binding.last_scan_ns > mtime_ns - 1,
         "scan stamp advanced past the racy window"
     );
+}
+
+// -- ADR-0015 §9: directory mounts ---------------------------------------------
+
+async fn dir_fixture(
+    ctx: &DocumentContext,
+    storage: &StorageContext,
+    auth: &AuthContext,
+    billing: &BillingContext,
+    analytics: &AnalyticsServiceCtx,
+    dir: &Path,
+) -> String {
+    let workspace = ctx
+        .create_workspace(
+            auth,
+            storage,
+            analytics,
+            CreateWorkspaceRequest {
+                name: "Local KB".to_string(),
+                description: String::new(),
+            },
+        )
+        .await
+        .expect("create workspace");
+    ctx.add_local_dir(auth, storage, billing, &workspace.id, dir.to_str().unwrap())
+        .await
+        .expect("add local dir");
+    workspace.id
+}
+
+#[tokio::test]
+async fn add_local_dir_registers_supported_files() {
+    let root = std::env::temp_dir().join(format!("ld-reg-{}", Uuid::new_v4()));
+    let nested = root.join("papers");
+    std::fs::create_dir_all(&nested).unwrap();
+    write_file(&root, "a.md", b"alpha");
+    write_file(&nested, "b.txt", b"beta nested");
+    write_file(&root, "skip.exe", b"MZ not a document");
+
+    let ctx = DocumentContext::new().with_local_sources_enabled(true);
+    let (storage, memory) = memory_storage();
+    let auth = test_auth();
+    let billing = BillingContext::new(None, "shadow".to_string());
+    let analytics = AnalyticsServiceCtx::new(None);
+
+    let workspace_id = dir_fixture(&ctx, &storage, &auth, &billing, &analytics, &root).await;
+
+    let state = memory.read().await;
+    let canonical = std::fs::canonicalize(&root).unwrap().to_string_lossy().to_string();
+    assert!(
+        state
+            .local_dirs
+            .values()
+            .any(|dir| dir.path == canonical && dir.workspace_id == workspace_id),
+        "dir mount row persisted"
+    );
+    let bound: Vec<_> = state
+        .local_sources
+        .values()
+        .filter(|binding| binding.dir_path.as_deref() == Some(canonical.as_str()))
+        .collect();
+    assert_eq!(bound.len(), 2, "only supported files become bound docs");
+    assert!(
+        bound.iter().all(|binding| !binding.path.ends_with("skip.exe")),
+        "unsupported extension skipped"
+    );
+}
+
+#[tokio::test]
+async fn reconcile_dir_diff_adds_and_removes() {
+    let root = std::env::temp_dir().join(format!("ld-diff-{}", Uuid::new_v4()));
+    std::fs::create_dir_all(&root).unwrap();
+    let stale = write_file(&root, "stale.md", b"will be deleted");
+
+    let ctx = DocumentContext::new().with_local_sources_enabled(true);
+    let (storage, memory) = memory_storage();
+    let auth = test_auth();
+    let billing = BillingContext::new(None, "shadow".to_string());
+    let analytics = AnalyticsServiceCtx::new(None);
+    let workspace_id = dir_fixture(&ctx, &storage, &auth, &billing, &analytics, &root).await;
+
+    // Disk moves on: one file deleted, one file dropped in.
+    std::fs::remove_file(&stale).unwrap();
+    write_file(&root, "fresh.md", b"dropped after mount");
+
+    let report = ctx
+        .reconcile_local_sources(&auth, &storage, &billing, &workspace_id)
+        .await;
+    assert_eq!(report.deleted, 1, "vanished file tombstoned via dir diff");
+    assert_eq!(report.added, 1, "new file registered via dir diff");
+
+    let state = memory.read().await;
+    let canonical = std::fs::canonicalize(&root).unwrap().to_string_lossy().to_string();
+    let paths: Vec<String> = state
+        .local_sources
+        .values()
+        .filter(|binding| binding.dir_path.as_deref() == Some(canonical.as_str()))
+        .map(|binding| binding.path.clone())
+        .collect();
+    assert_eq!(paths.len(), 1);
+    assert!(paths[0].ends_with("fresh.md"), "only the live file is bound");
+}
+
+#[tokio::test]
+async fn unreadable_dir_mount_skips_subtree_without_tombstoning() {
+    let root = std::env::temp_dir().join(format!("ld-gone-{}", Uuid::new_v4()));
+    std::fs::create_dir_all(&root).unwrap();
+    write_file(&root, "kept.md", b"drive content");
+
+    let ctx = DocumentContext::new().with_local_sources_enabled(true);
+    let (storage, memory) = memory_storage();
+    let auth = test_auth();
+    let billing = BillingContext::new(None, "shadow".to_string());
+    let analytics = AnalyticsServiceCtx::new(None);
+    let workspace_id = dir_fixture(&ctx, &storage, &auth, &billing, &analytics, &root).await;
+
+    // Mount point vanishes wholesale (detached drive) — environmental, not a
+    // deletion signal: the subtree is skipped, documents stay retrievable.
+    std::fs::remove_dir_all(&root).unwrap();
+
+    let report = ctx
+        .reconcile_local_sources(&auth, &storage, &billing, &workspace_id)
+        .await;
+    assert_eq!(report.deleted, 0, "unreadable mount must not mass-tombstone");
+    assert_eq!(report.failed, 1);
+
+    let state = memory.read().await;
+    assert_eq!(
+        state.local_sources.len(),
+        1,
+        "binding survives the detached-mount scan"
+    );
+}
+
+#[tokio::test]
+async fn re_adding_bound_path_is_idempotent() {
+    let dir = std::env::temp_dir().join(format!("ld-dup-{}", Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = write_file(&dir, "dup.md", b"one file one document");
+
+    let ctx = DocumentContext::new().with_local_sources_enabled(true);
+    let (storage, memory) = memory_storage();
+    let auth = test_auth();
+    let billing = BillingContext::new(None, "shadow".to_string());
+    let analytics = AnalyticsServiceCtx::new(None);
+    let (workspace_id, document_id) =
+        bound_fixture(&ctx, &storage, &auth, &billing, &analytics, &file).await;
+
+    let again = ctx
+        .add_local_source(
+            &auth,
+            &storage,
+            &billing,
+            &analytics,
+            &workspace_id,
+            file.to_str().unwrap(),
+        )
+        .await
+        .expect("re-add is idempotent");
+    assert_eq!(again.document_id, document_id);
+    assert_eq!(again.status, "bound");
+
+    let state = memory.read().await;
+    assert_eq!(state.local_sources.len(), 1, "no duplicate binding/doc");
 }

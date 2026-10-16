@@ -8,7 +8,8 @@ use uuid::Uuid;
 
 use crate::domain_rows::{
     DocumentDeletionOutcome, DocumentFacetLabelRow, DocumentScopeState, DocumentTaskSeed,
-    DocumentUploadMutationOutcome, DocumentUploadQueueOutcome, LocalSourceBinding,
+    DocumentUploadMutationOutcome, DocumentUploadQueueOutcome, LocalDirBinding,
+    LocalSourceBinding,
     WorkspaceBindingVersion,
 };
 
@@ -250,6 +251,38 @@ pub trait DocumentStorePort: Send + Sync {
         &self,
         auth: &AuthContext,
         document_id: Uuid,
+    ) -> Result<(), AppError>;
+
+    /// Lookup by (owner, path) — the UNIQUE constraint domain. Add flows use
+    /// this to make "one file, one document" idempotent instead of creating
+    /// duplicate documents for an already-bound path.
+    async fn find_local_source_binding_by_path(
+        &self,
+        auth: &AuthContext,
+        path: &str,
+    ) -> Result<Option<LocalSourceBinding>, AppError>;
+
+    /// ADR-0015 §9: directory mounts of a workspace.
+    async fn list_local_dir_bindings(
+        &self,
+        auth: &AuthContext,
+        workspace_id: Uuid,
+    ) -> Result<Vec<LocalDirBinding>, AppError>;
+
+    /// Insert (or re-assert) a directory mount.
+    async fn upsert_local_dir_binding(
+        &self,
+        auth: &AuthContext,
+        binding: &LocalDirBinding,
+    ) -> Result<(), AppError>;
+
+    /// Remove a directory mount. File bindings stay bound (snapshot semantics)
+    /// — unmount stops freshness tracking, it doesn't purge documents.
+    async fn delete_local_dir_binding(
+        &self,
+        auth: &AuthContext,
+        workspace_id: Uuid,
+        path: &str,
     ) -> Result<(), AppError>;
 
     async fn enqueue_ingestion_task(&self, task: &IngestionTask) -> Result<bool, AppError>;

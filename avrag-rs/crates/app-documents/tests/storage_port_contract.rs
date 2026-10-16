@@ -360,6 +360,39 @@ impl DocumentStorePort for RecordingDocumentStore {
         Ok(())
     }
 
+    async fn find_local_source_binding_by_path(
+        &self,
+        _auth: &AuthContext,
+        _path: &str,
+    ) -> Result<Option<app_core::domain_rows::LocalSourceBinding>, AppError> {
+        Ok(None)
+    }
+
+    async fn list_local_dir_bindings(
+        &self,
+        _auth: &AuthContext,
+        _workspace_id: Uuid,
+    ) -> Result<Vec<app_core::domain_rows::LocalDirBinding>, AppError> {
+        Ok(Vec::new())
+    }
+
+    async fn upsert_local_dir_binding(
+        &self,
+        _auth: &AuthContext,
+        _binding: &app_core::domain_rows::LocalDirBinding,
+    ) -> Result<(), AppError> {
+        Ok(())
+    }
+
+    async fn delete_local_dir_binding(
+        &self,
+        _auth: &AuthContext,
+        _workspace_id: Uuid,
+        _path: &str,
+    ) -> Result<(), AppError> {
+        Ok(())
+    }
+
     async fn enqueue_ingestion_task(
         &self,
         _task: &ingestion_types::IngestionTask,

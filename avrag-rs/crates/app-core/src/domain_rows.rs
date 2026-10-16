@@ -32,10 +32,24 @@ pub struct LocalSourceBinding {
     pub document_id: String,
     pub owner_user_id: String,
     pub path: String,
+    /// Set when this binding was created by a directory mount — distinguishes
+    /// dir-managed files (eligible for readdir add/remove diffing) from
+    /// manually-bound single files.
+    pub dir_path: Option<String>,
     pub mtime_ns: i64,
     pub size_bytes: i64,
     pub sha256_hex: Option<String>,
     pub last_scan_ns: i64,
+}
+
+/// ADR-0015 §9: directory→workspace mount. Files under `path` (canonical
+/// directory) enter the workspace as ordinary bound documents; the reconcile
+/// diff registers new paths and tombstones vanished ones.
+#[derive(Debug, Clone)]
+pub struct LocalDirBinding {
+    pub workspace_id: String,
+    pub owner_user_id: String,
+    pub path: String,
 }
 
 /// ADR-0015 §4: query-entry reconcile outcome counts. `recompiled` covers both
@@ -47,6 +61,9 @@ pub struct LocalSourceScanReport {
     pub clean: usize,
     pub refingerprinted: usize,
     pub recompiled: usize,
+    /// Documents registered by the directory diff (new files appearing under
+    /// a mounted directory).
+    pub added: usize,
     pub deleted: usize,
     pub failed: usize,
 }

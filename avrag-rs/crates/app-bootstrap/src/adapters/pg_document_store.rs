@@ -2,14 +2,15 @@ use std::sync::Arc;
 
 use crate::domain_row_convert::{
     document_deletion_outcome, document_scope_state, document_task_seed,
-    document_upload_mutation_outcome, document_upload_queue_outcome, local_source_binding,
-    local_source_binding_row,
+    document_upload_mutation_outcome, document_upload_queue_outcome, local_dir_binding,
+    local_dir_binding_row, local_source_binding, local_source_binding_row,
 };
 use crate::pg_error::map_pg_error;
 use app_core::{
     DocumentStorePort, domain_rows::DocumentDeletionOutcome, domain_rows::DocumentScopeState,
     domain_rows::DocumentTaskSeed, domain_rows::DocumentUploadMutationOutcome,
-    domain_rows::DocumentUploadQueueOutcome, domain_rows::LocalSourceBinding,
+    domain_rows::DocumentUploadQueueOutcome, domain_rows::LocalDirBinding,
+    domain_rows::LocalSourceBinding,
 };
 use async_trait::async_trait;
 use avrag_storage_pg::PgAppRepository;
@@ -474,6 +475,58 @@ impl DocumentStorePort for PgDocumentStoreAdapter {
         self.repo
             .local_sources()
             .delete_binding(auth, document_id)
+            .await
+            .map_err(map_pg_error)
+    }
+
+    async fn find_local_source_binding_by_path(
+        &self,
+        auth: &AuthContext,
+        path: &str,
+    ) -> Result<Option<LocalSourceBinding>, AppError> {
+        self.repo
+            .local_sources()
+            .find_binding_by_path(auth, path)
+            .await
+            .map(|row| row.map(local_source_binding))
+            .map_err(map_pg_error)
+    }
+
+    async fn list_local_dir_bindings(
+        &self,
+        auth: &AuthContext,
+        workspace_id: Uuid,
+    ) -> Result<Vec<LocalDirBinding>, AppError> {
+        let rows = self
+            .repo
+            .local_sources()
+            .list_dir_bindings(auth, workspace_id)
+            .await
+            .map_err(map_pg_error)?;
+        Ok(rows.into_iter().map(local_dir_binding).collect())
+    }
+
+    async fn upsert_local_dir_binding(
+        &self,
+        auth: &AuthContext,
+        binding: &LocalDirBinding,
+    ) -> Result<(), AppError> {
+        self.repo
+            .local_sources()
+            .upsert_dir_binding(auth, &local_dir_binding_row(binding))
+            .await
+            .map_err(map_pg_error)
+    }
+
+    async fn delete_local_dir_binding(
+        &self,
+        auth: &AuthContext,
+        workspace_id: Uuid,
+        path: &str,
+    ) -> Result<(), AppError> {
+        self.repo
+            .local_sources()
+            .delete_dir_binding(auth, workspace_id, path)
             .await
             .map_err(map_pg_error)
     }

@@ -52,6 +52,17 @@ pub struct AddLocalSourceResponse {
     pub status: String,
 }
 
+/// ADR-0015 §9: result of `workspace.add_local_dir` — the directory is mounted
+/// on the workspace; its supported files are registered as bound documents and
+/// the reconcile diff keeps tracking adds/removals.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AddLocalDirResponse {
+    pub path: String,
+    pub registered: usize,
+    pub already_bound: usize,
+    pub skipped: usize,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Document {
     pub id: String,

@@ -1,7 +1,8 @@
 use app_core::domain_rows::{
     ConversationHistoryHit, DocumentAssetRow, DocumentDeletionOutcome, DocumentScopeState,
     DocumentTaskSeed, DocumentUploadMutationOutcome, DocumentUploadQueueOutcome, IndexedChunk,
-    LocalSourceBinding, MultimodalChunkRow, NotificationCreateParams, UserProfileRow,
+    LocalDirBinding, LocalSourceBinding, MultimodalChunkRow, NotificationCreateParams,
+    UserProfileRow,
 };
 
 pub fn document_task_seed(value: avrag_storage_pg::DocumentTaskSeed) -> DocumentTaskSeed {
@@ -22,6 +23,7 @@ pub fn local_source_binding(value: avrag_storage_pg::LocalSourceBindingRow) -> L
         document_id: value.document_id,
         owner_user_id: value.owner_user_id,
         path: value.path,
+        dir_path: value.dir_path,
         mtime_ns: value.mtime_ns,
         size_bytes: value.size_bytes,
         sha256_hex: value.sha256_hex,
@@ -36,10 +38,29 @@ pub fn local_source_binding_row(
         document_id: value.document_id.clone(),
         owner_user_id: value.owner_user_id.clone(),
         path: value.path.clone(),
+        dir_path: value.dir_path.clone(),
         mtime_ns: value.mtime_ns,
         size_bytes: value.size_bytes,
         sha256_hex: value.sha256_hex.clone(),
         last_scan_ns: value.last_scan_ns,
+    }
+}
+
+pub fn local_dir_binding(value: avrag_storage_pg::LocalDirBindingRow) -> LocalDirBinding {
+    LocalDirBinding {
+        workspace_id: value.workspace_id,
+        owner_user_id: value.owner_user_id,
+        path: value.path,
+    }
+}
+
+pub fn local_dir_binding_row(
+    value: &LocalDirBinding,
+) -> avrag_storage_pg::LocalDirBindingRow {
+    avrag_storage_pg::LocalDirBindingRow {
+        workspace_id: value.workspace_id.clone(),
+        owner_user_id: value.owner_user_id.clone(),
+        path: value.path.clone(),
     }
 }
 

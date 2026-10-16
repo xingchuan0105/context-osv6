@@ -8,16 +8,17 @@
 
 use app_billing::BillingContext;
 use app_core::{
-    AnalyticsServiceCtx, LocalSourceBinding, LocalSourceScanReport, StorageContext,
-    current_owner_user_id, current_user_id, parse_uuid_or_app_error,
+    AnalyticsServiceCtx, LocalDirBinding, LocalSourceBinding, LocalSourceScanReport,
+    StorageContext, current_owner_user_id, current_user_id, parse_uuid_or_app_error,
 };
 use common::AppError;
 use contracts::auth_runtime::AuthContext;
-use contracts::documents::{AddLocalSourceResponse, DocumentStatus};
+use contracts::documents::{AddLocalDirResponse, AddLocalSourceResponse, DocumentStatus};
 use ingestion::{AuditAction, IngestDocumentPayload, ReindexReason, build_ingest_task, task_audit};
 use sha2::{Digest, Sha256};
+use std::collections::HashSet;
 use std::io::ErrorKind;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tracing::{info, warn};
 use uuid::Uuid;
@@ -96,6 +97,77 @@ fn classify_scan(binding: &LocalSourceBinding, mtime_ns: i64, size_bytes: i64) -
     }
 }
 
+// -- ADR-0015 §9: directory mounts ---------------------------------------------
+
+/// Directory walk bounds: deep or sprawling trees are trimmed rather than
+/// scanned forever — reconcile runs inside a user-facing query.
+const LOCAL_DIR_MAX_DEPTH: usize = 8;
+const LOCAL_DIR_MAX_ENTRIES: usize = 10_000;
+/// Non-dot directory names that almost never hold user documents.
+const LOCAL_DIR_SKIP_NAMES: &[&str] = &["node_modules", "target", "__pycache__", "venv"];
+
+/// Walk a mounted directory and return absolute paths of supported files.
+/// Dot-prefixed names, known noise dirs, and symlinks are skipped; the root
+/// was canonicalized by the caller, so joined paths are canonical too.
+async fn walk_local_dir(root: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    let mut stack = vec![(root.to_path_buf(), 0usize)];
+    while let Some((dir, depth)) = stack.pop() {
+        if found.len() >= LOCAL_DIR_MAX_ENTRIES {
+            break;
+        }
+        let mut entries = match tokio::fs::read_dir(&dir).await {
+            Ok(entries) => entries,
+            Err(error) => {
+                warn!(dir = %dir.display(), error = %error, "local dir walk: unreadable dir skipped");
+                continue;
+            }
+        };
+        while let Ok(Some(entry)) = entries.next_entry().await {
+            if found.len() >= LOCAL_DIR_MAX_ENTRIES {
+                break;
+            }
+            let name = entry.file_name();
+            let Some(name) = name.to_str() else {
+                continue;
+            };
+            if name.starts_with('.') {
+                continue;
+            }
+            // file_type doesn't follow symlinks — a symlinked file/dir is
+            // skipped entirely (no escape outside the mount root).
+            let Ok(file_type) = entry.file_type().await else {
+                continue;
+            };
+            if file_type.is_dir() {
+                if depth < LOCAL_DIR_MAX_DEPTH && !LOCAL_DIR_SKIP_NAMES.contains(&name) {
+                    stack.push((entry.path(), depth + 1));
+                }
+            } else if file_type.is_file() && local_file_supported(&entry.path()) {
+                found.push(entry.path());
+            }
+        }
+    }
+    found
+}
+
+/// Same admission gate as uploads, minus billing/quota — those are checked at
+/// register time. A file the ingest router can't parse never becomes a doc.
+fn local_file_supported(path: &Path) -> bool {
+    let Some(filename) = path.file_name().and_then(|value| value.to_str()) else {
+        return false;
+    };
+    ingestion::parser::ParseRouter::ensure_supported_file_type(filename, guess_local_mime(path))
+        .is_ok()
+}
+
+/// Result of `register_local_file`: a fresh binding or an existing one the
+/// caller converged on (idempotent re-add / path race).
+enum RegisterOutcome {
+    Added { document_id: String },
+    AlreadyBound { document_id: String },
+}
+
 /// What the filesystem currently shows for a bound path — the fingerprint
 /// tuple the verdict was made against. Persisted verbatim on refingerprint /
 /// post-enqueue so stored truth always matches what the scan observed.
@@ -142,15 +214,6 @@ impl DocumentContext {
                 "local source path must point to a regular file",
             ));
         }
-        let canonical_path = canonical.to_string_lossy().to_string();
-        let filename = canonical
-            .file_name()
-            .and_then(|value| value.to_str())
-            .unwrap_or("local-source")
-            .to_string();
-        let mime_type = guess_local_mime(&canonical);
-        let file_size = metadata.len();
-
         let store = crate::document_context::require_document_store(storage)?;
         let workspace_uuid =
             parse_uuid_or_app_error(workspace_id, "workspace_not_found", "workspace not found")?;
@@ -160,6 +223,194 @@ impl DocumentContext {
                 "workspace not found",
             ));
         }
+        let file_size = metadata.len();
+        let outcome = self
+            .register_local_file(
+                auth,
+                storage,
+                billing,
+                &store,
+                workspace_uuid,
+                &canonical,
+                metadata,
+                None,
+            )
+            .await?;
+        let document_id = match &outcome {
+            RegisterOutcome::Added { document_id } | RegisterOutcome::AlreadyBound { document_id } => {
+                document_id.clone()
+            }
+        };
+        if matches!(outcome, RegisterOutcome::Added { .. }) {
+            record_product_event_if_available(
+                auth,
+                analytics,
+                analytics::ProductEventName::DocumentUploadStarted,
+                analytics::Surface::Workspace,
+                analytics::ResultTag::Success,
+                None,
+                Some(workspace_uuid),
+                serde_json::json!({
+                    "document_id": document_id,
+                    "filename": canonical
+                        .file_name()
+                        .and_then(|value| value.to_str())
+                        .unwrap_or("local-source"),
+                    "file_size": file_size,
+                    "source": "local_path",
+                }),
+            )
+            .await;
+        }
+        Ok(AddLocalSourceResponse {
+            document_id,
+            path: canonical.to_string_lossy().to_string(),
+            status: match outcome {
+                RegisterOutcome::Added { .. } => "queued",
+                RegisterOutcome::AlreadyBound { .. } => "bound",
+            }
+            .to_string(),
+        })
+    }
+
+    /// ADR-0015 §9: mount a directory on a workspace. Supported files register
+    /// as ordinary bound documents; the reconcile diff keeps tracking adds
+    /// and removals afterwards.
+    pub async fn add_local_dir(
+        &self,
+        auth: &AuthContext,
+        storage: &StorageContext,
+        billing: &BillingContext,
+        workspace_id: &str,
+        path: &str,
+    ) -> Result<AddLocalDirResponse, AppError> {
+        self.ensure_local_sources_enabled()?;
+        let path = path.trim();
+        if path.is_empty() {
+            return Err(AppError::validation("path_required", "path is required"));
+        }
+        let canonical = tokio::fs::canonicalize(path).await.map_err(|error| {
+            AppError::validation(
+                "local_source_unreadable",
+                format!("local dir path is not readable: {error}"),
+            )
+        })?;
+        let metadata = tokio::fs::metadata(&canonical).await.map_err(|error| {
+            AppError::validation(
+                "local_source_unreadable",
+                format!("local dir path is not readable: {error}"),
+            )
+        })?;
+        if !metadata.is_dir() {
+            return Err(AppError::validation(
+                "local_source_not_dir",
+                "local dir path must point to a directory",
+            ));
+        }
+        let canonical_path = canonical.to_string_lossy().to_string();
+        let store = crate::document_context::require_document_store(storage)?;
+        let workspace_uuid =
+            parse_uuid_or_app_error(workspace_id, "workspace_not_found", "workspace not found")?;
+        if store.get_workspace(auth, workspace_uuid).await?.is_none() {
+            return Err(AppError::not_found(
+                "workspace_not_found",
+                "workspace not found",
+            ));
+        }
+        store
+            .upsert_local_dir_binding(
+                auth,
+                &LocalDirBinding {
+                    workspace_id: workspace_uuid.to_string(),
+                    owner_user_id: current_owner_user_id(auth),
+                    path: canonical_path.clone(),
+                },
+            )
+            .await?;
+        let mut response = AddLocalDirResponse {
+            path: canonical_path.clone(),
+            registered: 0,
+            already_bound: 0,
+            skipped: 0,
+        };
+        for file in walk_local_dir(&canonical).await {
+            let Ok(file_metadata) = tokio::fs::metadata(&file).await else {
+                response.skipped += 1;
+                continue;
+            };
+            match self
+                .register_local_file(
+                    auth,
+                    storage,
+                    billing,
+                    &store,
+                    workspace_uuid,
+                    &file,
+                    file_metadata,
+                    Some(&canonical_path),
+                )
+                .await
+            {
+                Ok(RegisterOutcome::Added { .. }) => response.registered += 1,
+                Ok(RegisterOutcome::AlreadyBound { .. }) => response.already_bound += 1,
+                Err(error) => {
+                    warn!(path = %file.display(), error = %error, "local dir file register skipped");
+                    response.skipped += 1;
+                }
+            }
+        }
+        info!(
+            path = %canonical_path,
+            registered = response.registered,
+            already_bound = response.already_bound,
+            skipped = response.skipped,
+            "local dir mounted"
+        );
+        Ok(response)
+    }
+
+    /// Bind one canonical local file to a fresh workspace document: dedup on
+    /// (owner, path), admission gate, snapshot into the object store, queue
+    /// the ingest pipeline, persist the fingerprint. `dir_path` marks the
+    /// binding as directory-managed.
+    async fn register_local_file(
+        &self,
+        auth: &AuthContext,
+        storage: &StorageContext,
+        billing: &BillingContext,
+        store: &std::sync::Arc<dyn app_core::DocumentStorePort>,
+        workspace_uuid: Uuid,
+        canonical: &Path,
+        metadata: std::fs::Metadata,
+        dir_path: Option<&str>,
+    ) -> Result<RegisterOutcome, AppError> {
+        let canonical_path = canonical.to_string_lossy().to_string();
+        // One file, one document: a bound path returns its existing doc — a
+        // manual re-add is idempotent, a dir scan skips hand-bound files.
+        if let Some(existing) = store
+            .find_local_source_binding_by_path(auth, &canonical_path)
+            .await?
+        {
+            return Ok(RegisterOutcome::AlreadyBound {
+                document_id: existing.document_id,
+            });
+        }
+        let filename = dir_path
+            .and_then(|dir| {
+                canonical
+                    .strip_prefix(dir)
+                    .ok()
+                    .map(|relative| relative.to_string_lossy().to_string())
+            })
+            .unwrap_or_else(|| {
+                canonical
+                    .file_name()
+                    .and_then(|value| value.to_str())
+                    .unwrap_or("local-source")
+                    .to_string()
+            });
+        let mime_type = guess_local_mime(canonical);
+        let file_size = metadata.len();
         ensure_document_upload_allowed(
             auth,
             storage,
@@ -193,10 +444,11 @@ impl DocumentContext {
             .stage_local_document(
                 auth,
                 storage,
-                &store,
+                store,
                 &document.id,
                 document_uuid,
                 &canonical_path,
+                dir_path,
                 &bytes,
                 &sha256_hex,
                 file_size,
@@ -211,38 +463,31 @@ impl DocumentContext {
                     "local source orphan tombstone failed — untracked doc remains"
                 );
             }
+            // The path-level UNIQUE constraint racing a parallel add lands
+            // here: if the binding now exists, converge on it instead of
+            // failing the caller.
+            if let Ok(Some(existing)) = store
+                .find_local_source_binding_by_path(auth, &canonical_path)
+                .await
+            {
+                return Ok(RegisterOutcome::AlreadyBound {
+                    document_id: existing.document_id,
+                });
+            }
             return Err(error);
         }
-        record_product_event_if_available(
-            auth,
-            analytics,
-            analytics::ProductEventName::DocumentUploadStarted,
-            analytics::Surface::Workspace,
-            analytics::ResultTag::Success,
-            None,
-            Some(workspace_uuid),
-            serde_json::json!({
-                "document_id": document.id.clone(),
-                "filename": filename.trim(),
-                "file_size": file_size,
-                "source": "local_path",
-            }),
-        )
-        .await;
         info!(
             document_id = %document.id,
             path = %canonical_path,
             "local source bound for freshness reconcile"
         );
-        Ok(AddLocalSourceResponse {
-            document_id: document.id.clone(),
-            path: canonical_path,
-            status: "queued".to_string(),
+        Ok(RegisterOutcome::Added {
+            document_id: document.id,
         })
     }
 
-    /// Post-create stages of `add_local_source`: snapshot bytes → ingest queue
-    /// → audit → binding row. Any failure is compensated by the caller.
+    /// Post-create stages of a local-file register: snapshot bytes → ingest
+    /// queue → audit → binding row. Any failure is compensated by the caller.
     async fn stage_local_document(
         &self,
         auth: &AuthContext,
@@ -251,6 +496,7 @@ impl DocumentContext {
         document_id: &str,
         document_uuid: Uuid,
         canonical_path: &str,
+        dir_path: Option<&str>,
         bytes: &[u8],
         sha256_hex: &str,
         file_size: u64,
@@ -308,6 +554,7 @@ impl DocumentContext {
                     document_id: document_id.to_string(),
                     owner_user_id: current_owner_user_id(auth),
                     path: canonical_path.to_string(),
+                    dir_path: dir_path.map(|dir| dir.to_string()),
                     mtime_ns: file_mtime_ns,
                     size_bytes: i64::try_from(file_size).unwrap_or(i64::MAX),
                     sha256_hex: Some(sha256_hex.to_string()),
@@ -317,13 +564,16 @@ impl DocumentContext {
             .await
     }
 
-    /// ADR-0015 §4: query-entry reconcile. Stats every bound path, evicts and
-    /// recompiles drifted documents, tombstones missing ones. Best-effort by
-    /// design: store/filesystem failures degrade to skips, never break queries.
+    /// ADR-0015 §4: query-entry reconcile. Directory diffs run first (adds
+    /// register, removals tombstone), then every bound path gets the stat
+    /// verdict — drifted docs evict and recompile, missing files tombstone.
+    /// Best-effort by design: store/filesystem failures degrade to skips,
+    /// never break queries.
     pub async fn reconcile_local_sources(
         &self,
         auth: &AuthContext,
         storage: &StorageContext,
+        billing: &BillingContext,
         workspace_id: &str,
     ) -> LocalSourceScanReport {
         let mut report = LocalSourceScanReport::default();
@@ -336,6 +586,10 @@ impl DocumentContext {
         let Ok(workspace_uuid) = Uuid::parse_str(workspace_id) else {
             return report;
         };
+        // Whole-scan wall budget alongside the per-binding cap: a workspace
+        // with many suspect files must not hold the calling query hostage.
+        let scan_started = std::time::Instant::now();
+        let scan_budget = std::time::Duration::from_secs(30);
         let bindings = match store
             .list_local_source_bindings(auth, workspace_uuid)
             .await
@@ -346,12 +600,53 @@ impl DocumentContext {
                 return report;
             }
         };
+        let dir_bindings = match store
+            .list_local_dir_bindings(auth, workspace_uuid)
+            .await
+        {
+            Ok(dirs) => dirs,
+            Err(error) => {
+                warn!(workspace_id = %workspace_id, error = %error, "local dir reconcile skipped");
+                Vec::new()
+            }
+        };
         report.bound = bindings.len();
-        // Whole-scan wall budget alongside the per-binding cap: a workspace
-        // with many suspect files must not hold the calling query hostage.
-        let scan_started = std::time::Instant::now();
-        let scan_budget = std::time::Duration::from_secs(30);
+        // Docs the dir diff tombstoned, and dirs unreadable this scan — both
+        // exclude their subtree from the per-binding pass below.
+        let mut tombstoned = HashSet::new();
+        let mut skipped_dirs = HashSet::new();
+        for dir in &dir_bindings {
+            if scan_started.elapsed() > scan_budget {
+                warn!(
+                    workspace_id = %workspace_id,
+                    "local dir reconcile budget exhausted; remainder deferred to next scan"
+                );
+                break;
+            }
+            self.reconcile_dir(
+                auth,
+                storage,
+                billing,
+                &store,
+                dir,
+                &bindings,
+                &mut tombstoned,
+                &mut skipped_dirs,
+                &mut report,
+            )
+            .await;
+        }
         for (index, binding) in bindings.into_iter().enumerate() {
+            if tombstoned.contains(&binding.document_id) {
+                continue;
+            }
+            if binding
+                .dir_path
+                .as_ref()
+                .is_some_and(|dir| skipped_dirs.contains(dir))
+            {
+                continue;
+            }
             if scan_started.elapsed() > scan_budget {
                 warn!(
                     workspace_id = %workspace_id,
@@ -378,17 +673,117 @@ impl DocumentContext {
                 report.failed += 1;
             }
         }
-        if report.recompiled > 0 || report.deleted > 0 || report.failed > 0 {
+        if report.recompiled > 0 || report.added > 0 || report.deleted > 0 || report.failed > 0 {
             info!(
                 workspace_id = %workspace_id,
                 bound = report.bound,
                 recompiled = report.recompiled,
+                added = report.added,
                 deleted = report.deleted,
                 failed = report.failed,
                 "local source reconcile"
             );
         }
         report
+    }
+
+    /// Directory-mount diff (ADR §9): files on disk with no binding register;
+    /// dir-managed bindings whose path vanished tombstone. An unreadable
+    /// mount root marks the whole subtree skipped — a detached drive or
+    /// permission collapse is environmental, not mass deletion.
+    async fn reconcile_dir(
+        &self,
+        auth: &AuthContext,
+        storage: &StorageContext,
+        billing: &BillingContext,
+        store: &std::sync::Arc<dyn app_core::DocumentStorePort>,
+        dir: &LocalDirBinding,
+        bindings: &[LocalSourceBinding],
+        tombstoned: &mut HashSet<String>,
+        skipped_dirs: &mut HashSet<String>,
+        report: &mut LocalSourceScanReport,
+    ) {
+        let dir_root = Path::new(&dir.path);
+        let Ok(workspace_uuid) = Uuid::parse_str(&dir.workspace_id) else {
+            warn!(path = %dir.path, "local dir binding has invalid workspace id");
+            report.failed += 1;
+            return;
+        };
+        match tokio::fs::metadata(dir_root).await {
+            Ok(metadata) if metadata.is_dir() => {}
+            Ok(_) => {
+                // The mount point exists but isn't a directory any more —
+                // same environmental class as unreadable: skip, don't purge.
+                warn!(path = %dir.path, "local dir mount is no longer a directory; subtree skipped");
+                skipped_dirs.insert(dir.path.clone());
+                report.failed += 1;
+                return;
+            }
+            Err(error) => {
+                warn!(path = %dir.path, error = %error, "local dir mount unreadable; subtree skipped");
+                skipped_dirs.insert(dir.path.clone());
+                report.failed += 1;
+                return;
+            }
+        }
+        let disk_files: HashSet<String> = walk_local_dir(dir_root)
+            .await
+            .into_iter()
+            .map(|path| path.to_string_lossy().to_string())
+            .collect();
+        // Removals first: a dir-managed binding whose path vanished tombstones
+        // through the usual cascade.
+        for binding in bindings
+            .iter()
+            .filter(|binding| binding.dir_path.as_deref() == Some(dir.path.as_str()))
+        {
+            if !disk_files.contains(&binding.path) {
+                let Ok(document_uuid) = Uuid::parse_str(&binding.document_id) else {
+                    report.failed += 1;
+                    continue;
+                };
+                self.tombstone_source(auth, store, binding, document_uuid, report)
+                    .await;
+                tombstoned.insert(binding.document_id.clone());
+            }
+        }
+        // Adds: a supported file with no binding at all registers. Hand-bound
+        // files (dir_path = None) covering the same path are left alone.
+        let bound_paths: HashSet<&str> =
+            bindings.iter().map(|binding| binding.path.as_str()).collect();
+        for path in disk_files {
+            if bound_paths.contains(path.as_str()) {
+                continue;
+            }
+            let canonical = PathBuf::from(&path);
+            let Ok(metadata) = tokio::fs::metadata(&canonical).await else {
+                report.failed += 1;
+                continue;
+            };
+            match self
+                .register_local_file(
+                    auth,
+                    storage,
+                    billing,
+                    store,
+                    workspace_uuid,
+                    &canonical,
+                    metadata,
+                    Some(&dir.path),
+                )
+                .await
+            {
+                Ok(RegisterOutcome::Added { document_id }) => {
+                    info!(document_id = %document_id, path = %path, "local dir add registered");
+                    report.added += 1;
+                }
+                Ok(RegisterOutcome::AlreadyBound { .. }) => {}
+                Err(error) => {
+                    warn!(path = %path, error = %error, "local dir add failed");
+                    report.failed += 1;
+                }
+            }
+        }
     }
 
     async fn reconcile_one(
@@ -634,6 +1029,7 @@ mod tests {
             document_id: "doc".to_string(),
             owner_user_id: "owner".to_string(),
             path: "/tmp/x.md".to_string(),
+            dir_path: None,
             mtime_ns,
             size_bytes,
             sha256_hex: Some("aa".to_string()),

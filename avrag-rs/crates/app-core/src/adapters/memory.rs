@@ -881,9 +881,78 @@ impl DocumentStorePort for MemoryDocumentStore {
             binding.owner_user_id = current_owner_user_id(auth);
         }
         let mut state = self.state.write().await;
+        // Mirror UNIQUE(owner_user_id, path): a path already bound to a
+        // different document is a conflict, not an overwrite.
+        if state.local_sources.values().any(|existing| {
+            existing.owner_user_id == binding.owner_user_id
+                && existing.path == binding.path
+                && existing.document_id != binding.document_id
+        }) {
+            return Err(AppError::conflict(
+                "local_source_path_bound",
+                "path already bound to another document",
+            ));
+        }
         state
             .local_sources
             .insert(binding.document_id.clone(), binding);
+        Ok(())
+    }
+
+    async fn find_local_source_binding_by_path(
+        &self,
+        auth: &AuthContext,
+        path: &str,
+    ) -> Result<Option<crate::domain_rows::LocalSourceBinding>, AppError> {
+        let state = self.state.read().await;
+        Ok(state
+            .local_sources
+            .values()
+            .find(|binding| org_matches(auth, &binding.owner_user_id) && binding.path == path)
+            .cloned())
+    }
+
+    async fn list_local_dir_bindings(
+        &self,
+        auth: &AuthContext,
+        workspace_id: Uuid,
+    ) -> Result<Vec<crate::domain_rows::LocalDirBinding>, AppError> {
+        let state = self.state.read().await;
+        let workspace_id = workspace_id.to_string();
+        Ok(state
+            .local_dirs
+            .values()
+            .filter(|binding| {
+                org_matches(auth, &binding.owner_user_id) && binding.workspace_id == workspace_id
+            })
+            .cloned()
+            .collect())
+    }
+
+    async fn upsert_local_dir_binding(
+        &self,
+        auth: &AuthContext,
+        binding: &crate::domain_rows::LocalDirBinding,
+    ) -> Result<(), AppError> {
+        let mut binding = binding.clone();
+        if binding.owner_user_id.is_empty() {
+            binding.owner_user_id = current_owner_user_id(auth);
+        }
+        let key = format!("{}:{}", binding.workspace_id, binding.path);
+        let mut state = self.state.write().await;
+        state.local_dirs.insert(key, binding);
+        Ok(())
+    }
+
+    async fn delete_local_dir_binding(
+        &self,
+        _auth: &AuthContext,
+        workspace_id: Uuid,
+        path: &str,
+    ) -> Result<(), AppError> {
+        let key = format!("{workspace_id}:{path}");
+        let mut state = self.state.write().await;
+        state.local_dirs.remove(&key);
         Ok(())
     }
 

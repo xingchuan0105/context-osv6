@@ -61,6 +61,9 @@ pub struct MemoryState {
     /// ADR-0015 local-path bindings keyed by document id (mirrors
     /// `document_local_sources`, one row per bound document).
     pub local_sources: BTreeMap<String, crate::domain_rows::LocalSourceBinding>,
+    /// ADR-0015 §9 directory mounts keyed `"{workspace_id}:{path}"` (mirrors
+    /// `workspace_local_dirs`).
+    pub local_dirs: BTreeMap<String, crate::domain_rows::LocalDirBinding>,
     /// Enqueued ingestion idempotency keys — approximates the PG unique
     /// constraint on `ingestion_tasks.idempotency_key` (insert once, dedup
     /// after). Memory has no task lifecycle, so keys persist forever —

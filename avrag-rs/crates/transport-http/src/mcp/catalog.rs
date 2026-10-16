@@ -208,6 +208,21 @@ fn ingest_tools() -> Vec<Value> {
             }
         }),
         json!({
+            "name": "workspace.add_local_dir",
+            "description": "Mount a local directory on a workspace: supported files are indexed as bound documents, and new/removed files are picked up automatically at query time (ADR-0015 §9). Local/self-hosted deployments only (AVRAG_LOCAL_SOURCES_ENABLED).",
+            "inputSchema": {
+                "type": "object",
+                "required": ["workspace_id", "path"],
+                "properties": {
+                    "workspace_id": workspace_id_property(),
+                    "path": {
+                        "type": "string",
+                        "description": "Absolute or resolvable path to a directory on the API host. Dotfiles, node_modules/target/__pycache__/venv, and symlinks are skipped."
+                    }
+                }
+            }
+        }),
+        json!({
             "name": "workspace.list_sources",
             "description": "List indexed sources in a workspace.",
             "inputSchema": {
@@ -279,7 +294,12 @@ fn query_tools() -> Vec<Value> {
 pub(crate) fn mcp_tools_for(state: &app_bootstrap::AppState) -> Vec<Value> {
     let mut tools = mcp_all_tools();
     if !state.documents().local_sources_enabled() {
-        tools.retain(|tool| tool["name"].as_str() != Some("workspace.add_local_source"));
+        tools.retain(|tool| {
+            !matches!(
+                tool["name"].as_str(),
+                Some("workspace.add_local_source") | Some("workspace.add_local_dir")
+            )
+        });
     }
     tools
 }
@@ -362,7 +382,8 @@ pub(crate) fn operation_guide_mode_for_tool(tool_name: &str) -> Option<&'static 
         | "workspace.complete_upload"
         | "workspace.document_status"
         | "workspace.add_url_source"
-        | "workspace.add_local_source" => Some("index"),
+        | "workspace.add_local_source"
+        | "workspace.add_local_dir" => Some("index"),
         "workspace.list_sources" => Some("query"),
         "account.create_workspace" | "account.list_workspaces" => Some("workspace.create"),
         "workspace.share_create_link"

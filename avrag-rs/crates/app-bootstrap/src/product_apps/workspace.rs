@@ -232,6 +232,24 @@ impl<'a> WorkspaceApp<'a> {
             .await
     }
 
+    /// ADR-0015 §9: mount a directory on the workspace — supported files
+    /// register as bound documents; reconcile keeps diffing adds/removals.
+    pub async fn add_local_dir(
+        &self,
+        workspace_id: &str,
+        path: &str,
+    ) -> Result<contracts::documents::AddLocalDirResponse, common::AppError> {
+        self.docs
+            .add_local_dir(
+                self.auth,
+                self.storage,
+                self.billing,
+                workspace_id,
+                path,
+            )
+            .await
+    }
+
     /// ADR-0015 §4: query-entry freshness reconcile — stat-bound paths, evict
     /// and recompile drifted documents, tombstone missing files. Best-effort.
     pub async fn reconcile_local_sources(
@@ -239,7 +257,7 @@ impl<'a> WorkspaceApp<'a> {
         workspace_id: &str,
     ) -> app_core::LocalSourceScanReport {
         self.docs
-            .reconcile_local_sources(self.auth, self.storage, workspace_id)
+            .reconcile_local_sources(self.auth, self.storage, self.billing, workspace_id)
             .await
     }
 

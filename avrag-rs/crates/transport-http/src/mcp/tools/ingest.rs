@@ -209,6 +209,40 @@ pub(crate) async fn add_local_source(
     ))
 }
 
+/// ADR-0015 §9: mount a local directory — supported files register as bound
+/// documents; adds/removals are diffed at every query. Local/self-hosted only.
+pub(crate) async fn add_local_dir(
+    state: &AppState,
+    arguments: &Value,
+) -> Result<Value, AppError> {
+    let workspace_id = require_workspace_id_arg(arguments)?;
+    authorize_workspace_tool(state.auth(), index_permission(), workspace_id)?;
+    let workspace_id_str = workspace_id.to_string();
+    let path = arguments
+        .get("path")
+        .and_then(|value| value.as_str())
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+    if path.is_empty() {
+        return Err(AppError::validation("path_required", "path is required"));
+    }
+
+    let result = state
+        .workspace()
+        .add_local_dir(&workspace_id_str, &path)
+        .await?;
+    Ok(catalog::success_result(
+        "workspace.add_local_dir",
+        Some(&workspace_id_str),
+        json!(result),
+        vec![
+            "workspace.document_status until completed",
+            "workspace.rag_query — the directory stays tracked: dropped files index, removed files tombstone",
+        ],
+    ))
+}
+
 pub(crate) async fn list_sources(state: &AppState, arguments: &Value) -> Result<Value, AppError> {
     let workspace_id = require_workspace_id_arg(arguments)?;
     authorize_workspace_tool(state.auth(), query_permission(), workspace_id)?;
