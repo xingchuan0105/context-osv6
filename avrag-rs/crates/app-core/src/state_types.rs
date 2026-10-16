@@ -61,9 +61,11 @@ pub struct MemoryState {
     /// ADR-0015 local-path bindings keyed by document id (mirrors
     /// `document_local_sources`, one row per bound document).
     pub local_sources: BTreeMap<String, crate::domain_rows::LocalSourceBinding>,
-    /// Enqueued ingestion idempotency keys — mirrors the PG unique constraint
-    /// on `ingestion_tasks.idempotency_key` so the dev adapter exercises the
-    /// same dedup contract instead of always reporting dedup.
+    /// Enqueued ingestion idempotency keys — approximates the PG unique
+    /// constraint on `ingestion_tasks.idempotency_key` (insert once, dedup
+    /// after). Memory has no task lifecycle, so keys persist forever —
+    /// unlike PG where completion deletes the row and dead-letter rows can
+    /// be resurrected by re-enqueue.
     pub ingestion_task_keys: std::collections::HashSet<String>,
     pub next_message_id: i64,
 }

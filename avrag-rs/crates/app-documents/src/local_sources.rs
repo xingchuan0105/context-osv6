@@ -204,7 +204,13 @@ impl DocumentContext {
             )
             .await
         {
-            let _ = store.delete_document(auth, document_uuid).await;
+            if let Err(cleanup_error) = store.delete_document(auth, document_uuid).await {
+                warn!(
+                    document_id = %document.id,
+                    error = %cleanup_error,
+                    "local source orphan tombstone failed — untracked doc remains"
+                );
+            }
             return Err(error);
         }
         record_product_event_if_available(
@@ -341,7 +347,19 @@ impl DocumentContext {
             }
         };
         report.bound = bindings.len();
+        // Whole-scan wall budget alongside the per-binding cap: a workspace
+        // with many suspect files must not hold the calling query hostage.
+        let scan_started = std::time::Instant::now();
+        let scan_budget = std::time::Duration::from_secs(30);
         for binding in bindings {
+            if scan_started.elapsed() > scan_budget {
+                warn!(
+                    workspace_id = %workspace_id,
+                    "local source reconcile budget exhausted; remainder deferred to next scan"
+                );
+                report.failed += 1;
+                break;
+            }
             // Cap per-binding work: a stalled filesystem or fifo-swap on the
             // path must not hang the calling query.
             if tokio::time::timeout(
@@ -522,7 +540,16 @@ impl DocumentContext {
             .await?
             .ok_or_else(|| AppError::not_found("document_not_found", "document not found"))?;
         if document_is_deleting_or_deleted(&seed.status) {
-            let _ = store.delete_local_source_binding(auth, document_uuid).await;
+            if let Err(error) = store
+                .delete_local_source_binding(auth, document_uuid)
+                .await
+            {
+                warn!(
+                    document_id = %document_uuid,
+                    error = %error,
+                    "local source binding drop failed on tombstoned doc"
+                );
+            }
             return Ok(false);
         }
         // Evict first (ADR §5: drifted content leaves the retrieval surface

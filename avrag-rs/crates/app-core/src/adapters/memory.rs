@@ -676,7 +676,7 @@ impl DocumentStorePort for MemoryDocumentStore {
         document_id: Uuid,
         size_bytes: u64,
         _sha256_hex: Option<&str>,
-        _task: &IngestionTask,
+        task: &IngestionTask,
     ) -> Result<DocumentUploadQueueOutcome, AppError> {
         let mut state = self.state.write().await;
         let Some(stored) = state.documents.get_mut(&document_id.to_string()) else {
@@ -693,9 +693,10 @@ impl DocumentStorePort for MemoryDocumentStore {
         stored.document.status = DocumentStatus::Queued;
         stored.document.file_size = size_bytes;
         stored.document.updated_at = now_rfc3339();
-        Ok(DocumentUploadQueueOutcome::Queued {
-            task_inserted: false,
-        })
+        let task_inserted = state
+            .ingestion_task_keys
+            .insert(task.idempotency_key.clone());
+        Ok(DocumentUploadQueueOutcome::Queued { task_inserted })
     }
 
     async fn delete_document_if_unbound(

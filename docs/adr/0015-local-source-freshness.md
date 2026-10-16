@@ -4,7 +4,11 @@
 
 **Accepted / Slice-1 shipped** — 2026-10-15 裁决；2026-10-16 文件级绑定 + 查询入口 stat 脏检 + 摘除式过期落地（迁移 `0102_document_local_sources`，`AVRAG_LOCAL_SOURCES_ENABLED` 默认关）。目录绑定 readdir 增删检测、后台 sha 巡检、git hook 触发仍在 §9 待建。
 
-已知残留（slice-1 不覆盖，与既有管线语义一致）：漂移重编任务死透（耗尽重试进 `dead_letter`）后文档停在 `Failed`，指纹已写、文件未再变 → reconcile 判 clean 不再复活——需手动 reindex 或任一新编辑触发；确定性幂等键 `(sha,mtime)` + `ON CONFLICT ... DO UPDATE WHERE status='dead_letter'` 保证了同观测重检复活死行而非空转，钉死场景仅在「指纹写入失败 + 任务死透 + 文件再未改动」三者叠加时出现。
+已知残留（slice-1 不覆盖，与既有管线语义一致）：
+
+- **死任务 → 文档停 `Failed` 直至新编辑**：漂移重编任务耗尽重试进 `dead_letter` 后，若指纹已写且文件未再变，stat 判 clean → 不再入队 → 文档停在 `Failed`（诚实可见，检索面外），恢复靠手动 reindex 或任一新编辑产生新幂等键。反向场景「指纹写丢 + 任务死透」不自锁：指纹陈旧 → 重检漂移 → `ON CONFLICT ... DO UPDATE WHERE status='dead_letter'` 复活死行 → 收敛。
+- **权限类 stat/read 失败不墓碑**：PermissionDenied/EIO 计 failed 并保留下轮重试——被 chmod 掉的源会持续提供陈旧内容，视为管理员级故障而非源消亡。
+- **可疑集扫描串行**：单绑定 10s 超时 + 整体 30s 预算，超出部分计 failed 顺延下轮——大库漂移风暴下 reconcile 有界但不保证当轮全覆盖。
 
 关联：VOC 调研 [`docs/plans/geo-seo-briefs/voc-report-2026-10-15.md`](../plans/geo-seo-briefs/voc-report-2026-10-15.md)（快照过期/改字重导是双语圈高频痛点）；`ReindexReason`（`avrag-rs/crates/ingestion-types/src/lib.rs`）；facet 复用键（`avrag-rs/crates/storage-pgvector/src/facet.rs`）。
 

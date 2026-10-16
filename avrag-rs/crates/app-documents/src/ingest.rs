@@ -53,8 +53,9 @@ impl DocumentContext {
         Ok(())
     }
 
-    /// Queue a document-level reindex; returns whether the task was actually
-    /// inserted (idempotency dedup may absorb it). `reason` distinguishes
+    /// Queue a document-level reindex; returns whether a live task now exists
+    /// for this enqueue — true on insert AND on dead-letter resurrection, false
+    /// only when a live row absorbed the request. `reason` distinguishes
     /// operator-triggered rebuilds from ADR-0015 drift recompiles in audit.
     ///
     /// `(content_sha, mtime_ns)` makes the drift path dedup actually dedup: a
@@ -62,9 +63,10 @@ impl DocumentContext {
     /// concurrent queries after one edit would enqueue N tasks. Deriving the
     /// revision from the observed tuple means repeated detects of the same
     /// drift collapse onto one pending task; mtime participation keeps a
-    /// re-save of identical bytes — or a dead task row — from pinning the key
-    /// forever. Manual reindex keeps a random revision — an operator click
-    /// should always enqueue.
+    /// re-save of identical bytes from colliding with the prior observation's
+    /// key. Dead rows can't pin the key — the enqueue upsert resurrects them.
+    /// Manual reindex keeps a random revision — an operator click should
+    /// always enqueue.
     pub async fn enqueue_reindex_task(
         &self,
         auth: &AuthContext,

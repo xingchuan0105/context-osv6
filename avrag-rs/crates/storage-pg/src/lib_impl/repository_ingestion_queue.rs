@@ -17,6 +17,40 @@ fn ingestion_queue_group_from_env() -> String {
     std::env::var("AVRAG_INGESTION_QUEUE_GROUP").unwrap_or_else(|_| "default".to_string())
 }
 
+/// Shared upsert for every ingestion enqueue path: an absent key inserts, a
+/// live row absorbs (dedup), and a `dead_letter` row for the same key is
+/// re-armed in place — the revive takes the fresh `task_id` so audit records
+/// reference the task that will actually run, and only fires while the
+/// document itself isn't tombstoned (concurrent-delete races stay dead).
+const INSERT_INGESTION_TASK_SQL: &str = r#"
+    insert into ingestion_tasks (
+        task_id, owner_user_id, workspace_id, document_id, kind, requested_by, idempotency_key,
+        queue_group, payload, status, attempt_count, max_attempts, available_at, enqueued_at, updated_at
+    )
+    values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'queued', $10, $11, now(), $12, now())
+    on conflict (idempotency_key) do update
+    set task_id = excluded.task_id,
+        status = 'queued',
+        attempt_count = 0,
+        available_at = excluded.available_at,
+        locked_at = null,
+        locked_by = null,
+        last_error = null,
+        dead_lettered_at = null,
+        enqueued_at = now(),
+        updated_at = now(),
+        payload = excluded.payload,
+        queue_group = excluded.queue_group,
+        requested_by = excluded.requested_by,
+        max_attempts = excluded.max_attempts
+    where ingestion_tasks.status = 'dead_letter'
+      and exists (
+          select 1 from documents d
+          where d.id = ingestion_tasks.document_id
+            and d.status not in ('deleting', 'deleted')
+      )
+"#;
+
 impl IngestionQueueRepository {
     pub async fn enqueue_ingestion_task(
         &self,
@@ -41,28 +75,7 @@ impl IngestionQueueRepository {
         let mut tx = self.pool.begin(&context).await?;
         ensure_org_and_actor(tx.inner(), &context).await?;
         let result = sqlx::query(
-            r#"
-            insert into ingestion_tasks (
-                task_id, owner_user_id, workspace_id, document_id, kind, requested_by, idempotency_key,
-                queue_group, payload, status, attempt_count, max_attempts, available_at, enqueued_at, updated_at
-            )
-            values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'queued', $10, $11, now(), $12, now())
-            on conflict (idempotency_key) do update
-            set status = 'queued',
-                attempt_count = 0,
-                available_at = excluded.available_at,
-                locked_at = null,
-                locked_by = null,
-                last_error = null,
-                dead_lettered_at = null,
-                enqueued_at = now(),
-                updated_at = now(),
-                payload = excluded.payload,
-                queue_group = excluded.queue_group,
-                requested_by = excluded.requested_by,
-                max_attempts = excluded.max_attempts
-            where ingestion_tasks.status = 'dead_letter'
-            "#,
+INSERT_INGESTION_TASK_SQL,
         )
         .bind(
             Uuid::parse_str(&task.task_id)
@@ -146,28 +159,7 @@ impl IngestionQueueRepository {
             return Err(PgStorageError::NotFound("invalid task org id".to_string()));
         }
         let result = sqlx::query(
-            r#"
-            insert into ingestion_tasks (
-                task_id, owner_user_id, workspace_id, document_id, kind, requested_by, idempotency_key,
-                queue_group, payload, status, attempt_count, max_attempts, available_at, enqueued_at, updated_at
-            )
-            values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'queued', $10, $11, now(), $12, now())
-            on conflict (idempotency_key) do update
-            set status = 'queued',
-                attempt_count = 0,
-                available_at = excluded.available_at,
-                locked_at = null,
-                locked_by = null,
-                last_error = null,
-                dead_lettered_at = null,
-                enqueued_at = now(),
-                updated_at = now(),
-                payload = excluded.payload,
-                queue_group = excluded.queue_group,
-                requested_by = excluded.requested_by,
-                max_attempts = excluded.max_attempts
-            where ingestion_tasks.status = 'dead_letter'
-            "#,
+INSERT_INGESTION_TASK_SQL,
         )
         .bind(
             Uuid::parse_str(&task.task_id)
