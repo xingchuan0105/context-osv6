@@ -351,13 +351,14 @@ impl DocumentContext {
         // with many suspect files must not hold the calling query hostage.
         let scan_started = std::time::Instant::now();
         let scan_budget = std::time::Duration::from_secs(30);
-        for binding in bindings {
+        for (index, binding) in bindings.into_iter().enumerate() {
             if scan_started.elapsed() > scan_budget {
                 warn!(
                     workspace_id = %workspace_id,
+                    deferred = report.bound - index,
                     "local source reconcile budget exhausted; remainder deferred to next scan"
                 );
-                report.failed += 1;
+                report.failed += report.bound - index;
                 break;
             }
             // Cap per-binding work: a stalled filesystem or fifo-swap on the
@@ -504,7 +505,17 @@ impl DocumentContext {
     ) {
         match store.delete_document(auth, document_uuid).await {
             Ok(_) => {
-                let _ = store.delete_local_source_binding(auth, document_uuid).await;
+                if let Err(error) = store
+                    .delete_local_source_binding(auth, document_uuid)
+                    .await
+                {
+                    warn!(
+                        document_id = %binding.document_id,
+                        path = %binding.path,
+                        error = %error,
+                        "local source binding drop failed after tombstone"
+                    );
+                }
                 report.deleted += 1;
             }
             Err(error) => {
@@ -587,14 +598,15 @@ impl DocumentContext {
 
 /// Write the observed fingerprint back to the binding. Best-effort by design:
 /// a lost write leaves the stored tuple stale, and the next scan simply
-/// re-verifies (sha diff → recompile → dedup or fresh enqueue).
+/// re-verifies (sha diff → recompile → dedup or fresh enqueue) — logged so the
+/// wasted recheck loop is diagnosable.
 async fn persist_fingerprint(
     store: &dyn app_core::DocumentStorePort,
     auth: &AuthContext,
     document_uuid: Uuid,
     observed: &ObservedFingerprint,
 ) {
-    let _ = store
+    if let Err(error) = store
         .update_local_source_fingerprint(
             auth,
             document_uuid,
@@ -603,7 +615,14 @@ async fn persist_fingerprint(
             Some(&observed.sha256_hex),
             observed.scanned_at_ns,
         )
-        .await;
+        .await
+    {
+        warn!(
+            document_id = %document_uuid,
+            error = %error,
+            "local source fingerprint persist failed; next scan re-verifies"
+        );
+    }
 }
 
 #[cfg(test)]

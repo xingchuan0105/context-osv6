@@ -41,6 +41,7 @@ const INSERT_INGESTION_TASK_SQL: &str = r#"
         updated_at = now(),
         payload = excluded.payload,
         queue_group = excluded.queue_group,
+        workspace_id = excluded.workspace_id,
         requested_by = excluded.requested_by,
         max_attempts = excluded.max_attempts
     where ingestion_tasks.status = 'dead_letter'
@@ -51,37 +52,19 @@ const INSERT_INGESTION_TASK_SQL: &str = r#"
       )
 "#;
 
-impl IngestionQueueRepository {
-    pub async fn enqueue_ingestion_task(
-        &self,
-        task: &IngestionTask,
-    ) -> Result<bool, PgStorageError> {
-        let queue_group = ingestion_queue_group_from_env();
-        let owner_user_id = UserId::from(
-            Uuid::parse_str(&task.owner_user_id)
-                .map_err(|_| PgStorageError::NotFound("invalid task org id".to_string()))?,
-        );
-        let actor_id = task
-            .requested_by
-            .as_deref()
-            .and_then(|value| Uuid::parse_str(value).ok())
-            .map(ActorId::new);
-        let context = if let Some(actor_id) = actor_id {
-            AuthContext::new(owner_user_id, contracts::auth_runtime::SubjectKind::User).with_actor_id(actor_id)
-        } else {
-            AuthContext::new(owner_user_id, contracts::auth_runtime::SubjectKind::System)
-        };
-
-        let mut tx = self.pool.begin(&context).await?;
-        ensure_org_and_actor(tx.inner(), &context).await?;
-        let result = sqlx::query(
-INSERT_INGESTION_TASK_SQL,
-        )
+/// Bind the shared upsert's $1..$12 in one place — both enqueue paths must
+/// agree on parameter order, so a slip is fixed once.
+fn bind_ingestion_task<'q>(
+    task: &'q IngestionTask,
+    owner_user_id: Uuid,
+    queue_group: &'q str,
+) -> Result<sqlx::query::Query<'q, sqlx::Postgres, sqlx::postgres::PgArguments>, PgStorageError> {
+    Ok(sqlx::query(INSERT_INGESTION_TASK_SQL)
         .bind(
             Uuid::parse_str(&task.task_id)
                 .map_err(|_| PgStorageError::NotFound("invalid task id".to_string()))?,
         )
-        .bind(owner_user_id.into_uuid())
+        .bind(owner_user_id)
         .bind(
             task.workspace_id
                 .as_deref()
@@ -98,13 +81,39 @@ INSERT_INGESTION_TASK_SQL,
                 .and_then(|value| Uuid::parse_str(value).ok()),
         )
         .bind(&task.idempotency_key)
-        .bind(&queue_group)
+        .bind(queue_group)
         .bind(serde_json::to_value(&task.payload)?)
         .bind(task.attempt_count.max(0))
         .bind(task.max_attempts.max(1))
-        .bind(parse_rfc3339(&task.enqueued_at)?)
-        .execute(tx.inner())
-        .await?;
+        .bind(parse_rfc3339(&task.enqueued_at)?))
+}
+
+impl IngestionQueueRepository {
+    pub async fn enqueue_ingestion_task(
+        &self,
+        task: &IngestionTask,
+    ) -> Result<bool, PgStorageError> {
+        let queue_group = ingestion_queue_group_from_env();
+        let owner_user_id = UserId::from(
+            Uuid::parse_str(&task.owner_user_id)
+                .map_err(|_| PgStorageError::NotFound("invalid task owner id".to_string()))?,
+        );
+        let actor_id = task
+            .requested_by
+            .as_deref()
+            .and_then(|value| Uuid::parse_str(value).ok())
+            .map(ActorId::new);
+        let context = if let Some(actor_id) = actor_id {
+            AuthContext::new(owner_user_id, contracts::auth_runtime::SubjectKind::User).with_actor_id(actor_id)
+        } else {
+            AuthContext::new(owner_user_id, contracts::auth_runtime::SubjectKind::System)
+        };
+
+        let mut tx = self.pool.begin(&context).await?;
+        ensure_org_and_actor(tx.inner(), &context).await?;
+        let result = bind_ingestion_task(task, owner_user_id.into_uuid(), &queue_group)?
+            .execute(tx.inner())
+            .await?;
         tx.commit().await?;
         Ok(result.rows_affected() > 0)
     }
@@ -154,41 +163,13 @@ INSERT_INGESTION_TASK_SQL,
         .await?;
 
         let owner_user_id = Uuid::parse_str(&task.owner_user_id)
-            .map_err(|_| PgStorageError::NotFound("invalid task org id".to_string()))?;
+            .map_err(|_| PgStorageError::NotFound("invalid task owner id".to_string()))?;
         if owner_user_id != context.user_id().into_uuid() {
-            return Err(PgStorageError::NotFound("invalid task org id".to_string()));
+            return Err(PgStorageError::NotFound("invalid task owner id".to_string()));
         }
-        let result = sqlx::query(
-INSERT_INGESTION_TASK_SQL,
-        )
-        .bind(
-            Uuid::parse_str(&task.task_id)
-                .map_err(|_| PgStorageError::NotFound("invalid task id".to_string()))?,
-        )
-        .bind(owner_user_id)
-        .bind(
-            task.workspace_id
-                .as_deref()
-                .and_then(|value| Uuid::parse_str(value).ok()),
-        )
-        .bind(
-            Uuid::parse_str(&task.document_id)
-                .map_err(|_| PgStorageError::NotFound("invalid document id".to_string()))?,
-        )
-        .bind(ingestion_kind_str(&task.kind))
-        .bind(
-            task.requested_by
-                .as_deref()
-                .and_then(|value| Uuid::parse_str(value).ok()),
-        )
-        .bind(&task.idempotency_key)
-        .bind(&queue_group)
-        .bind(serde_json::to_value(&task.payload)?)
-        .bind(task.attempt_count.max(0))
-        .bind(task.max_attempts.max(1))
-        .bind(parse_rfc3339(&task.enqueued_at)?)
-        .execute(tx.inner())
-        .await?;
+        let result = bind_ingestion_task(task, owner_user_id, &queue_group)?
+            .execute(tx.inner())
+            .await?;
         tx.commit().await?;
         Ok(DocumentUploadQueueOutcome::Queued {
             task_inserted: result.rows_affected() > 0,
