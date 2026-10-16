@@ -237,7 +237,7 @@ impl<'a> WorkspaceApp<'a> {
     pub async fn reconcile_local_sources(
         &self,
         workspace_id: &str,
-    ) -> contracts::documents::LocalSourceScanReport {
+    ) -> app_core::LocalSourceScanReport {
         self.docs
             .reconcile_local_sources(self.auth, self.storage, workspace_id)
             .await

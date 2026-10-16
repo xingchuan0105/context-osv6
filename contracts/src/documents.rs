@@ -52,19 +52,6 @@ pub struct AddLocalSourceResponse {
     pub status: String,
 }
 
-/// ADR-0015 §4: query-entry reconcile outcome counts. `recompiled` covers both
-/// freshly-enqueued rebuilds and deduped cases where an in-flight task picks up
-/// the refreshed object; `deleted` counts tombstoned sources.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct LocalSourceScanReport {
-    pub bound: usize,
-    pub clean: usize,
-    pub refingerprinted: usize,
-    pub recompiled: usize,
-    pub deleted: usize,
-    pub failed: usize,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Document {
     pub id: String,

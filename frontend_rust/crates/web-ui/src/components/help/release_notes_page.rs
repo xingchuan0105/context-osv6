@@ -13,6 +13,17 @@ pub struct ReleaseEntry {
 
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
+        date: "2026-10-16",
+        group_zh: "本地部署",
+        group_en: "Local deployment",
+        items_zh: &[
+            "本地部署新增「本地文件挂载」：Agent 可通过 MCP 工具 workspace.add_local_source 把本机文件直接挂入项目——保存修改后，下一次提问自动感知并整篇重编；文件被删则同步下架，绝不引用已不存在的内容（云端默认关闭，本地设 AVRAG_LOCAL_SOURCES_ENABLED 开启）",
+        ],
+        items_en: &[
+            "Local deployments gain local file mounting: agents can bind a host file into a workspace via the MCP tool workspace.add_local_source — after you save an edit, the next query detects it and recompiles the document; a deleted file is evicted so answers never cite content that no longer exists (off on cloud; enable with AVRAG_LOCAL_SOURCES_ENABLED locally)",
+        ],
+    },
+    ReleaseEntry {
         date: "2026-10-15",
         group_zh: "分享",
         group_en: "Sharing",

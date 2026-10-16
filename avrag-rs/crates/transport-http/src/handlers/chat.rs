@@ -45,6 +45,14 @@ pub(crate) async fn runtime_execute_handler(
     if let Err(error) = authorize_api_key_query_scoped(state.auth()) {
         return app_error_response(error);
     }
+    if let Some(workspace_uuid) = state.auth().workspace_id() {
+        // ADR-0015 §4: scoped-RAG tool calls read the workspace corpus too —
+        // reconcile before workspace_doc_scope collects completed docs.
+        state
+            .workspace()
+            .reconcile_local_sources(&workspace_uuid.to_string())
+            .await;
+    }
     match state.agent().execute_runtime_tools(req).await {
         Ok(response) => (StatusCode::OK, Json(response)).into_response(),
         Err(error) => app_error_response(error),

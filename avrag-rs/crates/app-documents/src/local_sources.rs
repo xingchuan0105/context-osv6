@@ -8,14 +8,12 @@
 
 use app_billing::BillingContext;
 use app_core::{
-    AnalyticsServiceCtx, LocalSourceBinding, StorageContext, current_owner_user_id,
-    current_user_id, parse_uuid_or_app_error,
+    AnalyticsServiceCtx, LocalSourceBinding, LocalSourceScanReport, StorageContext,
+    current_owner_user_id, current_user_id, parse_uuid_or_app_error,
 };
 use common::AppError;
 use contracts::auth_runtime::AuthContext;
-use contracts::documents::{
-    AddLocalSourceResponse, DocumentStatus, LocalSourceScanReport,
-};
+use contracts::documents::{AddLocalSourceResponse, DocumentStatus};
 use ingestion::{AuditAction, IngestDocumentPayload, ReindexReason, build_ingest_task, task_audit};
 use sha2::{Digest, Sha256};
 use std::io::ErrorKind;
@@ -96,6 +94,16 @@ fn classify_scan(binding: &LocalSourceBinding, mtime_ns: i64, size_bytes: i64) -
     } else {
         ScanClass::Suspect
     }
+}
+
+/// What the filesystem currently shows for a bound path — the fingerprint
+/// tuple the verdict was made against. Persisted verbatim on refingerprint /
+/// post-enqueue so stored truth always matches what the scan observed.
+struct ObservedFingerprint {
+    mtime_ns: i64,
+    size_bytes: i64,
+    sha256_hex: String,
+    scanned_at_ns: i64,
 }
 
 impl DocumentContext {
@@ -331,10 +339,25 @@ impl DocumentContext {
             Ok(metadata) => metadata,
             Err(error) if error.kind() == ErrorKind::NotFound => {
                 // Tombstone through the existing cascade (index/facet cleanup
-                // is async but real), then drop the binding row.
-                let _ = store.delete_document(auth, document_uuid).await;
-                let _ = store.delete_local_source_binding(auth, document_uuid).await;
-                report.deleted += 1;
+                // is async but real), then drop the binding row. The binding
+                // survives a failed cascade so the next scan retries — a
+                // dropped binding would leave a live doc that never reconciles.
+                match store.delete_document(auth, document_uuid).await {
+                    Ok(_) => {
+                        let _ =
+                            store.delete_local_source_binding(auth, document_uuid).await;
+                        report.deleted += 1;
+                    }
+                    Err(error) => {
+                        warn!(
+                            document_id = %binding.document_id,
+                            path = %binding.path,
+                            error = %error,
+                            "local source tombstone failed; binding kept for retry"
+                        );
+                        report.failed += 1;
+                    }
+                }
                 return;
             }
             Err(_) => {
@@ -362,24 +385,30 @@ impl DocumentContext {
             }
         };
         let scanned_at_ns = now_nanos();
-        if binding.sha256_hex.as_deref() == Some(sha256_hex.as_str()) {
+        let observed = ObservedFingerprint {
+            mtime_ns,
+            size_bytes,
+            sha256_hex,
+            scanned_at_ns,
+        };
+        if binding.sha256_hex.as_deref() == Some(observed.sha256_hex.as_str()) {
             // Editor touch / racy-clean confirmed: content identical, refresh
             // the observed tuple and stamp the scan — no recompile.
             let _ = store
                 .update_local_source_fingerprint(
                     auth,
                     document_uuid,
-                    mtime_ns,
-                    size_bytes,
-                    Some(&sha256_hex),
-                    scanned_at_ns,
+                    observed.mtime_ns,
+                    observed.size_bytes,
+                    Some(&observed.sha256_hex),
+                    observed.scanned_at_ns,
                 )
                 .await;
             report.refingerprinted += 1;
             return;
         }
         match self
-            .recompile_dirty(auth, storage, store, document_uuid, bytes, sha256_hex, mtime_ns, size_bytes, scanned_at_ns)
+            .recompile_dirty(auth, storage, store, document_uuid, bytes, &observed)
             .await
         {
             Ok(()) => report.recompiled += 1,
@@ -401,7 +430,6 @@ impl DocumentContext {
     /// persisted when the task was actually queued — a deduped enqueue means
     /// an in-flight task may have already read the object, so the stale
     /// fingerprint keeps the next scan honest.
-    #[allow(clippy::too_many_arguments)]
     async fn recompile_dirty(
         &self,
         auth: &AuthContext,
@@ -409,10 +437,7 @@ impl DocumentContext {
         store: &std::sync::Arc<dyn app_core::DocumentStorePort>,
         document_uuid: Uuid,
         bytes: Vec<u8>,
-        sha256_hex: String,
-        mtime_ns: i64,
-        size_bytes: i64,
-        scanned_at_ns: i64,
+        observed: &ObservedFingerprint,
     ) -> Result<(), AppError> {
         let seed = store
             .get_document_task_seed(auth, document_uuid)
@@ -422,14 +447,18 @@ impl DocumentContext {
             let _ = store.delete_local_source_binding(auth, document_uuid).await;
             return Ok(());
         }
+        // Evict first (ADR §5: drifted content leaves the retrieval surface
+        // immediately), then refresh the snapshot. A failed put leaves the doc
+        // Queued with a stale fingerprint — the next reconcile retries it,
+        // which beats serving ghost chunks meanwhile.
+        store
+            .set_document_status(auth, document_uuid, DocumentStatus::Queued)
+            .await?;
         storage
             .object_store()
             .put(&seed.object_path, &bytes)
             .await
             .map_err(|error| AppError::internal(error.to_string()))?;
-        store
-            .set_document_status(auth, document_uuid, DocumentStatus::Queued)
-            .await?;
         let inserted = self
             .enqueue_reindex_task(auth, storage, seed, ReindexReason::DriftDetected)
             .await?;
@@ -438,10 +467,10 @@ impl DocumentContext {
                 .update_local_source_fingerprint(
                     auth,
                     document_uuid,
-                    mtime_ns,
-                    size_bytes,
-                    Some(&sha256_hex),
-                    scanned_at_ns,
+                    observed.mtime_ns,
+                    observed.size_bytes,
+                    Some(&observed.sha256_hex),
+                    observed.scanned_at_ns,
                 )
                 .await?;
         }

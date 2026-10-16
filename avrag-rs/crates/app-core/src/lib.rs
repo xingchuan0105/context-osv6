@@ -114,7 +114,8 @@ pub use domain_ports::*;
 pub use domain_rows::{WorkspaceBindingVersion,
     ConversationHistoryHit, ConversationHistoryScope, DocumentAssetRow, DocumentDeletionOutcome,
     DocumentScopeState, DocumentTaskSeed, DocumentUploadMutationOutcome,
-    DocumentUploadQueueOutcome, IndexedChunk, LocalSourceBinding, MultimodalChunkRow,
+    DocumentUploadQueueOutcome, IndexedChunk, LocalSourceBinding, LocalSourceScanReport,
+    MultimodalChunkRow,
     NotificationCreateParams, UserProfileRow,
 };
 pub use legal_versions::{
