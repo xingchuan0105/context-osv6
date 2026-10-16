@@ -2,7 +2,7 @@
 
 ## Status
 
-**Accepted** — 2026-10-15（本地 MCP 文件更新链路与用户逐轮评审后裁决）。
+**Accepted / Slice-1 shipped** — 2026-10-15 裁决；2026-10-16 文件级绑定 + 查询入口 stat 脏检 + 摘除式过期落地（迁移 `0102_document_local_sources`，`AVRAG_LOCAL_SOURCES_ENABLED` 默认关）。目录绑定 readdir 增删检测、后台 sha 巡检、git hook 触发仍在 §9 待建。
 
 关联：VOC 调研 [`docs/plans/geo-seo-briefs/voc-report-2026-10-15.md`](../plans/geo-seo-briefs/voc-report-2026-10-15.md)（快照过期/改字重导是双语圈高频痛点）；`ReindexReason`（`avrag-rs/crates/ingestion-types/src/lib.rs`）；facet 复用键（`avrag-rs/crates/storage-pgvector/src/facet.rs`）。
 

@@ -56,17 +56,33 @@ impl DocumentContext {
     /// Queue a document-level reindex; returns whether the task was actually
     /// inserted (idempotency dedup may absorb it). `reason` distinguishes
     /// operator-triggered rebuilds from ADR-0015 drift recompiles in audit.
+    ///
+    /// `(content_sha, mtime_ns)` makes the drift path dedup actually dedup: a
+    /// random revision would give every reconcile a unique key, so N
+    /// concurrent queries after one edit would enqueue N tasks. Deriving the
+    /// revision from the observed tuple means repeated detects of the same
+    /// drift collapse onto one pending task; mtime participation keeps a
+    /// re-save of identical bytes — or a dead task row — from pinning the key
+    /// forever. Manual reindex keeps a random revision — an operator click
+    /// should always enqueue.
     pub async fn enqueue_reindex_task(
         &self,
         auth: &AuthContext,
         storage: &StorageContext,
         seed: DocumentTaskSeed,
         reason: ReindexReason,
+        content_observation: Option<(&str, i64)>,
     ) -> Result<bool, AppError> {
         let Some(store) = storage.document_store() else {
             return Ok(false);
         };
 
+        let requested_revision = content_observation
+            .map(|(sha, mtime_ns)| {
+                u32::from_str_radix(&sha[..8.min(sha.len())], 16).unwrap_or_default()
+                    ^ (mtime_ns as u32)
+            })
+            .unwrap_or_else(|| (uuid::Uuid::new_v4().as_u128() & u32::MAX as u128) as u32);
         let task = build_reindex_task(
             seed.owner_user_id,
             seed.workspace_id,
@@ -74,7 +90,7 @@ impl DocumentContext {
             Some(current_user_id(auth)),
             ReindexDocumentPayload {
                 reason: reason.clone(),
-                requested_revision: (uuid::Uuid::new_v4().as_u128() & u32::MAX as u128) as u32,
+                requested_revision,
             },
         );
         let inserted = store.enqueue_ingestion_task(&task).await?;

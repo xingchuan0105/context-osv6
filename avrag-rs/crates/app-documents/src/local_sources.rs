@@ -231,7 +231,7 @@ impl DocumentContext {
                 }),
             ))
             .await?;
-        store
+        if let Err(error) = store
             .upsert_local_source_binding(
                 auth,
                 &LocalSourceBinding {
@@ -247,7 +247,13 @@ impl DocumentContext {
                     last_scan_ns: now_nanos(),
                 },
             )
-            .await?;
+            .await
+        {
+            // The ingest task is already queued — without its binding row the
+            // doc becomes an untracked duplicate on retry, so tombstone it.
+            let _ = store.delete_document(auth, document_uuid).await;
+            return Err(error);
+        }
         record_product_event_if_available(
             auth,
             analytics,
@@ -307,8 +313,22 @@ impl DocumentContext {
         };
         report.bound = bindings.len();
         for binding in bindings {
-            self.reconcile_one(auth, storage, &store, &binding, &mut report)
-                .await;
+            // Cap per-binding work: a stalled filesystem or fifo-swap on the
+            // path must not hang the calling query.
+            if tokio::time::timeout(
+                std::time::Duration::from_secs(10),
+                self.reconcile_one(auth, storage, &store, &binding, &mut report),
+            )
+            .await
+            .is_err()
+            {
+                warn!(
+                    document_id = %binding.document_id,
+                    path = %binding.path,
+                    "local source reconcile timed out"
+                );
+                report.failed += 1;
+            }
         }
         if report.recompiled > 0 || report.deleted > 0 || report.failed > 0 {
             info!(
@@ -332,41 +352,35 @@ impl DocumentContext {
         report: &mut LocalSourceScanReport,
     ) {
         let Ok(document_uuid) = Uuid::parse_str(&binding.document_id) else {
+            warn!(document_id = %binding.document_id, "local source binding has invalid document id");
             report.failed += 1;
             return;
         };
         let metadata = match tokio::fs::metadata(&binding.path).await {
             Ok(metadata) => metadata,
             Err(error) if error.kind() == ErrorKind::NotFound => {
-                // Tombstone through the existing cascade (index/facet cleanup
-                // is async but real), then drop the binding row. The binding
-                // survives a failed cascade so the next scan retries — a
-                // dropped binding would leave a live doc that never reconciles.
-                match store.delete_document(auth, document_uuid).await {
-                    Ok(_) => {
-                        let _ =
-                            store.delete_local_source_binding(auth, document_uuid).await;
-                        report.deleted += 1;
-                    }
-                    Err(error) => {
-                        warn!(
-                            document_id = %binding.document_id,
-                            path = %binding.path,
-                            error = %error,
-                            "local source tombstone failed; binding kept for retry"
-                        );
-                        report.failed += 1;
-                    }
-                }
+                self.tombstone_source(auth, store, binding, document_uuid, report)
+                    .await;
                 return;
             }
-            Err(_) => {
+            Err(error) => {
+                warn!(
+                    document_id = %binding.document_id,
+                    path = %binding.path,
+                    error = %error,
+                    "local source stat failed; will retry next scan"
+                );
                 report.failed += 1;
                 return;
             }
         };
-        if !metadata.is_file() {
-            report.failed += 1;
+        // The path stopped being a readable regular file (swapped for a dir,
+        // grown past the ingest cap, etc.) — the document can never be fresh
+        // again, so it leaves the workspace like a deleted file.
+        let oversized = metadata.len() > storage.max_upload_file_size_bytes();
+        if !metadata.is_file() || oversized {
+            self.tombstone_source(auth, store, binding, document_uuid, report)
+                .await;
             return;
         }
         let mtime_ns = metadata.modified().map(unix_nanos).unwrap_or_default();
@@ -379,7 +393,13 @@ impl DocumentContext {
         // Suspect or racy: sha256 decides whether content actually drifted.
         let (sha256_hex, bytes) = match fingerprint_file(&binding.path).await {
             Ok(result) => result,
-            Err(_) => {
+            Err(error) => {
+                warn!(
+                    document_id = %binding.document_id,
+                    path = %binding.path,
+                    error = %error,
+                    "local source read failed; will retry next scan"
+                );
                 report.failed += 1;
                 return;
             }
@@ -424,6 +444,35 @@ impl DocumentContext {
         }
     }
 
+    /// Tombstone a bound source through the existing deletion cascade
+    /// (index/facet cleanup is async but real), then drop the binding row.
+    /// The binding survives a failed cascade so the next scan retries — a
+    /// dropped binding would leave a live doc that never reconciles.
+    async fn tombstone_source(
+        &self,
+        auth: &AuthContext,
+        store: &std::sync::Arc<dyn app_core::DocumentStorePort>,
+        binding: &LocalSourceBinding,
+        document_uuid: Uuid,
+        report: &mut LocalSourceScanReport,
+    ) {
+        match store.delete_document(auth, document_uuid).await {
+            Ok(_) => {
+                let _ = store.delete_local_source_binding(auth, document_uuid).await;
+                report.deleted += 1;
+            }
+            Err(error) => {
+                warn!(
+                    document_id = %binding.document_id,
+                    path = %binding.path,
+                    error = %error,
+                    "local source tombstone failed; binding kept for retry"
+                );
+                report.failed += 1;
+            }
+        }
+    }
+
     /// Dirty path: refresh the object snapshot, evict the document from the
     /// retrieval surface (status flip precedes enqueue), then queue a
     /// document-level recompile with DriftDetected. The fingerprint is only
@@ -451,16 +500,27 @@ impl DocumentContext {
         // immediately), then refresh the snapshot. A failed put leaves the doc
         // Queued with a stale fingerprint — the next reconcile retries it,
         // which beats serving ghost chunks meanwhile.
-        store
+        let evicted = store
             .set_document_status(auth, document_uuid, DocumentStatus::Queued)
             .await?;
+        if !evicted {
+            // Raced with a delete — abort rather than enqueue a reindex that
+            // lands after the tombstone sweep.
+            return Ok(());
+        }
         storage
             .object_store()
             .put(&seed.object_path, &bytes)
             .await
             .map_err(|error| AppError::internal(error.to_string()))?;
         let inserted = self
-            .enqueue_reindex_task(auth, storage, seed, ReindexReason::DriftDetected)
+            .enqueue_reindex_task(
+                auth,
+                storage,
+                seed,
+                ReindexReason::DriftDetected,
+                Some((&observed.sha256_hex, observed.mtime_ns)),
+            )
             .await?;
         if inserted {
             store

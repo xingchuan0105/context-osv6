@@ -56,7 +56,9 @@ impl LocalSourcesRepository {
         .bind(Uuid::parse_str(&binding.document_id).map_err(|_| {
             PgStorageError::Validation("local_source_binding", "invalid document_id".to_string())
         })?)
-        .bind(context.user_id().into_uuid())
+        .bind(Uuid::parse_str(&binding.owner_user_id).map_err(|_| {
+            PgStorageError::Validation("local_source_binding", "invalid owner_user_id".to_string())
+        })?)
         .bind(&binding.path)
         .bind(binding.mtime_ns)
         .bind(binding.size_bytes)
