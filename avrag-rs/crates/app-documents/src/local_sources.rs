@@ -106,27 +106,43 @@ const LOCAL_DIR_MAX_ENTRIES: usize = 10_000;
 /// Non-dot directory names that almost never hold user documents.
 const LOCAL_DIR_SKIP_NAMES: &[&str] = &["node_modules", "target", "__pycache__", "venv"];
 
-/// Walk a mounted directory and return absolute paths of supported files.
+/// Walk a mounted directory and return (absolute paths of supported files,
+/// `complete`). `complete=false` means the enumeration is partial — a mid-walk
+/// read_dir/next_entry failure or the entry cap — and the set must NOT be
+/// diffed for removals (missing entries would mass-tombstone live bindings).
 /// Dot-prefixed names, known noise dirs, and symlinks are skipped; the root
 /// was canonicalized by the caller, so joined paths are canonical too.
-async fn walk_local_dir(root: &Path) -> Vec<PathBuf> {
+async fn walk_local_dir(root: &Path) -> (Vec<PathBuf>, bool) {
     let mut found = Vec::new();
+    let mut complete = true;
     let mut stack = vec![(root.to_path_buf(), 0usize)];
     while let Some((dir, depth)) = stack.pop() {
         if found.len() >= LOCAL_DIR_MAX_ENTRIES {
+            complete = false;
             break;
         }
         let mut entries = match tokio::fs::read_dir(&dir).await {
             Ok(entries) => entries,
             Err(error) => {
                 warn!(dir = %dir.display(), error = %error, "local dir walk: unreadable dir skipped");
+                complete = false;
                 continue;
             }
         };
-        while let Ok(Some(entry)) = entries.next_entry().await {
+        loop {
             if found.len() >= LOCAL_DIR_MAX_ENTRIES {
+                complete = false;
                 break;
             }
+            let entry = match entries.next_entry().await {
+                Ok(Some(entry)) => entry,
+                Ok(None) => break,
+                Err(error) => {
+                    warn!(dir = %dir.display(), error = %error, "local dir walk: entry read failed");
+                    complete = false;
+                    break;
+                }
+            };
             let name = entry.file_name();
             let Some(name) = name.to_str() else {
                 continue;
@@ -135,9 +151,15 @@ async fn walk_local_dir(root: &Path) -> Vec<PathBuf> {
                 continue;
             }
             // file_type doesn't follow symlinks — a symlinked file/dir is
-            // skipped entirely (no escape outside the mount root).
-            let Ok(file_type) = entry.file_type().await else {
-                continue;
+            // skipped entirely (no escape outside the mount root). A failed
+            // stat makes the enumeration partial — callers must not diff it.
+            let file_type = match entry.file_type().await {
+                Ok(file_type) => file_type,
+                Err(error) => {
+                    warn!(dir = %dir.display(), error = %error, "local dir walk: entry stat failed");
+                    complete = false;
+                    continue;
+                }
             };
             if file_type.is_dir() {
                 if depth < LOCAL_DIR_MAX_DEPTH && !LOCAL_DIR_SKIP_NAMES.contains(&name) {
@@ -148,7 +170,7 @@ async fn walk_local_dir(root: &Path) -> Vec<PathBuf> {
             }
         }
     }
-    found
+    (found, complete)
 }
 
 /// Same admission gate as uploads, minus billing/quota — those are checked at
@@ -159,6 +181,54 @@ fn local_file_supported(path: &Path) -> bool {
     };
     ingestion::parser::ParseRouter::ensure_supported_file_type(filename, guess_local_mime(path))
         .is_ok()
+}
+
+/// Canonicalize a caller-supplied local path and require its kind.
+/// Non-UTF-8 paths are rejected: bindings store lossy strings, and a
+/// U+FFFD-mangled path can never stat back (it would self-tombstone).
+async fn canonical_local_path(path: &str, want_dir: bool) -> Result<(PathBuf, std::fs::Metadata), AppError> {
+    let path = path.trim();
+    if path.is_empty() {
+        return Err(AppError::validation("path_required", "path is required"));
+    }
+    let canonical = tokio::fs::canonicalize(path).await.map_err(|error| {
+        AppError::validation(
+            "local_source_unreadable",
+            format!("local source path is not readable: {error}"),
+        )
+    })?;
+    let metadata = tokio::fs::metadata(&canonical).await.map_err(|error| {
+        AppError::validation(
+            "local_source_unreadable",
+            format!("local source path is not readable: {error}"),
+        )
+    })?;
+    let kind_ok = if want_dir {
+        metadata.is_dir()
+    } else {
+        metadata.is_file()
+    };
+    if !kind_ok {
+        return Err(AppError::validation(
+            if want_dir {
+                "local_source_not_dir"
+            } else {
+                "local_source_not_file"
+            },
+            if want_dir {
+                "local dir path must point to a directory"
+            } else {
+                "local source path must point to a regular file"
+            },
+        ));
+    }
+    if canonical.to_str().is_none() {
+        return Err(AppError::validation(
+            "local_source_path_utf8",
+            "local source path must be valid UTF-8",
+        ));
+    }
+    Ok((canonical, metadata))
 }
 
 /// Result of `register_local_file`: a fresh binding or an existing one the
@@ -192,28 +262,7 @@ impl DocumentContext {
         path: &str,
     ) -> Result<AddLocalSourceResponse, AppError> {
         self.ensure_local_sources_enabled()?;
-        let path = path.trim();
-        if path.is_empty() {
-            return Err(AppError::validation("path_required", "path is required"));
-        }
-        let canonical = tokio::fs::canonicalize(path).await.map_err(|error| {
-            AppError::validation(
-                "local_source_unreadable",
-                format!("local source path is not readable: {error}"),
-            )
-        })?;
-        let metadata = tokio::fs::metadata(&canonical).await.map_err(|error| {
-            AppError::validation(
-                "local_source_unreadable",
-                format!("local source path is not readable: {error}"),
-            )
-        })?;
-        if !metadata.is_file() {
-            return Err(AppError::validation(
-                "local_source_not_file",
-                "local source path must point to a regular file",
-            ));
-        }
+        let (canonical, metadata) = canonical_local_path(path, false).await?;
         let store = crate::document_context::require_document_store(storage)?;
         let workspace_uuid =
             parse_uuid_or_app_error(workspace_id, "workspace_not_found", "workspace not found")?;
@@ -285,28 +334,7 @@ impl DocumentContext {
         path: &str,
     ) -> Result<AddLocalDirResponse, AppError> {
         self.ensure_local_sources_enabled()?;
-        let path = path.trim();
-        if path.is_empty() {
-            return Err(AppError::validation("path_required", "path is required"));
-        }
-        let canonical = tokio::fs::canonicalize(path).await.map_err(|error| {
-            AppError::validation(
-                "local_source_unreadable",
-                format!("local dir path is not readable: {error}"),
-            )
-        })?;
-        let metadata = tokio::fs::metadata(&canonical).await.map_err(|error| {
-            AppError::validation(
-                "local_source_unreadable",
-                format!("local dir path is not readable: {error}"),
-            )
-        })?;
-        if !metadata.is_dir() {
-            return Err(AppError::validation(
-                "local_source_not_dir",
-                "local dir path must point to a directory",
-            ));
-        }
+        let (canonical, _metadata) = canonical_local_path(path, true).await?;
         let canonical_path = canonical.to_string_lossy().to_string();
         let store = crate::document_context::require_document_store(storage)?;
         let workspace_uuid =
@@ -333,7 +361,16 @@ impl DocumentContext {
             already_bound: 0,
             skipped: 0,
         };
-        for file in walk_local_dir(&canonical).await {
+        // A partial walk still registers the found files — adds are safe on
+        // any subset; the reconcile diff picks up the rest later.
+        let (files, complete) = walk_local_dir(&canonical).await;
+        if !complete {
+            warn!(
+                path = %canonical_path,
+                "local dir mount walk incomplete; unseen files register on next reconcile"
+            );
+        }
+        for file in files {
             let Ok(file_metadata) = tokio::fs::metadata(&file).await else {
                 response.skipped += 1;
                 continue;
@@ -611,10 +648,12 @@ impl DocumentContext {
             }
         };
         report.bound = bindings.len();
-        // Docs the dir diff tombstoned, and dirs unreadable this scan — both
-        // exclude their subtree from the per-binding pass below.
+        // Docs the dir diff tombstoned, and mounts unreadable/incomplete this
+        // scan — a skipped mount shelters its whole subtree (dir-managed AND
+        // hand-bound paths alike) from the per-binding pass: unreachable is
+        // environmental, not proven-deleted.
         let mut tombstoned = HashSet::new();
-        let mut skipped_dirs = HashSet::new();
+        let mut skipped_dirs: Vec<String> = Vec::new();
         for dir in &dir_bindings {
             if scan_started.elapsed() > scan_budget {
                 warn!(
@@ -633,6 +672,8 @@ impl DocumentContext {
                 &mut tombstoned,
                 &mut skipped_dirs,
                 &mut report,
+                scan_started,
+                scan_budget,
             )
             .await;
         }
@@ -640,10 +681,10 @@ impl DocumentContext {
             if tombstoned.contains(&binding.document_id) {
                 continue;
             }
-            if binding
-                .dir_path
-                .as_ref()
-                .is_some_and(|dir| skipped_dirs.contains(dir))
+            let binding_path = Path::new(&binding.path);
+            if skipped_dirs
+                .iter()
+                .any(|dir| binding_path.starts_with(Path::new(dir)))
             {
                 continue;
             }
@@ -700,9 +741,16 @@ impl DocumentContext {
         dir: &LocalDirBinding,
         bindings: &[LocalSourceBinding],
         tombstoned: &mut HashSet<String>,
-        skipped_dirs: &mut HashSet<String>,
+        skipped_dirs: &mut Vec<String>,
         report: &mut LocalSourceScanReport,
+        scan_started: std::time::Instant,
+        scan_budget: std::time::Duration,
     ) {
+        if scan_started.elapsed() > scan_budget {
+            warn!(path = %dir.path, "local dir reconcile over budget; diff deferred");
+            report.failed += 1;
+            return;
+        }
         let dir_root = Path::new(&dir.path);
         let Ok(workspace_uuid) = Uuid::parse_str(&dir.workspace_id) else {
             warn!(path = %dir.path, "local dir binding has invalid workspace id");
@@ -715,19 +763,28 @@ impl DocumentContext {
                 // The mount point exists but isn't a directory any more —
                 // same environmental class as unreadable: skip, don't purge.
                 warn!(path = %dir.path, "local dir mount is no longer a directory; subtree skipped");
-                skipped_dirs.insert(dir.path.clone());
+                skipped_dirs.push(dir.path.clone());
                 report.failed += 1;
                 return;
             }
             Err(error) => {
                 warn!(path = %dir.path, error = %error, "local dir mount unreadable; subtree skipped");
-                skipped_dirs.insert(dir.path.clone());
+                skipped_dirs.push(dir.path.clone());
                 report.failed += 1;
                 return;
             }
         }
-        let disk_files: HashSet<String> = walk_local_dir(dir_root)
-            .await
+        let (walked, complete) = walk_local_dir(dir_root).await;
+        if !complete {
+            // Partial enumeration must not drive removals — unseen entries
+            // would mass-tombstone live bindings. Adds from the partial set
+            // are safe but the subtree skips the diff this scan.
+            warn!(path = %dir.path, "local dir walk incomplete; diff skipped this scan");
+            skipped_dirs.push(dir.path.clone());
+            report.failed += 1;
+            return;
+        }
+        let disk_files: HashSet<String> = walked
             .into_iter()
             .map(|path| path.to_string_lossy().to_string())
             .collect();
@@ -752,6 +809,10 @@ impl DocumentContext {
         let bound_paths: HashSet<&str> =
             bindings.iter().map(|binding| binding.path.as_str()).collect();
         for path in disk_files {
+            if scan_started.elapsed() > scan_budget {
+                warn!(path = %dir.path, "local dir reconcile over budget; remaining adds deferred");
+                break;
+            }
             if bound_paths.contains(path.as_str()) {
                 continue;
             }

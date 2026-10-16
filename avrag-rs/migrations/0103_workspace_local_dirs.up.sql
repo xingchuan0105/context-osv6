@@ -25,8 +25,5 @@ CREATE POLICY tenant_isolation_workspace_local_dirs
     );
 
 ALTER TABLE document_local_sources ADD COLUMN IF NOT EXISTS dir_path TEXT;
-CREATE INDEX IF NOT EXISTS document_local_sources_dir_path_idx
-    ON document_local_sources (owner_user_id, dir_path)
-    WHERE dir_path IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS document_local_sources_owner_path_key
     ON document_local_sources (owner_user_id, path);

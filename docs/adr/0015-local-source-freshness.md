@@ -11,6 +11,7 @@
 - **死任务 → 文档停 `Failed` 直至新编辑**：漂移重编任务耗尽重试进 `dead_letter` 后，若指纹已写且文件未再变，stat 判 clean → 不再入队 → 文档停在 `Failed`（诚实可见，检索面外），恢复靠手动 reindex 或任一新编辑产生新幂等键。反向场景「指纹写丢 + 任务死透」不自锁：指纹陈旧 → 重检漂移 → `ON CONFLICT ... DO UPDATE WHERE status='dead_letter'` 复活死行 → 收敛。
 - **权限类 stat/read 失败不墓碑**：PermissionDenied/EIO 计 failed 并保留下轮重试——被 chmod 掉的源会持续提供陈旧内容，视为管理员级故障而非源消亡。
 - **可疑集扫描串行**：单绑定 10s 超时 + 整体 30s 预算，超出部分计 failed 顺延下轮——大库漂移风暴下 reconcile 有界但不保证当轮全覆盖。
+- **同一文件跨 workspace 不共享**：`UNIQUE(owner, path)` 使第二个 workspace 的 add 收敛到 `bound` 响应而非新建文档——文档仍只在首个 workspace 的检索面内，第二个 workspace 的目录差集每轮会重试注册（一次索引查询，无写入）；跨 workspace 共享同一文档的语义留待有真实诉求时再设计。
 
 关联：VOC 调研 [`docs/plans/geo-seo-briefs/voc-report-2026-10-15.md`](../plans/geo-seo-briefs/voc-report-2026-10-15.md)（快照过期/改字重导是双语圈高频痛点）；`ReindexReason`（`avrag-rs/crates/ingestion-types/src/lib.rs`）；facet 复用键（`avrag-rs/crates/storage-pgvector/src/facet.rs`）。
 

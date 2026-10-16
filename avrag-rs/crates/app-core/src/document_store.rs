@@ -276,15 +276,6 @@ pub trait DocumentStorePort: Send + Sync {
         binding: &LocalDirBinding,
     ) -> Result<(), AppError>;
 
-    /// Remove a directory mount. File bindings stay bound (snapshot semantics)
-    /// — unmount stops freshness tracking, it doesn't purge documents.
-    async fn delete_local_dir_binding(
-        &self,
-        auth: &AuthContext,
-        workspace_id: Uuid,
-        path: &str,
-    ) -> Result<(), AppError>;
-
     async fn enqueue_ingestion_task(&self, task: &IngestionTask) -> Result<bool, AppError>;
 
     async fn append_audit_record(&self, record: &AuditRecord) -> Result<(), AppError>;

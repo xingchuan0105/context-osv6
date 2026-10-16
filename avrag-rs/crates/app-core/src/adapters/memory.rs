@@ -881,8 +881,27 @@ impl DocumentStorePort for MemoryDocumentStore {
             binding.owner_user_id = current_owner_user_id(auth);
         }
         let mut state = self.state.write().await;
+        // Self-heal residue first: bindings on tombstoned documents must not
+        // hold the UNIQUE(owner, path) slot — mirror the PG delete.
+        let stale_keys: Vec<String> = state
+            .local_sources
+            .iter()
+            .filter(|(doc_id, existing)| {
+                doc_id.as_str() != binding.document_id
+                    && existing.path == binding.path
+                    && state
+                        .documents
+                        .get(*doc_id)
+                        .map(|stored| is_deleting_or_deleted(&stored.document.status))
+                        .unwrap_or(false)
+            })
+            .map(|(doc_id, _)| doc_id.clone())
+            .collect();
+        for doc_id in stale_keys {
+            state.local_sources.remove(&doc_id);
+        }
         // Mirror UNIQUE(owner_user_id, path): a path already bound to a
-        // different document is a conflict, not an overwrite.
+        // different live document is a conflict, not an overwrite.
         if state.local_sources.values().any(|existing| {
             existing.owner_user_id == binding.owner_user_id
                 && existing.path == binding.path
@@ -908,7 +927,16 @@ impl DocumentStorePort for MemoryDocumentStore {
         Ok(state
             .local_sources
             .values()
-            .find(|binding| org_matches(auth, &binding.owner_user_id) && binding.path == path)
+            .find(|binding| {
+                org_matches(auth, &binding.owner_user_id)
+                    && binding.path == path
+                    // Dead-doc residue doesn't count — the path stays re-bindable.
+                    && state
+                        .documents
+                        .get(&binding.document_id)
+                        .map(|stored| !is_deleting_or_deleted(&stored.document.status))
+                        .unwrap_or(false)
+            })
             .cloned())
     }
 
@@ -941,18 +969,6 @@ impl DocumentStorePort for MemoryDocumentStore {
         let key = format!("{}:{}", binding.workspace_id, binding.path);
         let mut state = self.state.write().await;
         state.local_dirs.insert(key, binding);
-        Ok(())
-    }
-
-    async fn delete_local_dir_binding(
-        &self,
-        _auth: &AuthContext,
-        workspace_id: Uuid,
-        path: &str,
-    ) -> Result<(), AppError> {
-        let key = format!("{workspace_id}:{path}");
-        let mut state = self.state.write().await;
-        state.local_dirs.remove(&key);
         Ok(())
     }
 

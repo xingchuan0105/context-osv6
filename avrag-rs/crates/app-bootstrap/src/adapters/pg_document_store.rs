@@ -518,19 +518,6 @@ impl DocumentStorePort for PgDocumentStoreAdapter {
             .map_err(map_pg_error)
     }
 
-    async fn delete_local_dir_binding(
-        &self,
-        auth: &AuthContext,
-        workspace_id: Uuid,
-        path: &str,
-    ) -> Result<(), AppError> {
-        self.repo
-            .local_sources()
-            .delete_dir_binding(auth, workspace_id, path)
-            .await
-            .map_err(map_pg_error)
-    }
-
     async fn enqueue_ingestion_task(&self, task: &IngestionTask) -> Result<bool, AppError> {
         self.repo
             .ingestion_queue()

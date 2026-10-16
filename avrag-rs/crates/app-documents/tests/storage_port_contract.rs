@@ -384,15 +384,6 @@ impl DocumentStorePort for RecordingDocumentStore {
         Ok(())
     }
 
-    async fn delete_local_dir_binding(
-        &self,
-        _auth: &AuthContext,
-        _workspace_id: Uuid,
-        _path: &str,
-    ) -> Result<(), AppError> {
-        Ok(())
-    }
-
     async fn enqueue_ingestion_task(
         &self,
         _task: &ingestion_types::IngestionTask,

@@ -39,6 +39,28 @@ impl LocalSourcesRepository {
         binding: &LocalSourceBindingRow,
     ) -> Result<(), PgStorageError> {
         let mut tx = self.pool.begin(context).await?;
+        // Self-heal: a binding row pointing at a tombstoned document is
+        // residue (its cascade cleanup ran late or the drop failed) — it must
+        // not hold the UNIQUE(owner, path) slot hostage.
+        sqlx::query(
+            r#"
+            delete from document_local_sources
+            where owner_user_id = $1 and path = $2
+              and document_id <> $3
+              and document_id in (
+                  select id from documents where status in ('deleting', 'deleted')
+              )
+            "#,
+        )
+        .bind(Uuid::parse_str(&binding.owner_user_id).map_err(|_| {
+            PgStorageError::Validation("local_source_binding", "invalid owner_user_id".to_string())
+        })?)
+        .bind(&binding.path)
+        .bind(Uuid::parse_str(&binding.document_id).map_err(|_| {
+            PgStorageError::Validation("local_source_binding", "invalid document_id".to_string())
+        })?)
+        .execute(tx.inner())
+        .await?;
         sqlx::query(
             r#"
             insert into document_local_sources
@@ -73,7 +95,9 @@ impl LocalSourcesRepository {
     }
 
     /// (owner, path) UNIQUE lookup — add flows consult this before creating a
-    /// document so a re-add of an already-bound path is idempotent.
+    /// document so a re-add of an already-bound path is idempotent. Bindings
+    /// on tombstoned documents don't count: their path must stay re-bindable
+    /// (the cascade deletes them eventually; don't let residue pin the path).
     pub async fn find_binding_by_path(
         &self,
         context: &AuthContext,
@@ -82,10 +106,12 @@ impl LocalSourcesRepository {
         let mut tx = self.pool.begin(context).await?;
         let row = sqlx::query(
             r#"
-            select document_id, owner_user_id, path, dir_path, mtime_ns,
-                   size_bytes, sha256_hex, last_scan_ns
-            from document_local_sources
-            where owner_user_id = $2 and path = $1
+            select dls.document_id, dls.owner_user_id, dls.path, dls.dir_path,
+                   dls.mtime_ns, dls.size_bytes, dls.sha256_hex, dls.last_scan_ns
+            from document_local_sources dls
+            join documents d on d.id = dls.document_id
+            where dls.owner_user_id = $2 and dls.path = $1
+              and d.status not in ('deleting', 'deleted')
             "#,
         )
         .bind(path)
@@ -202,28 +228,6 @@ impl LocalSourcesRepository {
             PgStorageError::Validation("local_dir_binding", "invalid owner_user_id".to_string())
         })?)
         .bind(&binding.path)
-        .execute(tx.inner())
-        .await?;
-        tx.commit().await?;
-        Ok(())
-    }
-
-    pub async fn delete_dir_binding(
-        &self,
-        context: &AuthContext,
-        workspace_id: Uuid,
-        path: &str,
-    ) -> Result<(), PgStorageError> {
-        let mut tx = self.pool.begin(context).await?;
-        sqlx::query(
-            r#"
-            delete from workspace_local_dirs
-            where workspace_id = $1 and owner_user_id = $2 and path = $3
-            "#,
-        )
-        .bind(workspace_id)
-        .bind(context.user_id().into_uuid())
-        .bind(path)
         .execute(tx.inner())
         .await?;
         tx.commit().await?;
