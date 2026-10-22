@@ -347,66 +347,42 @@ fn search_response_from_brave_context(
     }
 }
 
-// ── DeepSeek Responses API server web_search (B2 → Responses) ─────────────
-// Docs: https://api-docs.deepseek.com/zh-cn/guides/responses_api
+// ── DeepSeek Search API (official raw search) ────────────────────────────
+// Docs: https://api-docs.deepseek.com/guides/search
 //
-// Latency / reliability notes (2026-08-11 probes):
-// - web_search is server-side agentic; heavy prompts ("Prefer authoritative
-//   pages") induce multi-round open_page spirals (~30s, 10× tokens).
-// - Non-stream POST holds a silent socket during that spiral; mid-body cutoffs
-//   surface as reqwest "error decoding response body". Stream keeps the
-//   connection alive and yields the full object on `response.completed`.
-// - `max_tool_calls` / `parallel_tool_calls` are ignored by the API — only the
-//   input prompt steers search depth. Use the bare user query as `input`.
+// POST {root}/v1/tools/search  {query, count}  →  {results: [...]}
+// One non-stream JSON call with no server-side agentic loop. The retired
+// Responses-API web_search path needed `deepseek-v4-pro` (server-side search is
+// pro-only — `deepseek-flash` returns zero web_search_call items) and spent
+// ~30s in open_page spirals; this endpoint returns ranked, authority-scored
+// sources directly.
 
-/// Responses currently documents flash only; pro names map to flash for this path.
-const DEEPSEEK_RESPONSES_WEB_MODEL: &str = "deepseek-v4-flash";
-const DEEPSEEK_RESPONSES_WEB_TOOL: &str = "web_search";
+const DEEPSEEK_SEARCH_PATH: &str = "/v1/tools/search";
 
-pub(crate) async fn execute_deepseek_web(
+pub(crate) async fn execute_deepseek_search(
     config: &SearchConfig,
     client: &Client,
     query: &str,
 ) -> anyhow::Result<SearchResponse> {
     let api_key = config.deepseek_api_key.trim();
     if api_key.is_empty() {
-        anyhow::bail!("DeepSeek web search API key not configured (SEARCH_DEEPSEEK_API_KEY or AGENT_LLM_API_KEY)");
+        anyhow::bail!(
+            "DeepSeek Search API key not configured (SEARCH_DEEPSEEK_API_KEY or AGENT_LLM_API_KEY)"
+        );
     }
-    let endpoint = deepseek_responses_url(config);
-    // Prefer configured model when it is flash; otherwise use documented Responses model.
-    let model = {
-        let m = config.deepseek_model.trim();
-        if m.contains("flash") || m.is_empty() {
-            if m.is_empty() {
-                DEEPSEEK_RESPONSES_WEB_MODEL
-            } else {
-                m
-            }
-        } else {
-            // pro / other → flash for Responses web_search support
-            DEEPSEEK_RESPONSES_WEB_MODEL
-        }
-    };
-    // Bare query only — heavy instruction text triggers server-side open_page spirals.
+    let endpoint = deepseek_search_url(config);
+    // count is bounded 1..=50 by the API; max_results is the harness budget.
     let body = serde_json::json!({
-        "model": model,
-        "input": query.trim(),
-        "tools": [{ "type": DEEPSEEK_RESPONSES_WEB_TOOL }],
-        "tool_choice": "auto",
-        "stream": true,
-        "max_output_tokens": 2048,
-        "reasoning": { "effort": "none" },
+        "query": query.trim(),
+        "count": config.max_results.clamp(1, 50),
     });
-
-    // Wall clock still needs headroom for multi-step server search; stream
-    // events keep the TCP connection alive during tool rounds.
-    let req_timeout_ms = config.timeout_ms.max(120_000);
     let response = client
         .post(&endpoint)
-        .timeout(std::time::Duration::from_millis(req_timeout_ms))
+        .timeout(std::time::Duration::from_millis(
+            config.timeout_ms.max(30_000),
+        ))
         .header("Authorization", format!("Bearer {api_key}"))
         .header("Content-Type", "application/json")
-        .header("Accept", "text/event-stream")
         .json(&body)
         .send()
         .await?;
@@ -414,108 +390,14 @@ pub(crate) async fn execute_deepseek_web(
     if !response.status().is_success() {
         let status = response.status();
         let body = response.text().await.unwrap_or_default();
-        anyhow::bail!("deepseek responses web_search api error {status}: {body}");
+        anyhow::bail!("deepseek search api error {status}: {body}");
     }
 
-    let value = collect_deepseek_responses_sse(response).await?;
-    // Auto-scrape (CRW) only fills thin snippets in SearchExecutor / stream path.
-    Ok(search_response_from_deepseek_responses(value, query))
+    let value: serde_json::Value = response.json().await?;
+    Ok(search_response_from_deepseek_search(value, query))
 }
 
-/// Consume DeepSeek / OpenAI-style Responses SSE until `response.completed`
-/// (or incomplete/failed). Returns the nested `response` object for parsing.
-async fn collect_deepseek_responses_sse(
-    mut response: reqwest::Response,
-) -> anyhow::Result<serde_json::Value> {
-    // Prefer Response::chunk over bytes_stream so we don't need the reqwest
-    // `stream` feature at the workspace level.
-    let mut buf = String::new();
-    let mut completed: Option<serde_json::Value> = None;
-    let mut failed_payload: Option<String> = None;
-
-    loop {
-        let chunk = response.chunk().await.map_err(|e| {
-            anyhow::anyhow!("deepseek responses SSE read failed: {e}")
-        })?;
-        let Some(chunk) = chunk else {
-            break;
-        };
-        buf.push_str(&String::from_utf8_lossy(&chunk));
-
-        while let Some(idx) = buf.find("\n\n") {
-            let block = buf[..idx].to_string();
-            let rest = buf[idx + 2..].to_string();
-            buf = rest;
-
-            match fold_deepseek_sse_block(&block) {
-                SseFold::Ignore => {}
-                SseFold::Done => {
-                    // Provider sentinel without a prior completed event.
-                }
-                SseFold::Completed(v) => {
-                    completed = Some(v);
-                }
-                SseFold::Failed(msg) => {
-                    failed_payload = Some(msg);
-                }
-            }
-        }
-
-        if completed.is_some() || failed_payload.is_some() {
-            break;
-        }
-    }
-
-    if let Some(v) = completed {
-        return Ok(v);
-    }
-    if let Some(msg) = failed_payload {
-        anyhow::bail!("deepseek responses stream failed: {msg}");
-    }
-    anyhow::bail!("deepseek responses stream ended without response.completed")
-}
-
-#[derive(Debug)]
-enum SseFold {
-    Ignore,
-    Done,
-    Completed(serde_json::Value),
-    Failed(String),
-}
-
-/// Parse one SSE block (`event:` / `data:` lines). Pure for unit tests.
-fn fold_deepseek_sse_block(block: &str) -> SseFold {
-    let mut data_lines: Vec<&str> = Vec::new();
-    for line in block.lines() {
-        if let Some(rest) = line.strip_prefix("data:") {
-            // SSE allows optional space after the colon.
-            data_lines.push(rest.strip_prefix(' ').unwrap_or(rest));
-        }
-    }
-    if data_lines.is_empty() {
-        return SseFold::Ignore;
-    }
-    let raw = data_lines.join("\n");
-    if raw.trim() == "[DONE]" {
-        return SseFold::Done;
-    }
-    let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) else {
-        return SseFold::Ignore;
-    };
-    match v.get("type").and_then(|t| t.as_str()) {
-        Some("response.completed") | Some("response.incomplete") => {
-            if let Some(resp) = v.get("response").cloned() {
-                SseFold::Completed(resp)
-            } else {
-                SseFold::Completed(v)
-            }
-        }
-        Some("response.failed") => SseFold::Failed(raw),
-        _ => SseFold::Ignore,
-    }
-}
-
-pub(crate) async fn stream_deepseek_web(
+pub(crate) async fn stream_deepseek_search(
     config: &SearchConfig,
     client: &Client,
     query: &str,
@@ -524,8 +406,8 @@ pub(crate) async fn stream_deepseek_web(
     on_update(SearchStreamUpdate::Searching {
         queries: vec![query.trim().to_string()],
     });
-    let mut response = execute_deepseek_web(config, client, query).await?;
-    // Skip CRW when Responses already filled rich snippets (min_snippet gate inside).
+    let mut response = execute_deepseek_search(config, client, query).await?;
+    // Snippets come straight from the search index; CRW only fills thin ones.
     crate::crw::auto_scrape_enrich_results(config, client, &mut response.results).await;
     on_update(SearchStreamUpdate::SourcesCollected {
         results: response.results.clone(),
@@ -533,35 +415,107 @@ pub(crate) async fn stream_deepseek_web(
     Ok(response)
 }
 
-fn deepseek_responses_url(config: &SearchConfig) -> String {
-    let mut base = config.deepseek_base_url.trim().trim_end_matches('/').to_string();
-    // Accept mistaken anthropic suffix from shared AGENT_LLM_BASE_URL.
-    if base.ends_with("/anthropic") {
-        base.truncate(base.len() - "/anthropic".len());
-        base = base.trim_end_matches('/').to_string();
-    }
-    format!("{base}/responses")
-}
-
-fn strip_ws_call_id_fragment(url: &str) -> String {
-    // DeepSeek may append `#ws_call_id=…` for internal correlation.
-    if let Some(idx) = url.find("#ws_call_id=") {
-        url[..idx].to_string()
+fn deepseek_search_url(config: &SearchConfig) -> String {
+    let base = config.deepseek_base_url.trim().trim_end_matches('/');
+    if base.ends_with(DEEPSEEK_SEARCH_PATH) {
+        base.to_string()
     } else {
-        url.to_string()
+        format!("{base}{DEEPSEEK_SEARCH_PATH}")
     }
 }
 
-fn title_from_url(url: &str) -> String {
-    url.trim_end_matches('/')
-        .rsplit('/')
-        .find(|s| !s.is_empty())
-        .unwrap_or(url)
-        .replace('-', " ")
-        .replace('_', " ")
+/// Map `POST /v1/tools/search` output onto the harness search shape.
+///
+/// Result fields per the official reference: `title`, `url`, `snippet` (UI
+/// sized, ~100–200 chars), `summary` (model facing, ~600–800 chars),
+/// `content` (page body, only when `need_content`), `rerank_score` (0–3) and
+/// `authority` (0–4, −1 unknown).
+pub(crate) fn search_response_from_deepseek_search(
+    value: serde_json::Value,
+    original_query: &str,
+) -> SearchResponse {
+    let mut results = Vec::new();
+    let mut seen_urls = HashSet::new();
+
+    if let Some(items) = value.get("results").and_then(|items| items.as_array()) {
+        for item in items {
+            let url = item
+                .get("url")
+                .and_then(|url| url.as_str())
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            if url.is_empty() || !seen_urls.insert(url.clone()) {
+                continue;
+            }
+            let title = item
+                .get("title")
+                .and_then(|title| title.as_str())
+                .map(str::trim)
+                .filter(|title| !title.is_empty())
+                .map(str::to_string)
+                .unwrap_or_else(|| url.clone());
+            // summary is authored for models, snippet for display, content for
+            // the page body — take the first that carries text.
+            let snippet = ["summary", "snippet", "content"]
+                .iter()
+                .find_map(|key| {
+                    item.get(*key)
+                        .and_then(|field| field.as_str())
+                        .map(str::trim)
+                        .filter(|text| !text.is_empty())
+                })
+                .unwrap_or_default()
+                .to_string();
+            let citation_index = results.len() + 1;
+            results.push(SearchResult {
+                title,
+                url,
+                snippet,
+                citation_index: Some(citation_index),
+            });
+        }
+    }
+
+    let synthesized_answer = if results.is_empty() {
+        format!(
+            "No DeepSeek Search API sources were found for: {}",
+            original_query.trim()
+        )
+    } else {
+        let source_lines = results
+            .iter()
+            .map(|result| {
+                let index = result.citation_index.unwrap_or(0);
+                if result.snippet.is_empty() {
+                    format!("[[{index}]] {}", result.title)
+                } else {
+                    format!("[[{index}]] {}: {}", result.title, result.snippet)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n\n");
+        format!(
+            "DeepSeek Search API returned these sources for '{}':\n\n{}",
+            original_query.trim(),
+            source_lines
+        )
+    };
+
+    SearchResponse {
+        query_type: "deepseek".to_string(),
+        sub_queries: vec![original_query.trim().to_string()],
+        results,
+        synthesized_answer,
+        llm_usage: None,
+    }
 }
 
-/// Pull plaintext body if the API ever returns it on a node (forward-compatible).
+// ── Shared search-result helpers ─────────────────────────────────────────
+// Used by the Qwen Responses mapping (and any provider that hands back page
+// bodies instead of ranked result objects).
+
+/// Pull plaintext body if the API returns it on a node (forward-compatible).
 fn extract_body_text(node: &serde_json::Value) -> String {
     for key in [
         "content",
@@ -616,179 +570,22 @@ fn push_result(
     });
 }
 
-/// Map DeepSeek Responses API `response` object → SearchResponse.
-///
-/// Sources come from `output[]` items:
-/// - `web_search_call` + `action.open_page` / `find_in_page` → URL
-/// - `message` content `annotations` → URL
-/// - any node with substantial content/text/markdown → snippet (if API provides body)
-///
-/// Probe note (2026-08-11): open_page often returns **URL only** (page body used
-/// server-side for the model, not echoed). CRW auto-scrape still fills thin snippets.
-pub(crate) fn search_response_from_deepseek_responses(
-    value: serde_json::Value,
-    original_query: &str,
-) -> SearchResponse {
-    let mut results = Vec::new();
-    let mut seen = HashSet::new();
-    let mut text_parts = Vec::new();
-    let mut sub_queries = Vec::new();
-
-    // Top-level convenience field some SDKs expose
-    if let Some(ot) = value
-        .get("output_text")
-        .and_then(|v| v.as_str())
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-    {
-        text_parts.push(ot.to_string());
-    }
-
-    if let Some(items) = value.get("output").and_then(|c| c.as_array()) {
-        for item in items {
-            let ty = item.get("type").and_then(|t| t.as_str()).unwrap_or("");
-            match ty {
-                "web_search_call" => {
-                    let status = item.get("status").and_then(|s| s.as_str()).unwrap_or("");
-                    // Still collect URLs from failed open_page (useful for CRW retry).
-                    let action = item.get("action").cloned().unwrap_or(serde_json::Value::Null);
-                    let action_ty = action.get("type").and_then(|t| t.as_str()).unwrap_or("");
-                    match action_ty {
-                        "search" => {
-                            if let Some(qs) = action.get("queries").and_then(|q| q.as_array()) {
-                                for q in qs {
-                                    if let Some(s) = q.as_str().map(str::trim).filter(|s| {
-                                        !s.is_empty() && !s.starts_with("ws_call_id=")
-                                    }) {
-                                        if !sub_queries.iter().any(|x| x == s) {
-                                            sub_queries.push(s.to_string());
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        "open_page" | "find_in_page" => {
-                            if let Some(url) = action.get("url").and_then(|u| u.as_str()) {
-                                let body = extract_body_text(item);
-                                let body = if body.is_empty() {
-                                    extract_body_text(&action)
-                                } else {
-                                    body
-                                };
-                                // Prefer completed pages when body exists; always keep URL.
-                                let _ = status;
-                                push_result(
-                                    &mut results,
-                                    &mut seen,
-                                    url,
-                                    action.get("title").and_then(|t| t.as_str()),
-                                    &body,
-                                );
-                            }
-                        }
-                        _ => {
-                            // Unknown action: still harvest URL fields.
-                            if let Some(url) = action.get("url").and_then(|u| u.as_str()) {
-                                let body = extract_body_text(item);
-                                push_result(&mut results, &mut seen, url, None, &body);
-                            }
-                        }
-                    }
-                }
-                "message" => {
-                    if let Some(parts) = item.get("content").and_then(|c| c.as_array()) {
-                        for part in parts {
-                            if let Some(t) = part.get("text").and_then(|t| t.as_str()) {
-                                let t = t.trim();
-                                if !t.is_empty() {
-                                    text_parts.push(t.to_string());
-                                }
-                            }
-                            if let Some(anns) = part.get("annotations").and_then(|a| a.as_array()) {
-                                for ann in anns {
-                                    let url = ann
-                                        .get("url")
-                                        .or_else(|| ann.get("href"))
-                                        .and_then(|u| u.as_str())
-                                        .unwrap_or("");
-                                    let title = ann.get("title").and_then(|t| t.as_str());
-                                    let snip = extract_body_text(ann);
-                                    push_result(&mut results, &mut seen, url, title, &snip);
-                                }
-                            }
-                        }
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
-
-    // Legacy Anthropic blocks (fallback if a gateway still returns messages shape)
-    if results.is_empty() {
-        if let Some(blocks) = value.get("content").and_then(|c| c.as_array()) {
-            for block in blocks {
-                if block.get("type").and_then(|t| t.as_str()) != Some("web_search_tool_result") {
-                    continue;
-                }
-                if let Some(arr) = block.get("content").and_then(|v| v.as_array()) {
-                    for item in arr {
-                        if item.get("type").and_then(|t| t.as_str()) != Some("web_search_result")
-                        {
-                            continue;
-                        }
-                        let url = item.get("url").and_then(|u| u.as_str()).unwrap_or("");
-                        let title = item.get("title").and_then(|t| t.as_str());
-                        let snip = item
-                            .get("snippet")
-                            .and_then(|s| s.as_str())
-                            .unwrap_or("")
-                            .to_string();
-                        push_result(&mut results, &mut seen, url, title, &snip);
-                    }
-                }
-            }
-        }
-    }
-
-    if sub_queries.is_empty() {
-        sub_queries.push(original_query.trim().to_string());
-    }
-
-    let synthesized_answer = if !text_parts.is_empty() {
-        text_parts.join("\n")
-    } else if results.is_empty() {
-        format!(
-            "No DeepSeek web_search sources were found for: {}",
-            original_query.trim()
-        )
+fn strip_ws_call_id_fragment(url: &str) -> String {
+    // DeepSeek may append `#ws_call_id=…` for internal correlation.
+    if let Some(idx) = url.find("#ws_call_id=") {
+        url[..idx].to_string()
     } else {
-        let source_lines = results
-            .iter()
-            .map(|result| {
-                let index = result.citation_index.unwrap_or(0);
-                if result.snippet.is_empty() {
-                    format!("[[{index}]] {}", result.title)
-                } else {
-                    format!("[[{index}]] {}: {}", result.title, result.snippet)
-                }
-            })
-            .collect::<Vec<_>>()
-            .join("\n\n");
-        format!(
-            "DeepSeek web_search returned these sources for '{}':\n\n{}",
-            original_query.trim(),
-            source_lines
-        )
-    };
-
-    SearchResponse {
-        query_type: "deepseek_web".to_string(),
-        sub_queries,
-        results,
-        synthesized_answer,
-        llm_usage: None,
+        url.to_string()
     }
+}
+
+fn title_from_url(url: &str) -> String {
+    url.trim_end_matches('/')
+        .rsplit('/')
+        .find(|s| !s.is_empty())
+        .unwrap_or(url)
+        .replace('-', " ")
+        .replace('_', " ")
 }
 
 // ── Qwen (dashscope) Responses API native web_search ──────────────────────
@@ -881,7 +678,10 @@ pub(crate) fn search_response_from_qwen_responses(
             let ty = item.get("type").and_then(|t| t.as_str()).unwrap_or("");
             match ty {
                 "web_search_call" => {
-                    let action = item.get("action").cloned().unwrap_or(serde_json::Value::Null);
+                    let action = item
+                        .get("action")
+                        .cloned()
+                        .unwrap_or(serde_json::Value::Null);
                     if let Some(qs) = action.get("queries").and_then(|q| q.as_array()) {
                         for q in qs {
                             if let Some(s) = q.as_str().map(str::trim).filter(|s| !s.is_empty()) {
@@ -965,9 +765,8 @@ pub(crate) fn search_response_from_qwen_responses(
 mod tests {
     use super::{
         BraveLlmContextRequest, BraveLlmContextResponse, BraveNewsItem, BraveNewsResponse,
-        SseFold, fold_deepseek_sse_block, search_response_from_brave_context,
-        search_response_from_brave_news, search_response_from_deepseek_responses,
-        search_response_from_qwen_responses,
+        search_response_from_brave_context, search_response_from_brave_news,
+        search_response_from_deepseek_search, search_response_from_qwen_responses,
     };
 
     #[test]
@@ -1101,116 +900,66 @@ mod tests {
     }
 
     #[test]
-    fn parses_deepseek_responses_open_page_urls() {
+    fn parses_deepseek_search_results() {
         let value = serde_json::json!({
-            "status": "completed",
-            "output": [
+            "results": [
                 {
-                    "type": "web_search_call",
-                    "status": "completed",
-                    "action": {
-                        "type": "search",
-                        "queries": ["capital of France river", "ws_call_id=x"]
-                    }
+                    "rerank_score": 2.7258689125348545,
+                    "title": "DeepSeek-V4-Pro GA Release",
+                    "url": "https://api-docs.deepseek.com/news/news260813/",
+                    "snippet": "GA release notes.",
+                    "summary": "DeepSeek-V4-Pro is generally available.",
+                    "content": "Full page body.",
+                    "site_name": "DeepSeek API Docs",
+                    "authority": 3
                 },
                 {
-                    "type": "web_search_call",
-                    "status": "completed",
-                    "action": {
-                        "type": "open_page",
-                        "url": "https://www.britannica.com/place/Seine-River#ws_call_id=call_01"
-                    }
+                    "rerank_score": 1.1,
+                    "title": "",
+                    "url": "https://example.com/snippet-only",
+                    "snippet": "snippet only",
+                    "summary": "",
+                    "authority": -1
                 },
                 {
-                    "type": "web_search_call",
-                    "status": "completed",
-                    "action": {
-                        "type": "open_page",
-                        "url": "https://en.wikipedia.org/wiki/Paris#ws_call_id=call_02"
-                    }
-                },
-                {
-                    "type": "message",
-                    "role": "assistant",
-                    "content": [{
-                        "type": "output_text",
-                        "text": "Paris is the capital; the Seine runs through it.",
-                        "annotations": [{
-                            "type": "url_citation",
-                            "url": "https://en.wikipedia.org/wiki/Paris",
-                            "title": "Paris - Wikipedia"
-                        }]
-                    }]
+                    "title": "duplicate url",
+                    "url": "https://example.com/snippet-only"
                 }
             ]
         });
-        let resp = search_response_from_deepseek_responses(value, "capital of France");
-        assert_eq!(resp.query_type, "deepseek_web");
-        assert!(resp.sub_queries.iter().any(|q| q.contains("capital of France river")));
-        // dedupe wiki URL from open_page + annotation
+        let resp = search_response_from_deepseek_search(value, "deepseek v4 release");
+        assert_eq!(resp.query_type, "deepseek");
+        assert_eq!(resp.sub_queries, vec!["deepseek v4 release".to_string()]);
+        // duplicate URL dropped
         assert_eq!(resp.results.len(), 2);
-        assert!(resp.results.iter().any(|r| r.url.contains("britannica.com")));
-        assert!(resp.results.iter().any(|r| r.url.contains("wikipedia.org/wiki/Paris")));
-        assert!(!resp.results[0].url.contains("ws_call_id"));
-        assert!(resp.synthesized_answer.contains("Seine") || resp.synthesized_answer.contains("Paris"));
-    }
-
-    #[test]
-    fn responses_body_skips_crw_when_snippet_rich() {
-        let value = serde_json::json!({
-            "output": [{
-                "type": "web_search_call",
-                "status": "completed",
-                "action": {
-                    "type": "open_page",
-                    "url": "https://example.com/page",
-                    "markdown": "x".repeat(200)
-                }
-            }]
-        });
-        // body may be under action or item — extract_body_text checks both via push_result path
-        let mut value = value;
-        value["output"][0]["markdown"] = serde_json::json!("Y".repeat(120));
-        let resp = search_response_from_deepseek_responses(value, "q");
-        assert_eq!(resp.results.len(), 1);
-        assert!(resp.results[0].snippet.chars().count() >= 80);
-    }
-
-    #[test]
-    fn deepseek_sse_fold_extracts_nested_response_on_completed() {
-        let block = concat!(
-            "event: response.completed\n",
-            r#"data: {"type":"response.completed","response":{"status":"completed","output":[{"type":"web_search_call","action":{"type":"open_page","url":"https://example.com/a"}}]}}"#,
-            "\n",
+        assert_eq!(
+            resp.results[0].url,
+            "https://api-docs.deepseek.com/news/news260813/"
         );
-        match fold_deepseek_sse_block(block) {
-            SseFold::Completed(v) => {
-                assert_eq!(v["status"], "completed");
-                assert!(v["output"].is_array());
-                let resp = search_response_from_deepseek_responses(v, "q");
-                assert_eq!(resp.results.len(), 1);
-                assert!(resp.results[0].url.contains("example.com/a"));
-            }
-            other => panic!("expected Completed, got {other:?}"),
-        }
+        // summary wins over snippet for the model-facing field
+        assert_eq!(
+            resp.results[0].snippet,
+            "DeepSeek-V4-Pro is generally available."
+        );
+        assert_eq!(resp.results[0].citation_index, Some(1));
+        // empty title falls back to the URL
+        assert_eq!(resp.results[1].title, "https://example.com/snippet-only");
+        assert_eq!(resp.results[1].snippet, "snippet only");
+        assert!(resp.synthesized_answer.contains("[[1]]"));
     }
 
     #[test]
-    fn deepseek_sse_fold_ignores_progress_and_handles_done() {
-        assert!(matches!(
-            fold_deepseek_sse_block("event: response.created\ndata: {\"type\":\"response.created\"}\n"),
-            SseFold::Ignore
-        ));
-        assert!(matches!(
-            fold_deepseek_sse_block("data: [DONE]\n"),
-            SseFold::Done
-        ));
-        assert!(matches!(
-            fold_deepseek_sse_block(
-                "data: {\"type\":\"response.failed\",\"error\":{\"message\":\"boom\"}}\n"
-            ),
-            SseFold::Failed(_)
-        ));
+    fn deepseek_search_empty_results_reports_query() {
+        let resp = search_response_from_deepseek_search(
+            serde_json::json!({ "results": [] }),
+            "  nothing here ",
+        );
+        assert!(resp.results.is_empty());
+        assert_eq!(resp.sub_queries, vec!["nothing here".to_string()]);
+        assert!(
+            resp.synthesized_answer
+                .contains("No DeepSeek Search API sources")
+        );
     }
 
     #[test]
@@ -1252,6 +1001,9 @@ mod tests {
         let resp = search_response_from_qwen_responses(value, "obscure query");
         assert!(resp.results.is_empty());
         assert_eq!(resp.sub_queries, vec!["obscure query".to_string()]);
-        assert!(resp.synthesized_answer.contains("No Qwen web_search sources"));
+        assert!(
+            resp.synthesized_answer
+                .contains("No Qwen web_search sources")
+        );
     }
 }

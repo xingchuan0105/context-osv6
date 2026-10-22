@@ -1,9 +1,10 @@
 /// Web search backend configuration.
 ///
-/// - `provider`: `qwen_web` | `deepseek_web` | `deepseek_web_brave` | `brave_llm_context`
+/// - `provider`: `qwen_web` | `deepseek` | `brave_llm_context`
 /// - Qwen uses dashscope Responses API native `web_search` (`SEARCH_QWEN_*`, fallback `RETRIEVE_LLM_*`)
 /// - Brave uses `base_url` + `api_key` (SEARCH_BASE_URL / SEARCH_API_KEY)
-/// - DeepSeek Anthropic server web_search uses `deepseek_*` (defaults from AGENT_LLM_*)
+/// - DeepSeek calls the official Search API `{deepseek_base_url}/v1/tools/search`
+///   (`SEARCH_DEEPSEEK_*`, fallback `AGENT_LLM_*`) — no model is involved
 /// - Optional CRW (`CRW_BASE_URL`) auto-scrapes top-K thin-snippet URLs after search
 pub struct SearchConfig {
     pub provider: String,
@@ -11,10 +12,9 @@ pub struct SearchConfig {
     pub base_url: String,
     /// Brave API key.
     pub api_key: String,
-    /// DeepSeek API root (OpenAI-style base; Anthropic path is `{root}/anthropic`).
+    /// DeepSeek API root; the Search API is `{root}/v1/tools/search`.
     pub deepseek_base_url: String,
     pub deepseek_api_key: String,
-    pub deepseek_model: String,
     /// dashscope OpenAI-compatible root (`{root}/responses` is invoked).
     pub qwen_base_url: String,
     pub qwen_api_key: String,
@@ -49,7 +49,6 @@ impl Default for SearchConfig {
             api_key: String::new(),
             deepseek_base_url: "https://api.deepseek.com".to_string(),
             deepseek_api_key: String::new(),
-            deepseek_model: "deepseek-v4-flash".to_string(),
             qwen_base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1".to_string(),
             qwen_api_key: String::new(),
             qwen_model: "qwen3.7-flash".to_string(),

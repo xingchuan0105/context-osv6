@@ -118,7 +118,7 @@ async fn unsupported_provider_is_explicit_error() {
 #[ignore = "requires external network connectivity to Brave Search API"]
 async fn executor_routes_news_vertical_to_news_endpoint() {
     let executor = SearchExecutor::new(SearchConfig {
-        provider: "deepseek_web_brave".to_string(),
+        provider: "deepseek".to_string(),
         api_key: "dummy".to_string(),
         deepseek_api_key: "dummy".to_string(),
         ..SearchConfig::default()
@@ -184,7 +184,7 @@ async fn brave_llm_context_live_smoke_returns_grounding_sources() {
 
 #[tokio::test]
 #[ignore = "requires live DeepSeek credentials (SEARCH_DEEPSEEK_API_KEY or AGENT_LLM_API_KEY)"]
-async fn deepseek_web_live_smoke_returns_sources() {
+async fn deepseek_search_live_smoke_returns_sources() {
     let api_key = std::env::var("SEARCH_DEEPSEEK_API_KEY")
         .or_else(|_| std::env::var("AGENT_LLM_API_KEY"))
         .unwrap_or_default();
@@ -194,15 +194,11 @@ async fn deepseek_web_live_smoke_returns_sources() {
     let base_url = std::env::var("SEARCH_DEEPSEEK_BASE_URL")
         .or_else(|_| std::env::var("AGENT_LLM_BASE_URL"))
         .unwrap_or_else(|_| "https://api.deepseek.com".to_string());
-    let model = std::env::var("SEARCH_DEEPSEEK_MODEL")
-        .or_else(|_| std::env::var("AGENT_LLM_MODEL"))
-        .unwrap_or_else(|_| "deepseek-v4-flash".to_string());
 
     let executor = SearchExecutor::new(SearchConfig {
-        provider: "deepseek_web".to_string(),
+        provider: "deepseek".to_string(),
         deepseek_base_url: base_url,
         deepseek_api_key: api_key,
-        deepseek_model: model,
         max_results: 5,
         timeout_ms: 60_000,
         ..SearchConfig::default()
@@ -211,9 +207,9 @@ async fn deepseek_web_live_smoke_returns_sources() {
     let response = executor
         .execute_search("What is the capital of France?", None)
         .await
-        .expect("deepseek web search should succeed");
+        .expect("deepseek search should succeed");
 
-    assert_eq!(response.query_type, "deepseek_web");
+    assert_eq!(response.query_type, "deepseek");
     assert!(
         !response.results.is_empty(),
         "expected at least one source; answer={}",

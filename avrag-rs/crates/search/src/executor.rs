@@ -4,7 +4,7 @@ use std::time::Duration;
 use contracts::auth_runtime::AuthContext;
 use contracts::chat::ChatRequest;
 use reqwest::Client;
-use tracing::{info, warn};
+use tracing::info;
 
 use crate::{SearchConfig, SearchResponse, SearchStreamUpdate, provider};
 
@@ -66,8 +66,13 @@ impl SearchExecutor {
     ) -> anyhow::Result<SearchResponse> {
         match self.normalized_provider().as_str() {
             "qwen_web" | "qwen" => {
-                provider::stream_qwen_web(&self.config, &self.client, &request.query, &mut on_update)
-                    .await
+                provider::stream_qwen_web(
+                    &self.config,
+                    &self.client,
+                    &request.query,
+                    &mut on_update,
+                )
+                .await
             }
             "brave_llm_context" => {
                 provider::stream_brave_llm_context(
@@ -78,59 +83,14 @@ impl SearchExecutor {
                 )
                 .await
             }
-            "deepseek_web" => {
-                provider::stream_deepseek_web(
+            "deepseek" => {
+                provider::stream_deepseek_search(
                     &self.config,
                     &self.client,
                     &request.query,
                     &mut on_update,
                 )
                 .await
-            }
-            "deepseek_web_brave" | "deepseek" => {
-                match provider::stream_deepseek_web(
-                    &self.config,
-                    &self.client,
-                    &request.query,
-                    &mut on_update,
-                )
-                .await
-                {
-                    Ok(r) if !r.results.is_empty() => Ok(r),
-                    Ok(empty) => {
-                        warn!(
-                            target: "search",
-                            "deepseek_web returned no results; falling back to Brave"
-                        );
-                        if self.config.api_key.trim().is_empty() {
-                            return Ok(empty);
-                        }
-                        provider::stream_brave_llm_context(
-                            &self.config,
-                            &self.client,
-                            &request.query,
-                            &mut on_update,
-                        )
-                        .await
-                    }
-                    Err(e) => {
-                        warn!(
-                            target: "search",
-                            error = %e,
-                            "deepseek_web failed; falling back to Brave"
-                        );
-                        if self.config.api_key.trim().is_empty() {
-                            return Err(e);
-                        }
-                        provider::stream_brave_llm_context(
-                            &self.config,
-                            &self.client,
-                            &request.query,
-                            &mut on_update,
-                        )
-                        .await
-                    }
-                }
             }
             provider => unsupported_provider(provider),
         }
@@ -144,8 +104,7 @@ impl SearchExecutor {
         match self.normalized_provider().as_str() {
             "qwen_web" | "qwen" => "qwen_web",
             "brave_llm_context" => "brave_llm_context",
-            "deepseek_web" => "deepseek_web",
-            "deepseek_web_brave" | "deepseek" => "deepseek_web_brave",
+            "deepseek" => "deepseek",
             _ => "unknown",
         }
     }
@@ -185,7 +144,8 @@ impl SearchExecutor {
         match self.normalized_provider().as_str() {
             "qwen_web" | "qwen" => {
                 // Qwen native web_search has no news vertical — all queries go the same path.
-                let mut resp = provider::execute_qwen_web(&self.config, &self.client, query).await?;
+                let mut resp =
+                    provider::execute_qwen_web(&self.config, &self.client, query).await?;
                 trim_results(&mut resp, self.config.max_results);
                 self.enrich_with_auto_scrape(&mut resp).await;
                 info!(
@@ -197,55 +157,22 @@ impl SearchExecutor {
                 Ok(resp)
             }
             "brave_llm_context" => self.execute_brave(query, vertical).await,
-            "deepseek_web" => {
-                // News vertical: DeepSeek has no news endpoint — use Brave if key present.
+            "deepseek" => {
+                // News vertical: the Search API has no news endpoint — use Brave.
                 if vertical == Some("news") {
                     return self.execute_brave(query, vertical).await;
                 }
                 let mut resp =
-                    provider::execute_deepseek_web(&self.config, &self.client, query).await?;
+                    provider::execute_deepseek_search(&self.config, &self.client, query).await?;
                 trim_results(&mut resp, self.config.max_results);
                 self.enrich_with_auto_scrape(&mut resp).await;
+                info!(
+                    target: "search",
+                    provider = "deepseek",
+                    n = resp.results.len(),
+                    "search ok"
+                );
                 Ok(resp)
-            }
-            "deepseek_web_brave" | "deepseek" => {
-                if vertical == Some("news") {
-                    return self.execute_brave(query, vertical).await;
-                }
-                match provider::execute_deepseek_web(&self.config, &self.client, query).await {
-                    Ok(mut r) if !r.results.is_empty() => {
-                        trim_results(&mut r, self.config.max_results);
-                        self.enrich_with_auto_scrape(&mut r).await;
-                        info!(
-                            target: "search",
-                            provider = "deepseek_web",
-                            n = r.results.len(),
-                            "search ok"
-                        );
-                        Ok(r)
-                    }
-                    Ok(empty) => {
-                        warn!(
-                            target: "search",
-                            "deepseek_web empty results; brave fallback"
-                        );
-                        if self.config.api_key.trim().is_empty() {
-                            return Ok(empty);
-                        }
-                        self.execute_brave(query, vertical).await
-                    }
-                    Err(e) => {
-                        warn!(
-                            target: "search",
-                            error = %e,
-                            "deepseek_web error; brave fallback"
-                        );
-                        if self.config.api_key.trim().is_empty() {
-                            return Err(e);
-                        }
-                        self.execute_brave(query, vertical).await
-                    }
-                }
             }
             provider => unsupported_provider(provider),
         }
@@ -291,7 +218,7 @@ fn search_cache_key(provider: &str, query: &str, vertical: Option<&str>) -> Stri
 
 fn unsupported_provider<T>(provider: &str) -> anyhow::Result<T> {
     anyhow::bail!(
-        "unsupported search provider: {provider}; supported: qwen_web, deepseek_web_brave, deepseek_web, brave_llm_context"
+        "unsupported search provider: {provider}; supported: qwen_web, deepseek, brave_llm_context"
     )
 }
 

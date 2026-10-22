@@ -19,9 +19,8 @@ pub use app_state::{
 };
 
 pub use adapters::{
-    PgBillingStoreAdapter, PgReferralStoreAdapter,
-    PgUsageLimitStoreAdapter, PgWalletStoreAdapter, RedisFixedWindowRateLimiter,
-    RedisRateLimitBackend, build_rate_limit_backend,
+    PgBillingStoreAdapter, PgReferralStoreAdapter, PgUsageLimitStoreAdapter, PgWalletStoreAdapter,
+    RedisFixedWindowRateLimiter, RedisRateLimitBackend, build_rate_limit_backend,
 };
 
 use adapters::{
@@ -51,8 +50,7 @@ use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
 use tokio::sync::RwLock;
 
 pub use config_helpers::{
-    auth_context_from_config, build_object_store, build_unified_agent_service,
-    make_llm_client,
+    auth_context_from_config, build_object_store, build_unified_agent_service, make_llm_client,
 };
 
 pub use services::{
@@ -239,16 +237,14 @@ pub fn new_memory(config: AppConfig) -> AppBootstrapResult {
 
     // Dev-only memory bootstrap cannot return a boot error; fail loudly and
     // early the same way the async production path would.
-    quick_chat_official_price_gate(&config)
-        .unwrap_or_else(|error| panic!("boot refused: {error}"));
+    quick_chat_official_price_gate(&config).unwrap_or_else(|error| panic!("boot refused: {error}"));
     let billing = BillingContext::new(None, config.usage_limit.enforcement_phase.clone())
         .with_quick_chat_official(
             config.quick_chat_llm.provider_name(),
             config.quick_chat_llm.model.clone(),
         );
     let admin = AdminContext::new();
-    let documents =
-        DocumentContext::new().with_local_sources_enabled(config.enable_local_sources);
+    let documents = DocumentContext::new().with_local_sources_enabled(config.enable_local_sources);
     let analytics = AnalyticsServiceCtx::new(None);
     let chat = build_chat_context(
         &auth,
@@ -423,14 +419,12 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
                 documents: DocumentContext::new()
                     .with_local_sources_enabled(config.enable_local_sources),
                 store: Arc::new(PgDocumentStoreAdapter::new(pg_repo.clone())),
-                objects: Arc::new(ObjectStorePortAdapter::new(
-                    object_store_handle.clone(),
-                )),
+                objects: Arc::new(ObjectStorePortAdapter::new(object_store_handle.clone())),
             });
-        let rag_config = RagConfig::new_for_data_plane(Some(
-            Arc::new(avrag_storage_pg::PgContentStore::new(pg_repo.clone()))
-                as Arc<dyn common::ContentStore>,
-        ))
+        let rag_config = RagConfig::new_for_data_plane(Some(Arc::new(
+            avrag_storage_pg::PgContentStore::new(pg_repo.clone()),
+        )
+            as Arc<dyn common::ContentStore>))
         .with_chat_persistence(chat_persistence.clone())
         .with_jev(jev_port)
         .with_stage_document(Some(stage_port));
@@ -440,12 +434,12 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
     };
 
     quick_chat_official_price_gate(&config).map_err(anyhow::Error::msg)?;
-        let mut billing =
-            BillingContext::new(quota_manager, config.usage_limit.enforcement_phase.clone())
-                .with_quick_chat_official(
-                    config.quick_chat_llm.provider_name(),
-                    config.quick_chat_llm.model.clone(),
-                );
+    let mut billing =
+        BillingContext::new(quota_manager, config.usage_limit.enforcement_phase.clone())
+            .with_quick_chat_official(
+                config.quick_chat_llm.provider_name(),
+                config.quick_chat_llm.model.clone(),
+            );
     if let Some(obs) = usage_observer.clone() {
         billing = billing.with_usage_observer(obs);
     }
@@ -547,8 +541,7 @@ pub async fn bootstrap(config: AppConfig) -> anyhow::Result<AppBootstrapResult> 
     );
 
     let admin = AdminContext::new();
-    let documents =
-        DocumentContext::new().with_local_sources_enabled(config.enable_local_sources);
+    let documents = DocumentContext::new().with_local_sources_enabled(config.enable_local_sources);
     let chat = build_chat_context(
         &auth,
         &storage,
@@ -602,7 +595,6 @@ fn map_avrag_search_config(config: &AppConfig) -> avrag_search::SearchConfig {
         api_key: config.search.api_key.clone(),
         deepseek_base_url: config.search.deepseek_base_url.clone(),
         deepseek_api_key: config.search.deepseek_api_key.clone(),
-        deepseek_model: config.search.deepseek_model.clone(),
         qwen_base_url: config.search.qwen_base_url.clone(),
         qwen_api_key: config.search.qwen_api_key.clone(),
         qwen_model: config.search.qwen_model.clone(),
@@ -679,8 +671,7 @@ impl avrag_rag_core_ports::JevPort for RuntimeJevPort {
         let mut client = self.client.clone().with_feature(feature).with_stage(stage);
         if let Some(obs) = &self.observer {
             let uid = *auth.user_id().uuid();
-            client =
-                client.with_observer(obs.clone(), avrag_llm::TenantContext::new(uid, uid));
+            client = client.with_observer(obs.clone(), avrag_llm::TenantContext::new(uid, uid));
         }
         client.evaluate(state, questions).await
     }
@@ -705,7 +696,14 @@ impl avrag_rag_core_ports::StageDocumentPort for RuntimeStageDocumentPort {
         markdown: &str,
     ) -> Result<String, String> {
         self.documents
-            .stage_document(auth, &self.store, &self.objects, workspace_id, title, markdown)
+            .stage_document(
+                auth,
+                &self.store,
+                &self.objects,
+                workspace_id,
+                title,
+                markdown,
+            )
             .await
             .map(|document| document.id)
             .map_err(|error| error.to_string())

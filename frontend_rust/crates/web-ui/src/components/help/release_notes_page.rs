@@ -13,6 +13,19 @@ pub struct ReleaseEntry {
 
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
+        date: "2026-10-22",
+        group_zh: "模型与检索",
+        group_en: "Models & retrieval",
+        items_zh: &[
+            "全部 LLM 路由升级至 DeepSeek-V4.1-Flash-1017：问答、入库、记忆与检索编排统一到同一模型版本",
+            "网页搜索后端换成 DeepSeek 官方 Search API：一次请求直接返回带相关度与权威度评分的来源，检索更快、引用更稳（新闻垂直仍走原通道）",
+        ],
+        items_en: &[
+            "All LLM routes moved to DeepSeek-V4.1-Flash-1017, so chat, ingestion, memory and retrieval orchestration share one model build",
+            "Web search now uses DeepSeek's official Search API: one request returns sources scored for relevance and authority — faster retrieval and steadier citations (the news vertical keeps its existing channel)",
+        ],
+    },
+    ReleaseEntry {
         date: "2026-10-16",
         group_zh: "本地部署",
         group_en: "Local deployment",

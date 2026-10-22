@@ -2,8 +2,7 @@ use common::{default_owner_user_id, default_user_id};
 
 use crate::config_helpers::{
     build_redis_url, default_object_root, env_bool, env_csv, env_i64, env_optional_string,
-    env_string, env_u64, env_usize, llm_pool_config_from_env,
-    model_config_from_env,
+    env_string, env_u64, env_usize, llm_pool_config_from_env, model_config_from_env,
 };
 
 #[derive(Debug, Clone)]
@@ -116,16 +115,15 @@ pub struct SearchConfig {
     pub mode: String,
     pub enable_thinking: bool,
     pub tools: Vec<String>,
-    /// `qwen_web` | `deepseek_web_brave` | `deepseek_web` | `brave_llm_context`
+    /// `qwen_web` | `deepseek` | `brave_llm_context`
     pub provider: String,
     /// Brave Search API base.
     pub base_url: String,
     /// Brave API key (`SEARCH_API_KEY`).
     pub api_key: String,
-    /// DeepSeek API root for Anthropic server web_search (`SEARCH_DEEPSEEK_*` or `AGENT_LLM_*`).
+    /// DeepSeek API root for the official Search API (`SEARCH_DEEPSEEK_*` or `AGENT_LLM_*`).
     pub deepseek_base_url: String,
     pub deepseek_api_key: String,
-    pub deepseek_model: String,
     /// dashscope OpenAI-compatible root for Qwen native web_search (`SEARCH_QWEN_*` or `RETRIEVE_LLM_*`).
     pub qwen_base_url: String,
     pub qwen_api_key: String,
@@ -344,7 +342,6 @@ impl Default for AppConfig {
                 api_key: String::new(),
                 deepseek_base_url: "https://api.deepseek.com".to_string(),
                 deepseek_api_key: String::new(),
-                deepseek_model: "deepseek-v4-flash".to_string(),
                 qwen_base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1".to_string(),
                 qwen_api_key: String::new(),
                 qwen_model: "qwen3.7-flash".to_string(),
@@ -444,7 +441,9 @@ impl AppConfig {
         config.search.provider = env_string("SEARCH_PROVIDER", &config.search.provider);
         config.search.base_url = env_string("SEARCH_BASE_URL", &config.search.base_url);
         config.search.api_key = env_string("SEARCH_API_KEY", &config.search.api_key);
-        // DeepSeek Anthropic server web_search: SEARCH_DEEPSEEK_* overrides, else AGENT_LLM_*.
+        // DeepSeek Search API: SEARCH_DEEPSEEK_* overrides, else AGENT_LLM_*.
+        // Set SEARCH_DEEPSEEK_* explicitly whenever AGENT_LLM_* points at a
+        // different vendor, or search would inherit that vendor's endpoint.
         config.search.deepseek_base_url = env_string(
             "SEARCH_DEEPSEEK_BASE_URL",
             &env_string("AGENT_LLM_BASE_URL", &config.search.deepseek_base_url),
@@ -452,10 +451,6 @@ impl AppConfig {
         config.search.deepseek_api_key = env_string(
             "SEARCH_DEEPSEEK_API_KEY",
             &env_string("AGENT_LLM_API_KEY", &config.search.deepseek_api_key),
-        );
-        config.search.deepseek_model = env_string(
-            "SEARCH_DEEPSEEK_MODEL",
-            &env_string("AGENT_LLM_MODEL", &config.search.deepseek_model),
         );
         // Qwen native web_search: SEARCH_QWEN_* overrides, else RETRIEVE_LLM_* (dashscope stack).
         config.search.qwen_base_url = env_string(
@@ -588,7 +583,10 @@ mod provider_identity_tests {
     #[test]
     fn provider_name_matches_avrag_llm_for_all_urls() {
         for (url, expected) in [
-            ("https://dashscope.aliyuncs.com/compatible-mode/v1", "dashscope"),
+            (
+                "https://dashscope.aliyuncs.com/compatible-mode/v1",
+                "dashscope",
+            ),
             ("https://api.deepseek.com/v1", "deepseek"),
             ("https://api.openai.com/v1", "openai"),
             ("https://api.siliconflow.cn/v1", "siliconflow"),
@@ -596,7 +594,10 @@ mod provider_identity_tests {
             assert_eq!(provider(url).provider_name(), expected, "{url}");
         }
         // The drift case itself: unknown URLs agree with the runtime crate.
-        assert_eq!(provider("https://llm.example.com/v1").provider_name(), "unknown");
+        assert_eq!(
+            provider("https://llm.example.com/v1").provider_name(),
+            "unknown"
+        );
         assert_eq!(
             provider("https://DASHSCOPE.aliyuncs.com/v1").provider_name(),
             "dashscope",
