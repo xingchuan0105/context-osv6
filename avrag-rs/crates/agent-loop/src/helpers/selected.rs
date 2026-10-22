@@ -148,18 +148,30 @@ pub fn answer_with_selected_cite_markers(answer: &str, tool_results: &[ToolResul
     out
 }
 
+/// Canonicalize web markers to the double-bracket protocol form.
+///
+/// The product grammar is `[[web:n]]` (see `rag_core::runtime::markers`), but
+/// models drift to the single-bracket `[web:n]` variant. The frontend renders
+/// both, so the drift shows up as a chip that resolves to nothing: the answer
+/// text carries the marker while citation filtering (double-bracket only)
+/// yields an empty `citations` array. Normalizing here — the single choke point
+/// for the persisted/streamed answer — keeps filtering, persistence and display
+/// on one form. Idempotent for text that is already canonical.
+fn normalize_web_markers(text: &str) -> String {
+    let re = regex::Regex::new(r"\[{1,2}\s*web\s*:\s*(\d+)\s*\]{1,2}").expect("web marker regex");
+    re.replace_all(text, "[[web:${1}]]").into_owned()
+}
+
 /// User-facing answer rewrite for the product UI:
 /// 1. Map bridge aliases `(#n)` / `（#n）` → `[[cite:chunk_id]]` (frontend chips).
-/// 2. Strip protocol lines `SELECTED: #n…` / `选择: …` (not user prose).
-/// 3. If SELECTED listed aliases with no inline markers, append missing `[[cite:…]]`
+/// 2. Canonicalize `[web:n]` → `[[web:n]]` so citations resolve.
+/// 3. Strip protocol lines `SELECTED: #n…` / `选择: …` (not user prose).
+/// 4. If SELECTED listed aliases with no inline markers, append missing `[[cite:…]]`
 ///    so filter + trailing chips still work.
 ///
 /// Call this for the **persisted / streamed** answer string; filtering may use
 /// the same result (already contains `[[cite:]]`).
-pub fn materialize_alias_citations_for_user(
-    answer: &str,
-    tool_results: &[ToolResult],
-) -> String {
+pub fn materialize_alias_citations_for_user(answer: &str, tool_results: &[ToolResult]) -> String {
     let stream = alias_chunk_ids_in_order(tool_results);
     let selected_ids = resolve_selected_chunk_ids(answer, tool_results);
 
@@ -182,6 +194,10 @@ pub fn materialize_alias_citations_for_user(
         body.pop();
     }
 
+    // Web-only answers have no chunk aliases (empty `stream`), so this must run
+    // before the early return below.
+    let body = normalize_web_markers(&body);
+
     if stream.is_empty() {
         return body;
     }
@@ -193,10 +209,7 @@ pub fn materialize_alias_citations_for_user(
         let Ok(n) = caps[1].parse::<u64>() else {
             return caps[0].to_string();
         };
-        let Some(id) = (n as usize)
-            .checked_sub(1)
-            .and_then(|idx| stream.get(idx))
-        else {
+        let Some(id) = (n as usize).checked_sub(1).and_then(|idx| stream.get(idx)) else {
             return caps[0].to_string();
         };
         format!("[[cite:{id}]]")
@@ -318,5 +331,27 @@ mod tests {
         let out2 = materialize_alias_citations_for_user(ans2, &results);
         assert!(out2.contains("[[cite:c2]]"));
         assert!(!out2.contains("SELECTED"));
+    }
+
+    #[test]
+    fn normalize_web_markers_canonicalizes_and_is_idempotent() {
+        assert_eq!(normalize_web_markers("[web:3]"), "[[web:3]]");
+        assert_eq!(normalize_web_markers("[[web:3]]"), "[[web:3]]");
+        assert_eq!(normalize_web_markers("[ web : 3 ]"), "[[web:3]]");
+        assert_eq!(
+            normalize_web_markers("[[web:16]][web:3]"),
+            "[[web:16]][[web:3]]"
+        );
+        assert_eq!(normalize_web_markers("no markers here"), "no markers here");
+    }
+
+    /// Regression: a web-only answer has no doc aliases (empty stream), so the
+    /// marker rewrite has to run before that early return — otherwise the answer
+    /// keeps the single-bracket form, citation filtering finds no double-bracket
+    /// marker, and the UI renders chips that resolve to nothing.
+    #[test]
+    fn materialize_canonicalizes_web_markers_without_doc_aliases() {
+        let out = materialize_alias_citations_for_user("事实[web:16]与[web:3]。", &[]);
+        assert_eq!(out, "事实[[web:16]]与[[web:3]]。");
     }
 }

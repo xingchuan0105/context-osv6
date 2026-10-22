@@ -158,11 +158,7 @@ pub fn build_citations_from_tool_results(tool_results: &[ToolResult]) -> Vec<Cit
                 && let Some(body) = data.get("text").and_then(|v| v.as_str())
             {
                 let base = data.get("offset").and_then(|v| v.as_i64()).unwrap_or(0);
-                let start = item
-                    .get("offset")
-                    .and_then(|v| v.as_i64())
-                    .unwrap_or(0)
-                    - base;
+                let start = item.get("offset").and_then(|v| v.as_i64()).unwrap_or(0) - base;
                 if start >= 0 {
                     let take = item.get("len").and_then(|v| v.as_i64()).unwrap_or(0);
                     text = body
@@ -197,7 +193,7 @@ pub fn build_citations_from_tool_results(tool_results: &[ToolResult]) -> Vec<Cit
 
             citations.push(Citation {
                 source_scope: None,
-            citation_status: None,
+                citation_status: None,
                 citation_id: next_id,
                 doc_id: doc_id.clone(),
                 chunk_id: Some(chunk_id),
@@ -243,7 +239,7 @@ pub fn build_search_citations_from_tool_results(tool_results: &[ToolResult]) -> 
                 .unwrap_or(next_id);
             citations.push(Citation {
                 source_scope: None,
-            citation_status: None,
+                citation_status: None,
                 citation_id,
                 doc_id: search_result.url.clone(),
                 chunk_id: None,
@@ -639,6 +635,25 @@ mod tests {
         assert_eq!(filtered.len(), 1);
         assert_eq!(filtered[0].citation_id, 2);
         assert_eq!(filtered[0].doc_id, "https://b.example");
+    }
+
+    /// Regression: models drift to the single-bracket `[web:n]` form. The
+    /// materializer canonicalizes it before filtering, so the search lane still
+    /// attaches sources — previously the answer kept `[web:n]`, filtering found
+    /// no double-bracket marker, and citations came back empty while the UI
+    /// still drew chips pointing at nothing.
+    #[test]
+    fn single_bracket_web_markers_survive_materialize_then_filter() {
+        let citations = vec![
+            sample_search_citation(1, "https://a.example"),
+            sample_search_citation(16, "https://p.example"),
+        ];
+        let user_answer =
+            crate::helpers::materialize_alias_citations_for_user("本体是形式化规范[web:16]。", &[]);
+        assert!(user_answer.contains("[[web:16]]"), "{user_answer}");
+        let filtered = filter_citations_for_mode("search", &user_answer, citations);
+        assert_eq!(filtered.len(), 1);
+        assert_eq!(filtered[0].doc_id, "https://p.example");
     }
 
     #[test]
