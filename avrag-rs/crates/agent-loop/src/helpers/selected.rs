@@ -189,6 +189,50 @@ fn normalize_web_markers(text: &str, allowed: &HashSet<u32>) -> String {
     .into_owned()
 }
 
+/// Rewrite `(#n)` / `（#n）` alias groups to real markers.
+///
+/// Models write the doc alias style for web evidence too — `（#25, #9, #36）`
+/// against the merged web index space — so a group resolves per number: a
+/// bridge alias (`#n` → retrieved chunk id) first, then a web index. Numbers
+/// that resolve to neither stay as prose, and a group with no resolution is
+/// returned untouched.
+///
+/// Bare `#n` outside parentheses is left alone: it is too noisy in headings and
+/// markdown anchors to rewrite safely.
+fn rewrite_alias_groups(text: &str, stream: &[String], web_indices: &HashSet<u32>) -> String {
+    let re = regex::Regex::new(r"[（(]\s*(#[0-9]+(?:[\s,、，]*#[0-9]+)*)\s*[）)]")
+        .expect("alias group regex");
+    re.replace_all(text, |caps: &regex::Captures| {
+        let mut parts: Vec<String> = Vec::new();
+        let mut any_resolved = false;
+        for token in
+            caps[1].split(|c: char| c == ',' || c == '、' || c == '，' || c.is_whitespace())
+        {
+            let Some(digits) = token.trim().strip_prefix('#') else {
+                continue;
+            };
+            let Ok(n) = digits.parse::<u64>() else {
+                continue;
+            };
+            if let Some(id) = (n as usize).checked_sub(1).and_then(|idx| stream.get(idx)) {
+                parts.push(format!("[[cite:{id}]]"));
+                any_resolved = true;
+            } else if u32::try_from(n).is_ok_and(|index| web_indices.contains(&index)) {
+                parts.push(format!("[[web:{n}]]"));
+                any_resolved = true;
+            } else {
+                parts.push(format!("#{n}"));
+            }
+        }
+        if any_resolved {
+            parts.join("")
+        } else {
+            caps[0].to_string()
+        }
+    })
+    .into_owned()
+}
+
 /// User-facing answer rewrite for the product UI:
 /// 1. Map bridge aliases `(#n)` / `（#n）` → `[[cite:chunk_id]]` (frontend chips).
 /// 2. Canonicalize web references (`web:n`, `（web:n）`, `[web:n]`) → `[[web:n]]`.
@@ -230,25 +274,12 @@ pub fn materialize_alias_citations_for_user(answer: &str, tool_results: &[ToolRe
             .filter(|citation| citation.layer.as_deref() == Some("search"))
             .filter_map(|citation| u32::try_from(citation.citation_id).ok())
             .collect();
+    // Web-only answers have no chunk aliases (`stream` is empty), so both marker
+    // rewrites must run before any early return. `web_indices` is exactly the
+    // index space the search tool results expose, so an alias resolves to a
+    // real source instead of an invented one.
     let body = normalize_web_markers(&body, &web_indices);
-
-    if stream.is_empty() {
-        return body;
-    }
-
-    // （#n） / (#n) → [[cite:id]] when alias resolves in the bridge stream.
-    // Do not rewrite bare #n (too noisy in headings / markdown anchors).
-    let re = regex::Regex::new(r"[（(]#(\d+)[）)]").expect("alias paren regex");
-    let rewritten = re.replace_all(&body, |caps: &regex::Captures| {
-        let Ok(n) = caps[1].parse::<u64>() else {
-            return caps[0].to_string();
-        };
-        let Some(id) = (n as usize).checked_sub(1).and_then(|idx| stream.get(idx)) else {
-            return caps[0].to_string();
-        };
-        format!("[[cite:{id}]]")
-    });
-    let mut out = rewritten.into_owned();
+    let mut out = rewrite_alias_groups(&body, &stream, &web_indices);
 
     // SELECTED-only (or partial inline): ensure every selected chunk is cited.
     if !selected_ids.is_empty() {
@@ -412,6 +443,55 @@ mod tests {
             normalize_web_markers("见 web:999 与 web:18", &allowed),
             "见 web:999 与 [[web:18]]"
         );
+    }
+
+    /// Production shape of a web answer: the model uses the doc alias style
+    /// `（#25, #9, #36）`, and those numbers index the merged web results.
+    #[test]
+    fn alias_groups_resolve_to_web_indices_without_doc_chunks() {
+        let web = web_index_set(&[9, 25, 36]);
+        let out = rewrite_alias_groups("依据（#25, #9, #36）可知", &[], &web);
+        assert_eq!(out, "依据[[web:25]][[web:9]][[web:36]]可知");
+    }
+
+    #[test]
+    fn alias_groups_prefer_doc_chunks_then_fall_back_to_web() {
+        let stream = vec!["c1".to_string()];
+        let web = web_index_set(&[5]);
+        assert_eq!(
+            rewrite_alias_groups("（#1, #5）", &stream, &web),
+            "[[cite:c1]][[web:5]]"
+        );
+    }
+
+    #[test]
+    fn alias_groups_leave_unresolved_numbers_alone() {
+        let web = web_index_set(&[2]);
+        assert_eq!(rewrite_alias_groups("（#99）", &[], &web), "（#99）");
+        // Mixed group keeps the raw number for the part that resolved to nothing.
+        assert_eq!(
+            rewrite_alias_groups("（#2, #99）", &[], &web),
+            "[[web:2]]#99"
+        );
+    }
+
+    /// End-to-end: a web-only turn with doc-style aliases attaches sources.
+    #[test]
+    fn materialize_attaches_web_citations_for_doc_style_aliases() {
+        let results = vec![tr(
+            "web_search",
+            serde_json::json!({
+                "query_type": "web",
+                "sub_queries": ["q"],
+                "results": [
+                    {"title": "T25", "url": "https://a.example", "snippet": "s", "citation_index": 25},
+                    {"title": "T9", "url": "https://b.example", "snippet": "s", "citation_index": 9}
+                ],
+                "synthesized_answer": ""
+            }),
+        )];
+        let out = materialize_alias_citations_for_user("依据（#25, #9）可知。", &results);
+        assert_eq!(out, "依据[[web:25]][[web:9]]可知。");
     }
 
     /// Regression: a web-only answer has no doc aliases (empty stream), so the
