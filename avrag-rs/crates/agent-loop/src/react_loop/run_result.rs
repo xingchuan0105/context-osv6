@@ -10,6 +10,23 @@ use crate::runtime::{
 
 use super::telemetry::ReActIterationRecord;
 
+/// Upper bound on sources disclosed when the answer carried no web marker.
+/// The list renders unfolded only on demand, but every card is real DOM, so a
+/// marker-less answer (a 40+ result merge is common) stays bounded here.
+const MAX_DISCLOSED_WEB_SOURCES: usize = 10;
+
+/// Search-layer citations, bounded, for the marker-less disclosure path.
+fn disclose_web_citations(
+    citations: &[contracts::chat::Citation],
+) -> Vec<contracts::chat::Citation> {
+    citations
+        .iter()
+        .filter(|citation| citation.layer.as_deref() == Some("search"))
+        .take(MAX_DISCLOSED_WEB_SOURCES)
+        .cloned()
+        .collect()
+}
+
 pub struct RunContext<'a> {
     pub iteration: u8,
     pub max_iterations: u8,
@@ -36,23 +53,40 @@ pub fn build_run_result(
     final_decision: Option<FinalDecision>,
 ) -> AgentRunResult {
     let total_elapsed_ms = ctx.start_time.elapsed().as_millis() as u64;
-    let mut citations = crate::helpers::build_all_citations_from_tool_results(collected_tool_results);
+    let mut all_citations =
+        crate::helpers::build_all_citations_from_tool_results(collected_tool_results);
     if let Some(mutex) = ctx.evidence_ledger {
         let ledger = mutex.lock().unwrap_or_else(|e| e.into_inner());
-        crate::helpers::apply_ledger_citations(&mut citations, &ledger);
+        crate::helpers::apply_ledger_citations(&mut all_citations, &ledger);
     }
     // Models write bridge aliases `(#n)` + `SELECTED: #n`. Frontend only
     // renders `[[cite:chunk_id]]` / `[[web:n]]`. Materialize aliases into
     // user-visible cite markers and strip the SELECTED protocol line.
-    let user_answer = crate::helpers::materialize_alias_citations_for_user(
-        &final_answer,
-        collected_tool_results,
-    );
-    let citations = crate::helpers::filter_citations_for_mode(
-        &request.kind.as_canonical_str(),
-        &user_answer,
-        citations,
-    );
+    let user_answer =
+        crate::helpers::materialize_alias_citations_for_user(&final_answer, collected_tool_results);
+    let mode_id = request.kind.as_canonical_str();
+    let filtered =
+        crate::helpers::filter_citations_for_mode(&mode_id, &user_answer, all_citations.clone());
+    // Degradation: a turn that consulted the web can come back with no
+    // resolvable marker (models drift to bare aliases, doc-style paren aliases,
+    // or no attribution at all). Web sources are public URLs the turn actually
+    // retrieved, so disclose them instead of shipping an answer whose facts
+    // point nowhere. Doc citations stay marker-gated (ADR-0008): they identify
+    // tenant data and must not reveal which documents were read.
+    let citations = if filtered.is_empty() {
+        let disclosed = disclose_web_citations(&all_citations);
+        if !disclosed.is_empty() {
+            tracing::warn!(
+                target: "agent_loop::citations",
+                disclosed = disclosed.len(),
+                mode = %mode_id,
+                "answer carried no resolvable web marker; disclosing retrieved sources"
+            );
+        }
+        disclosed
+    } else {
+        filtered
+    };
     let sources = crate::helpers::build_sources_from_tool_results(collected_tool_results);
     let degrade_trace = crate::helpers::degrade_trace_from_tool_results(collected_tool_results);
 
@@ -121,5 +155,61 @@ pub fn build_run_result(
         ews: None,
         effective_model: None,
         effective_provider: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use contracts::chat::Citation;
+
+    fn citation(id: i64, layer: Option<&str>) -> Citation {
+        Citation {
+            citation_id: id,
+            source_scope: None,
+            citation_status: None,
+            doc_id: format!("https://example.com/{id}"),
+            chunk_id: None,
+            page: None,
+            doc_name: "title".to_string(),
+            preview: None,
+            content: None,
+            score: 1.0,
+            layer: layer.map(str::to_string),
+            chunk_type: Some("web".to_string()),
+            asset_id: None,
+            caption: None,
+            image_url: None,
+            parser_backend: None,
+            source_locator: None,
+            parse_run_id: None,
+        }
+    }
+
+    /// Only web sources are disclosed on the marker-less path; doc citations
+    /// stay marker-gated because they identify tenant data (ADR-0008).
+    #[test]
+    fn discloses_only_search_layer_citations() {
+        let all = vec![
+            citation(1, Some("search")),
+            citation(2, Some("doc")),
+            citation(3, Some("search")),
+        ];
+        let disclosed = disclose_web_citations(&all);
+        assert_eq!(disclosed.len(), 2);
+        assert!(
+            disclosed
+                .iter()
+                .all(|c| c.layer.as_deref() == Some("search"))
+        );
+    }
+
+    #[test]
+    fn disclosed_list_is_bounded() {
+        let all: Vec<Citation> = (1..=40).map(|id| citation(id, Some("search"))).collect();
+        assert_eq!(
+            disclose_web_citations(&all).len(),
+            MAX_DISCLOSED_WEB_SOURCES
+        );
     }
 }

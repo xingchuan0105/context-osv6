@@ -1,7 +1,7 @@
 ---
 name: capability-web
 description: "Web capability — mount contract when internet retrieval is on (Lead+Workers)"
-version: "2.2"
+version: "2.3"
 category: "system-prompt"
 applicable_strategies: [search]
 ---
@@ -21,6 +21,18 @@ applicable_strategies: [search]
 - 宿主按 Brief.`queries[]` **逐条**检索；中文 query 与英文 query 覆盖不同索引。  
 - 规划侧 web brief 常见形态：**同一意图至少一条中文 + 一条英文**，并可带「官方 / 标准 / best practice」等质量线索词。  
 - 单语 `original_query` 回退时，另一语种命中可能偏少。
+
+### 终答引用形态（合成约束）
+
+Lead 合成的终答里，网页事实以 `[[web:n]]` 标注，`n` 与该条目在 `[evidence_pack]` / 回传中的 alias 编号一致（alias `web:3` → 标记 `[[web:3]]`）。
+
+| 终答里的形态 | 用户侧结果 |
+|--------------|-----------|
+| 事实句尾紧跟 `[[web:n]]` | 该事实挂可点击来源，来源列入折叠清单 |
+| 只有 `web:n` / `（#n）` / 小括号等变体 | 宿主按网页序号尽量归一，形态不稳定 |
+| 没有任何标记 | 该事实视为未标注来源：用户点不到出处 |
+
+编号只取 pack / 回传里实际存在的条目；pack 未覆盖的部分写「未见回传」，不凭记忆补编号。
 
 ### 来源质量（合成观察）
 
