@@ -7,6 +7,8 @@
 //!
 //! Mirrors app-chat `orchestrator/selected.rs` (keep logic aligned).
 
+use std::collections::HashSet;
+
 use contracts::{ToolResult, ToolStatus};
 
 /// Tools whose chunk lists participate in the `#1 #2 …` alias namespace.
@@ -151,20 +153,45 @@ pub fn answer_with_selected_cite_markers(answer: &str, tool_results: &[ToolResul
 /// Canonicalize web markers to the double-bracket protocol form.
 ///
 /// The product grammar is `[[web:n]]` (see `rag_core::runtime::markers`), but
-/// models drift to the single-bracket `[web:n]` variant. The frontend renders
-/// both, so the drift shows up as a chip that resolves to nothing: the answer
-/// text carries the marker while citation filtering (double-bracket only)
-/// yields an empty `citations` array. Normalizing here — the single choke point
-/// for the persisted/streamed answer — keeps filtering, persistence and display
-/// on one form. Idempotent for text that is already canonical.
-fn normalize_web_markers(text: &str) -> String {
-    let re = regex::Regex::new(r"\[{1,2}\s*web\s*:\s*(\d+)\s*\]{1,2}").expect("web marker regex");
-    re.replace_all(text, "[[web:${1}]]").into_owned()
+/// models quote the evidence-pack alias verbatim instead: `web:18` bare, or
+/// `（web:9）` in (full-width) parentheses, and occasionally `[web:n]`. Only the
+/// double-bracket form reaches citation filtering, so any other spelling leaves
+/// `citations` empty while the UI still has text that looks like a reference.
+/// Normalizing here — the single choke point for the persisted/streamed answer —
+/// keeps filtering, persistence and display on one form.
+///
+/// A bare `web:N` is only rewritten when `N` is an index this turn actually
+/// exposes (`allowed`), so prose that happens to mention `web:…` is untouched.
+/// Bracket and parenthesis spellings are explicit enough to rewrite as-is.
+/// Idempotent: `[[web:N]]` in the input stays `[[web:N]]`.
+fn normalize_web_markers(text: &str, allowed: &HashSet<u32>) -> String {
+    // 1 = bracketed, 2 = parenthesized, 3 = bare alias.
+    let re = regex::Regex::new(
+        r"[\[［]{1,2}\s*web\s*[:：]\s*(\d+)\s*[\]］]{0,2}|[（(]\s*web\s*[:：]\s*(\d+)\s*[）)]?|web\s*[:：]\s*(\d+)",
+    )
+    .expect("web marker regex");
+    re.replace_all(text, |caps: &regex::Captures| {
+        let (digits, needs_allowed) = if let Some(m) = caps.get(1) {
+            (m.as_str(), false)
+        } else if let Some(m) = caps.get(2) {
+            (m.as_str(), false)
+        } else {
+            (caps.get(3).map_or("", |m| m.as_str()), true)
+        };
+        let Ok(index) = digits.parse::<u32>() else {
+            return caps[0].to_string();
+        };
+        if needs_allowed && !allowed.contains(&index) {
+            return caps[0].to_string();
+        }
+        format!("[[web:{index}]]")
+    })
+    .into_owned()
 }
 
 /// User-facing answer rewrite for the product UI:
 /// 1. Map bridge aliases `(#n)` / `（#n）` → `[[cite:chunk_id]]` (frontend chips).
-/// 2. Canonicalize `[web:n]` → `[[web:n]]` so citations resolve.
+/// 2. Canonicalize web references (`web:n`, `（web:n）`, `[web:n]`) → `[[web:n]]`.
 /// 3. Strip protocol lines `SELECTED: #n…` / `选择: …` (not user prose).
 /// 4. If SELECTED listed aliases with no inline markers, append missing `[[cite:…]]`
 ///    so filter + trailing chips still work.
@@ -195,8 +222,15 @@ pub fn materialize_alias_citations_for_user(answer: &str, tool_results: &[ToolRe
     }
 
     // Web-only answers have no chunk aliases (empty `stream`), so this must run
-    // before the early return below.
-    let body = normalize_web_markers(&body);
+    // before the early return below. `allowed` is exactly the index space the
+    // search tool results expose, so bare aliases resolve to a real source.
+    let web_indices: HashSet<u32> =
+        super::citations::build_search_citations_from_tool_results(tool_results)
+            .into_iter()
+            .filter(|citation| citation.layer.as_deref() == Some("search"))
+            .filter_map(|citation| u32::try_from(citation.citation_id).ok())
+            .collect();
+    let body = normalize_web_markers(&body, &web_indices);
 
     if stream.is_empty() {
         return body;
@@ -333,16 +367,51 @@ mod tests {
         assert!(!out2.contains("SELECTED"));
     }
 
+    fn web_index_set(indices: &[u32]) -> HashSet<u32> {
+        indices.iter().copied().collect()
+    }
+
     #[test]
     fn normalize_web_markers_canonicalizes_and_is_idempotent() {
-        assert_eq!(normalize_web_markers("[web:3]"), "[[web:3]]");
-        assert_eq!(normalize_web_markers("[[web:3]]"), "[[web:3]]");
-        assert_eq!(normalize_web_markers("[ web : 3 ]"), "[[web:3]]");
+        let allowed = web_index_set(&[3, 16]);
+        assert_eq!(normalize_web_markers("[web:3]", &allowed), "[[web:3]]");
+        assert_eq!(normalize_web_markers("[[web:3]]", &allowed), "[[web:3]]");
+        assert_eq!(normalize_web_markers("[ web : 3 ]", &allowed), "[[web:3]]");
         assert_eq!(
-            normalize_web_markers("[[web:16]][web:3]"),
+            normalize_web_markers("[[web:16]][web:3]", &allowed),
             "[[web:16]][[web:3]]"
         );
-        assert_eq!(normalize_web_markers("no markers here"), "no markers here");
+        assert_eq!(
+            normalize_web_markers("no markers here", &allowed),
+            "no markers here"
+        );
+    }
+
+    /// Production shape: models quote the evidence-pack alias directly —
+    /// `web:18` bare or `（web:9）` in full-width parentheses — with no brackets
+    /// at all. Those must become `[[web:n]]` or nothing resolves.
+    #[test]
+    fn normalize_web_markers_rewrites_bare_and_fullwidth_paren_aliases() {
+        let allowed = web_index_set(&[9, 18, 35]);
+        assert_eq!(
+            normalize_web_markers("web:18 的概括", &allowed),
+            "[[web:18]] 的概括"
+        );
+        assert_eq!(
+            normalize_web_markers("（web:9）也一致", &allowed),
+            "[[web:9]]也一致"
+        );
+        assert_eq!(normalize_web_markers("(web:35)", &allowed), "[[web:35]]");
+    }
+
+    /// An alias this turn never produced stays as prose — no invented citation.
+    #[test]
+    fn normalize_web_markers_leaves_unknown_bare_aliases_alone() {
+        let allowed = web_index_set(&[18]);
+        assert_eq!(
+            normalize_web_markers("见 web:999 与 web:18", &allowed),
+            "见 web:999 与 [[web:18]]"
+        );
     }
 
     /// Regression: a web-only answer has no doc aliases (empty stream), so the
@@ -353,5 +422,30 @@ mod tests {
     fn materialize_canonicalizes_web_markers_without_doc_aliases() {
         let out = materialize_alias_citations_for_user("事实[web:16]与[web:3]。", &[]);
         assert_eq!(out, "事实[[web:16]]与[[web:3]]。");
+    }
+
+    /// End-to-end shape of the production answer: the alias space comes from
+    /// the merged `web_search` tool result, so bare aliases resolve to sources.
+    #[test]
+    fn materialize_resolves_bare_web_aliases_against_tool_results() {
+        let results = vec![tr(
+            "web_search",
+            serde_json::json!({
+                "query_type": "web",
+                "sub_queries": ["q"],
+                "results": [
+                    {"title": "T18", "url": "https://a.example", "snippet": "s", "citation_index": 18},
+                    {"title": "T9", "url": "https://b.example", "snippet": "s", "citation_index": 9}
+                ],
+                "synthesized_answer": ""
+            }),
+        )];
+        let out = materialize_alias_citations_for_user(
+            "web:18 的概括很精准，（web:9）也一致。",
+            &results,
+        );
+        assert!(out.contains("[[web:18]]"), "{out}");
+        assert!(out.contains("[[web:9]]"), "{out}");
+        assert!(!out.contains("web:18 "), "{out}");
     }
 }
