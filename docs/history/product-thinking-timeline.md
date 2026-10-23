@@ -11,7 +11,7 @@
 
 ---
 
-## E1 · 2026-05～06　起步与代码质量治理
+## E1 · 2026-03～06（更早的 03–05 为初始设计稿）　起步与代码质量治理
 
 **当时的判断**：拿 Perplexity 的 Search-as-Code 当主要参照，先把 harness 立起来。
 
@@ -80,7 +80,20 @@
 
 ## E7 · 2026-10　线上范式升级与清理
 
-**做了什么**：线上检索运行时范式升级、前端 IA/UX 重构、检索降级语义与整文路径解析状态事件、通知改版、Railway 式 AI 渠道公开面方案；10-23 仓库与 VPS 大清理（本文即该次清理的产物）。
+**做了什么**：线上检索运行时范式升级、前端 IA/UX 重构、检索降级语义与整文路径解析状态事件、通知改版、Railway 式 AI 渠道公开面方案。
+
+**10-23 清理（本文即其产物）**，四件事：
+
+| 范围 | 内容 | 量级 |
+|---|---|---|
+| 历史资产 | `archive/`（4 棵历史前端实验树）、`osv7/`（Go 项目）、`docs-recovered-from-grok/`、`research/`、`design-md/`、根目录遗留 | −609 文件 |
+| 误提交产物 | `osv7/bin` 下 11 个 Go 二进制 | −135 MB |
+| 废弃代码 | `crates/storage-local`、`bins/client`（context-os-mcp）、`react_loop::message_queue`、`product_contract` 兼容层、三套 structured synthesis 契约、desktop 全树 + 11 个脚本；6 个零引用函数；17 个死 env 键 | −约 3 千行 |
+| 环境资产 | VPS：3 个僵尸容器、4 个退役镜像、1 个死 systemd 单元、9 份 env 备份（2 份 644 含密钥）；本地：`dist/`(2.4G)、`output/`(672M)、`.worktrees/` | VPS 镜像 15→6；本地 −3.0 GB |
+
+**明确保留**：ADR（不可改写）、线上发布的桌面安装包（`/releases/desktop`）、`docs/vgi/`、`docs/design/`、`docs/articles/`、`_reports/` 与 `spike/` 实测证据。
+
+**结果**：git 跟踪 3515 → 2325 文件、约 202 MB → 31 MB；`cargo check --workspace` 干净，agent-loop 452 / app-chat 95 测试通过，线上零报错。
 
 ---
 
