@@ -1,6 +1,6 @@
 # 废弃代码与资产清理计划（2026-10-23）
 
-**状态：** 批次 1、2、3 已执行；批次 4（VPS / 本地磁盘）待排期
+**状态：** 四个批次全部执行完毕（2026-10-23）
 **范围：** 本地仓库 `/home/chuan/context-osv6` + VPS `VPS_MAIN_HOST`
 **目标：** 保留干净有用的代码，删除版本迭代中已废弃的实现、历史树、失效配置与漂移资产。
 
@@ -15,7 +15,9 @@
 | 3a desktop + CLI/MCP | ✅ | 删 desktop/、desktop_gpui/、docs/desktop/、11 个 desktop 脚本、bins/client（context-os-mcp） |
 | 3b 契约机制 | ✅ | 删三套 synthesis 契约 + AnswerContractKind + 3 份契约提示词 + 解析/提升/修复轮；保留格式门与标记语法 |
 | 3c 语义校正 | ✅ | prefer_prose_stream 还原为等价形式 `request.stream`（原条件因 prose_only 恒真） |
-| 4 VPS / 本地磁盘 | ⏸ | 见 §6 |
+| 4a VPS 容器/镜像 | ✅ | 删 3 个已退出容器（milvus/etcd/milvus-minio）+ 4 个退役镜像（milvus 2.4G / minio 252M / etcd 182M / pgvector 443M）+ dangling；镜像从 15 个降到 6 个 |
+| 4b VPS 单元/env | ✅ | 删 disabled 的 `avrag-frontend` 单元（备份 /tmp）、env 备份从 11 份收敛到 2 份且全部 600、删 4 个 VPS 死键 |
+| 4c 本地磁盘 | ✅ | 删 `dist/`（2.3 GB desktop-release + 74 MB runtime）、`output/`（672 MB 验收日志）、`.worktrees/`（8.6 MB 孤儿工作树） |
 
 ## 1. 诊断结论（全部为实测证据）
 
@@ -156,7 +158,7 @@
 - VPS：容器/镜像删除前保存 `docker inspect` 与镜像清单；env 备份保留最近一份；systemd 单元删除前复制到 `/tmp`。
 - 删除类操作一律分批小步，不做一次性大合并。
 
-## 6. 批次 4 清单（VPS + 本地磁盘，尚未执行）
+## 6. 批次 4 清单（已执行，保留为记录）
 
 ### VPS
 
