@@ -76,9 +76,9 @@ impl CitationView {
             preview: json_opt_string(value, "preview"),
             layer: json_opt_string(value, "layer"),
             chunk_type: json_opt_string(value, "chunk_type"),
-            page: value.get("page").and_then(|v| {
-                v.as_i64().or_else(|| v.as_u64().map(|n| n as i64))
-            }),
+            page: value
+                .get("page")
+                .and_then(|v| v.as_i64().or_else(|| v.as_u64().map(|n| n as i64))),
             url,
             tombstone: value
                 .get("citation_status")
@@ -105,10 +105,7 @@ impl CitationView {
     fn title(&self, labels: &AnswerLabels) -> String {
         let name = self.doc_name.trim();
         // doc_name 可能是内部 id（doc_id 或读窗 chunk_id）——不上屏，回落通用标签
-        if name.is_empty()
-            || name == self.doc_id
-            || self.chunk_id.as_deref() == Some(name)
-        {
+        if name.is_empty() || name == self.doc_id || self.chunk_id.as_deref() == Some(name) {
             labels.source_label.clone()
         } else {
             name.to_string()
@@ -159,7 +156,9 @@ pub fn render_assistant_answer(
         if !seen.insert(key.clone()) {
             continue;
         }
-        if let Some(citation) = citations.iter().find(|citation| citation.identity_key() == *key)
+        if let Some(citation) = citations
+            .iter()
+            .find(|citation| citation.identity_key() == *key)
         {
             cards.push(citation.to_card(chip.seq, labels));
         }
@@ -320,6 +319,7 @@ fn resolve_chip(
                 Some(&key),
                 &citation.title(labels),
                 doc_id,
+                citation.url.as_deref(),
                 citation.tombstone,
                 labels,
             ),
@@ -331,7 +331,12 @@ fn resolve_chip(
             .chunk_id
             .as_deref()
             .map(|chunk| format!("cite:{chunk}"))
-            .or_else(|| marker.number.as_deref().map(|number| format!("obs:{number}")))
+            .or_else(|| {
+                marker
+                    .number
+                    .as_deref()
+                    .map(|number| format!("obs:{number}"))
+            })
             .unwrap_or_else(|| "obs".to_string());
         let seq = *seq_by_key
             .entry(format!("fallback:{fallback_key}"))
@@ -341,7 +346,7 @@ fn resolve_chip(
                 seq
             });
         PendingChip {
-            html: chip_html(seq, None, "", None, false, labels),
+            html: chip_html(seq, None, "", None, None, false, labels),
             seq,
             key: None,
         }
@@ -352,7 +357,11 @@ fn resolve_citation<'a>(
     marker: &ParsedMarker<'_>,
     citations: &'a [CitationView],
 ) -> Option<&'a CitationView> {
-    if let Some(chunk_id) = marker.chunk_id.as_deref().map(str::trim).filter(|id| !id.is_empty())
+    if let Some(chunk_id) = marker
+        .chunk_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
     {
         if let Some(hit) = citations.iter().find(|citation| {
             citation
@@ -391,6 +400,7 @@ fn chip_html(
     key: Option<&str>,
     title: &str,
     doc_id: Option<&str>,
+    url: Option<&str>,
     tombstone: bool,
     labels: &AnswerLabels,
 ) -> String {
@@ -411,8 +421,13 @@ fn chip_html(
             let doc_attr = doc_id
                 .map(|id| format!(" data-cite-doc=\"{}\"", escape_attr(id)))
                 .unwrap_or_default();
+            // Web sources carry their URL so a chip click can open the page
+            // directly instead of hunting for the card in the citation list.
+            let url_attr = url
+                .map(|href| format!(" data-cite-url=\"{}\"", escape_attr(href)))
+                .unwrap_or_default();
             format!(
-                "<button type=\"button\" class=\"chat-cite-chip\" data-cite-key=\"{}\"{doc_attr} data-testid=\"citation-chip\" aria-label=\"{}\">{}</button>",
+                "<button type=\"button\" class=\"chat-cite-chip\" data-cite-key=\"{}\"{doc_attr}{url_attr} data-testid=\"citation-chip\" aria-label=\"{}\">{}</button>",
                 escape_attr(key),
                 escape_attr(&label),
                 seq_text
@@ -455,7 +470,8 @@ fn safe_key(raw: &str) -> String {
     let key: String = raw
         .chars()
         .filter(|c| {
-            c.is_ascii_alphanumeric() || matches!(c, ':' | '.' | '_' | '-' | '/' | '?' | '=' | '&' | '%')
+            c.is_ascii_alphanumeric()
+                || matches!(c, ':' | '.' | '_' | '-' | '/' | '?' | '=' | '&' | '%')
         })
         .collect();
     if key.is_empty() {

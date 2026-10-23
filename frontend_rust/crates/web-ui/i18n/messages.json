@@ -2171,14 +2171,6 @@
     "en": "Voice input",
     "zh": "语音输入"
   },
-  "chat.webSources": {
-    "en": "Web sources {count}",
-    "zh": "网页来源 {count}"
-  },
-  "chat.webSourcesLabel": {
-    "en": "Web sources",
-    "zh": "网页来源"
-  },
   "chat.workspaceContext": {
     "en": "Project · {name}",
     "zh": "项目 · {name}"

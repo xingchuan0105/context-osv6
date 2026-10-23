@@ -78,7 +78,6 @@ pub fn ChatPage(
     let transcript_ref = NodeRef::<leptos::html::Section>::new();
     let elapsed_secs = RwSignal::new(0_u32);
     let navigation = NavigationState::new();
-    let web_sources_open = RwSignal::new(false);
     let follow_bottom = RwSignal::new(true);
     // 浮钮阈值独立于跟随闩：任一上滚即松闩（不打断阅读），
     // 离底超过一屏才出现「回到最新」。
@@ -1229,7 +1228,6 @@ pub fn ChatPage(
                             message_view(
                                 message,
                                 composer,
-                                web_sources_open,
                                 retry_cb,
                                 last_assistant_id,
                                 can_retry,
@@ -1351,15 +1349,6 @@ pub fn ChatPage(
                             let turn = model.with(|m| m.live_turn().clone());
                             Some(notice_view(turn.degrade_reasons, turn.guarded))
                         }
-                    }}
-                    {move || {
-                        (!model.with(|m| matches!(m.live_turn().status, TurnStatus::Done)))
-                            .then(|| {
-                                web_sources_button(
-                                    model.with(|m| m.live_turn().citations.clone()),
-                                    web_sources_open,
-                                )
-                            })
                     }}
 
                     {move || {
@@ -1511,27 +1500,6 @@ pub fn ChatPage(
                 >
                     {move || i18n.t("workspaceChatBackToBottom")}
                 </button>
-                <Show when=move || web_sources_open.get()>
-                    {move || {
-                        let sources = collect_web_sources(
-                            &model.with(|m| {
-                                m.live_turn()
-                                    .citations
-                                    .clone()
-                                    .into_iter()
-                                    .chain(
-                                        m.manager()
-                                            .active
-                                            .messages
-                                            .iter()
-                                            .flat_map(|message| message.citations.clone()),
-                                    )
-                                    .collect::<Vec<_>>()
-                            }),
-                        );
-                        web_sources_dialog(sources, web_sources_open)
-                    }}
-                </Show>
             </main>
             </div>
             <Show when=move || !embedded && route_workspace_id.get().is_some()>
@@ -1852,7 +1820,6 @@ fn persist_expanded(set: &HashSet<String>) {
 fn message_view(
     message: ConversationMessage,
     composer: RwSignal<String>,
-    web_sources_open: RwSignal<bool>,
     on_regenerate: Callback<()>,
     last_assistant_id: Signal<Option<String>>,
     can_regenerate: Signal<bool>,
@@ -1970,7 +1937,6 @@ fn message_view(
                 }
             })}
             {notice_view(message.degrade_reasons.clone(), message.guarded)}
-            {web_sources_button(message.citations.clone(), web_sources_open)}
             {(!cards.is_empty()).then(|| {
                 let n = cards.len();
                 view! {
@@ -2242,12 +2208,19 @@ fn on_citation_chip_click(
     active_cite: RwSignal<Option<String>>,
     open_source: Option<Callback<String>>,
 ) {
-    let Some((key, doc_id)) = citation_key_from_click(&ev) else {
+    let Some(chip) = citation_click_from_event(&ev) else {
         return;
     };
-    active_cite.set(Some(key.clone()));
-    scroll_cite_card(&key);
-    if let (Some(open), Some(doc_id)) = (open_source, doc_id) {
+    // Web sources open the page itself. Anchoring to the citation card is the
+    // wrong move for them: the list lives inside a collapsed panel, so the jump
+    // is invisible while it is closed and yanks the transcript once it is open.
+    if let Some(url) = chip.url {
+        open_external(&url);
+        return;
+    }
+    active_cite.set(Some(chip.key.clone()));
+    scroll_cite_card(&chip.key);
+    if let (Some(open), Some(doc_id)) = (open_source, chip.doc_id) {
         open.run(doc_id);
     }
 }
@@ -2269,76 +2242,6 @@ fn notice_view(reasons: Vec<String>, guarded: bool) -> impl IntoView {
         <p class="chat-notice" data-testid="chat-degrade-notice" role="status" hidden=!show>
             {body}
         </p>
-    }
-}
-
-fn collect_web_sources(citations: &[serde_json::Value]) -> Vec<(String, String, String)> {
-    let mut seen = std::collections::BTreeSet::new();
-    citations
-        .iter()
-        .filter_map(|value| {
-            let view = CitationView::from_value(value);
-            let url = view.url.clone()?;
-            if !seen.insert(url.clone()) {
-                return None;
-            }
-            Some((
-                if view.doc_name.is_empty() {
-                    url.clone()
-                } else {
-                    view.doc_name
-                },
-                url,
-                view.preview.unwrap_or_default(),
-            ))
-        })
-        .collect()
-}
-
-fn web_sources_button(
-    citations: Vec<serde_json::Value>,
-    open: RwSignal<bool>,
-) -> impl IntoView {
-    let count = collect_web_sources(&citations).len();
-    (count > 0).then(|| {
-        let count_s = count.to_string();
-        let label = use_i18n().tf("chat.webSources", &[("count", count_s.as_str())]);
-        view! {
-            <CosButton size=CosButtonSize::Sm test_id="web-sources-button" on_click=Callback::new(move |_| open.set(true))>
-                {label}
-            </CosButton>
-        }
-    })
-}
-
-fn web_sources_dialog(
-    sources: Vec<(String, String, String)>,
-    open: RwSignal<bool>,
-) -> impl IntoView {
-    let i18n = use_i18n();
-    let count_s = sources.len().to_string();
-    let heading = i18n.tf("chat.webSources", &[("count", count_s.as_str())]);
-    view! {
-        <crate::components::ui::AppDialog open=Signal::derive(move || open.get()) title_key="chat.webSourcesLabel" test_id="workspace-web-sources-modal" on_close=Callback::new(move |_| open.set(false))>
-                <p>{heading}</p>
-                <ul class="chat-web-source-list" data-testid="workspace-web-sources-list">
-                    {sources
-                        .into_iter()
-                        .map(|(title, url, snippet)| {
-                            let snippet_empty = snippet.is_empty();
-                            view! {
-                                <li class="chat-web-source">
-                                    <a href=url.clone() rel="noopener noreferrer" target="_blank">
-                                        {title}
-                                    </a>
-                                    <p>{url}</p>
-                                    <p hidden=snippet_empty>{snippet}</p>
-                                </li>
-                            }
-                        })
-                        .collect_view()}
-                </ul>
-        </crate::components::ui::AppDialog>
     }
 }
 
@@ -2439,8 +2342,15 @@ fn scroll_transcript_to_bottom_smooth() {
     }
 }
 
+struct CiteChipClick {
+    key: String,
+    doc_id: Option<String>,
+    /// Present for web sources; the chip opens this page on click.
+    url: Option<String>,
+}
+
 #[cfg(target_arch = "wasm32")]
-fn citation_key_from_click(ev: &leptos::ev::MouseEvent) -> Option<(String, Option<String>)> {
+fn citation_click_from_event(ev: &leptos::ev::MouseEvent) -> Option<CiteChipClick> {
     use wasm_bindgen::JsCast;
     let target = ev.target()?.dyn_into::<web_sys::Element>().ok()?;
     let chip = target.closest("[data-cite-key]").ok()??;
@@ -2448,13 +2358,27 @@ fn citation_key_from_click(ev: &leptos::ev::MouseEvent) -> Option<(String, Optio
     let doc_id = chip
         .get_attribute("data-cite-doc")
         .filter(|id| !id.is_empty());
-    Some((key, doc_id))
+    // Rendered only for URLs that already passed the href allowlist in web-sdk.
+    let url = chip
+        .get_attribute("data-cite-url")
+        .filter(|url| !url.is_empty());
+    Some(CiteChipClick { key, doc_id, url })
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn citation_key_from_click(_ev: &leptos::ev::MouseEvent) -> Option<(String, Option<String>)> {
+fn citation_click_from_event(_ev: &leptos::ev::MouseEvent) -> Option<CiteChipClick> {
     None
 }
+
+#[cfg(target_arch = "wasm32")]
+fn open_external(url: &str) {
+    if let Some(window) = web_sys::window() {
+        let _ = window.open_with_url_and_target_and_features(url, "_blank", "noopener,noreferrer");
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn open_external(_url: &str) {}
 
 #[cfg(target_arch = "wasm32")]
 fn scroll_cite_card(key: &str) {
