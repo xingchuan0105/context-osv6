@@ -53,7 +53,7 @@ Wave-end acceptance may include (light checklist; not every commit):
 * **L3 journey short set** — optionally `JOURNEY=1 bash scripts/test-l3-journey.sh`, including `workspace-write`
 
 **Pre-prod / 准部署 (DR2):** `bash scripts/test-dr2.sh`  
-(L1 → L2-core → L2-patho → L3-thin; see [`ACCEPTANCE_PYRAMID_STABILIZATION_PLAN_2026-07-10.md`](./ACCEPTANCE_PYRAMID_STABILIZATION_PLAN_2026-07-10.md)).
+(L1 → L2-core → L2-patho → L3-thin; see [`ACCEPTANCE_PYRAMID_STABILIZATION_PLAN_2026-07-10.md`](../history/product-thinking-timeline.md)).
 
 | 变体 | 命令 |
 |------|------|

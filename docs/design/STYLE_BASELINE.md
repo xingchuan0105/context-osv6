@@ -8,7 +8,7 @@
 **状态**: Canonical（样式源规范；实现以本文件为准）
 **实现源**: `packages/cos-tokens/`（`sync.sh` 同步到 App / Landing / Why / Ghost / Canju）
 **日期**: 2026-08-02（由 Slate × Indigo 全面修订为 Cream × Void）
-**上游标准**: 浅色色彩 = [`design-md/cursor/DESIGN.md`](../../design-md/cursor/DESIGN.md)；深色色彩 + **全部非颜色项**（字体 / 字重 / 字距 / 圆角 / 阴影 / 间距 / 组件形状）= [`design-md/x.ai/DESIGN.md`](../../design-md/x.ai/DESIGN.md)
+**上游标准**: 浅色色彩 = [`design-md/cursor/DESIGN.md`](../history/product-thinking-timeline.md)；深色色彩 + **全部非颜色项**（字体 / 字重 / 字距 / 圆角 / 阴影 / 间距 / 组件形状）= [`design-md/x.ai/DESIGN.md`](../history/product-thinking-timeline.md)
 **色彩方向**: 浅色暖米纸（Cursor warm cream）+ 单一品牌色 **Cursor Orange**；深色近黑单色（xAI white-on-black）
 **品牌色扩展决议（2026-08-02，用户拍板）**: Cursor 原标准中橙色仅用于 CTA / wordmark；本产品**允许扩展到链接 / 选中态 / 焦点环 / 交互反馈态**。深色主题遵守 xAI 单色纪律，不用橙色（链接 / 选中走白灰层级）
 **变更记录**: 本文件 2026-08-02 版取代 2026-07-22 Slate × Indigo 版
@@ -76,7 +76,7 @@ Rust 前端同样遵循本规范：`--cos-*` 只映射本规范的语义颜色�
 | App 营销 path（`/desktop` `/pricing` `/legal`） | 轻顶栏：Hub · 定价 · 桌面 · 登录 / 进入应用 |
 | App 内工作区 | 产品 chrome；**页脚/帮助**链到桌面，**勿**把营销项塞进工作顶栏 |
 
-链接契约：`frontend_next/lib/site-map.ts`。发现矩阵见 [`MULTI_SITE_IA_INTEGRATION_PLAN_2026-07-14.md`](../engineering/MULTI_SITE_IA_INTEGRATION_PLAN_2026-07-14.md)。
+链接契约：`frontend_next/lib/site-map.ts`。发现矩阵见 [`MULTI_SITE_IA_INTEGRATION_PLAN_2026-07-14.md`](../history/product-thinking-timeline.md)。
 
 ### 3.3 默认主题
 

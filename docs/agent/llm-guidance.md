@@ -40,7 +40,7 @@ The LLM owns the user's main answer, including explanations, clarifications, and
 - Empty evidence, verification failure, and ceilings become telemetry/eval labels, not mirrored diagnostic text in the user's answer.
 - Outbound format gates catch protocol leakage such as DSML and trigger repair or the disaster path. Do not parse provider-private tool protocols as product capabilities.
 
-Rationale and failure cases: [harness/LLM/user-channel design, §17](../engineering/2026-08-10-harness-llm-user-channel-philosophy-diagnosis.md).
+Rationale and failure cases: [harness/LLM/user-channel design, §17](../history/product-thinking-timeline.md).
 
 ## Retrieval orchestration
 
@@ -61,4 +61,4 @@ Product requests whose `capabilities[]` contain `rag` and/or `search` use `LeadW
 - `require_evidence` expresses Lead/skill intent to anchor key claims in observations/packs. Host counts successful tools; required retrieval with zero Ok produces `evidence_missing_continue`, a structural observation and Continue.
 - Token/round budgets reserve capacity for Lead synthesis. Budget observations and internal pack tags stay outside the user's main answer.
 
-Contract schemas, detailed mechanisms, and historical implementation progress: [Lead + Workers design](../plans/2026-08-11-lead-rag-web-workers-design.md). This guide states constraints, not completion or deployment status.
+Contract schemas, detailed mechanisms, and historical implementation progress: [Lead + Workers design](../history/product-thinking-timeline.md). This guide states constraints, not completion or deployment status.

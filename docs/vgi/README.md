@@ -1,6 +1,6 @@
 # VGI-RAG design-doc DAG
 
-日期：2026-09-14。现行规格。取代 [zg 对齐设计稿](../plans/2026-09-13-vgi-rag-rust-zg-aligned-design.md)（评审：[needs revision](../reviews/2026-09-13-vgi-rag-rust-zg-aligned-design-review.md)）。
+日期：2026-09-14。现行规格。取代 [zg 对齐设计稿](../history/product-thinking-timeline.md)（评审：[needs revision](../history/product-thinking-timeline.md)）。
 
 **从 PRD 之后才回来的 agent：先读 [HANDOFF.md](HANDOFF.md)。**
 

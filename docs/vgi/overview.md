@@ -21,7 +21,7 @@ VGI-RAG 是固定大文档库上的**评测工具**，不是工作区搜索产�
 
 ## 评审决议
 
-对象：[zg 对齐稿](../plans/2026-09-13-vgi-rag-rust-zg-aligned-design.md) 的 [评审](../reviews/2026-09-13-vgi-rag-rust-zg-aligned-design-review.md)。
+对象：[zg 对齐稿](../history/product-thinking-timeline.md) 的 [评审](../history/product-thinking-timeline.md)。
 
 | Issue | 决议 |
 |---|---|

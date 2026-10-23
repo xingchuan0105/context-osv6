@@ -14,7 +14,7 @@ See also [`product-e2e-plan.md`](product-e2e-plan.md).
 
 ## Test pyramid (product lock 2026-07-09)
 
-Canonical process: [`docs/engineering/TN3_P0_P5_AND_TEST_PYRAMID_PLAN_2026-07-09.md`](../../docs/engineering/TN3_P0_P5_AND_TEST_PYRAMID_PLAN_2026-07-09.md), inventory [`TEST_PYRAMID_INVENTORY_2026-07-09.md`](../../docs/engineering/TEST_PYRAMID_INVENTORY_2026-07-09.md), dedup [`TEST_PYRAMID_DEDUP_MAP.md`](../../docs/engineering/TEST_PYRAMID_DEDUP_MAP.md). Coverage gaps / layer-map remediation: [`E2E_COVERAGE_REMEDIATION_PLAN_2026-07-10.md`](../../docs/engineering/E2E_COVERAGE_REMEDIATION_PLAN_2026-07-10.md).
+Canonical process: [`docs/engineering/TN3_P0_P5_AND_TEST_PYRAMID_PLAN_2026-07-09.md`](../../docs/history/product-thinking-timeline.md), inventory [`TEST_PYRAMID_INVENTORY_2026-07-09.md`](../../docs/history/product-thinking-timeline.md), dedup [`TEST_PYRAMID_DEDUP_MAP.md`](../../docs/engineering/TEST_PYRAMID_DEDUP_MAP.md). Coverage gaps / layer-map remediation: [`E2E_COVERAGE_REMEDIATION_PLAN_2026-07-10.md`](../../docs/history/product-thinking-timeline.md).
 
 | Layer | When | Entry | Contents |
 |-------|------|-------|----------|
@@ -29,7 +29,7 @@ Canonical process: [`docs/engineering/TN3_P0_P5_AND_TEST_PYRAMID_PLAN_2026-07-09
 **Do not** merge L1+L2+L3 into one daily command. Bench L1: `scripts/bench-test-suites.sh`.
 
 **Stabilization (2026-07-10):** deploy readiness, patho class, triage —  
-[`docs/engineering/ACCEPTANCE_PYRAMID_STABILIZATION_PLAN_2026-07-10.md`](../../docs/engineering/ACCEPTANCE_PYRAMID_STABILIZATION_PLAN_2026-07-10.md).
+[`docs/engineering/ACCEPTANCE_PYRAMID_STABILIZATION_PLAN_2026-07-10.md`](../../docs/history/product-thinking-timeline.md).
 
 ### Deploy readiness (DR0–DR3)
 
@@ -228,7 +228,7 @@ Worker ingestion timeout is separate: `E2eBootstrapConfig.worker_timeout_secs` �
 
 ### RAG Eval v2 (ADR-0012, judge-first)
 
-Successor to the substring/must_include generation gate — design: [`docs/plans/2026-07-24-rag-eval-judge-v2-design.md`](plans/2026-07-24-rag-eval-judge-v2-design.md), ADR: [`adr/0012-rag-eval-v2-judge-first.md`](adr/0012-rag-eval-v2-judge-first.md). Implementation: `tests/rag_quality/src/eval_v2/` + `realistic_corpus_full_eval` (**v2 is the default**; `RAG_EVAL_V2=0|false` opts out for one transition cycle, `RAG_EVAL_V2_ONLY=1` suppresses the legacy metrics_v2 scorecard print). Retrieval/selection stay on the ADR-0011 deterministic metrics; only the generation layer switched to LLM-as-Judge (DeepSeek V4 Flash, temp 0).
+Successor to the substring/must_include generation gate — design: [`docs/plans/2026-07-24-rag-eval-judge-v2-design.md`](../../docs/history/product-thinking-timeline.md), ADR: [`adr/0012-rag-eval-v2-judge-first.md`](adr/0012-rag-eval-v2-judge-first.md). Implementation: `tests/rag_quality/src/eval_v2/` + `realistic_corpus_full_eval` (**v2 is the default**; `RAG_EVAL_V2=0|false` opts out for one transition cycle, `RAG_EVAL_V2_ONLY=1` suppresses the legacy metrics_v2 scorecard print). Retrieval/selection stay on the ADR-0011 deterministic metrics; only the generation layer switched to LLM-as-Judge (DeepSeek V4 Flash, temp 0).
 
 - **Phase 0 (current) — report-only**: no quality gate, labels are diagnostic only. Suite report = mean `answer_correctness` / `faithfulness` / `answer_relevancy` / `recall@15` + label histogram (`summary.json` / `summary.md` / `per_query.tsv` under `crates/app/tests/e2e_output/rag_eval_v2/{run_id}/`; judge cache shared under `rag_eval_v2/cache/`). The only fail-fast allowances are **infra signals**: HTTP 5xx rate and **JUDGE_ERROR rate = 0 expectation** (via `E2E_FAIL_FAST`). Refusal contract is **substance-based**: any answer whose core message is "corpus does not contain X" counts as a refusal regardless of phrasing; declare-then-fabricate does not.
 - **Phase 1 — soft gate, κ 校准已完成（2026-07-27, run `v2_20260727-201553`）**: 29 题人工标注对照结果——主映射（PASS|PARTIAL → 1）**κ=0.812**（27/29 一致），对照映射（correctness ≥ 0.7 → 1）**κ=1.000**（29/29 一致），均 ≥ 0.60 达标。两例分歧均为标签分类学产物而非 judge 分数错误（q088 PARTIAL 被判可接受但人工判错答；q114 RETRIEVAL_MISS 是检索轨标签，答案本身正确）。**软门闩启用（mean 口径，nightly 报告断言，不阻断单题）**：mean `answer_correctness` ≥ **0.70**（τ_c，经对照映射验证）；mean `faithfulness` ≥ **0.70**（τ_f）；`REFUSAL_WRONG` rate = 0（answerable / adversarial 分层）；`JUDGE_ERROR` rate = 0。partial 区间保持 [0.4, 0.7) 仅作诊断。校准工具：`cargo run -p rag_quality --bin eval_v2_calibration -- export --run-dir <run_dir> --out labels.tsv` → 人工填 `human_label`（0=wrong，1=acceptable）→ `kappa --labeled labels.tsv`。建议每季度或 judge prompt/模型变更后重校准。
@@ -376,7 +376,7 @@ Tracked while closing the post-refactor integration gate. Last full-suite run be
 
 1. **`mem::forget(abort_tx)`** on persistent API/mock servers — prevents oneshot abort from killing process-lifetime tasks; no explicit shutdown on binary exit
 2. **`concurrent_query` semantics** — mock suite tests concurrent codegen-bridge safety only; citation-chunk independence is gated by `real_llm_concurrent_rag_queries_have_independent_citation_chunks` (`#[ignore]`, nightly)
-3. **`--features product-e2e` required** — without it, `product_e2e.rs` runs a single skip placeholder. ✅ Confirmed (2026-06-12): `smoke-e2e.yml` and `integration-e2e.yml` both pass the feature. ⚠️ However these workflows live under `avrag-rs/.github/workflows/` which GitHub never reads (repo root is `context-osv6`) — see [test quality review round 4](./brooks-test-quality-review-2026-06-12.md) Critical finding
+3. **`--features product-e2e` required** — without it, `product_e2e.rs` runs a single skip placeholder. ✅ Confirmed (2026-06-12): `smoke-e2e.yml` and `integration-e2e.yml` both pass the feature. ⚠️ However these workflows live under `avrag-rs/.github/workflows/` which GitHub never reads (repo root is `context-osv6`) — see [test quality review round 4](../../docs/history/product-thinking-timeline.md) Critical finding
 4. ~~**Ingestion parser layout**~~ — ✅ Resolved (2026-06-13 P4): `mineru/` removed; `router/` + `liteparse*.rs` + `liteparse_probe_bridge.rs` are canonical; compile clean
 5. **`docs` drift** — this section. ✅ Stale CI comments mentioning `shared_ready_rag` + `Mutex<TestContext>` cleared repo-wide (2026-06-12)
 

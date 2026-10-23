@@ -5,7 +5,7 @@
 | 日期 | 2026-07-10 |
 | 状态 | **In progress** — I1–I6 + B1–B5 已落地；现场 PDF 已验收 `completed`+`chunk_count=483`；**O 波未开** |
 | 类型 | 统一修复 / 迁移方案（Solo local trunk） |
-| 上游诊断 | [`INGESTION_PDF_STUCK_DIAGNOSIS_2026-07-10.md`](./INGESTION_PDF_STUCK_DIAGNOSIS_2026-07-10.md)（§3.1 根因已订正，见本文 A 部） |
+| 上游诊断 | [`INGESTION_PDF_STUCK_DIAGNOSIS_2026-07-10.md`](../history/product-thinking-timeline.md)（§3.1 根因已订正，见本文 A 部） |
 | 命名先例 | [`WORKSPACE_RENAME_DECISIONS_2026-07-09.md`](./WORKSPACE_RENAME_DECISIONS_2026-07-09.md)（notebook→workspace，**无长期双挂**） |
 | 计费先例 | [`docs/adr/0001-user-level-billing-b2c.md`](../adr/0001-user-level-billing-b2c.md)（订阅已 `user_id`） |
 | 产品边界 | 个人知识产品：账号 + workspace；**无**团队/组织产品面 |
@@ -354,10 +354,10 @@ rg -n '\bOrgId\b|\borg_id\b|\bcurrent_org\b|\bx-org-id\b|\borganizations\b' \
 
 | 文档 | 关系 |
 |------|------|
-| [`INGESTION_PDF_STUCK_DIAGNOSIS_2026-07-10.md`](./INGESTION_PDF_STUCK_DIAGNOSIS_2026-07-10.md) | 现场诊断；根因以本文 A 为准 |
+| [`INGESTION_PDF_STUCK_DIAGNOSIS_2026-07-10.md`](../history/product-thinking-timeline.md) | 现场诊断；根因以本文 A 为准 |
 | [`WORKSPACE_RENAME_DECISIONS_2026-07-09.md`](./WORKSPACE_RENAME_DECISIONS_2026-07-09.md) | 硬切命名先例 |
 | [`docs/adr/0001-user-level-billing-b2c.md`](../adr/0001-user-level-billing-b2c.md) | 计费已 user |
-| [`frontend_next/public/docs/api-access-for-agents.md`](../../frontend_next/public/docs/api-access-for-agents.md) | 产品「无 org UI」叙述；O4/O5 时改 MCP 段 |
+| [`frontend_next/public/docs/api-access-for-agents.md`](../history/product-thinking-timeline.md) | 产品「无 org UI」叙述；O4/O5 时改 MCP 段 |
 | [`SOLO_DISCIPLINE.md`](./SOLO_DISCIPLINE.md) | 本地 trunk、不扩 CI theater |
 
 ---

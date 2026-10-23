@@ -2,7 +2,7 @@
 
 > **⛔ 归档 / ARCHIVED（2026-06-08）**  
 > 本文描述 v4 PLAN→EXECUTE 状态机与按 Phase 披露，**已被** [ADR-0007](../adr/0007-react-phased-context-disclosure.md) **取代**。  
-> Coding agent **勿**按本文实现。索引：[ARCHIVE-superseded-by-adr-0007.md](ARCHIVE-superseded-by-adr-0007.md)
+> Coding agent **勿**按本文实现。索引：[ARCHIVE-superseded-by-adr-0007.md](../../../docs/history/product-thinking-timeline.md)
 
 > **Agent 渐进式披露 ReAct 循环统一框架**
 >

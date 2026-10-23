@@ -61,7 +61,7 @@ python .\scripts\compare_figma_playwright.py `
 
 查看：
 
-- [report.md](/home/chuan/context-osv6/frontend_rust/.run/visual_compare/analysis/report.md)
+- [report.md](../../../docs/history/product-thinking-timeline.md)
 - [summary.json](/home/chuan/context-osv6/frontend_rust/.run/visual_compare/analysis/summary.json)
 
 优先看 `report.md` 中 ratio 最高的页面，按顺序修：

@@ -4,7 +4,7 @@
 
 | 文件 | 说明 |
 |------|------|
-| [`../2026-07-14-writing-style-mcp-design.md`](../2026-07-14-writing-style-mcp-design.md) | 完整设计（边界、双模式、分期、验收） |
+| [`../2026-07-14-writing-style-mcp-design.md`](../../../../docs/history/product-thinking-timeline.md) | 完整设计（边界、双模式、分期、验收） |
 | [`instructions.md`](./instructions.md) | MCP server 级 instructions 草案 |
 | [`skills/writing-persona.md`](./skills/writing-persona.md) | Persona skill 正文草案（compose + revise） |
 

@@ -49,7 +49,7 @@
 | F6 | **与 ADR-0013、ADR-0012 和术语表冲突。** `public_content.rs` 有 24 行本地客户端、`127.0.0.1:18080`、`context-os-mcp`、stdio 叙事（集成三页的「方式 A」、API 访问页步骤、英文 FAQ "The client … always free"）；Agent 文档保留 "Local desktop client" 段；FAQ 余额条目仍写「向量检索」「向量模型」（ADR-0012：无 embedding，jev + llm 两项计费）；中文正文夹英文界面名「Share → API Access」「Copy full agent pack」 | `help/public_content.rs:100, 287-294, 374, 380, 388, 423-425, 466-479, 537-579, 697, 822-826`；`assets/docs/api-access-for-agents.md:15, 25, 51-79` |
 | F7 | **机器可读入口失控。** 线上 `/llms.txt` 由 nginx `location = /llms.txt` 内联返回一份旧文本，仍列已下线的桌面客户端、BYOK、「会员」「可本地部署」，并覆盖应用自带路由——提交 `3b104090` 对 `assets/site/llms.txt` 的修改在线上不生效。线上 `sitemap.xml` 仍列 `/desktop`、`/en/desktop`，`robots.txt` 仍有 `/activate`，二者来源不在仓库内。B4 验收项「sitemap 与 llms.txt 不含桌面条目」线上未达成 | `deploy/nginx/app-contextlm.conf:38-73` |
 | F8 | **语言路由断裂。** 集成页 EN 切换跳到 `/en/integrations/*`，返回 404；英文 FAQ 的按钮与证据链接全部指向中文路由；`/help/api-access/agents` 中文路由显示英文正文和英文按钮；`/help`、`/help/write`、发行说明无 `/en` | `help/help_faq_page.rs:50-85`；`help/help_agent_api_page.rs:44-52` |
-| F9 | **入口与检索不足。** 帮助中心搜索只过滤 9 张卡片的标题与描述，不检索正文；公开页无搜索；Cmd/Ctrl+K 只含项目与会话；产品界面无就地帮助（上传、分享计费、用量、拦截提示）。拓扑设计要求公开页登录态显示「← 回到 {label}」，B5 规定公开页头含「帮助」并在 ≤768px 收为菜单，均未落地 | `help/help_page.rs:127-136`；[overhaul plan](../plans/2026-09-29-frontend-ia-ux-overhaul-plan.md) B5 |
+| F9 | **入口与检索不足。** 帮助中心搜索只过滤 9 张卡片的标题与描述，不检索正文；公开页无搜索；Cmd/Ctrl+K 只含项目与会话；产品界面无就地帮助（上传、分享计费、用量、拦截提示）。拓扑设计要求公开页登录态显示「← 回到 {label}」，B5 规定公开页头含「帮助」并在 ≤768px 收为菜单，均未落地 | `help/help_page.rs:127-136`；[overhaul plan](../history/product-thinking-timeline.md) B5 |
 
 旅程覆盖（PRODUCT_IA §1 Jobs）：
 
@@ -352,7 +352,7 @@ frontend_rust/content/help/
 
 ### 与既有计划的关系
 
-对照 [前端 IA/UX 重构开发计划](../plans/2026-09-29-frontend-ia-ux-overhaul-plan.md)：
+对照 [前端 IA/UX 重构开发计划](../history/product-thinking-timeline.md)：
 
 | 批次条目 | 关系 |
 |---|---|

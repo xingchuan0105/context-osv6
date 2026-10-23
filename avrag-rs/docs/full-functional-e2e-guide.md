@@ -33,7 +33,7 @@
 
 ## 1. 测试分层总览
 
-> **层编号注意（2026-07-10）**：下表是**历史/套件 ID**（`smoke` / `integration` / `llm_real` / Playwright projects）。Solo 日常权威金字塔是 **L1–L3**（`scripts/test-l*.sh`），**勿把本表 L1 当成 `scripts/test-l1.sh`**。对照见下「新旧层映射」；详情：[`docs/engineering/TEST_PYRAMID_INVENTORY_2026-07-09.md`](../../docs/engineering/TEST_PYRAMID_INVENTORY_2026-07-09.md)、[`docs/engineering/E2E_COVERAGE_REMEDIATION_PLAN_2026-07-10.md`](../../docs/engineering/E2E_COVERAGE_REMEDIATION_PLAN_2026-07-10.md)、[`e2e-gates.md`](e2e-gates.md)#test-pyramid-product-lock-2026-07-09。
+> **层编号注意（2026-07-10）**：下表是**历史/套件 ID**（`smoke` / `integration` / `llm_real` / Playwright projects）。Solo 日常权威金字塔是 **L1–L3**（`scripts/test-l*.sh`），**勿把本表 L1 当成 `scripts/test-l1.sh`**。对照见下「新旧层映射」；详情：[`docs/engineering/TEST_PYRAMID_INVENTORY_2026-07-09.md`](../../docs/history/product-thinking-timeline.md)、[`docs/engineering/E2E_COVERAGE_REMEDIATION_PLAN_2026-07-10.md`](../../docs/history/product-thinking-timeline.md)、[`e2e-gates.md`](e2e-gates.md)#test-pyramid-product-lock-2026-07-09。
 
 | 层（历史套件 ID） | ID | 触发 | 外部依赖 | 时长预算 | 入口命令 |
 |----|-----|------|----------|----------|----------|
@@ -512,7 +512,7 @@ E2E_MODE=integration cargo test -p app --test product_e2e \
 
 ## 8. 补测 Backlog（按优先级）
 
-> **准上线补测实施（2026-06-26）**：分阶段任务、PR 拆分、验收命令见 [`plans/2026-06-26-e2e-launch-readiness-plan.md`](plans/2026-06-26-e2e-launch-readiness-plan.md)（**仅测试/CI，不改主程序**）。
+> **准上线补测实施（2026-06-26）**：分阶段任务、PR 拆分、验收命令见 [`plans/2026-06-26-e2e-launch-readiness-plan.md`](../../docs/history/product-thinking-timeline.md)（**仅测试/CI，不改主程序**）。
 
 > **PR 进度（准上线补测）**：
 > - [x] **PR-1**：Milvus CI（`scripts/ci-start-milvus.sh` + 4 个 workflow）+ 契约测入库（`api_key_security_contract`、`mcp_unified_contract`）+ `e2e-test-registry.yaml` 同步 — ✅ 2026-06-29

@@ -1,7 +1,7 @@
 # 全量路由迁移矩阵 (Route Migration Matrix)
 
 更新日期：2026-09-05  
-规范依据：[PRODUCT_IA.md](PRODUCT_IA.md) 与 [2026-09-05-development-execution-plan.md](../plans/2026-09-05-development-execution-plan.md)  
+规范依据：[PRODUCT_IA.md](PRODUCT_IA.md) 与 [2026-09-05-development-execution-plan.md](../history/product-thinking-timeline.md)  
 全量端点总数：**71 个**（69 个 Page + 2 个 Route 处理器）
 
 ---

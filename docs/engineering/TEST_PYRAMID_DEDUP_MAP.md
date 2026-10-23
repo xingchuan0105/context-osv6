@@ -3,7 +3,7 @@
 原则：**同一断言只保留在最低足够层**。上层旅程/真 LLM 只验证「用户能完成」与「链路活着」，不重复测协议细节。
 
 **L3 整合与标准灌库计划（入口 / 波次 / DoD）：**  
-[`L3_TEST_INTEGRATION_AND_CORPUS_PLAN_2026-07-10.md`](./L3_TEST_INTEGRATION_AND_CORPUS_PLAN_2026-07-10.md)
+[`L3_TEST_INTEGRATION_AND_CORPUS_PLAN_2026-07-10.md`](../history/product-thinking-timeline.md)
 
 
 
