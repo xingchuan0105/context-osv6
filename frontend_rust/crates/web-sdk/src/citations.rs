@@ -76,9 +76,9 @@ impl CitationView {
             preview: json_opt_string(value, "preview"),
             layer: json_opt_string(value, "layer"),
             chunk_type: json_opt_string(value, "chunk_type"),
-            page: value
-                .get("page")
-                .and_then(|v| v.as_i64().or_else(|| v.as_u64().map(|n| n as i64))),
+            page: value.get("page").and_then(|v| {
+                v.as_i64().or_else(|| v.as_u64().map(|n| n as i64))
+            }),
             url,
             tombstone: value
                 .get("citation_status")
@@ -105,7 +105,10 @@ impl CitationView {
     fn title(&self, labels: &AnswerLabels) -> String {
         let name = self.doc_name.trim();
         // doc_name 可能是内部 id（doc_id 或读窗 chunk_id）——不上屏，回落通用标签
-        if name.is_empty() || name == self.doc_id || self.chunk_id.as_deref() == Some(name) {
+        if name.is_empty()
+            || name == self.doc_id
+            || self.chunk_id.as_deref() == Some(name)
+        {
             labels.source_label.clone()
         } else {
             name.to_string()
@@ -156,9 +159,7 @@ pub fn render_assistant_answer(
         if !seen.insert(key.clone()) {
             continue;
         }
-        if let Some(citation) = citations
-            .iter()
-            .find(|citation| citation.identity_key() == *key)
+        if let Some(citation) = citations.iter().find(|citation| citation.identity_key() == *key)
         {
             cards.push(citation.to_card(chip.seq, labels));
         }
