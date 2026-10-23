@@ -1,17 +1,5 @@
-use super::answer_contract::{
-    contract_violation_fallback, extract_partial_synthesis_fallback, render_synthesis_prose,
-    resolve_synthesis_answer, synthesis_contract_block, unwrap_synthesis_json_envelope,
-};
-
-/// Prefer LLM self-format; at most one repair if the envelope cannot be parsed at all.
-const DEFAULT_SYNTHESIS_REPAIR_ROUNDS: usize = 1;
-
-/// Never show a raw synthesis JSON envelope in the product UI.
-fn ensure_user_facing_prose(text: String) -> String {
-    super::answer_contract::ensure_user_visible_answer_text(&text)
-}
 use super::assembler::AssembledContext;
-use super::config::{AnswerContractKind, ModeConfig};
+use super::config::ModeConfig;
 use super::reasoning_emit;
 use crate::events::{AgentEvent, AgentEventSink};
 use avrag_llm::{ChatMessage, LlmClient, LlmResponse, LlmUsage};
@@ -39,215 +27,21 @@ impl SynthesisPhase {
             return Err(super::cancellation::cancellation_error());
         }
 
-        let contract = mode.synthesis_output.contract;
-        if contract == AnswerContractKind::ProseOnly {
-            return self
-                .run_prose_stream(
-                    llm,
-                    assembled,
-                    mode,
-                    messages,
-                    tool_results,
-                    sink,
-                    cancel,
-                    deliver_to_user,
-                )
-                .await;
-        }
-
-        let _ = sink
-            .emit(AgentEvent::SynthesisContract {
-                schema_version: match contract {
-                    AnswerContractKind::InternalSearchAnswerV1 => {
-                        "internal_search_answer_v1".to_string()
-                    }
-                    AnswerContractKind::InternalAnswerUnifiedV1
-                    | AnswerContractKind::InternalHybridAnswerV1 => {
-                        "internal_answer_unified_v1".to_string()
-                    }
-                    AnswerContractKind::InternalAnswerV1 | AnswerContractKind::ProseOnly => {
-                        "internal_answer_v1".to_string()
-                    }
-                },
-            })
-            .await;
-
-        let mut system_content = assembled.system_content.clone();
-        system_content.push_str("\n\n");
-        system_content.push_str(synthesis_contract_block(mode));
-
-        let mut synthesis_messages = vec![ChatMessage::system(system_content.clone())];
-        for msg in messages {
-            if msg.role != "system" {
-                synthesis_messages.push(msg.clone());
-            }
-        }
-        append_tool_results_observation(&mut synthesis_messages, tool_results);
-
-        let temperature = mode.temperature.unwrap_or(0.7);
-        let first = llm
-            .complete_json_mode(&synthesis_messages, Some(temperature))
-            .await
-            .map_err(|e| {
-                crate::helpers::map_llm_error_to_app_error("synthesis complete failed", e)
-            })?;
-        reasoning_emit::emit_reasoning_chunks(sink, first.reasoning_content.as_deref()).await;
-        let mut usage = first.usage.clone();
-
-        let mut candidates: Vec<String> = vec![first.content.clone()];
-        let mut repair_round = 0usize;
-
-        loop {
-            let candidate_refs: Vec<&str> = candidates.iter().map(String::as_str).collect();
-            if resolve_synthesis_answer(&candidate_refs, tool_results, messages, mode).is_some() {
-                break;
-            }
-            if repair_round >= DEFAULT_SYNTHESIS_REPAIR_ROUNDS {
-                break;
-            }
-            if cancel.is_cancelled() {
-                return Err(super::cancellation::cancellation_error());
-            }
-
-            // Thin repair: only ask for a parseable envelope; do not nitpick cite hygiene.
-            // Body: prompts/loop/synthesis-repair.nudge.md
-            let repair_user = super::prompt_assets::synthesis_repair_nudge();
-            let _ = (tool_results, messages);
-            let last_candidate = candidates.last().expect("candidates non-empty");
-            let mut repair_messages = vec![
-                ChatMessage::system(system_content.clone()),
-                ChatMessage::assistant(last_candidate),
-            ];
-            append_tool_results_observation(&mut repair_messages, tool_results);
-            repair_messages.push(ChatMessage::user(repair_user));
-            let repaired = llm
-                .complete_json_mode(&repair_messages, Some(temperature))
-                .await
-                .map_err(|e| AppError::internal(format!("synthesis repair failed: {e}")))?;
-            reasoning_emit::emit_reasoning_chunks(sink, repaired.reasoning_content.as_deref())
-                .await;
-            usage.accumulate(&repaired.usage);
-            candidates.push(repaired.content);
-            repair_round += 1;
-        }
-
-        let candidate_refs: Vec<&str> = candidates.iter().map(String::as_str).collect();
-        if let Some(answer) =
-            resolve_synthesis_answer(&candidate_refs, tool_results, messages, mode)
-        {
-            let prose = ensure_user_facing_prose(render_synthesis_prose(&answer));
-            crate::progress::emit_work_fact(sink, crate::progress::WorkFact::compose_answer())
-                .await;
-            if deliver_to_user {
-                emit_prose_delivery(
-                    sink,
-                    &prose,
-                    Some(crate::events::AgentUsage {
-                        provider: first.usage.provider.clone(),
-                        model: first.model.clone(),
-                        prompt_tokens: first.usage.prompt_tokens as u64,
-                        completion_tokens: first.usage.completion_tokens as u64,
-                        total_tokens: first.usage.total_tokens as u64,
-                        cached_tokens: 0,
-                    }),
-                )
-                .await;
-            } else {
-                let _ = sink
-                    .emit(AgentEvent::Activity {
-                        stage: "synthesis_held_for_judge".to_string(),
-                        message: "synthesis draft ready; short Judge pending".to_string(),
-                        detail: None,
-                        counts: Default::default(),
-                        sources_preview: Vec::new(),
-                    })
-                    .await;
-            }
-
-            return Ok((prose, usage));
-        }
-
-        // Safety net: when the model failed to emit parseable synthesis JSON
-        // (a frequent failure mode is emitting a `<code>` retrieval block on the
-        // synthesis turn instead of JSON), but its reasoning articulated a
-        // refusal, lift that refusal as the final answer. This preserves the
-        // model's own grounded Chinese refusal instead of leaking the uninformative
-        // English contract-violation fallback. If the query should have been
-        // answered, the evaluator will still flag the refusal as REFUSAL_WRONG.
-        if let Some(refusal) = extract_refusal_sentence(first.reasoning_content.as_deref()) {
-            let _ = sink
-                .emit(AgentEvent::Activity {
-                    stage: "synthesis_refusal_lift".to_string(),
-                    message: "Lifted refusal from reasoning after contract violation".to_string(),
-                    detail: None,
-                    counts: Default::default(),
-                    sources_preview: Vec::new(),
-                })
-                .await;
-            if deliver_to_user {
-                emit_prose_delivery(sink, &refusal, None).await;
-            }
-            return Ok((refusal, usage));
-        }
-
-        let candidate_refs: Vec<&str> = candidates.iter().map(String::as_str).collect();
-        if let Some(partial) =
-            extract_partial_synthesis_fallback(&candidate_refs, tool_results, messages, mode)
-        {
-            let partial = ensure_user_facing_prose(partial);
-            let _ = sink
-                .emit(AgentEvent::Activity {
-                    stage: "synthesis_partial_fallback".to_string(),
-                    message: "Salvaged partial answer after contract validation failed".to_string(),
-                    detail: None,
-                    counts: Default::default(),
-                    sources_preview: Vec::new(),
-                })
-                .await;
-            if deliver_to_user {
-                emit_prose_delivery(sink, &partial, None).await;
-            }
-            return Ok((partial, usage));
-        }
-
-        let _ = sink
-            .emit(AgentEvent::Activity {
-                stage: "synthesis_contract_violation".to_string(),
-                message: "Synthesis JSON contract validation failed after repair".to_string(),
-                detail: None,
-                counts: Default::default(),
-                sources_preview: Vec::new(),
-            })
-            .await;
-
-        // Last resort: never surface a raw synthesis JSON envelope to the user.
-        if let Some(unwrapped) = candidates
-            .iter()
-            .rev()
-            .find_map(|c| unwrap_synthesis_json_envelope(c))
-        {
-            let unwrapped = ensure_user_facing_prose(unwrapped);
-            let _ = sink
-                .emit(AgentEvent::Activity {
-                    stage: "synthesis_json_unwrap".to_string(),
-                    message: "Unwrapped answer_text from synthesis JSON after validation failure"
-                        .to_string(),
-                    detail: None,
-                    counts: Default::default(),
-                    sources_preview: Vec::new(),
-                })
-                .await;
-            if deliver_to_user {
-                emit_prose_delivery(sink, &unwrapped, None).await;
-            }
-            return Ok((unwrapped, usage));
-        }
-
-        let fallback = contract_violation_fallback(&mode.id);
-        if deliver_to_user {
-            emit_prose_delivery(sink, &fallback, None).await;
-        }
-        Ok((fallback, usage))
+        // One synthesis shape: prose. The structured envelope variants (
+        // internal_answer_v1 / internal_search_answer_v1 /
+        // internal_answer_unified_v1) were never enabled by any mode and are
+        // deleted; markers in the prose carry citations.
+        self.run_prose_stream(
+            llm,
+            assembled,
+            mode,
+            messages,
+            tool_results,
+            sink,
+            cancel,
+            deliver_to_user,
+        )
+        .await
     }
 
     async fn run_prose_stream(
@@ -831,57 +625,10 @@ fn trim_tool_results_for_synthesis(tool_results: &[ToolResult]) -> Vec<serde_jso
     kept
 }
 
-/// Refusal cue words for the synthesis safety-net. Mirrors the evaluator's
-/// `DEFAULT_REFUSAL_KEYWORDS` so a lifted refusal is recognized downstream.
-const SYNTHESIS_REFUSAL_CUES: &[&str] = &[
-    "未找到",
-    "未提及",
-    "未提到",
-    "没有提及",
-    "没有找到",
-    "没有提到",
-    "未在文档中找到",
-    "文档中未",
-    "资料中未",
-    "不在文档",
-    "不在资料",
-    "未提供",
-    "无法确认",
-    "无法确定",
-    "无法回答",
-    "暂无相关",
-    "无相关内容",
-];
-
-/// Extract a single refusal sentence from the model's synthesis reasoning.
-///
-/// When the model fails to emit parseable synthesis JSON (e.g. it emits a
-/// `<code>` retrieval block instead) but its reasoning articulated a refusal,
-/// this pulls the most specific refusal sentence out so it can be surfaced to
-/// the user instead of the English contract-violation fallback. Returns the
-/// last sentence (most conclusive) containing a refusal cue.
-fn extract_refusal_sentence(reasoning: Option<&str>) -> Option<String> {
-    let reasoning = reasoning?;
-    let sentences: Vec<&str> = reasoning
-        .split(|c: char| matches!(c, '。' | '；' | ';' | '.' | '!' | '！' | '？' | '?' | '\n'))
-        .collect();
-    for s in sentences.into_iter().rev() {
-        let trimmed = s.trim().trim_start_matches([' ', ',']).trim();
-        if trimmed.is_empty() || trimmed.chars().count() < 4 {
-            continue;
-        }
-        if SYNTHESIS_REFUSAL_CUES.iter().any(|c| trimmed.contains(c)) {
-            return Some(format!("{}。", trimmed.trim_end_matches('。')));
-        }
-    }
-    None
-}
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        extract_refusal_sentence, is_first_valid_prose_prefix, trim_tool_results_for_synthesis,
-    };
+    use super::{is_first_valid_prose_prefix, trim_tool_results_for_synthesis};
     use contracts::ToolResult;
 
     #[test]
@@ -904,28 +651,6 @@ mod tests {
             data: Some(data),
             trace: None,
         }
-    }
-
-    #[test]
-    fn lifts_refusal_sentence_from_reasoning() {
-        // Synthetic prose only — no realistic-corpus entities.
-        let reasoning = "我们进行了几轮检索，没有任何一个chunk提及目标实体的该项属性。\
-                         由于没有找到足够证据，我应该如实说明。";
-        let lifted = extract_refusal_sentence(Some(reasoning)).unwrap();
-        assert!(lifted.contains("没有找到足够证据") || lifted.contains("提及"));
-        assert!(lifted.ends_with('。'));
-    }
-
-    #[test]
-    fn returns_none_when_no_refusal_cue() {
-        let reasoning = "文档指出组件于2020年发布，版本号为3。这是答案。";
-        assert!(extract_refusal_sentence(Some(reasoning)).is_none());
-    }
-
-    #[test]
-    fn returns_none_for_empty_reasoning() {
-        assert!(extract_refusal_sentence(None).is_none());
-        assert!(extract_refusal_sentence(Some("")).is_none());
     }
 
     #[test]

@@ -1,7 +1,9 @@
 # Unified synthesis contract (`internal_answer_unified_v1`)
 
 **Date:** 2026-07-15  
-**Status:** Implemented + thinned (2026-07-15)  
+**Status:** **DELETED 2026-10-23** — 未在任何 mode 启用过（`modes/*.yaml` 一直是 `prose_only`），结构化契约、解析/提升/修复轮与三份契约提示词已删除；散文路径保留格式门（`check_final_answer`）与标记语法。保留本文作为设计记录。
+
+**历史状态：** Implemented + thinned (2026-07-15)  
 **Principle:** LLM owns prose/format within a thin envelope; server peels `answer_text` and hangs `[[cite:]]`/`[[web:n]]` — no heavy format police.
 
 ## Decision

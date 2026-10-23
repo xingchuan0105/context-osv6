@@ -80,15 +80,6 @@ pub fn build_retrieve_model_visible(inputs: RetrieveViewInputs<'_>) -> Vec<ChatM
     out
 }
 
-/// Transform durable history into model-visible messages (no system rows).
-pub fn build_retrieve_history_view(durable_messages: &[ChatMessage]) -> Vec<ChatMessage> {
-    build_retrieve_history_view_with_budget(
-        durable_messages,
-        HISTORY_FULL_RETRIEVAL_ROUNDS,
-        WORKING_SET_CHAR_BUDGET,
-    )
-}
-
 pub fn build_retrieve_history_view_with_budget(
     durable_messages: &[ChatMessage],
     keep_recent: usize,

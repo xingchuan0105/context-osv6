@@ -17,10 +17,6 @@ fn rag_mode_config_deserializes_with_tool_pool_and_clusters() {
     // P0-1 (2026-07-20): worker synthesis skills unhooked — the final message is
     // the brief's internal_worker_handoff_v1 JSON, not a monomode answer envelope.
     assert!(config.skill_catalog.mandatory.synthesis.is_empty());
-    assert_eq!(
-        config.synthesis_output.contract,
-        super::super::config::AnswerContractKind::ProseOnly
-    );
 }
 
 #[test]

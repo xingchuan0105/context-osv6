@@ -26,5 +26,3 @@ loop_exit:
   # No three-loop on pure chat (verify stays false).
   forbid_retrieve_direct_answer: false
   verify: false
-synthesis_output:
-  contract: prose_only

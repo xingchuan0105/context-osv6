@@ -1466,6 +1466,70 @@ mod tests {
         async fn append_audit_record(&self, record: &AuditRecord) -> Result<(), AppError> {
             self.inner.append_audit_record(record).await
         }
+        // Local source/dir bindings: this scope-store double only exercises
+        // workspace scope, so they delegate unchanged.
+        async fn list_local_source_bindings(
+            &self,
+            auth: &AuthContext,
+            workspace_id: Uuid,
+        ) -> Result<Vec<app_core::LocalSourceBinding>, AppError> {
+            self.inner.list_local_source_bindings(auth, workspace_id).await
+        }
+        async fn upsert_local_source_binding(
+            &self,
+            auth: &AuthContext,
+            binding: &app_core::LocalSourceBinding,
+        ) -> Result<(), AppError> {
+            self.inner.upsert_local_source_binding(auth, binding).await
+        }
+        async fn update_local_source_fingerprint(
+            &self,
+            auth: &AuthContext,
+            document_id: Uuid,
+            mtime_ns: i64,
+            size_bytes: i64,
+            sha256_hex: Option<&str>,
+            scanned_at_ns: i64,
+        ) -> Result<bool, AppError> {
+            self.inner
+                .update_local_source_fingerprint(
+                    auth,
+                    document_id,
+                    mtime_ns,
+                    size_bytes,
+                    sha256_hex,
+                    scanned_at_ns,
+                )
+                .await
+        }
+        async fn delete_local_source_binding(
+            &self,
+            auth: &AuthContext,
+            document_id: Uuid,
+        ) -> Result<(), AppError> {
+            self.inner.delete_local_source_binding(auth, document_id).await
+        }
+        async fn find_local_source_binding_by_path(
+            &self,
+            auth: &AuthContext,
+            path: &str,
+        ) -> Result<Option<app_core::LocalSourceBinding>, AppError> {
+            self.inner.find_local_source_binding_by_path(auth, path).await
+        }
+        async fn list_local_dir_bindings(
+            &self,
+            auth: &AuthContext,
+            workspace_id: Uuid,
+        ) -> Result<Vec<app_core::LocalDirBinding>, AppError> {
+            self.inner.list_local_dir_bindings(auth, workspace_id).await
+        }
+        async fn upsert_local_dir_binding(
+            &self,
+            auth: &AuthContext,
+            binding: &app_core::LocalDirBinding,
+        ) -> Result<(), AppError> {
+            self.inner.upsert_local_dir_binding(auth, binding).await
+        }
     }
 
     #[tokio::test]

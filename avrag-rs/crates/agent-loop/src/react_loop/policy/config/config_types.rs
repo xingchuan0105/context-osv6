@@ -36,8 +36,6 @@ pub struct ModeConfig {
     pub temperature: Option<f32>,
     #[serde(default)]
     pub loop_exit: LoopExitConfig,
-    #[serde(default)]
-    pub synthesis_output: SynthesisOutputConfig,
     /// U3: this loop is a channel **worker** whose final message is the
     /// internal handoff JSON (set by app-chat `apply_worker_handoff_loop_exit`).
     /// Serde-default false so yamls and older configs are unaffected.
@@ -110,38 +108,6 @@ impl Default for LoopExitConfig {
             forbid_retrieve_direct_answer: false,
             verify: false,
             verify_max_fail_rounds: default_verify_max_fail_rounds(),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AnswerContractKind {
-    InternalAnswerV1,
-    InternalSearchAnswerV1,
-    /// Unified doc+web synthesis (`[[cite:…]]` + `[[web:n]]`). Preferred for rag/search/dual.
-    InternalAnswerUnifiedV1,
-    /// @deprecated alias of unified dual path; still accepted in old configs.
-    InternalHybridAnswerV1,
-    ProseOnly,
-}
-
-impl Default for AnswerContractKind {
-    fn default() -> Self {
-        Self::InternalAnswerV1
-    }
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct SynthesisOutputConfig {
-    #[serde(default)]
-    pub contract: AnswerContractKind,
-}
-
-impl Default for SynthesisOutputConfig {
-    fn default() -> Self {
-        Self {
-            contract: AnswerContractKind::InternalAnswerV1,
         }
     }
 }

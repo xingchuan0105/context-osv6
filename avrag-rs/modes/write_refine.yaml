@@ -22,8 +22,6 @@ budget:
     pro: 6
     enterprise: 6
 temperature: 0.4
-synthesis_output:
-  contract: prose_only
 loop_exit:
   require_evidence: false
   allow_content_early_stop: true

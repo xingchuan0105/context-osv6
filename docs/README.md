@@ -146,7 +146,7 @@
 
 ## 历史记录区（dated snapshots，内容不随架构演进更新）
 
-以下均为已完成的时间点记录，保留原样：测试金字塔/E2E 修复系列（2026-07-09～13）、TN 整改与 Product App 迁移系列（07-09～10）、WORKSPACE_RENAME_DECISIONS、org 移除与 ingestion 系列、计费实施记录（STRIPE_BILLING_REMOVAL / DEEPSEEK_USAGE_BILLING_DEV_PLAN / ALIPAY_F2F_INTEGRATION）、品牌/多站点/桌面 journey/视觉系统系列（07-10～14）、`_reports/`、`agent/ocr-review-2026-07-31*.md`、`plans/2026-07-30-prompt-cache-strategy.md`、`plans/2026-07-31-ocr-review-fix-plan.md`、`plans/2026-07-30-sac-sdk-single-agent-dev-plan.md`（执行记录，状态行已更新为已落地）、`engineering/UNIFIED_SYNTHESIS_CONTRACT_2026-07-15.md`（机制仍在代码中生效）。
+以下均为已完成的时间点记录，保留原样：测试金字塔/E2E 修复系列（2026-07-09～13）、TN 整改与 Product App 迁移系列（07-09～10）、WORKSPACE_RENAME_DECISIONS、org 移除与 ingestion 系列、计费实施记录（STRIPE_BILLING_REMOVAL / DEEPSEEK_USAGE_BILLING_DEV_PLAN / ALIPAY_F2F_INTEGRATION）、品牌/多站点/桌面 journey/视觉系统系列（07-10～14）、`_reports/`、`agent/ocr-review-2026-07-31*.md`、`plans/2026-07-30-prompt-cache-strategy.md`、`plans/2026-07-31-ocr-review-fix-plan.md`、`plans/2026-07-30-sac-sdk-single-agent-dev-plan.md`（执行记录，状态行已更新为已落地）、`engineering/UNIFIED_SYNTHESIS_CONTRACT_2026-07-15.md`（机制已于 2026-10-23 删除，文首标注）。
 
 ## 本目录之外的文档位置
 

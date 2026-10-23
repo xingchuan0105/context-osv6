@@ -4,9 +4,7 @@
 //! (`assembled_mode_config`, `system_prompt_parts`, `capabilities`).
 
 use crate::capabilities::CapabilitySet;
-use agent_loop::r#loop::config::{
-    AnswerContractKind, ModeConfig, SkillCatalogConfig, load_mode_config,
-};
+use agent_loop::r#loop::config::{ModeConfig, SkillCatalogConfig, load_mode_config};
 use common::AppError;
 
 /// Session base: identity, user channel, BASE tools (all product turns).
@@ -90,7 +88,6 @@ pub fn assemble_mode(caps: CapabilitySet) -> Result<AssembledMode, AppError> {
         config.loop_exit.require_evidence = false;
         config.loop_exit.allow_content_early_stop = true;
         config.loop_exit.skip_synthesis_on_direct_answer = true;
-        config.synthesis_output.contract = AnswerContractKind::ProseOnly;
         config.inject_retrieval_query = false;
         // D11: native tool surface closed — the pure-chat trio
         // (user_context/calculator/weather_query) is served via sandbox
@@ -149,7 +146,6 @@ fn apply_single_agent_loop_exit(config: &mut ModeConfig, capability_yaml: &ModeC
     // Legacy single-path (no three-loop flags) still allows skip-synthesis DirectAnswer.
     config.loop_exit.skip_synthesis_on_direct_answer =
         !(config.loop_exit.forbid_retrieve_direct_answer || config.loop_exit.verify);
-    config.synthesis_output.contract = AnswerContractKind::ProseOnly;
     config.worker_handoff = false;
 }
 
@@ -243,7 +239,6 @@ fn add_budget(dst: &mut ModeConfig, src: &ModeConfig) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agent_loop::r#loop::config::AnswerContractKind;
 
     #[test]
     fn pure_chat_has_empty_tool_pool_and_one_prompt_part() {
@@ -256,10 +251,6 @@ mod tests {
         assert_eq!(
             assembled.system_prompt_parts[0],
             "prompts/system/agent-base.md"
-        );
-        assert_eq!(
-            assembled.config.synthesis_output.contract,
-            AnswerContractKind::ProseOnly
         );
         assert!(!assembled.config.loop_exit.require_evidence);
         assert!(assembled.config.loop_exit.allow_content_early_stop);
@@ -341,10 +332,6 @@ mod tests {
             assembled.config.sdk_primitives
         );
         // A2 single agent: ProseOnly user answer, not worker handoff.
-        assert_eq!(
-            assembled.config.synthesis_output.contract,
-            AnswerContractKind::ProseOnly
-        );
         assert!(!assembled.config.worker_handoff);
         assert!(assembled.config.inject_retrieval_query);
         assert!(
@@ -480,10 +467,6 @@ mod tests {
                 "prompts/capabilities/knowledge-base/contract.md".to_string(),
             ]
         );
-        assert_eq!(
-            assembled.config.synthesis_output.contract,
-            AnswerContractKind::ProseOnly
-        );
         assert!(!assembled.config.worker_handoff);
         assert!(!assembled.config.loop_exit.allow_content_early_stop);
         assert_retrieve_synthesis_enabled(&assembled.config);
@@ -543,10 +526,6 @@ mod tests {
         })
         .expect("assemble search");
         assert_eq!(assembled.config.id, "search");
-        assert_eq!(
-            assembled.config.synthesis_output.contract,
-            AnswerContractKind::ProseOnly
-        );
         assert!(!assembled.config.worker_handoff);
         assert!(!assembled.config.loop_exit.allow_content_early_stop);
         // W3: pack → Lead synthesis; no host DeepSeek user bubble.

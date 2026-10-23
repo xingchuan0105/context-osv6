@@ -35,5 +35,3 @@ loop_exit:
   forbid_retrieve_direct_answer: true
   verify: false
   verify_max_fail_rounds: 1
-synthesis_output:
-  contract: prose_only

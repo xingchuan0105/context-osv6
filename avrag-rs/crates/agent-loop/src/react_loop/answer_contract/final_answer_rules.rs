@@ -1,23 +1,5 @@
-//! Final-answer format-level contract rules (data-driven 质检台 registry) and
-//! refusal/fallback cues. Split out of `answer_contract/mod.rs` (C5-S4).
-
-
-/// Strong refusal cues only. Avoid mid-sentence phrases like「未提及…」in analytical prose
-/// (that false-positive aborted hybrid salvage and leaked raw synthesis JSON).
-pub(crate) const DRAFT_REFUSAL_CUES: &[&str] = &[
-    "未在文档中找到",
-    "文档中未找到",
-    "资料中未找到",
-    "资料不足以",
-    "无法回答",
-    "暂无相关",
-    "无相关内容",
-    "没有找到相关",
-];
-
-pub fn contract_violation_fallback(mode_id: &str) -> String {
-    super::super::prompt_assets::contract_violation_fallback(mode_id).to_string()
-}
+//! Final-answer format-level contract rules (data-driven 质检台 registry).
+//! Split out of `answer_contract/mod.rs` (C5-S4).
 
 /// Host observation tag shells a final answer must never reproduce. These are
 /// the exact tag shapes the host emits as observations in the retrieve phase:
