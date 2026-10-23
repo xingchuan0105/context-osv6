@@ -160,7 +160,6 @@
 ## 本目录之外的文档位置
 
 - `../avrag-rs/docs/` — 后端文档，有自己的索引 [`../avrag-rs/docs/README.md`](../avrag-rs/docs/README.md)（2026-08-02 已随本索引同步重写）
-- `../docs-recovered-from-grok/` — 历史恢复档案（自称非当前决策依据）
 
 ## 文案总索引
 
