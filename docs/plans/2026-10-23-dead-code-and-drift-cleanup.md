@@ -1,19 +1,21 @@
 # 废弃代码与资产清理计划（2026-10-23）
 
-**状态：** 批次 1、2 已执行（commit 393a5f5e / c8e810d4 / 396ab1a6 / 901a4240）；批次 3、4 待排期
+**状态：** 批次 1、2、3 已执行；批次 4（VPS / 本地磁盘）待排期
+**范围：** 本地仓库 `/home/chuan/context-osv6` + VPS `VPS_MAIN_HOST`
+**目标：** 保留干净有用的代码，删除版本迭代中已废弃的实现、历史树、失效配置与漂移资产。
 
 ## 0. 执行进度
 
 | 批次 | 状态 | 结果 |
 |---|---|---|
-| 1 历史资产与遗留文件 | ✅ 已完成 | 删除 609 文件（archive/、docs-recovered-from-grok/、osv7/ 源码、research/、design-md/、.kilo/、根目录遗留） |
-| 1b osv7 二进制 | ✅ 已完成 | osv7/bin 下 11 个提交进 git 的 Go 二进制，共 **135 MB** |
-| 2 废弃物 | ✅ 已完成 | 删除 crates/storage-local、react_loop::message_queue、product_contract 兼容层、AppState::pg()、13 个死 env 键 |
-| 2b dead_code 分诊 | ✅ 已完成 | 46 处分诊：删除 4 个零引用项（run_synthesis_phase / UpdateShareSettingsRequest / get_stripe_customer_id_by_user_id / find_ephemeral_port），其余为 serde 协议字段保留 |
-| 3 大件 | ⏸ 待执行 | D1=A（删 desktop 树）、D3=B（删契约机制）已定，未动手 |
-| 4 VPS / 本地磁盘 | ⏸ 待执行 | 见 §6 |
-**范围：** 本地仓库 `/home/chuan/context-osv6` + VPS `VPS_MAIN_HOST`
-**目标：** 保留干净有用的代码，删除版本迭代中已废弃的实现、历史树、失效配置与漂移资产。
+| 1 历史资产与遗留文件 | ✅ | 删除 609 文件（archive/、docs-recovered-from-grok/、osv7/ 源码、research/、design-md/、.kilo/、根目录遗留） |
+| 1b osv7 二进制 | ✅ | osv7/bin 下 11 个提交进 git 的 Go 二进制，共 **135 MB** |
+| 2 废弃物 | ✅ | 删 crates/storage-local、react_loop::message_queue、product_contract 兼容层、AppState::pg()、13 个死 env 键 |
+| 2b dead_code 分诊 | ✅ | 46 处分诊：删 4 个零引用项（run_synthesis_phase / UpdateShareSettingsRequest / get_stripe_customer_id_by_user_id / find_ephemeral_port），其余为 serde 协议字段 |
+| 3a desktop + CLI/MCP | ✅ | 删 desktop/、desktop_gpui/、docs/desktop/、11 个 desktop 脚本、bins/client（context-os-mcp） |
+| 3b 契约机制 | ✅ | 删三套 synthesis 契约 + AnswerContractKind + 3 份契约提示词 + 解析/提升/修复轮；保留格式门与标记语法 |
+| 3c 语义校正 | ✅ | prefer_prose_stream 还原为等价形式 `request.stream`（原条件因 prose_only 恒真） |
+| 4 VPS / 本地磁盘 | ⏸ | 见 §6 |
 
 ## 1. 诊断结论（全部为实测证据）
 
@@ -21,8 +23,8 @@
 
 | 指标 | 数值 |
 |---|---|
-| git 跟踪文件（清理前 → 现在） | 3515 → **2889** |
-| git 跟踪体积（清理前 → 现在） | ~202 MB → **66 MB** |
+| git 跟踪文件（清理前 → 现在） | 3515 → **2707** |
+| git 跟踪体积（清理前 → 现在） | ~202 MB → **38 MB** |
 | 代码 crate（avrag-rs workspace） | 37 个成员 + 3 bin |
 
 ### 1.2 确定可删：历史资产（零代码引用）
