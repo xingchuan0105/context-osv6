@@ -242,15 +242,6 @@ pub(crate) struct UserPreferencesPayload {
 
 #[allow(dead_code)]
 #[derive(Debug, Deserialize)]
-pub(crate) struct UpdateShareSettingsRequest {
-    #[serde(default)]
-    pub access_level: Option<String>,
-    #[serde(default)]
-    pub allow_download: Option<bool>,
-}
-
-#[allow(dead_code)]
-#[derive(Debug, Deserialize)]
 pub(crate) struct ChangePasswordRequest {
     pub old_password: String,
     pub new_password: String,

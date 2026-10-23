@@ -485,15 +485,6 @@ async fn wait_for_postgres(url: &str, container_name: &str) -> anyhow::Result<()
     }
 }
 
-#[allow(dead_code)]
-fn find_ephemeral_port() -> anyhow::Result<u16> {
-    use std::net::TcpListener;
-    let listener = TcpListener::bind("127.0.0.1:0")?;
-    let port = listener.local_addr()?.port();
-    drop(listener);
-    Ok(port)
-}
-
 fn parse_docker_port_output(output: &str) -> anyhow::Result<u16> {
     for line in output
         .lines()

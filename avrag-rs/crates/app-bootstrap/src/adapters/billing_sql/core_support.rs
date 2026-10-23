@@ -88,21 +88,4 @@ async fn owner_user_id_for_user(
     Ok(user_id)
 }
 
-#[allow(dead_code)]
-async fn get_stripe_customer_id_by_user_id(
-    repo: Arc<PgAppRepository>,
-    user_id: Uuid,
-) -> Result<Option<String>> {
-    if user_id.is_nil() {
-        return Ok(None);
-    }
-    let mut tx = repo.raw().begin().await?;
-    set_current_role(tx.as_mut(), ADMIN_ROLE_SUPER).await?;
-    let row = sqlx::query("select stripe_customer_id from users where id = $1")
-        .bind(user_id)
-        .fetch_optional(tx.as_mut())
-        .await?;
-    tx.commit().await?;
-    Ok(row.and_then(|r| r.try_get::<Option<String>, _>("stripe_customer_id").ok().flatten()))
-}
 

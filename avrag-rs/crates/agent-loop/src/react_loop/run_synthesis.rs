@@ -255,63 +255,6 @@ impl ReActLoop {
         Ok((final_answer, usage))
     }
 
-    /// Convenience: synthesize then finish (no short Judge). Prefer the three-loop
-    /// path in `ReActLoop::run` which calls [`Self::produce_synthesis_answer`].
-    #[allow(dead_code)]
-    pub(super) async fn run_synthesis_phase(
-        &self,
-        mode: &ModeConfig,
-        request: &AgentRequest,
-        disclosed_state: &mut DisclosedState,
-        messages: &[ChatMessage],
-        collected_tool_results: &[ToolResult],
-        ews: &mut crate::helpers::EwsState,
-        sink: &dyn AgentEventSink,
-        cancel: &tokio_util::sync::CancellationToken,
-        iteration: u8,
-        max_iterations: u8,
-        budget_exhaustion: super::run_retrieval::BudgetExhaustion,
-        total_tool_calls: u32,
-        telemetry_records: &[ReActIterationRecord],
-        total_usage: &LlmUsage,
-        reasoning_summary_acc: &str,
-        start_time: std::time::Instant,
-        query_card: Option<&super::query_card::QueryCard>,
-    ) -> Result<AgentRunResult, AppError> {
-        let (final_answer, _usage) = self
-            .produce_synthesis_answer(
-                mode,
-                request,
-                disclosed_state,
-                messages,
-                collected_tool_results,
-                ews,
-                sink,
-                cancel,
-                iteration,
-                budget_exhaustion,
-                true,
-            )
-            .await?;
-
-        self.finish_run(
-            sink,
-            final_answer,
-            request,
-            collected_tool_results,
-            telemetry_records,
-            total_usage,
-            reasoning_summary_acc,
-            iteration,
-            max_iterations,
-            total_tool_calls,
-            start_time,
-            Some(FinalDecision::Synthesized),
-            query_card,
-            None,
-        )
-        .await
-    }
     pub(super) async fn emit_run_citations(
         &self,
         sink: &dyn AgentEventSink,
