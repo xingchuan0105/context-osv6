@@ -1,6 +1,17 @@
 # 废弃代码与资产清理计划（2026-10-23）
 
-**状态：** 待评审（未执行任何删除）
+**状态：** 批次 1、2 已执行（commit 393a5f5e / c8e810d4 / 396ab1a6 / 901a4240）；批次 3、4 待排期
+
+## 0. 执行进度
+
+| 批次 | 状态 | 结果 |
+|---|---|---|
+| 1 历史资产与遗留文件 | ✅ 已完成 | 删除 609 文件（archive/、docs-recovered-from-grok/、osv7/ 源码、research/、design-md/、.kilo/、根目录遗留） |
+| 1b osv7 二进制 | ✅ 已完成 | osv7/bin 下 11 个提交进 git 的 Go 二进制，共 **135 MB** |
+| 2 废弃物 | ✅ 已完成 | 删除 crates/storage-local、react_loop::message_queue、product_contract 兼容层、AppState::pg()、13 个死 env 键 |
+| 2b dead_code 分诊 | ✅ 已完成 | 46 处分诊：删除 4 个零引用项（run_synthesis_phase / UpdateShareSettingsRequest / get_stripe_customer_id_by_user_id / find_ephemeral_port），其余为 serde 协议字段保留 |
+| 3 大件 | ⏸ 待执行 | D1=A（删 desktop 树）、D3=B（删契约机制）已定，未动手 |
+| 4 VPS / 本地磁盘 | ⏸ 待执行 | 见 §6 |
 **范围：** 本地仓库 `/home/chuan/context-osv6` + VPS `VPS_MAIN_HOST`
 **目标：** 保留干净有用的代码，删除版本迭代中已废弃的实现、历史树、失效配置与漂移资产。
 
@@ -10,8 +21,8 @@
 
 | 指标 | 数值 |
 |---|---|
-| git 跟踪文件 | 3515 |
-| git 跟踪体积 | 48.2 MB |
+| git 跟踪文件（清理前 → 现在） | 3515 → **2889** |
+| git 跟踪体积（清理前 → 现在） | ~202 MB → **66 MB** |
 | 代码 crate（avrag-rs workspace） | 37 个成员 + 3 bin |
 
 ### 1.2 确定可删：历史资产（零代码引用）
@@ -107,11 +118,25 @@
 
 ## 3. 需要拍板的决策
 
-| # | 决策 | 选项 | 我的建议 |
-|---|---|---|---|
-| D1 | `desktop/` + `desktop_gpui/`（28.5 MB） | A 整树删除并清掉相关脚本分支 / B 只删 25.7 MB 的 mingw DLL 保留源码 | **A**：产品线已取消；产物已在站点发布，源码可从 git 历史取回 |
-| D2 | `bins/client`（MCP/CLI） | 随 D1 删除 / 保留（若仍对 coding agent 分发） | 取决于是否还分发 `context-os-mcp` |
-| D3 | 合成结构化契约 | A 启用 unified（rag/search）/ B 整体删除 / C 保留标注 | **A**（上一轮已论证：引用可靠性根因） |
+| # | 决策 | 结论 |
+|---|---|---|
+| D1 | desktop/ + desktop_gpui/ | **A（已定）**：整树删除 + 清理 desktop 打包脚本分支 |
+| D2 | bins/client（context-os-mcp） | 待定，见 §3.1 |
+| D3 | 合成结构化契约 | **B（已定）**：整体删除 |
+
+### 3.1 D2 的判定依据（bins/client 与 jevwiki 范式的关系）
+
+两者不是同一个东西：
+
+| | 服务端 Jev-Wiki 运行时 | bins/client（context-os-mcp） |
+|---|---|---|
+| 位置 | `retrieval-data-plane`（facet plane）+ `rag-core::runtime::bridge` + `llm::jev` | 独立 CLI/stdio MCP 二进制 |
+| 依赖方向 | 产品 RAG 编排直接调用，经 `JEV_BASE_URL` relay 走 HTTP | 反向依赖：把平台 MCP 与本地 jev.* 工具暴露给外部 agent |
+| 删除影响 | 删了产品检索就废 | 删了产品不受影响，只影响「外部 coding agent 调 jev/noul」这条外部分发路径 |
+
+`bins/client` 的实际职责：stdio MCP 桥（转发 `/api/v1/mcp` 的 workspace.* 工具）+ 本地工具 `jev.evaluate` / `jev.route` / `jev.judge` / `llm.forward`（BYOK 或 contextlm key 计费）。仓内唯一消费者是 `scripts/stage-desktop-sidecars.sh`（桌面打包）。
+
+**判定**：删它不影响 jevwiki 范式本体；只影响「你本地用 Claude Code / Cursor 之类通过 MCP 调 JEV」这个用法。若这个用法在用，必须保留。
 
 ## 4. 时间成本
 
@@ -128,3 +153,27 @@
 - 仓库：每批独立 commit，`git revert <rev>` 即可回到上一状态。
 - VPS：容器/镜像删除前保存 `docker inspect` 与镜像清单；env 备份保留最近一份；systemd 单元删除前复制到 `/tmp`。
 - 删除类操作一律分批小步，不做一次性大合并。
+
+## 6. 批次 4 清单（VPS + 本地磁盘，尚未执行）
+
+### VPS
+
+| 项目 | 内容 | 预计回收 |
+|---|---|---|
+| 已退出容器 | avrag-milvus / avrag-etcd / avrag-milvus-minio（9 天前 Exited，检索已迁 Postgres） | 3 容器 |
+| 冗余镜像 | milvus 2.4G、minio 252M、etcd 182M、pgvector 443M、4 个 dangling | 约 4–5 GB |
+| systemd | avrag-frontend（disabled/inactive） | 1 单元 |
+| env 备份 | /etc/avrag-rs/avrag.env.bak* 11 个，其中 2 个权限 644（含明文密钥） | 安全风险 |
+| 前端产物 | /opt/avrag-rs/frontend 267 MB 历史哈希累积 | 视占用 |
+| env 对齐 | VPS env 仍含已删的 13 个死键 + OpenCode 残留 | 与代码一致 |
+
+### 本地磁盘（未跟踪，不入 git）
+
+| 目录 | 体积 | 说明 |
+|---|---|---|
+| `dist/` | 2.4 GB | desktop-release + desktop-runtime 打包产物（D1 决定后可删本地副本，线上已发布） |
+| `output/` | 672 MB | 历史验收日志 / eval 输出 |
+| `.worktrees/` | 8.6 MB | 旧 worktree（内含整份仓库副本） |
+| `awesome-design-md/` | 2.0 MB | 设计参考素材 |
+
+以上均未跟踪、已被 .gitignore 覆盖，删除只影响本地磁盘。
