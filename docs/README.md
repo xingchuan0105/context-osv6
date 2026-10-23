@@ -43,15 +43,6 @@
 | `design/PRODUCT_IA.md` | **登录后产品信息架构 v2 · Chat-first**（Jobs / Sitemap / Canonical / Shell；改导航前必读） |
 | `design/PRODUCT_IA_AUDIT.md` | 产品 IA 审计（Path A 历史基线 + Chat-first v2 增补） |
 | `plans/2026-09-02-chat-first-conversation-workspace-design.md` | **Chat-first 定稿**：普通 Conversation、会话文件、Workspace 升级、quick_chat/BYOK、引用与保留策略；W0–W1 实施交接见 `plans/2026-09-02-chat-first-w0-w1-handoff.md`；**W2 实施编排**（Artifact/Binding、会话级 RAG、Snapshot/Evidence、完整删除）见 `plans/2026-09-02-chat-first-w2-implementation-plan.md` |
-| `desktop/RELEASE-AND-DOWNLOAD.md` | 桌面端构建/签名/发布 runbook（**v0.2+ 免费客户端**） |
-| `desktop/VERSIONING.md` | 桌面 SemVer 与云端 API 兼容矩阵 |
-| `desktop/SUPPORT-AND-SLA.md` | 桌面 vs 云端支持边界 |
-| `desktop/SMOKE_CHECKLIST.md` | 客户端安装与本机栈冒烟清单（无激活墙） |
-| `desktop/2026-08-10-v0.2.0-free-client-release.md` | **v0.2.0 免费客户端打包设计**（ADR-0010 对齐） |
-| `desktop/2026-08-10-workspace-publish-b3b-design.md` | **Publish B3b 设计门禁**（本地→云；未全量实现） |
-| `desktop/2026-08-04-portable-runtime-design.md` | **便携 PG+pgvector+Redis 捆绑设计**（装进 NSIS，无 Docker） |
-| `desktop/LOCAL-CLIENT-MCP-CLI-AGENT-ACCESS.md` | **本机客户端 × Coding Agent**：MCP/CLI 能力矩阵、鉴权边界、P0/P1（建库/解析/问答/分享） |
-| `release/desktop/2026-08-10-v0.2.0.md` | Desktop v0.2.0 release notes |
 | `specs/usage-export-and-retention.md` | 用量导出与保留规格（Draft，与 ADR-0006 一致） |
 | `../avrag-rs/docs/e2e-gates.md` | L1/L2/L3 E2E 门径语义（本目录外，生效中） |
 | `engineering/2026-08-11-quality-gates-lead-workers-对照表.md` | **质量门禁对照表**：单 agent/three-loop → Lead+Workers（PackGate / Lead / verify 关 / 离线 eval） |

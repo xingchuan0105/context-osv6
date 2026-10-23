@@ -1787,18 +1787,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7c74b8349d32d297c9134b8c88677813a227df8f779daa29bfc29c183fe3dca6"
 
 [[package]]
-name = "context-os"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "avrag-llm",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
 name = "context-os-api"
 version = "0.1.0"
 dependencies = [
