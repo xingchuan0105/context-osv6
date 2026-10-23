@@ -100,10 +100,11 @@ impl ReActLoop {
         // - pure chat / prose_only: avoid complete_with_tools freeze (A4).
         // Retrieval drafts stay on the process channel. Pure chat has an
         // explicit answer channel; only its framed prose can paint the bubble.
-        // Every mode synthesizes as prose now, so the contract clause is gone;
-        // the remaining rule is "no tools this round, or pure chat".
-        let prefer_prose_stream =
-            request.stream && (assembled.tools.is_empty() || mode.id == "chat");
+        // Every mode synthesizes as prose (the contract variant that used to be
+        // the third clause is deleted and was always `prose_only`, so the whole
+        // predicate reduces to "the client asked for a stream"). Keeping it as
+        // one term documents why tools no longer matter here.
+        let prefer_prose_stream = request.stream;
         let retrieve_llm = self.llm_for_retrieve(mode);
         let mut channel_repair_used = false;
         let llm_response = loop {
