@@ -4,7 +4,7 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 version.workspace = true
-description = "Lightweight port traits for rag-core consumers (desktop, storage-local)"
+description = "Lightweight port traits for rag-core consumers"
 
 [dependencies]
 async-trait.workspace = true

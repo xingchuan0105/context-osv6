@@ -32,7 +32,6 @@ members = [
   "crates/retrieval-data-plane",
   "crates/search",
   "crates/share",
-  "crates/storage-local",
   "crates/storage-pg",
   "crates/storage-pgvector",
   "crates/telemetry",

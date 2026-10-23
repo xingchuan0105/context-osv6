@@ -74,7 +74,6 @@ pub mod error_kind;
 pub mod events;
 pub mod helpers;
 pub mod output_compiler;
-pub mod product_contract;
 pub mod progress;
 pub mod react_loop;
 pub mod runtime;

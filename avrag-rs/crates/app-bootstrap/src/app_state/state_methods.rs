@@ -138,11 +138,6 @@ impl AppState {
         self.storage.share_store()
     }
 
-    #[deprecated(note = "Use postgres_repo/postgres_pool or typed port delegates instead")]
-    pub fn pg(&self) -> Option<Arc<PgAppRepository>> {
-        self.postgres_repo()
-    }
-
     pub fn agent_service(&self) -> Option<Arc<UnifiedAgentService>> {
         self.orchestrator.agent_service()
     }

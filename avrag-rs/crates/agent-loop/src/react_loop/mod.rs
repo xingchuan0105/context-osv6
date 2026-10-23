@@ -23,7 +23,6 @@ mod context_visibility;
 mod claim_notes;
 pub(crate) mod evidence_pool;
 mod model_visible;
-pub mod message_queue;
 pub mod parse;
 pub mod prompt_assets;
 pub mod query_card;
