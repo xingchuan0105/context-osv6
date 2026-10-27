@@ -95,6 +95,8 @@ pub fn RegisterPage() -> impl IntoView {
 
     view! {
         <leptos_meta::Title text=move || i18n.t("pageTitle.register")/>
+        // 注册页同登录页：不参与索引，避免被当成与 /login 竞争的重复网页。
+        <leptos_meta::Meta name="robots" content="noindex, follow"/>
         <div class="auth-page-container">
             <main class="auth-card" aria-label=move || i18n.t("auth.registerAria")>
                 <header class="auth-header">

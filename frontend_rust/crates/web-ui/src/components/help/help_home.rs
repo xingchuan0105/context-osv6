@@ -7,6 +7,7 @@ use crate::components::ui::{CosButton, CosButtonSize};
 use crate::docs::{self, DocEntry, DocSection};
 use crate::i18n::{UiLocale, lookup};
 use leptos::prelude::*;
+use leptos_meta::{Link, Meta, Title};
 use leptos_router::hooks::use_navigate;
 
 #[component]
@@ -28,6 +29,14 @@ pub fn HelpHomePage(locale: UiLocale) -> impl IntoView {
 
     view! {
         <HelpShell locale=locale>
+            // 帮助首页是文档族枢纽，此前没有任何 head 元数据：
+            // GSC 只能拿到兜底标题，且无 canonical/hreflang。
+            <Title text=move || t("pageTitle.help")/>
+            <Meta name="description" content=t("docsHelp.homeSubtitle")/>
+            <Link rel="canonical" href=home/>
+            <Link rel="alternate" hreflang="zh-CN" href="/help"/>
+            <Link rel="alternate" hreflang="en" href="/en/help"/>
+            <Link rel="alternate" hreflang="x-default" href="/help"/>
             <div class="help-home" data-testid="help-home">
                 <section class="help-hero">
                     <h1>{t("docsHelp.homeTitle")}</h1>

@@ -247,5 +247,13 @@ fn format_compact_token(n: u64) -> String {
 
 #[component]
 pub fn ZhPricingPage() -> impl IntoView {
-    view! { <PricingPage/> }
+    // `/pricing` 之前只有 Title，缺 canonical/hreflang（GSC 里该页无声明规范网址）。
+    // 只在 zh 入口补，`/en/pricing` 由 EnPricingPage 自己声明，否则会重复。
+    view! {
+        <leptos_meta::Link rel="canonical" href="/pricing"/>
+        <leptos_meta::Link rel="alternate" hreflang="zh-CN" href="/pricing"/>
+        <leptos_meta::Link rel="alternate" hreflang="en" href="/en/pricing"/>
+        <leptos_meta::Link rel="alternate" hreflang="x-default" href="/pricing"/>
+        <PricingPage/>
+    }
 }

@@ -88,6 +88,10 @@ pub fn LoginPage() -> impl IntoView {
 
     view! {
         <leptos_meta::Title text=move || i18n.t("pageTitle.login")/>
+        // 登录页不得参与索引：`?next=` 等变体会被当作重复网页
+        // （GSC「重复网页，用户未选定规范网页」）。页面本身仍可抓取，
+        // 以便 follow 掉内部链接，故用 noindex 而非 robots.txt 屏蔽。
+        <leptos_meta::Meta name="robots" content="noindex, follow"/>
         <div class="auth-page-container">
             <main class="auth-card" aria-label=move || i18n.t("auth.loginAria")>
                 <header class="auth-header">
