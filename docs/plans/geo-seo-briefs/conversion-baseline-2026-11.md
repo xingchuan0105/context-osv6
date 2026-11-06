@@ -95,3 +95,27 @@ Release A 改动前的公开页状态，作为 B2 全量复测的对照：
 | 品牌站主 CTA | `/login?next=/dashboard`，另有 `/desktop` 客户端入口 | `context-os-landing` Navbar |
 | 品牌站文案 | "BYOK 计费"、"Agentic 知识工作台"、Windows 下载、竞品能力表 | 同上 Hero / Product / llms.txt |
 | 注册事件归因字段 | 0 条 | 本地库聚合 |
+
+---
+
+## 6. Release A 验收记录（2026-11-06）
+
+主仓库提交 `bf68d693`（Release A）+ `c2496424` / `51dae0a2`（浏览器用例对齐）；品牌站提交 `59fc413`。
+
+| 门径 | 命令 | 结果 |
+|---|---|---|
+| 共享契约单测 | `cargo test --lib`（`contracts/`） | 14 passed（新增 4 条注册契约用例） |
+| 后端注册用例 | `cargo test -p transport-http --lib auth_register` | 4 passed（含新增「注册事件带首触 metadata」） |
+| web-ui 单测 | `cargo test -p web-ui --lib` | 29 passed（归因 8 条、页头镜像 2 条） |
+| 类型检查 | `cargo check -p web-ui -p web-server`；`cargo check -p web-ui --target wasm32-unknown-unknown --features hydrate` | passed |
+| Leptos 构建 | `cargo leptos build`（debug，供浏览器用例） | ok |
+| 浏览器用例 | `auth-attribution` | 8 passed（首触 UTM 上送、无归因、恶意 next、next 互链、认证页语言切换、桌面 301、`/desktop/buy` 404） |
+| 浏览器用例 | `b12-polish` + `home-journey` + `en-journey` | 15 passed（先修正两处 2026-10-15 首页改版后过期的断言，见 `c2496424`） |
+| 浏览器用例 | `public-help-journey` + `page-family-layout` | 22 passed（页头语言逻辑变更无布局回归） |
+| 品牌站构建 | `npm run build` | ok（Next 静态导出 6 页） |
+
+**执行环境说明**：本机 Playwright 1.53 缺少对应 chromium 构建，改用系统 Chrome（`channel: chrome`）跑同一份用例，未改仓库配置。
+
+**未执行（需单独批准）**：`bash scripts/test-l1.sh` 全量 L1；真实 LLM 激活验收；线上部署与线上遍历 sitemap。
+
+**发现但未处理（与本次改动无关）**：`contracts/tests/module_fixtures.rs::workspace_list_minimal_fixture_roundtrips` 因 fixture 缺 `last_active_at`（DTO 已含该字段）而失败，属既有漂移。
