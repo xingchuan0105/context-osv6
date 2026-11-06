@@ -44,6 +44,7 @@ HOME_RS = FE / "crates/web-ui/src/components/marketing/home_page.rs"
 JSONLD_RS = FE / "crates/web-ui/src/components/help/json_ld.rs"
 LANDING = Path.home() / "context-os-landing"
 BRIEF_SRC = ROOT / "scripts/content/rewrite_brief_release_b.md"
+NEW_PAGES_SRC = ROOT / "scripts/content/rewrite_new_pages_release_b.md"
 
 # Copy a creative pass must never touch (kept out of the bundle on purpose).
 LOCKED_SOURCES = (
@@ -752,6 +753,10 @@ def cmd_export(args: argparse.Namespace) -> int:
         write(out / "00-BRIEF.md", read(BRIEF_SRC))
     else:
         print(f"  ! brief missing at {BRIEF_SRC}", file=sys.stderr)
+    if NEW_PAGES_SRC.exists():
+        write(out / "10-pages" / "093-NEW-scenarios-pdf-qa.md", read(NEW_PAGES_SRC))
+    else:
+        print(f"  ! new-page outline missing at {NEW_PAGES_SRC}", file=sys.stderr)
     write(out / "README.md", README_TEMPLATE)
     write(out / "01-manifest.json", json.dumps(
         {
