@@ -142,3 +142,6 @@ desktop/src-tauri/binaries/
 
 # Published-article artifacts (local publish receipts; source of truth is the CMS)
 docs/articles/
+
+# 文案改写素材库（可再生成：scripts/content_rewrite.py export）
+content-rewrite/
