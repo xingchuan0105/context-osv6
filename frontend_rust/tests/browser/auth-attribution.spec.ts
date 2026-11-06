@@ -117,7 +117,8 @@ test.describe('Release A · 认证页语言切换', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'Create a Context OS account',
     );
-    await expect(page).toHaveURL(/\/register\?next=%2Fchat$/);
+    // 语言切换不导航：URL（含原始未编码的 query）必须原样保留。
+    await expect(page).toHaveURL(/\/register\?next=\/chat$/);
   });
 });
 
