@@ -16,7 +16,6 @@ SOFT_LIMIT=800
 # Keep this list short and real; update when modules move.
 files=(
   avrag-rs/bins/worker/src/pipeline/document_pipeline/mod.rs
-  avrag-rs/crates/rag-core/src/runtime/execute.rs
   avrag-rs/crates/llm/src/embedding/mod.rs
   avrag-rs/crates/app-chat/src/token_budget/simulate.rs
   avrag-rs/crates/agent-tools/src/capability/registry.rs
