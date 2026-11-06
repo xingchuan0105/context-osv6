@@ -33,9 +33,7 @@ pub async fn auth_login(
 #[cfg(not(target_arch = "wasm32"))]
 pub async fn auth_register(
     _base_url: &str,
-    _email: &str,
-    _password: &str,
-    _full_name: Option<&str>,
+    _request: &contracts::auth::RegisterRequest,
 ) -> Result<contracts::auth::AuthPayload, TransportError> {
     Err(TransportError::Unavailable(
         "auth register adapter only exists on wasm32 browser targets".to_string(),
@@ -326,17 +324,11 @@ mod wasm {
 
     pub async fn auth_register(
         base_url: &str,
-        email: &str,
-        password: &str,
-        full_name: Option<&str>,
+        request: &contracts::auth::RegisterRequest,
     ) -> Result<contracts::auth::AuthPayload, TransportError> {
         let trimmed = crate::conversation_api::trim_base_url(base_url);
         let url = format!("{trimmed}/api/auth/register");
-        let body = serde_json::to_vec(&contracts::auth::RegisterRequest {
-            email: email.to_string(),
-            password: password.to_string(),
-            full_name: full_name.map(str::to_string),
-        })?;
+        let body = serde_json::to_vec(request)?;
         post_json_envelope(&url, &body).await
     }
 

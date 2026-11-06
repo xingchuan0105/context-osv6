@@ -44,6 +44,8 @@ pub fn App() -> impl IntoView {
     // 启动即消费 ?api_base= 参数并落 localStorage——懒读的话，入口页若不发
     // 请求就永远不持久化，跳转后 api_base 丢失、请求回落同源 404。
     let _ = crate::api_base::poc_api_base();
+    // 首触归因只在此刻采集一次：之后进入登录/注册仍能带上最初那次落地的来源。
+    crate::attribution::capture_first_touch();
     provide_context(RwSignal::new(ChatCanvasModel::new()));
     provide_context(crate::components::chat::chat_page::SharedChatModel(RwSignal::new(ChatCanvasModel::new())));
     provide_context(RwSignal::new(String::new()));
@@ -120,9 +122,9 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/scenarios/:slug") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::ZhCn/>}.into_any()/>
                 <Route path=path!("/en/scenarios") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::En/>}.into_any()/>
                 <Route path=path!("/en/scenarios/:slug") view=move || view!{<HelpDocPage locale=crate::i18n::UiLocale::En/>}.into_any()/>
-                // ADR-0013：桌面公开面已下线；这两条曾被搜索引擎收录，保留跳转首页。
-                <Route path=path!("/desktop") view=move || view!{<leptos_router::components::Redirect path="/"/>}.into_any()/>
-                <Route path=path!("/en/desktop") view=move || view!{<leptos_router::components::Redirect path="/en"/>}.into_any()/>
+                // ADR-0013：桌面公开面已下线。/desktop 与 /en/desktop 由 web-server
+                // 直接 301（见 frontend_rust/crates/web-server/src/main.rs），不再进
+                // Leptos 路由表——否则 SSR 会先回 200 空壳，客户端才跳转。
                 <Route path=path!("/legal") view=move || view!{<LegalCenterPage/>}.into_any()/>
                 <Route path=path!("/legal/terms") view=move || view!{<LegalTermsPage/>}.into_any()/>
                 <Route path=path!("/legal/privacy") view=move || view!{<LegalPrivacyPage/>}.into_any()/>

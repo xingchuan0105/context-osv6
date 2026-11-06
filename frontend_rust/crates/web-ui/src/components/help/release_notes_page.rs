@@ -13,6 +13,25 @@ pub struct ReleaseEntry {
 
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
+        date: "2026-11-06",
+        group_zh: "注册与登录",
+        group_en: "Sign-up & sign-in",
+        items_zh: &[
+            "修复注册被「请先同意条款」挡住：注册表单现在会提交当前发布的用户服务协议与隐私政策版本号，勾选同意即可正常开通账号",
+            "注册页支持 ?next= 回跳：登录页的「注册」与注册页的「登录」互带目标页面，成功后直达该页（默认 /chat）",
+            "记录首次落地的来源：注册时一并上报首触 UTM、外部来源与落地页，只用于运营归因，不影响注册结果",
+            "登录、注册、找回密码页的语言钮只切换界面语言，不再跳到不存在的 /en/login、/en/register、/en/reset-password",
+            "已下线的 /desktop 与 /en/desktop 改为服务端 301 永久跳转（分别到 / 与 /en），旧链接不再返回空页面",
+        ],
+        items_en: &[
+            "Fixed sign-up being blocked by \"please agree to the terms\": the register form now submits the currently published Terms of Service and Privacy Policy versions, so ticking the consent box actually creates the account",
+            "The register page honours ?next=: the login page's \"Register\" link and the register page's \"Log in\" link carry the destination, and a successful sign-up lands there (default /chat)",
+            "First-touch attribution is recorded at sign-up: landing UTM parameters, external referrer and landing path are reported for analytics only and never affect whether registration succeeds",
+            "On the login, register and reset-password pages the language switch now changes the interface locale only — it no longer links to non-existent /en/login, /en/register or /en/reset-password",
+            "The retired /desktop and /en/desktop URLs now answer with a server-side 301 (to / and /en), so old links no longer return an empty page",
+        ],
+    },
+    ReleaseEntry {
         date: "2026-10-22",
         group_zh: "模型与检索",
         group_en: "Models & retrieval",

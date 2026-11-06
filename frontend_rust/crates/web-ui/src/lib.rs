@@ -3,6 +3,7 @@
 
 pub mod api_base;
 pub mod app;
+pub mod attribution;
 pub mod auth;
 pub mod errors;
 pub mod components;

@@ -169,8 +169,9 @@ fn third_party_generated_date(md: &str) -> String {
         .unwrap_or_else(|| "2026-08-05".to_string())
 }
 
-const LEGAL_TERMS_VERSION: &str = "2026-06-13";
-const LEGAL_PRIVACY_VERSION: &str = "2026-06-13";
+/// 当前发布的法律版本；注册请求必须与后端 `PUBLISHED_*_VERSION` 一致。
+pub(crate) const LEGAL_TERMS_VERSION: &str = "2026-06-13";
+pub(crate) const LEGAL_PRIVACY_VERSION: &str = "2026-06-13";
 
 fn legal_seo(locale: &str) -> (&'static str, &'static str, &'static str) {
     if locale == "en" {

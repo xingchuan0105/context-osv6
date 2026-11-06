@@ -33,7 +33,8 @@ pub(crate) async fn auth_register_handler(
     headers: HeaderMap,
     Json(req): Json<RegisterRequest>,
 ) -> Response {
-    if req.email.trim().is_empty() || req.password.len() < 8 {
+    let req_public = &req.public;
+    if req_public.email.trim().is_empty() || req_public.password.len() < 8 {
         return handlers::error_response(
             StatusCode::BAD_REQUEST,
             "validation_error",
@@ -42,7 +43,7 @@ pub(crate) async fn auth_register_handler(
     }
 
     // 校验法律协议同意（P0-CON-1: 未勾选无法注册）
-    let terms_version = match req.terms_version {
+    let terms_version = match req_public.terms_version.clone() {
         Some(v) if !v.trim().is_empty() => v,
         _ => {
             return handlers::error_response(
@@ -52,7 +53,7 @@ pub(crate) async fn auth_register_handler(
             );
         }
     };
-    let privacy_version = match req.privacy_version {
+    let privacy_version = match req_public.privacy_version.clone() {
         Some(v) if !v.trim().is_empty() => v,
         _ => {
             return handlers::error_response(
@@ -86,7 +87,7 @@ pub(crate) async fn auth_register_handler(
         );
     };
 
-    let password_hash = match hash(&req.password, DEFAULT_COST) {
+    let password_hash = match hash(&req_public.password, DEFAULT_COST) {
         Ok(h) => h,
         Err(e) => {
             warn!(error = %e, "password hashing failed");
@@ -109,9 +110,9 @@ pub(crate) async fn auth_register_handler(
 
     let result = match store
         .register_user(&RegisterUserInput {
-            email: req.email.trim().to_string(),
+            email: req_public.email.trim().to_string(),
             password_hash: password_hash.clone(),
-            full_name: req.full_name.clone(),
+            full_name: req_public.full_name.clone(),
             legal_acceptance: app_core::RegisterLegalAcceptance {
                 terms_version,
                 privacy_version,
@@ -138,7 +139,7 @@ pub(crate) async fn auth_register_handler(
                     "An account with this email already exists",
                 );
             }
-            let credentials = match store.find_user_for_login(req.email.trim()).await {
+            let credentials = match store.find_user_for_login(req_public.email.trim()).await {
                 Ok(Some(credentials)) => credentials,
                 Ok(None) => {
                     return handlers::error_response(
@@ -226,7 +227,7 @@ pub(crate) async fn auth_register_handler(
             }
         }
 
-        if let Some(ref code) = req.referral_code {
+        if let Some(ref code) = req_public.referral_code {
             let referral_store: std::sync::Arc<dyn app_core::ReferralStorePort> =
                 std::sync::Arc::new(app_bootstrap::PgReferralStoreAdapter::new(repo));
             match avrag_billing::apply_referral_on_register(
@@ -280,7 +281,7 @@ pub(crate) async fn auth_register_handler(
     let mut metadata = serde_json::json!({
         "email_domain": result.email.split('@').nth(1).unwrap_or_default(),
     });
-    if let Some(marketing) = req.marketing.as_ref()
+    if let Some(marketing) = req_public.marketing.as_ref()
         && let Some(obj) = metadata.as_object_mut()
     {
         for (key, value) in marketing.non_empty_pairs() {

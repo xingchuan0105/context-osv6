@@ -6,6 +6,13 @@
 
 **规则**: 改 `frontend_rust` 主导航 / 全局入口 / 计费完成页前，**必须先改本文**再改代码。禁止新增「第三完成页」。
 
+**2026-11-06 获客定位、退役入口与首触归因（Release A；已实施）**：
+
+- **当前获客定位**：品类入口保留「AI 知识库」，主叙事收敛为四类可复现事实——带引用的资料问答、免登录只读分享、Agent 接入（本地 MCP / 云端 API）、所有者付费。品牌站 `contextlm.top` 与产品站公开面使用同一组事实与同一主 CTA（`/register?next=/chat`）；不再出现客户端下载、BYOK 或无法持续核验的竞品能力表。
+- **退役入口**：`/desktop`、`/en/desktop` 由 `web-server` 直接返回 301（目标 `/`、`/en`），不再进 Leptos 路由表——否则 SSR 会先回 200 空壳让搜索引擎收录；`/desktop/buy` 保持 404。禁止恢复客户端下载入口或客户端 CTA。
+- **认证语言**：只有存在 `/en/*` 镜像的公开内容页（`/`、`/pricing`、`/help*`、`/integrations*`、`/compare*`、`/scenarios*`、`/legal*`）用切 URL 换语言。登录、注册、找回密码、分享与 App 内页面没有英文镜像，页头语言钮只切换界面 locale 并保留当前 path 与 query，不得生成 `/en/login`、`/en/register`、`/en/reset-password`；历史错误 URL 返回真实 404，不建兼容路由。
+- **首触归因口径**：`?next=` 只接受站内绝对路径（拒绝 `//host`、`https://`、反斜杠），登录与注册页共用同一判据，成功后回跳目标、缺省 `/chat`。营销上下文只在浏览器首次「带归因信号」（任一 UTM 或外部 referrer）的公开页访问时保存一次，字段仅 `utm_source/medium/campaign/content/term`、referrer 的 origin、公开营销页的 `landing_path`；同源 referrer 与含凭证的路径（如 `/shared/kb/:token`）不入库。注册成功即清理，失败保留待重试。上述字段只进 `user_registered` 事件 metadata，不改变注册结果。
+
 **2026-10-14 接入方式双轨命名（优先于下文冲突条款；已实施）**：对外接入按「内容在哪」分两条产品线：**云端 API / Cloud API**——内容托管云端、查询由平台 Agent 执行，凭证为**云端密钥 / Cloud key**（分享中心「云端 API」页签签发，单项目 `index`/`query`）；**本地 MCP / Local MCP**——内容留在本机、入库与检索由本机 Context OS 实例完成，Agent 经 `context-os-mcp`（stdio→本机网关）接入，仅 `jev.*`/`llm.forward` 可按需出本机（TypeSafe 官方密钥直连、contextlm 密钥经 `/api/v1/jev` 中继计云端钱包、或自带 LLM 密钥），凭证为**本地密钥 / Local key**（本机实例签发）。两轨共用 `workspace.*` 工具目录与 `/api/v1/mcp` 报文形状；云端 `/api/v1/mcp` 端点归类为「云端 API 的 MCP 兼容面」，不复用「MCP」作产品名。分享均为云端能力：云端项目直接生成链接，本地内容须先上传云端项目。营销页头与用户菜单的接入入口改称「本地 MCP」，指向 `/integrations/mcp`；分享中心页签改称「云端 API」。
 
 **2026-10-14 产品站公开层阵地（railway-seo S0；已确认，分批实施）**：主站分两路——品牌站 `contextlm.top` 承担叙事与编辑型获客；`app.contextlm.top` 公开面承担产品事实与 agent 接入（railway 式内容的主阵地），**产品站不直达应用**：匿名访 `/` 是完整公开产品页（能力 → 现场可看 → agent 面 → 公开树入口 → 定价），「进入应用」是显式 CTA；登录态访 `/` 经会话 cookie 跳 `/chat`（沿用现状）。§3.1 新增三个公开族：逐竞品 `/compare/:slug`（自 `/help/compare` 下钻，固定维度表、只写可核验项）；场景→方案 `/scenarios` + `/scenarios/:slug`（选题按「资料形态 × 消费者 × 动作」矩阵对照 `catalog.rs` 工具核格，每页须挂可现场问答的公开分享 `/shared/kb/:token`，挂不出真实 demo 的格不上）；`/explore` 公开分享画廊（属 D-c 产品决策，未批不实现，仅登记意向位）。canonical 约束沿用 integrations 既定：深入口页只链 canonical（`/pricing`、`/chat`、`/help/api-access/agents`、公开分享链接），不得出现第二结账/下载路径；族页面沿用 docs-as-code 清单驱动或等价 SSR，公开可索引、附 `.md`。设计全文：`docs/plans/2026-10-14-railway-seo.md` §5.0。
@@ -81,7 +88,8 @@ Client (desktop) — 【已下线 ADR-0013：桌面产品线取消（09-24 起�
 /scenarios              场景→方案索引（计划中）
 /scenarios/:slug        场景页（计划中；每页须挂公开分享 /shared/kb/:token 现场 demo）
 /explore                公开分享画廊（计划中；D-c 决策项，未批不实现）
-/desktop                 【下线，见 ADR-0013】桌面产品线已取消；301 → /
+/desktop                 【下线，见 ADR-0013】桌面产品线已取消；web-server 直接 301 → /
+/en/desktop              【下线，见 ADR-0013】英文旧链；web-server 直接 301 → /en
 /desktop/buy             【下线，见 ADR-0013】404
 /legal/*                 法律
 /help                    帮助首页（帮助壳；公开 SSR，可索引；2026-10-12 取代原应用壳 + noindex 约定）
@@ -107,7 +115,8 @@ Client (desktop) — 【已下线 ADR-0013：桌面产品线取消（09-24 起�
 
 ```text
 /login · /register · /reset-password/*
-登录 / 注册成功 → /chat（不是 /dashboard）
+登录 / 注册成功 → ?next 指定的站内路径，缺省 /chat（不是 /dashboard）
+页头语言钮 → 只切界面 locale；无 /en 镜像，不生成 /en/login、/en/register、/en/reset-password
 桌面壳内云登录门            【已下线 ADR-0013】
 ```
 

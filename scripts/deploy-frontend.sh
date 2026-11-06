@@ -134,7 +134,9 @@ tail -n 40 "\$META" > "\$META.tmp" && mv "\$META.tmp" "\$META"
 
 curl -sS -m 8 -o /dev/null -w "local_fe:%{http_code}\\n" http://127.0.0.1:3001/healthz || true
 curl -sS -m 8 -o /dev/null -w "local_fe_root:%{http_code}\\n" http://127.0.0.1:3001/ || true
-curl -sS -m 8 -o /dev/null -w "pub_desktop:%{http_code}\\n" https://app.contextlm.top/desktop || true
+# ADR-0013：退役入口必须是服务端 301（不是 SSR 200 空壳，也不是 404）。
+curl -sS -m 8 -o /dev/null -w "pub_desktop:%{http_code}:%{redirect_url}\\n" https://app.contextlm.top/desktop || true
+curl -sS -m 8 -o /dev/null -w "pub_en_desktop:%{http_code}:%{redirect_url}\\n" https://app.contextlm.top/en/desktop || true
 curl -sS -m 8 -o /dev/null -w "pub_login:%{http_code}\\n" https://app.contextlm.top/login || true
 test -f "\$REMOTE_DIR/web-server"
 test -f "\$REMOTE_DIR/DEPLOY_META.json"

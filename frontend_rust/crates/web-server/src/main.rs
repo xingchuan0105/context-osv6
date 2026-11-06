@@ -3,6 +3,7 @@
 mod static_files;
 
 use axum::http::{HeaderValue, header};
+use axum::response::IntoResponse;
 use axum::{Router, routing::get};
 use leptos_axum::{LeptosRoutes, file_and_error_handler, generate_route_list};
 use leptos_config::get_configuration;
@@ -14,6 +15,24 @@ use web_ui::{App, shell};
 
 async fn healthz() -> &'static str {
     "ok"
+}
+
+/// ADR-0013：桌面产品线已取消，旧入口由服务端永久重定向。
+/// 301 而不是客户端跳转：SSR 不能再回 200 空壳让搜索引擎收录。
+fn permanent_redirect(location: &'static str) -> axum::response::Response {
+    (
+        axum::http::StatusCode::MOVED_PERMANENTLY,
+        [(header::LOCATION, HeaderValue::from_static(location))],
+    )
+        .into_response()
+}
+
+async fn desktop_redirect() -> axum::response::Response {
+    permanent_redirect("/")
+}
+
+async fn en_desktop_redirect() -> axum::response::Response {
+    permanent_redirect("/en")
 }
 
 /// llms.txt 由文档清单生成（ADR-0014），与帮助页/.md twin 同一事实源。
@@ -140,6 +159,9 @@ async fn main() {
             "/legal/third-party-notices.md",
             get(third_party_notices_md),
         )
+        // 退役路径：必须早于 leptos_routes 注册，且 Leptos 路由表已不含它们。
+        .route("/desktop", get(desktop_redirect))
+        .route("/en/desktop", get(en_desktop_redirect))
         .nest_service("/pkg", pkg)
         .nest_service("/style", style);
 

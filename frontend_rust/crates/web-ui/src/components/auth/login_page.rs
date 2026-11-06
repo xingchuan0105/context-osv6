@@ -1,5 +1,5 @@
 use crate::api_base::poc_api_base;
-use crate::components::auth::{AuthEmailField, AuthPasswordField};
+use crate::components::auth::{next_query, safe_next_path, AuthEmailField, AuthPasswordField};
 use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::i18n::{tf_now, t_now, use_i18n};
 use leptos::prelude::*;
@@ -21,12 +21,7 @@ pub fn LoginPage() -> impl IntoView {
     let email_error = RwSignal::new(None::<String>);
 
     // 只接受站内路径，杜绝 ?next=https://… 形态的开放重定向。
-    let next_path = Signal::derive(move || {
-        query_map.with(|q| {
-            q.get("next")
-                .filter(|p| p.starts_with('/') && !p.starts_with("//"))
-        })
-    });
+    let next_path = Signal::derive(move || query_map.with(|q| safe_next_path(q.get("next"))));
 
     let nav_for_effect = navigate.clone();
     // 已经登录的用户直接导向聊天
@@ -86,6 +81,10 @@ pub fn LoginPage() -> impl IntoView {
         }
     };
 
+    // 注册页沿用同一个安全 next，注册成功后回跳原目标。
+    let register_href =
+        Signal::derive(move || format!("/register{}", next_query(next_path.get().as_deref())));
+
     view! {
         <leptos_meta::Title text=move || i18n.t("pageTitle.login")/>
         // 登录页不得参与索引：`?next=` 等变体会被当作重复网页
@@ -126,7 +125,7 @@ pub fn LoginPage() -> impl IntoView {
                     </CosButton>
                 </form>
                 <footer class="auth-footer-links">
-                    <a href="/register" class="auth-link" data-testid="goto-register">{move || i18n.t("auth.noAccountCta")}</a>
+                    <a href=move || register_href.get() class="auth-link" data-testid="goto-register">{move || i18n.t("auth.noAccountCta")}</a>
                     <span class="auth-divider">"·"</span>
                     <a href="/reset-password" class="auth-link" data-testid="goto-reset">{move || i18n.t("authForgotPassword")}</a>
                 </footer>
@@ -134,3 +133,4 @@ pub fn LoginPage() -> impl IntoView {
         </div>
     }
 }
+

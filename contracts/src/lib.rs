@@ -30,8 +30,8 @@ pub use auth::{
 };
 pub use auth::{
     ChangePasswordRequest, ConfirmResetPasswordRequest, EmptyResponse, LoginRequest,
-    NotificationRow, NotificationsResponse, RegisterRequest, SendResetCodeRequest,
-    VerifyResetCodeRequest,
+    NotificationRow, NotificationsResponse, RegisterMarketing, RegisterRequest,
+    SendResetCodeRequest, VerifyResetCodeRequest,
 };
 pub use auth_runtime::{
     ActorId, AuthContext, AuthError, SubjectKind, UserId, ensure_same_owner,

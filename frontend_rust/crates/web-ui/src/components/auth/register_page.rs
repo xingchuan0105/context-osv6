@@ -1,9 +1,13 @@
 use crate::api_base::poc_api_base;
-use crate::components::auth::{email_looks_valid, AuthEmailField, AuthPasswordField};
+use crate::attribution;
+use crate::components::auth::{
+    email_looks_valid, next_query, safe_next_path, AuthEmailField, AuthPasswordField,
+};
+use crate::components::legal::legal_pages::{LEGAL_PRIVACY_VERSION, LEGAL_TERMS_VERSION};
 use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::i18n::{tf_now, t_now, use_i18n};
 use leptos::prelude::*;
-use leptos_router::hooks::use_navigate;
+use leptos_router::hooks::{use_navigate, use_query_map};
 use leptos_router::NavigateOptions;
 use web_sdk::{auth_register, write_browser_auth, AuthUser, PersistedAuth};
 
@@ -12,6 +16,7 @@ pub fn RegisterPage() -> impl IntoView {
     let token = expect_context::<RwSignal<String>>();
     let i18n = use_i18n();
     let navigate = use_navigate();
+    let query_map = use_query_map();
 
     let full_name = RwSignal::new(String::new());
     let email = RwSignal::new(String::new());
@@ -22,10 +27,14 @@ pub fn RegisterPage() -> impl IntoView {
     let email_error = RwSignal::new(None::<String>);
     let password_error = RwSignal::new(None::<String>);
 
+    // 与登录页同一判据；注册成功后回跳该站内路径，默认 /chat。
+    let next_path = Signal::derive(move || query_map.with(|q| safe_next_path(q.get("next"))));
+
     let nav_for_effect = navigate.clone();
     Effect::new(move |_| {
         if !token.get().is_empty() {
-            nav_for_effect("/chat", NavigateOptions::default());
+            let target = next_path.get().unwrap_or_else(|| "/chat".to_string());
+            nav_for_effect(&target, NavigateOptions::default());
         }
     });
 
@@ -62,10 +71,20 @@ pub fn RegisterPage() -> impl IntoView {
             error.set(None);
 
             let navigate = navigate.clone();
+            let target = next_path.get().unwrap_or_else(|| "/chat".to_string());
             leptos::task::spawn_local(async move {
                 let base = poc_api_base();
-                let name_opt = (!name_val.is_empty()).then_some(name_val.as_str());
-                match auth_register(&base, &email_val, &pass_val, name_opt).await {
+                // 勾选同意 = 接受当前发布的两个法律版本；版本号与法律页同源。
+                let request = contracts::auth::RegisterRequest {
+                    email: email_val,
+                    password: pass_val,
+                    full_name: (!name_val.is_empty()).then_some(name_val),
+                    terms_version: Some(LEGAL_TERMS_VERSION.to_string()),
+                    privacy_version: Some(LEGAL_PRIVACY_VERSION.to_string()),
+                    referral_code: None,
+                    marketing: attribution::read_first_touch(),
+                };
+                match auth_register(&base, &request).await {
                     Ok(payload) => {
                         let auth = PersistedAuth {
                             token: payload.token.clone(),
@@ -81,8 +100,10 @@ pub fn RegisterPage() -> impl IntoView {
                             },
                         };
                         write_browser_auth(&auth);
+                        // 首触只服务一次注册；失败时保留，便于用户改错重试。
+                        attribution::clear_first_touch();
                         token.set(payload.token);
-                        navigate("/chat", NavigateOptions::default());
+                        navigate(&target, NavigateOptions::default());
                     }
                     Err(err) => {
                         error.set(Some(tf_now("auth.registerFailedDetail", &[("error", &crate::errors::describe_transport(&err))])));
@@ -92,6 +113,9 @@ pub fn RegisterPage() -> impl IntoView {
             });
         }
     };
+
+    let login_href =
+        Signal::derive(move || format!("/login{}", next_query(next_path.get().as_deref())));
 
     view! {
         <leptos_meta::Title text=move || i18n.t("pageTitle.register")/>
@@ -163,9 +187,10 @@ pub fn RegisterPage() -> impl IntoView {
                     </CosButton>
                 </form>
                 <footer class="auth-footer-links">
-                    <a href="/login" class="auth-link" data-testid="goto-login">{move || i18n.t("auth.hasAccountCta")}</a>
+                    <a href=move || login_href.get() class="auth-link" data-testid="goto-login">{move || i18n.t("auth.hasAccountCta")}</a>
                 </footer>
             </main>
         </div>
     }
 }
+

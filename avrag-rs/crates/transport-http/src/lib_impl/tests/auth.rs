@@ -511,6 +511,50 @@ async fn auth_register_writes_product_event_when_database_available() {
 }
 
 #[tokio::test]
+async fn auth_register_records_first_touch_marketing_when_database_available() {
+    let Some(state) = pg_test_app_state().await else {
+        return;
+    };
+    let Some(database_url) = std::env::var("DATABASE_URL").ok() else {
+        return;
+    };
+    let app = build_router(state);
+    let email = format!("attribution-{}@example.test", uuid::Uuid::new_v4());
+    // 唯一 campaign 值：断言只命中本次注册写入的那条事件。
+    let campaign = format!("signup-{}", uuid::Uuid::new_v4());
+
+    let req = Request::builder()
+        .uri("/api/auth/register")
+        .method("POST")
+        .header("Content-Type", "application/json")
+        .body(Body::from(format!(
+            r#"{{"email":"{email}","password":"password123","full_name":"Attributed","terms_version":"{}","privacy_version":"{}","marketing":{{"utm_source":"portal","utm_medium":"hero","utm_campaign":"{campaign}","landing_path":"/scenarios/pdf-qa","referrer":"https://www.google.com"}}}}"#,
+            app_core::PUBLISHED_TERMS_VERSION,
+            app_core::PUBLISHED_PRIVACY_VERSION,
+        )))
+        .unwrap();
+    let response = app.oneshot(req).await.unwrap();
+    assert_eq!(response.status(), StatusCode::CREATED);
+
+    let pool = sqlx::PgPool::connect(&database_url).await.unwrap();
+    let metadata: serde_json::Value = sqlx::query_scalar(
+        "select metadata from product_events \
+         where event_name = 'user_registered' and metadata->>'utm_campaign' = $1 \
+         order by event_time desc limit 1",
+    )
+    .bind(&campaign)
+    .fetch_one(&pool)
+    .await
+    .expect("registration event carries marketing metadata");
+
+    assert_eq!(metadata["utm_source"].as_str(), Some("portal"));
+    assert_eq!(metadata["utm_medium"].as_str(), Some("hero"));
+    assert_eq!(metadata["landing_path"].as_str(), Some("/scenarios/pdf-qa"));
+    assert_eq!(metadata["referrer"].as_str(), Some("https://www.google.com"));
+    assert_eq!(metadata["email_domain"].as_str(), Some("example.test"));
+}
+
+#[tokio::test]
 async fn auth_register_rejects_stale_legal_versions_when_database_available() {
     let Some(state) = pg_test_app_state().await else {
         return;
