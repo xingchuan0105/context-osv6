@@ -119,3 +119,28 @@ Release A 改动前的公开页状态，作为 B2 全量复测的对照：
 **未执行（需单独批准）**：`bash scripts/test-l1.sh` 全量 L1；真实 LLM 激活验收；线上部署与线上遍历 sitemap。
 
 **发现但未处理（与本次改动无关）**：`contracts/tests/module_fixtures.rs::workspace_list_minimal_fixture_roundtrips` 因 fixture 缺 `last_active_at`（DTO 已含该字段）而失败，属既有漂移。
+
+---
+
+## 7. 生产发布与线上验收（2026-11-06）
+
+**发布**：`deploy-backend.sh` → rev `144bb9fa`；`deploy-frontend.sh` → rev `144bb9fa`；`deploy-public-sites.sh landing` 同步。发布脚本自检通过（`api_health:200`、`pub_desktop:301`、`pub_en_desktop:301`、`pub_login:200`）。
+
+| 线上检查 | 结果 |
+|---|---|
+| `GET /desktop` | `301 → https://app.contextlm.top/` |
+| `GET /en/desktop` | `301 → https://app.contextlm.top/en` |
+| `GET /desktop/buy` | `404` |
+| 品牌站中英文首页 | `desktop` / `BYOK` / `Windows` 命中 0；全部主 CTA → `/register?next=%2Fchat` 且带 utm；旧 `login?next=` CTA 命中 0 |
+| `sitemap.xml` | 118 条 URL，`/desktop` 0 条 |
+| `llms.txt` | 仅剩「Claude Desktop」客户端集成（合法引用），无退役入口与 BYOK |
+| 认证页 | `/login`、`/register` 均输出 `noindex, follow` |
+| 认证页语言切换 | 真实浏览器点 EN：URL 保持 `/login`，标题与正文切英文，未请求 `/en/login` |
+| 浏览器注册 | 品牌站 hero CTA → `/register?next=%2Fchat&utm_source=portal&utm_medium=hero&utm_campaign=signup…` → 勾选同意 → 落入 `/chat`（Release A 之前该表单必然失败） |
+| 首触归因 | 生产 `registered_with_utm_30d` 由 0 增至 2（API 与浏览器各一次） |
+| 首个带引用回答 | 专用项目上传 `release-a-acceptance.md` → `completed` → RAG 提问返回 `ORBIT-7731` / 14 天，`event: citations` 一条 `citation_id=1`，`doc_id` 匹配 |
+| 汇总任务 | 生产 `ANALYTICS_ROLLUP_ENABLED=true`，`daily_product_metrics` 已有 64 行——无需改配置 |
+
+**验收账号（需长期标记为测试，不计入真人转化）**：`acceptance-release-a@contextlm.top`（API 流程，项目「Release A Acceptance」）、`acceptance-ui-release-a@contextlm.top`（浏览器流程）。
+
+**已知观察（未处理，不属 Release A）**：Cloudflare 对 `/pkg/*.wasm` 返回 `cf-cache-status: DYNAMIC`，每次访问都回源拉约 3 MB；本次验收期间弱网下曾在 23 秒水合完成，也出现过一次 `ERR_CONNECTION_CLOSED`。属缓存/构建优化候选，留给 B2 评估。
