@@ -25,7 +25,8 @@ test.describe('英文公共站（E4.4）', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
       'searchable, shareable personal AI knowledge base',
     );
-    await expect(page.getByTestId('home-page')).toContainText('Documents & Q&A');
+    // 与 zh 同一改版：段落标题改为「What it does / Why it's different」。
+    await expect(page.getByTestId('home-page')).toContainText('What it does');
     await expect(page.getByRole('link', { name: 'Open the app' })).toHaveAttribute('href', '/chat');
 
     const canonical = page.locator('link[rel="canonical"]');
