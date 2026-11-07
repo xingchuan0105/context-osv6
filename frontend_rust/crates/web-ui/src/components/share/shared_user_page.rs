@@ -56,6 +56,8 @@ pub fn SharedUserPage() -> impl IntoView {
 
     view! {
         <crate::components::shell::public_layout::PublicLayout>
+        // 用户公开主页随分享者开关出现/消失，不参与索引。
+        <leptos_meta::Meta name="robots" content="noindex, follow"/>
         <div class="shared-user-shell" data-testid="shared-user-page">
             {move || match state.get() {
                 PageState::Loading => view! {

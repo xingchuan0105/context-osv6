@@ -30,7 +30,12 @@ pub fn HelpDocPage(locale: UiLocale) -> impl IntoView {
                 html: String::new(),
                 toc: Vec::new(),
                 faq_items: Vec::new(),
-                seo: Some(DocSeo::new(entry, wanted, entry.nav_title(wanted), None)),
+                seo: Some(DocSeo::new(
+                    entry,
+                    wanted,
+                    entry.nav_title(wanted),
+                    page_lede(entry, wanted),
+                )),
             });
         }
         let resolved = docs::resolve(entry, wanted)?;
@@ -165,6 +170,18 @@ struct DocPageModel {
     seo: Option<DocSeo>,
 }
 
+/// 组件型 Page 条目的导语：与页面正文共用同一 i18n 键，不再维护第二份描述。
+fn page_lede(entry: &'static docs::DocEntry, locale: UiLocale) -> Option<String> {
+    let key = match entry.id {
+        "integrations-index" => "docsHelp.integrationsSub",
+        "compare-index" => "docsHelp.compareSub",
+        "scenarios-index" => "docsHelp.scenariosSub",
+        "release-notes" => "releaseNotes.subtitle",
+        _ => return None,
+    };
+    Some(lookup(locale, key))
+}
+
 /// 文档页 SEO 头内容：canonical 指当前 locale 路径，hreflang 双语互指
 /// （en 仅在译文存在时声明）。
 #[derive(Clone, PartialEq)]
@@ -188,7 +205,7 @@ impl DocSeo {
             description,
             canonical: entry.locale_path(locale),
             zh_href: entry.path.to_string(),
-            en_href: entry.en.is_some().then(|| format!("/en{}", entry.path)),
+            en_href: docs::has_en_surface(entry).then(|| format!("/en{}", entry.path)),
         }
     }
 }

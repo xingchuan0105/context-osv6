@@ -79,6 +79,13 @@ pub struct DocEntry {
     pub en: Option<&'static str>,
 }
 
+/// 该条目是否存在 `/en/*` 可访问面：有英文译文，或本身是组件渲染的 Page 条目
+/// （`zh`/`en` 都为空，但 `/en` 路由由同一组件渲染）。sitemap 与页面 hreflang
+/// 必须用同一个判断，否则会出现「进了 sitemap 却没有双语回链」。
+pub fn has_en_surface(entry: &DocEntry) -> bool {
+    entry.en.is_some() || (entry.zh.is_none() && entry.en.is_none())
+}
+
 impl DocEntry {
     /// 当前 locale 下的展示标题：文章取 frontmatter（缺译回退另一语言），
     /// Page 条目取 i18n。无法解析时回退 slug，避免导航静默缺项。
@@ -1014,7 +1021,7 @@ pub fn sitemap_xml() -> String {
             out.push_str(&format!("<lastmod>{}</lastmod>", r.meta.updated));
         }
         out.push_str("</url>\n");
-        if d.en.is_some() || (d.zh.is_none() && d.en.is_none()) {
+        if has_en_surface(d) {
             out.push_str(&format!("  <url><loc>{SITE_BASE}/en{}</loc></url>\n", d.path));
         }
     }
@@ -1254,6 +1261,22 @@ mod tests {
             for d in DOCS.iter().filter(|d| d.section == *section) {
                 assert!(seen.insert(d.nav_order), "{:?}: dup nav_order {}", section, d.nav_order);
             }
+        }
+    }
+
+    /// sitemap 与页面 hreflang 必须同源：进 sitemap 的 `/en` 页要有 en 回链，
+    /// 反过来也不允许声明不存在的英文镜像。
+    #[test]
+    fn sitemap_en_urls_match_en_surface() {
+        let xml = sitemap_xml();
+        for d in DOCS {
+            let en_url = format!("{SITE_BASE}/en{}", d.path);
+            assert_eq!(
+                xml.contains(&en_url),
+                has_en_surface(d),
+                "{}: sitemap en url and hreflang predicate disagree",
+                d.path
+            );
         }
     }
 

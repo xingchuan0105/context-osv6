@@ -85,6 +85,8 @@ pub fn SharedKbPage() -> impl IntoView {
 
     view! {
         <crate::components::shell::public_layout::PublicLayout>
+        // 用户公开分享不是自然获客页：robots 仍可抓取（能看到 noindex），但不参与索引。
+        <leptos_meta::Meta name="robots" content="noindex, follow"/>
         <leptos_meta::Title text=move || {
             let label = payload.get()
                 .map(|p| p.knowledge_base.title.clone())
