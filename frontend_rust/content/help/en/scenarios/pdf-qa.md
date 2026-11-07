@@ -40,6 +40,10 @@ The viewer highlights the exact passage; when the parser records a page, the cit
 - Complex tables or low-resolution scans can reduce parse accuracy.
 - Retrieval results depend on active sources inside the project.
 
+## Try it live
+
+- Enterprise AI industry report library (7 survey and consulting reports): [open and ask on the spot](https://app.contextlm.top/shared/kb/1c51c1cc-4e51-4777-a122-035ce46a1cbf)
+
 ## Next Steps
 
 - Compare multiple academic papers: [Paper library scenario](/scenarios/paper-library)
