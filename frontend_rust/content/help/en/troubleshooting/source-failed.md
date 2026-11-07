@@ -10,7 +10,7 @@ After upload a source moves through "Queued → Processing → Indexing → Read
 ## Common failure causes
 
 - **Encrypted or password-protected files**: remove the access password and re-upload.
-- **Image-only scans**: no text layer to extract — OCR to a text version first.
+- **Image-only scans**: the platform OCR service handles them; if it is not enabled or the scan is rejected, convert to a text version first.
 - **Corrupt files**: confirm it opens locally before uploading; an export-and-resave usually repairs it.
 - **Over the limit**: single files over 100 MiB are refused; split and upload separately.
 

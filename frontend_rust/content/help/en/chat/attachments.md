@@ -35,5 +35,5 @@ For content you'll query repeatedly, upload it to a project — see [Uploading s
 
 ## Troubleshooting
 
-- **Extraction fails**: retry in another format (e.g., export a scanned PDF as text); encrypted or image-only documents can't be text-extracted.
+- **Extraction fails**: retry in another format (e.g., export a scanned PDF as text); encrypted documents can't be text-extracted; image-only scans go through platform OCR, or need a text version where OCR is not enabled.
 - **Over the limit**: prefer uploading as a project source (per-file limit 100 MiB), or split across turns.

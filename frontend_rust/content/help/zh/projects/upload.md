@@ -18,7 +18,7 @@ updated: 2026-10-13
 
 `.pdf .doc .docx .ppt .pptx .xls .xlsx .txt .md .csv .json .toml .yaml .yml .rst`
 
-单文件上限 100 MiB。扫描件 PDF 若无法提取文字，请先 OCR 后再上传。
+单文件上限 100 MiB。扫描件 PDF 会由平台 OCR 处理；若部署未启用 OCR 服务，请先转成文字版再上传。
 
 ## 处理状态
 

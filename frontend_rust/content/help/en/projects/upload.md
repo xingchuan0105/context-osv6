@@ -19,7 +19,7 @@ Sources are a project's knowledge supply. Manage them in the sources panel on th
 
 `.pdf .doc .docx .ppt .pptx .xls .xlsx .txt .md .csv .json .toml .yaml .yml .rst`
 
-Per-file limit is 100 MiB. If a scanned PDF yields no text, OCR it first and then upload.
+Per-file limit is 100 MiB. Image-only PDFs are processed by the platform OCR service; deployments without it need a text version uploaded.
 
 ## Processing states
 
