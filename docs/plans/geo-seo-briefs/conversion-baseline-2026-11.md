@@ -144,3 +144,22 @@ Release A 改动前的公开页状态，作为 B2 全量复测的对照：
 **验收账号（需长期标记为测试，不计入真人转化）**：`acceptance-release-a@contextlm.top`（API 流程，项目「Release A Acceptance」）、`acceptance-ui-release-a@contextlm.top`（浏览器流程）。
 
 **已知观察（未处理，不属 Release A）**：Cloudflare 对 `/pkg/*.wasm` 返回 `cf-cache-status: DYNAMIC`，每次访问都回源拉约 3 MB；本次验收期间弱网下曾在 23 秒水合完成，也出现过一次 `ERR_CONNECTION_CLOSED`。属缓存/构建优化候选，留给 B2 评估。
+
+---
+
+## 8. Release B2 技术修整与全量复测（2026-11-07）
+
+线上发现并修复 6 类问题，发布 rev `291b94b4`：
+
+| 问题 | 修复 |
+|---|---|
+| 组件型双语页（`/integrations`、`/compare`、`/scenarios`、`/help/release-notes`）进了 sitemap 却没有 `hreflang="en"` 回链 | 新增 `docs::has_en_surface()`，sitemap 与 DocSeo 共用同一判断，并加测试防止再次分叉 |
+| 中文首页不声明英文镜像 | 首页固定输出 zh-CN / en / x-default 三向 |
+| `/en/pricing` 标题是中文 | Title 改为按页面显式 locale 输出；移除子页重复 Title |
+| 定价页无 meta description | 新增 `pricing.seoDescription`（中英），由 PricingPage 统一输出 |
+| 第三方声明页两个 H1 | 正文剥掉文档级 `#` 标题，只留 LegalShell 的 H1 |
+| 分享页参与索引 | 公开知识库与分享者主页改为 `noindex, follow` |
+
+**全量复测**：`scripts/check_public_seo.py` 扫 sitemap 全部 **120** 个 URL，逐条校验状态码、canonical、robots、description、单一 H1、双向 hreflang——**0 问题**。
+
+**仍未做**：Agent API 双语 canonical（等 GSC 实际报表示例）；B1 的两套真实演示项目与「演示—页面」一致性门径。
