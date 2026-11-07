@@ -7666,5 +7666,9 @@
   "workbench.selectGroup": {
     "en": "Select group {name}",
     "zh": "选择分组 {name}"
+  },
+  "pricing.seoDescription": {
+    "en": "Context OS plan tiers: start free, upgrade to unlock more share slots; wallet balance meters model usage.",
+    "zh": "Context OS 套餐定价：免费起步，升级解锁更多可分享名额；钱包余额按量计费。"
   }
 }

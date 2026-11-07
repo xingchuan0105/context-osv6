@@ -49,6 +49,19 @@ test.describe('标题与描述', () => {
     expect(zh).toContain('<title>套餐定价 · Context OS</title>');
   });
 
+  test('定价页两语都有 description，第三方声明页只有一个 H1', async ({ request }) => {
+    for (const path of ['/pricing', '/en/pricing']) {
+      const html = await (await request.get(path)).text();
+      const match = html.match(/<meta name="description" content="([^"]+)"/);
+      expect(match?.[1]?.length ?? 0, path).toBeGreaterThan(20);
+      expect((html.match(/<meta name="description"/g) ?? []).length, path).toBe(1);
+    }
+    for (const path of ['/legal/licenses/third-party', '/en/legal/licenses/third-party']) {
+      const html = await (await request.get(path)).text();
+      expect((html.match(/<h1[\s>]/g) ?? []).length, path).toBe(1);
+    }
+  });
+
   test('索引页输出 description', async ({ request }) => {
     for (const path of ['/integrations', '/compare', '/scenarios', '/help/release-notes']) {
       const html = await (await request.get(path)).text();

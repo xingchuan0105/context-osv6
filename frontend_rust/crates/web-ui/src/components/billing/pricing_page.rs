@@ -204,6 +204,7 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
 
     view! {
         <leptos_meta::Title text=move || t("pageTitle.pricing")/>
+        <leptos_meta::Meta name="description" content=move || t("pricing.seoDescription")/>
         {move || if mounted.get() && authed() {
             view! { <FocusShell>{content()}</FocusShell> }.into_any()
         } else {
