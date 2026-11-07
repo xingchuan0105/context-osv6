@@ -13,6 +13,19 @@ pub struct ReleaseEntry {
 
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
+        date: "2026-11-08",
+        group_zh: "分享与计费",
+        group_en: "Sharing & billing",
+        items_zh: &[
+            "公开分享的付费身份改用项目所有者本人：此前经组织级密钥创建的项目，访客提问会失败并提示「未选择文档范围」",
+            "访客每日预算只统计回答与向量化花费，不再把资料入库的索引开销算进去——导入一批资料不会再让公开问答停摆 24 小时",
+        ],
+        items_en: &[
+            "Guest questions on a shared project now bill the project owner as a person; projects created through an org-scoped key used to fail every guest question with \"no document scope selected\"",
+            "The owner daily budget counts answer and embedding spend only, so importing a library no longer pauses public Q&A for 24 hours",
+        ],
+    },
+    ReleaseEntry {
         date: "2026-11-07",
         group_zh: "定位与内容",
         group_en: "Positioning & content",
