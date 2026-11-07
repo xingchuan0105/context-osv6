@@ -49,14 +49,14 @@ pub fn SoftwareApplicationJsonLd(locale: &'static str) -> impl IntoView {
     let (in_language, description, author_name, offer_note) = if locale == "en" {
         (
             "en",
-            "Personal AI knowledge base software: ingest private documents for cited Q&A, share public links for guest questions without sign-in, and connect external agents. A ContextLM product.",
+            "Personal knowledge base software: ingest private documents for cited Q&A with page numbers on PDFs, share public links for guest questions without sign-in, and connect external agents. A ContextLM product.",
             "Xing Chuan",
             "Free account registration; wallet balance pay-as-you-go",
         )
     } else {
         (
             "zh-CN",
-            "个人 AI 知识库软件：导入私有资料直接提问，答案附带原文出处与页码；支持免登录公开链接分享与外部 Agent 接入，钱包余额按量计费。ContextLM 旗下产品。",
+            "个人 AI 知识库软件：导入私有资料直接提问，答案附带原文出处（PDF 附页码）；支持免登录公开链接分享与外部 Agent 接入，钱包余额按量计费。ContextLM 旗下产品。",
             "邢川",
             "免费注册；钱包充值按量计费",
         )
@@ -66,7 +66,7 @@ pub fn SoftwareApplicationJsonLd(locale: &'static str) -> impl IntoView {
         "@type": "SoftwareApplication",
         "name": "Context OS",
         "applicationCategory": "BusinessApplication",
-        "operatingSystem": "Web, Windows",
+        "operatingSystem": "Web",
         "url": "https://app.contextlm.top/",
         "inLanguage": in_language,
         "description": description,
