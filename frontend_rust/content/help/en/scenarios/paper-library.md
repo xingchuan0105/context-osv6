@@ -1,6 +1,6 @@
 ---
 title: "Scenario: Paper and Literature AI Q&A"
-description: Collect multiple papers into a project to compare methods and findings. Answers carry citations to source text and page numbers.
+description: Collect multiple papers into a project to compare methods and findings. Answers carry citations to the source text.
 updated: 2026-11-07
 translated_from: 2026-11-07
 ---
@@ -9,7 +9,7 @@ translated_from: 2026-11-07
 
 Researchers handle stacks of PDF papers, industry reports, and literature reviews.
 They need to compare experimental methods, sample sizes, and empirical conclusions across documents.
-They need answers that point to source text and page numbers for verification.
+They need answers that point to the source text for verification.
 
 ## The approach
 
@@ -17,7 +17,7 @@ They need answers that point to source text and page numbers for verification.
 2. Open the source panel, select "Add Sources", and upload your PDF papers or paste article links.
 3. Wait for the status indicator to show "Ready".
 4. Enter your question to compare findings across papers.
-5. Review the answer and click citations to check original text and page numbers.
+5. Review the answer and click citations to check the original text.
 6. Optional: Create a public link to share the project with research peers without account registration.
 
 ## Sample questions
@@ -32,11 +32,11 @@ They need answers that point to source text and page numbers for verification.
 The system grounds answers on project literature.
 Each empirical claim displays a citation marker.
 Click the marker to open the paper in the reader and inspect the highlighted passage.
-Readers can verify source context and page numbers.
+Readers can verify the source context.
 
 ## Fit or not
 
-- **Fits**: Cross-paper comparative research; verification of citations against page numbers; public guest access without accounts.
+- **Fits**: Cross-paper comparative research; verification of citations against the source passage; public guest access without accounts.
 - **Does not fit**: Collaborative text writing or manuscript drafting.
 
 ## Try it live

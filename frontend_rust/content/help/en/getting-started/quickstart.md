@@ -21,7 +21,7 @@ Click "New chat" and enter your question. To inspect a file at hand, click the a
 
 ## 4. Ask the project
 
-Enter questions inside the project chat. Answers ground on project sources and carry citations: click a citation to preview the original passage and page number.
+Enter questions inside the project chat. Answers ground on project sources and carry citations: click a citation to preview the original passage.
 
 To restrict an answer to specific sources, select them in the source panel before question submission.
 

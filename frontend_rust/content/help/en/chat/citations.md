@@ -10,7 +10,7 @@ When you ask inside a project, factual claims in the answer carry citation marke
 ## What a citation card contains
 
 - **Source name**: the real name of the source file / page / text.
-- **Page or passage position**: paged sources like PDFs show the page number.
+- **Position**: a citation shows the file name and the source passage; a page number appears when the parser records one (today that is the OCR path for scanned files).
 - **Original preview**: click to expand the cited passage and verify its context directly.
 - **External link**: web sources carry their origin URL for off-site checks.
 

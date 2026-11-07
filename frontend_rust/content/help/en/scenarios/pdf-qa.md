@@ -1,6 +1,6 @@
 ---
 title: Scenario: Chat with PDF and Document Q&A
-description: Upload PDF documents and ask questions. Answers provide citations to check source text and page numbers. Share project links without sign-in.
+description: Upload PDF documents and ask questions. Answers provide citations to check the source text. Share project links without sign-in.
 updated: 2026-11-07
 translated_from: 2026-11-07
 ---
@@ -17,7 +17,7 @@ You need citations that point to source text for verification.
 2. Open the source panel, select "Add Sources", and select "File Upload" to upload your PDF file.
 3. Wait for the status indicator to show "Ready".
 4. Enter your question in the chat box.
-5. Review the answer and click citation markers to verify source text and page numbers.
+5. Review the answer and click citation markers to verify the source text.
 
 ## Sample Questions
 
@@ -31,7 +31,7 @@ You need citations that point to source text for verification.
 The system grounds answers on document content.
 Each claim displays a citation marker.
 Click the marker to open the source document.
-The viewer highlights the exact text passage and page number.
+The viewer highlights the exact passage; when the parser records a page, the citation shows it too.
 
 ## Limits and Boundaries
 

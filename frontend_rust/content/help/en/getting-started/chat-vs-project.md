@@ -9,7 +9,7 @@ translated_from: 2026-11-07
 |---|---|---|
 | Purpose | Single inquiry, web search | Durable knowledge base, scoped Q&A |
 | Material | Turn attachments, no persistence | Sources and notes persist with indexes |
-| Answer basis | Model knowledge + web sources + turn attachments | Project sources with citations and page numbers |
+| Answer basis | Model knowledge + web sources + turn attachments | Project sources with citations to the original passage |
 | Sharing | No external sharing | Public links with guest Q&A access |
 | Agent access | Not supported | Cloud API with cloud keys and Local MCP |
 | Cost | Per-token metering from wallet | Same; owner pays visitor model usage |

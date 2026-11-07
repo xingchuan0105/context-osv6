@@ -30,7 +30,7 @@ struct HomeCopy {
 
 const HOME_ZH: HomeCopy = HomeCopy {
     seo_title: "Context OS（ContextLM 旗下）— 个人 AI 知识库与文档问答软件",
-    seo_description: "个人知识库软件：导入文档直接提问，答案附带原文出处（PDF 文档附页码）；项目可生成免登录公开链接供访客提问；支持 Cursor、Claude 等 Agent 经 API 与 MCP 接入。",
+    seo_description: "个人知识库软件：导入文档直接提问，答案附带原文段落出处；项目可生成免登录公开链接供访客提问；支持 Cursor、Claude 等 Agent 经 API 与 MCP 接入。",
     h1: "Context OS（ContextLM 旗下）— 个人 AI 知识库与文档问答软件",
     subtitle: "将分散的资料构建为个人知识库：自主提问核对原文，开放公开链接供访客免登录问答，或接入 Cursor、Claude 等外部 Agent。",
     updated: "页面说明更新日期：2026-11-07",

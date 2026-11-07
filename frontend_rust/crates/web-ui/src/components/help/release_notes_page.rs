@@ -18,13 +18,13 @@ pub const RELEASE_NOTES: &[ReleaseEntry] = &[
         group_en: "Positioning & content",
         items_zh: &[
             "全站文案重写：定位收敛为「个人 AI 知识库与文档问答软件」，首页、帮助文档、选型对比与品牌站统一口径",
-            "新增场景页「文档问答与 PDF 提问」（/scenarios/pdf-qa）：单份或多份 PDF 提问、引用回到原文段落与页码、免登录公开链接分享",
+            "新增场景页「文档问答与 PDF 提问」（/scenarios/pdf-qa）：单份或多份 PDF 提问、引用回到原文段落、免登录公开链接分享",
             "选型对比同步 Google 于 2026 年 7 月将 NotebookLM 更名为 Gemini Notebook，并覆盖「国产替代 / 开源替代」两类需求",
             "对比页只保留可核验维度；删去未经核实的数据导出表述，改为「资料保存在项目内、可经 API 读取原文」",
         ],
         items_en: &[
             "Rewrote the public copy end to end: the positioning is now \"personal AI knowledge base and document Q&A software\", consistent across the home page, help docs, comparisons and the brand site",
-            "New scenario page for document Q&A and PDF questions (/scenarios/pdf-qa): ask about one or many PDFs, trace citations to the source passage and page, and share a public link that needs no sign-in",
+            "New scenario page for document Q&A and PDF questions (/scenarios/pdf-qa): ask about one or many PDFs, trace citations back to the source passage, and share a public link that needs no sign-in",
             "The comparison pages now record Google's July 2026 rename of NotebookLM to Gemini Notebook and cover the \"domestic\" and \"open-source\" replacement intents",
             "Comparison pages keep only verifiable dimensions: the unverified data-export claim is replaced by \"sources stay in your project and the API reads the original text\"",
         ],
