@@ -1,30 +1,47 @@
 ---
-title: "Scenario: paper / literature library Q&A"
-description: Collect a batch of papers or literature into a project so you and your visitors can ask directly; answers carry cited evidence, and external agents can query the same base.
-updated: 2026-10-14
-translated_from: 2026-10-14
+title: "Scenario: Paper and Literature AI Q&A"
+description: Collect multiple papers into a project to compare methods and findings. Answers carry citations to source text and page numbers.
+updated: 2026-11-07
+translated_from: 2026-11-07
 ---
 
 ## The scenario
 
-A pile of PDF papers, industry reports, or literature scattered everywhere, and you need: fast answers for yourself, read-only questions for colleagues/readers without registration, and external agents querying the same corpus.
+Researchers handle stacks of PDF papers, industry reports, and literature reviews.
+They need to compare experimental methods, sample sizes, and empirical conclusions across documents.
+They need answers that point to source text and page numbers for verification.
 
-## The approach (mapped to real capabilities)
+## The approach
 
-1. Create a project and upload the PDFs one by one (or attach online versions via `workspace.add_url_source`).
-2. Wait for ingestion to complete (`document_status` → `completed`; this product compiles at ingest — facet compilation is done by the time a source is ready).
-3. Ask yourself: `rag_query` inside the project; answers carry an evidence ledger traceable to specific document chunks.
-4. Share outward: open a project-level share link and visitors can ask without logging in; the owner pays, and the plan tier controls share slots.
-5. For agents: project key + Agent Pack — the same `workspace.*` tools over `/api/v1/mcp`; see [Agent quickstart](/help/api-access/agent-quickstart).
+1. Create a project and enter a project name.
+2. Open the source panel, select "Add Sources", and upload your PDF papers or paste article links.
+3. Wait for the status indicator to show "Ready".
+4. Enter your question to compare findings across papers.
+5. Review the answer and click citations to check original text and page numbers.
+6. Optional: Create a public link to share the project with research peers without account registration.
+
+## Sample questions
+
+- "Compare the dataset choices and evaluation metrics across paper A and paper B."
+- "What different methods do these papers propose for attention computation?"
+- "Extract the benchmark accuracy numbers and runtime latency reported in each paper."
+- "Summarize the research limitations mentioned in all papers."
+
+## Citations and source verification
+
+The system grounds answers on project literature.
+Each empirical claim displays a citation marker.
+Click the marker to open the paper in the reader and inspect the highlighted passage.
+Readers can verify source context and page numbers.
+
+## Fit or not
+
+- **Fits**: Cross-paper comparative research; verification of citations against page numbers; public guest access without accounts.
+- **Does not fit**: Collaborative text writing or manuscript drafting.
 
 ## Try it live
 
 - Official public example library (Ontology teaching / engineering-practice corpus): [open and ask on the spot](https://app.contextlm.top/shared/kb/6a2d1cb1-61a5-48ee-b072-5d71a3ff771f)
-
-## Fit or not
-
-- **Fits**: literature Q&A must land on specific sources; outward read-only Q&A without issuing accounts; agents and humans share one corpus.
-- **Doesn't fit**: fine-grained full-text annotation or collaborative writing flows — that is document tooling's home ground.
 
 ## Related
 

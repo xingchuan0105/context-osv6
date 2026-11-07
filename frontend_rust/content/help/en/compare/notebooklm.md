@@ -1,43 +1,47 @@
 ---
-title: Context OS vs NotebookLM
-description: Fixed-dimension comparison — core object, ingest & Q&A, external sharing, external agents, billing model. NotebookLM is a per-notebook source-study assistant; Context OS is a shareable project knowledge base queryable by external agents.
-updated: 2026-10-14
-translated_from: 2026-10-14
+title: NotebookLM Alternative and Comparison
+description: Compare Context OS with NotebookLM (Gemini Notebook). Review features, guest access without sign-in, official APIs, and where your data lives.
+updated: 2026-11-07
+translated_from: 2026-11-07
 ---
 
-The table only lists verifiable items; competitor capabilities are stated as per Google's current official docs.
+This table lists verifiable items.
+Competitor descriptions reflect official product documentation.
+Google renamed NotebookLM to Gemini Notebook in July 2026.
 
 ## One-line positioning
 
-- **NotebookLM**: a source-study assistant organized around a single notebook (sources, notes, audio overviews).
-- **Context OS**: a per-project searchable knowledge base emphasizing external share Q&A and external agent integration.
+- **NotebookLM (Gemini Notebook)**: A research assistant for single notebooks with sources, notes, and audio summaries.
+- **Context OS**: A project knowledge base with citations, guest links, and official agent protocols.
 
 ## Fixed-dimension comparison
 
-| Dimension | NotebookLM | Context OS |
+| Dimension | NotebookLM (Gemini Notebook) | Context OS |
 | --- | --- | --- |
-| Core object | notebook (sources + notes + generated artifacts) | project: sources, Q&A, shares, keys all hang off the project |
-| Ingest & Q&A | uploads / Google Drive sources; Q&A scoped to the notebook | uploaded files or URLs; answers carry cited evidence |
-| External sharing | public notebooks can be published; visitors must **sign in with a Google account** to view or ask (consumer accounts; Workspace/education restricted) | project-level share links: guests ask without login, the owner pays, plan tier controls share slots |
-| External agents | no public API / MCP (third-party libraries are cookie-reversed, unofficial) | dual track: Cloud API (project key + `/api/v1/mcp`) and local MCP |
-| Billing model | free + subscription add-ons (inside Google ecosystem) | plan (share slots) and wallet (platform model usage) are separate |
+| Core object | Notebook (sources, notes, audio artifacts) | Project (sources, chat, share links, keys) |
+| Ingest and Q&A | Files and Google Drive sources; Q&A inside notebook | Files and web links; answers carry citations to source text |
+| External sharing | Public notebooks require visitors to sign in with a Google account | Public links allow guest questions without an account; owner pays |
+| Agent integration | No official API; third-party packages use reverse engineering | Cloud API with standard MCP endpoint and Local MCP track |
+| Where data lives | Stored inside the Google account | Sources stay in your project and the API reads the original text; Local MCP keeps content on your machine |
+| Billing model | Subscription tiers inside Google ecosystem | Plan tier controls share slots; wallet balances cover model usage |
 
-## Where Context OS fits
+## Where Context OS fits as an alternative
 
-- A public knowledge base guests can query **without signing in** — NotebookLM's shared notebooks still require visitors to sign in with Google.
-- Agents need an **officially supported protocol surface** (standard MCP / JSON-RPC), not reversed cookie sessions.
-- One project boundary and quota semantics serve both internal members and external visitors.
+- Public knowledge bases where visitors ask questions without an account. NotebookLM requires a Google login.
+- Integration with external agents via official protocol standards (MCP and JSON-RPC).
+- On-device content privacy using the Local MCP track.
+- Export of source materials.
 
-## Where NotebookLM fits better
+## Where NotebookLM fits
 
-- Study scenarios: notes, summaries, audio overviews around a handful of sources, with no external sharing.
-- Everything already lives inside the Google ecosystem (Drive sources, unified accounts).
+- Individual research that needs audio summary generation.
+- Workflows that stay inside Google Drive and Google Workspace accounts.
 
 ## Try it live
 
-- Official public example library (Ontology teaching / engineering-practice corpus): [open and ask on the spot](https://app.contextlm.top/shared/kb/6a2d1cb1-61a5-48ee-b072-5d71a3ff771f)
-- Wire it up yourself: [Agent quickstart](/help/api-access/agent-quickstart)
+- Public demo project: [open and ask on the spot](https://app.contextlm.top/shared/kb/6a2d1cb1-61a5-48ee-b072-5d71a3ff771f)
+- Connect external agents: [Agent quickstart](/help/api-access/agent-quickstart)
 
 ## Related
 
-- [Category-level comparison](/help/compare) · [Compare index](/compare) · [Pricing](/pricing)
+- [Category comparison](/help/compare) · [Compare index](/compare) · [Pricing](/pricing)

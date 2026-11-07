@@ -663,6 +663,17 @@ pub const DOCS: &[DocEntry] = &[
         en: en!("scenarios/agent-kb"),
     },
     DocEntry {
+        id: "scenarios-pdf-qa",
+        section: DocSection::Reference,
+        path: "/scenarios/pdf-qa",
+        nav_order: 24,
+        related: &["scenarios-index", "scenarios-paper-library", "scenarios-public-kb-qa"],
+        kind: DocKind::Article,
+        title_key: "",
+        zh: zh!("scenarios/pdf-qa"),
+        en: en!("scenarios/pdf-qa"),
+    },
+    DocEntry {
         id: "release-notes",
         section: DocSection::Reference,
         path: "/help/release-notes",
@@ -1187,10 +1198,22 @@ mod tests {
     }
 
     fn tool_tokens(src: &str) -> Vec<String> {
-        src.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.'))
-            .filter(|t| t.starts_with("workspace.") || t.starts_with("account."))
-            .map(|t| t.trim_end_matches('.').to_string())
-            .collect()
+        // 只认 `workspace.<name>` / `account.<name>` 形状；句末的 "account." 是普通英文词，
+        // 不能当成工具名，否则任何以 account 结尾的句子都会误报。
+        let mut out = Vec::new();
+        for raw in src.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.')) {
+            let token = raw.trim_end_matches('.');
+            let Some((namespace, name)) = token.split_once('.') else {
+                continue;
+            };
+            if !matches!(namespace, "workspace" | "account") || name.is_empty() {
+                continue;
+            }
+            if name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+                out.push(token.to_string());
+            }
+        }
+        out
     }
 
     #[test]

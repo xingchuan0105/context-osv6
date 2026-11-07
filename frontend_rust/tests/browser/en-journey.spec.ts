@@ -23,7 +23,7 @@ test.describe('英文公共站（E4.4）', () => {
 
     await expect(page.getByTestId('home-page')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
-      'searchable, shareable personal AI knowledge base',
+      'searchable, shareable personal knowledge base software',
     );
     // 与 zh 同一改版：段落标题改为「What it does / Why it's different」。
     await expect(page.getByTestId('home-page')).toContainText('What it does');

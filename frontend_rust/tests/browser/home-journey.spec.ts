@@ -24,10 +24,10 @@ test.describe('首页产品根（E4.3）', () => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
     await expect(page.getByTestId('home-page')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('可检索、可分享的个人 AI 知识库');
-    await expect(page.getByTestId('home-page')).toContainText('文档入库与问答');
-    // 首页 2026-10-15 改版把 SEO 段落收进首屏「差异化定位」一行。
-    await expect(page.getByTestId('home-page')).toContainText('差异化定位');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('个人 AI 知识库与文档问答软件');
+    await expect(page.getByTestId('home-page')).toContainText('文档入库与资料问答');
+    // 2026-11 文案重构：首屏定位改为「个人 AI 知识库与文档问答软件」，差异化段落更名。
+    await expect(page.getByTestId('home-page')).toContainText('差异化特点');
     await expect(
       page.getByTestId('home-page').getByRole('link', { name: '进入应用' }),
     ).toHaveAttribute('href', '/chat');

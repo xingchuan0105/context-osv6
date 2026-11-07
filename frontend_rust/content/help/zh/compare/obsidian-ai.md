@@ -1,43 +1,43 @@
 ---
-title: Context OS 与 Obsidian + AI 插件
-description: 按固定维度对照：核心对象、入库问答、对外分享、外接 Agent、计费模型。Obsidian 是本地 Markdown 库加社区 AI 插件，Context OS 是可直接对外分享问答、官方双轨 Agent 接入的项目知识库。
-updated: 2026-10-14
+title: Context OS 与 Obsidian AI 插件对比
+description: 对比 Context OS 与 Obsidian 社区 AI 插件：核心对象、资料问答、对外分享、Agent 接口与数据归属，为个人知识库选型提供参考。
+updated: 2026-11-07
 ---
 
-下表只写可核验项；插件能力以各社区插件当前文档为准。
+下表列出可核验项目；插件功能依据各开源社区插件公开文档。
 
 ## 一句话定位
 
-- **Obsidian + AI 插件**：本地 Markdown 库，AI 能力来自社区插件（如 Copilot for Obsidian、Smart Connections）。
-- **Context OS**：以「项目」为单位的可检索知识库，云端可分享、本机可运行，Agent 接入为官方能力。
+- **Obsidian + AI 插件**：本地 Markdown 笔记库，通过第三方社区插件（如 Copilot、Smart Connections）补充 AI 功能。
+- **Context OS**：以「项目」为单元的个人知识库，支持带引用的资料问答、免登录分享与官方双轨 Agent 接口。
 
 ## 固定维度对照
 
 | 维度 | Obsidian + AI 插件 | Context OS |
 | --- | --- | --- |
-| 核心对象 | 本地 Markdown 文件与双链 | 项目：资料、问答、分享、密钥挂在项目上 |
-| 入库与问答 | 插件内 Vault QA（embedding 检索）或文件检索 | 上传文件或 URL 成资料源；回答带出处证据（Jev 编译式检索，见[检索范式对比](/compare/retrieval-paradigms)） |
-| 对外分享 | 官方 Publish（付费静态发布）或手工导出；无内置访客问答面 | 库级分享链接：访客免登录问答，费用由所有者承担 |
-| 外接 Agent | 社区插件级 MCP（如 vault MCP server）；无一等官方面 | 云端 API（项目密钥 + `/api/v1/mcp`）与本地 MCP（`context-os-mcp` stdio）官方双轨 |
-| 计费模型 | 插件自带 LLM 密钥自费；Publish 订阅另计 | 套餐（分享名额）与钱包（平台模型用量）分离 |
-| 数据归属 | 本机文件（用户全权） | 云端项目，或本机实例经本地 MCP（内容不出本机） |
+| 核心对象 | 本地 Markdown 文件与双向链接 | 项目：资料、问答、分享设置与密钥挂载在项目内 |
+| 资料问答 | 插件内向量检索或纯文本搜索 | 上传文件或网页链接；回答附带原文段落证据与页码 |
+| 对外分享 | 官方 Publish 静态发布或手动导出；缺少内置访客问答 | 生成公开链接：访客免登录提问，费用由所有者承担 |
+| 接口与 Agent | 依赖社区插件封装的本地服务；缺少官方统一协议 | 提供官方云端 API（标准 MCP）与本地 MCP 双轨支持 |
+| 计费模型 | 插件调用个人模型 API 密钥；Publish 订阅另行收费 | 套餐管理分享名额，钱包管理模型调用额度 |
+| 数据归属 | 本地文件，由用户自主掌控 | 云端项目，或本地实例通过本地 MCP（内容留存本机） |
 
-## Context OS 的适用点
+## 选型与适用场景
 
-- 需要把知识库变成**任何人点开就能问**的公开面——Obsidian Publish 发布的是静态内容，没有访客问答。
-- Agent 接入要**官方维护的协议面**而非社区插件拼图。
-- 既要本地内容不外流（本地 MCP），又要云端可分享（云端 API）的双轨。
+- **免登录公开问答**：建立面向外部读者的知识库，访客无需注册即可在线提问。
+- **官方标准 Agent 接口**：Cursor、Claude Code 通过官方标准协议调用知识库，脱离第三方插件拼装。
+- **双轨数据管理**：敏感资料通过本地 MCP 留存设备，公开项目通过云端 API 分享。
 
-## 什么时候 Obsidian 更合适
+## 适用 Obsidian 的情况
 
-- 一切以本机 Markdown 为准、要自己掌控每个字节。
-- 笔记写作与双链网络是主场景，插件生态可自由拼装。
-- 不需要对外问答面与托管检索。
+- 资料形式全部为本地 Markdown 文本，需要底层文件自主掌控。
+- 核心工作为双链笔记撰写与网状知识整理，自由组合社区插件。
+- 无需向外部读者提供公开问答通道或托管检索服务。
 
 ## 现场试试
 
 - 官方公开示例库（Ontology 教学/工程实践语料）：[打开并现场提问](https://app.contextlm.top/shared/kb/6a2d1cb1-61a5-48ee-b072-5d71a3ff771f)
-- 自己接入跑通：[Agent 快速接入](/help/api-access/agent-quickstart)
+- 接入外部 Agent：[Agent 快速接入](/help/api-access/agent-quickstart)
 
 ## 相关
 

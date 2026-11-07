@@ -43,7 +43,20 @@ test.describe('公开帮助页（E4.1）', () => {
     await expect(
       page.getByTestId('help-doc-body').locator('table').first(),
     ).toBeVisible();
-    await expect(page.getByTestId('help-doc-body')).toContainText('访客问答由所有者付费');
+    await expect(page.getByTestId('help-doc-body')).toContainText('费用由所有者承担');
+  });
+
+  test('新增 PDF 场景页可访问且带中英镜像', async ({ page }) => {
+    const errors = collectPageErrors(page);
+    await page.goto('/scenarios/pdf-qa', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('文档问答');
+    await expect(page.getByTestId('help-doc-body')).toContainText('100 MiB');
+    const canonical = page.locator('link[rel="canonical"]');
+    await expect(canonical).toHaveAttribute('href', '/scenarios/pdf-qa');
+
+    await page.goto('/en/scenarios/pdf-qa', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Chat with PDF');
+    expect(errors).toEqual([]);
 
     expect(errors).toEqual([]);
   });

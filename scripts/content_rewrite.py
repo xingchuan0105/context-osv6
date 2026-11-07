@@ -753,9 +753,11 @@ def cmd_export(args: argparse.Namespace) -> int:
         write(out / "00-BRIEF.md", read(BRIEF_SRC))
     else:
         print(f"  ! brief missing at {BRIEF_SRC}", file=sys.stderr)
-    if NEW_PAGES_SRC.exists():
+    # 新页建成后就不再放提纲：它已经作为普通文档进入 DOCS，再导出会覆盖成品。
+    new_page = CONTENT / "zh/scenarios/pdf-qa.md"
+    if NEW_PAGES_SRC.exists() and not new_page.exists():
         write(out / "10-pages" / "093-NEW-scenarios-pdf-qa.md", read(NEW_PAGES_SRC))
-    else:
+    elif not new_page.exists():
         print(f"  ! new-page outline missing at {NEW_PAGES_SRC}", file=sys.stderr)
     write(out / "README.md", README_TEMPLATE)
     write(out / "01-manifest.json", json.dumps(
