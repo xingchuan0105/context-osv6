@@ -281,7 +281,7 @@ impl WalletStorePort for PgWalletStoreAdapter {
         rows.iter().map(ledger_from_row).collect()
     }
 
-    async fn sum_usage_debit_fen_since(
+    async fn sum_share_budget_debit_fen_since(
         &self,
         user_id: Uuid,
         since: chrono::DateTime<chrono::Utc>,
@@ -294,7 +294,8 @@ impl WalletStorePort for PgWalletStoreAdapter {
              WHERE user_id = $1 \
                AND kind = $2 \
                AND amount_fen < 0 \
-               AND created_at >= $3",
+               AND created_at >= $3 \
+               AND coalesce(metadata->>'feature', '') <> 'jev'",
         )
         .bind(user_id)
         .bind(app_core::WALLET_KIND_USAGE_DEBIT)

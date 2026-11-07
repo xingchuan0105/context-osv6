@@ -145,6 +145,7 @@ impl PgUsageObserver {
         completion_tokens: u32,
         cached_tokens: u32,
         usage_kind: &str,
+        feature: &str,
         request_id: Option<String>,
     ) {
         if !self.billable {
@@ -170,6 +171,7 @@ impl PgUsageObserver {
             completion_tokens,
             cached_tokens,
             usage_kind: usage_kind.to_string(),
+            feature: feature.to_string(),
             event_id,
             request_id,
         };
@@ -244,6 +246,7 @@ impl PgUsageObserver {
                     record.completion_tokens,
                     record.cached_tokens,
                     "chat",
+                    Self::map_feature(&record.feature).as_str(),
                     record.request_id.clone(),
                 )
                 .await;
@@ -308,6 +311,7 @@ impl PgUsageObserver {
                     0,
                     0,
                     usage_kind,
+                    Self::map_feature(&record.feature).as_str(),
                     None,
                 )
                 .await;

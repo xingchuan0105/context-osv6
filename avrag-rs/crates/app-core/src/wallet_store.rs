@@ -33,9 +33,14 @@ pub trait WalletStorePort: Send + Sync {
         limit: i64,
     ) -> Result<Vec<WalletLedgerEntry>, AppError>;
 
-    /// Sum of absolute fen for `usage_debit` rows since `since` (owner daily budget).
+    /// Sum of absolute fen for `usage_debit` rows since `since`, **excluding
+    /// indexing work** (`feature = jev`: facet compile, route, judge).
+    ///
+    /// This feeds the share owner daily fuse. Indexing is background cost the
+    /// owner pays once per import; counting it would let a library import block
+    /// guest questions for a full day even when no visitor asked anything.
     /// Default falls back to scanning recent ledger rows.
-    async fn sum_usage_debit_fen_since(
+    async fn sum_share_budget_debit_fen_since(
         &self,
         user_id: Uuid,
         since: DateTime<Utc>,
@@ -44,9 +49,18 @@ pub trait WalletStorePort: Send + Sync {
         Ok(entries
             .iter()
             .filter(|e| {
-                e.created_at >= since && e.kind == WALLET_KIND_USAGE_DEBIT && e.amount_fen < 0
+                e.created_at >= since
+                    && e.kind == WALLET_KIND_USAGE_DEBIT
+                    && e.amount_fen < 0
+                    && !is_indexing_spend(&e.metadata)
             })
             .map(|e| -e.amount_fen)
             .sum())
     }
+}
+
+
+/// Whether a ledger row is indexing-class work, which the share fuse ignores.
+pub fn is_indexing_spend(metadata: &serde_json::Value) -> bool {
+    metadata.get("feature").and_then(|v| v.as_str()) == Some("jev")
 }

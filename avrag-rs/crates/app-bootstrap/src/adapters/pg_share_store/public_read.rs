@@ -201,7 +201,7 @@
         let row = sqlx::query(
             r#"
             select
-              coalesce(n.owner_id, st.owner_user_id, st.created_by) as owner_user_id,
+              coalesce(n.owner_user_id, st.owner_user_id, st.created_by) as owner_user_id,
               st.workspace_id,
               st.access_level as token_access_level,
               coalesce(n.access_level, 'private') as workspace_visibility,

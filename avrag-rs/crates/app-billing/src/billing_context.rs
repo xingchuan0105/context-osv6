@@ -239,7 +239,9 @@ impl BillingContext {
     ///
     /// `SHARE_OWNER_DAILY_BUDGET_FEN` — default 5000 (¥50). Set `0` to disable.
     /// Sums wallet `usage_debit` fen in the last 24h (SQL aggregate; not ledger page sample).
-    /// Note: includes private platform spend for the same owner (strict fuse).
+    /// Indexing-class spend (`feature = jev`) is excluded: an import must not
+    /// close guest Q&A for a day. Answer and embedding spend still count, so a
+    /// private chat habit also draws from the same fuse.
     pub async fn ensure_share_owner_daily_budget(
         &self,
         auth: &AuthContext,
@@ -260,7 +262,7 @@ impl BillingContext {
         }
         let cutoff = chrono::Utc::now() - chrono::Duration::hours(24);
         let spent_fen = wallet
-            .sum_usage_debit_fen_since(owner, cutoff)
+            .sum_share_budget_debit_fen_since(owner, cutoff)
             .await
             .map_err(|e| {
                 AppError::internal(format!("share daily budget ledger read failed: {e}"))
@@ -451,11 +453,16 @@ mod hold_pricing_tests {
 
     struct StubWallet {
         holds: Mutex<Vec<i64>>,
+        ledger: Mutex<Vec<WalletLedgerEntry>>,
     }
 
     impl StubWallet {
         fn new() -> Self {
-            Self { holds: Mutex::new(Vec::new()) }
+            Self { holds: Mutex::new(Vec::new()), ledger: Mutex::new(Vec::new()) }
+        }
+
+        fn with_ledger(rows: Vec<WalletLedgerEntry>) -> Self {
+            Self { holds: Mutex::new(Vec::new()), ledger: Mutex::new(rows) }
         }
     }
 
@@ -498,8 +505,40 @@ mod hold_pricing_tests {
             _user_id: Uuid,
             _limit: i64,
         ) -> Result<Vec<WalletLedgerEntry>, AppError> {
-            Ok(Vec::new())
+            Ok(self.ledger.lock().unwrap().clone())
         }
+    }
+
+    fn debit_row(owner: Uuid, fen: i64, feature: &str, minutes_ago: i64) -> WalletLedgerEntry {
+        WalletLedgerEntry {
+            id: Uuid::new_v4(),
+            user_id: owner,
+            kind: app_core::WALLET_KIND_USAGE_DEBIT.to_string(),
+            amount_fen: -fen,
+            balance_after_fen: 0,
+            idempotency_key: Uuid::new_v4().to_string(),
+            metadata: serde_json::json!({ "feature": feature }),
+            created_at: chrono::Utc::now() - chrono::Duration::minutes(minutes_ago),
+        }
+    }
+
+    /// A library import is `jev` spend; it must not close guest Q&A for a day.
+    /// Answer spend (`llm`) still counts, and anything older than the window
+    /// falls out.
+    #[tokio::test(flavor = "current_thread")]
+    async fn share_budget_fuse_ignores_indexing_spend() {
+        let owner = Uuid::new_v4();
+        let wallet = StubWallet::with_ledger(vec![
+            debit_row(owner, 4_000, "jev", 10),
+            debit_row(owner, 300, "llm", 20),
+            debit_row(owner, 900, "llm", 60 * 30),
+        ]);
+        let since = chrono::Utc::now() - chrono::Duration::hours(24);
+        let spent = wallet
+            .sum_share_budget_debit_fen_since(owner, since)
+            .await
+            .unwrap();
+        assert_eq!(spent, 300);
     }
 
     fn auth() -> contracts::auth_runtime::AuthContext {

@@ -195,6 +195,10 @@ pub struct UsageDebitInput {
     pub completion_tokens: u32,
     pub cached_tokens: u32,
     pub usage_kind: String,
+    /// Billable bucket (`llm` = answers/embeddings, `jev` = indexing work:
+    /// facet compile, route, judge). The share daily fuse excludes `jev` so a
+    /// library import does not block guest questions for 24h.
+    pub feature: String,
     /// Stable event identity for the ledger idempotency key.
     pub event_id: Uuid,
     /// Optional request correlation for metadata only.
@@ -244,6 +248,7 @@ pub async fn debit_platform_usage(
             "completion_tokens": input.completion_tokens,
             "cached_tokens": input.cached_tokens,
             "usage_kind": input.usage_kind,
+            "feature": input.feature,
             "list_fen": list_fen,
             "list_price_multiplier": crate::wallet_pricing::LIST_PRICE_MULTIPLIER,
             "request_id": input.request_id,
@@ -621,6 +626,7 @@ mod tests {
                 completion_tokens: 0,
                 cached_tokens: 0,
                 usage_kind: "chat".into(),
+            feature: "llm".into(),
                 event_id,
                 request_id: Some("req-a".into()),
             },
@@ -656,6 +662,7 @@ mod tests {
             completion_tokens: 0,
             cached_tokens: 0,
             usage_kind: "chat".into(),
+            feature: "llm".into(),
             event_id,
             request_id: None,
         };
@@ -734,6 +741,7 @@ mod tests {
                 completion_tokens: 0,
                 cached_tokens: 0,
                 usage_kind: "chat".into(),
+            feature: "llm".into(),
                 event_id: Uuid::new_v4(),
                 request_id: None,
             },
@@ -763,6 +771,7 @@ mod tests {
                 completion_tokens: 0,
                 cached_tokens: 0,
                 usage_kind: "chat".into(),
+            feature: "llm".into(),
                 event_id: Uuid::new_v4(),
                 request_id: None,
             },
