@@ -40,7 +40,7 @@ updated: 2026-11-07
 
 ## 现场试试
 
-- 官方公开示例库（Ontology 教学/工程实践语料）：[打开并现场提问](https://app.contextlm.top/shared/kb/6a2d1cb1-61a5-48ee-b072-5d71a3ff771f)
+- 企业 AI 论文库（5 篇开放获取论文与研究稿）：[打开并现场提问](https://app.contextlm.top/shared/kb/f691dab9-3159-4551-b3d8-0a0f96ae7ef9)
 
 ## 相关
 

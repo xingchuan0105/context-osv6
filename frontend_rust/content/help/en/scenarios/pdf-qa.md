@@ -40,6 +40,10 @@ The viewer highlights the exact text passage and page number.
 - Complex tables or low-resolution scans can reduce parse accuracy.
 - Retrieval results depend on active sources inside the project.
 
+## Try it live
+
+- Enterprise AI industry report library (7 survey and consulting reports): [open and ask on the spot](https://app.contextlm.top/shared/kb/c405ff03-9690-4f6f-8eb8-7d15a7f05b67)
+
 ## Next Steps
 
 - Compare multiple academic papers: [Paper library scenario](/scenarios/paper-library)

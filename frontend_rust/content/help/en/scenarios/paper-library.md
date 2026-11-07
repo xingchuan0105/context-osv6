@@ -41,7 +41,7 @@ Readers can verify source context and page numbers.
 
 ## Try it live
 
-- Official public example library (Ontology teaching / engineering-practice corpus): [open and ask on the spot](https://app.contextlm.top/shared/kb/6a2d1cb1-61a5-48ee-b072-5d71a3ff771f)
+- Enterprise AI paper library (5 open-access papers and working papers): [open and ask on the spot](https://app.contextlm.top/shared/kb/f691dab9-3159-4551-b3d8-0a0f96ae7ef9)
 
 ## Related
 
