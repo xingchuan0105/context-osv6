@@ -101,6 +101,18 @@ impl DocEntry {
         self.path.rsplit('/').next().unwrap_or(self.id).to_string()
     }
 
+    /// `<title>` 口径：导航标题要短（左导航、面包屑、卡片），搜索结果标题要带实体词。
+    /// 两个口径分开维护，别让左导航去背 SEO 的债。只有聚合索引页需要长标题。
+    pub fn seo_title(&'static self, locale: UiLocale) -> String {
+        let key = match self.id {
+            "compare-index" => "docsHelp.compareIndexSeo",
+            "scenarios-index" => "docsHelp.scenariosIndexSeo",
+            "integrations-index" => "docsHelp.integrationsIndexSeo",
+            _ => return self.nav_title(locale),
+        };
+        crate::i18n::lookup(locale, key)
+    }
+
     /// locale 下的落地路径：en 一律 `/en` 前缀（无译文走缺译提示的回退页）。
     pub fn locale_path(&self, locale: UiLocale) -> String {
         match locale {

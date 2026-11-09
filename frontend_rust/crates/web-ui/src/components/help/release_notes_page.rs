@@ -13,6 +13,19 @@ pub struct ReleaseEntry {
 
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
+        date: "2026-11-10",
+        group_zh: "搜索收录",
+        group_en: "Search visibility",
+        items_zh: &[
+            "聚合索引页（/compare、/scenarios、/integrations）的浏览器标题改用带实体词的长标题，左导航与卡片仍用短标题——此前这三页的标题只有「对比」「场景方案」两个字",
+            "定价页加载中/失败文案改为仅在真发生时才输出，服务端 HTML 不再常驻「套餐方案加载失败」字样",
+        ],
+        items_en: &[
+            "The collection index pages (/compare, /scenarios, /integrations) now use entity-rich titles in the browser tab title bar while navigation and cards keep the short labels — these three pages used to ship a two-character title",
+            "The pricing page's loading and failure copy is emitted only when it actually happens, so the server-rendered HTML no longer always carries \"plans could not be loaded\"",
+        ],
+    },
+    ReleaseEntry {
         date: "2026-11-08",
         group_zh: "分享与计费",
         group_en: "Sharing & billing",
@@ -490,7 +503,6 @@ pub fn ReleaseNotesBody(locale: UiLocale) -> impl IntoView {
     let t = move |key: &'static str| crate::i18n::lookup(locale, key);
     let is_en = locale == UiLocale::En;
     view! {
-        <leptos_meta::Title text=move || t("pageTitle.releaseNotes")/>
         <article class="help-doc release-notes" data-testid="release-notes-page">
             <header class="help-doc-head">
                 <h1>{t("releaseNotes.title")}</h1>

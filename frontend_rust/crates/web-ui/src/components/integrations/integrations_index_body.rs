@@ -23,7 +23,6 @@ pub fn IntegrationsIndexBody(locale: UiLocale) -> impl IntoView {
         .collect();
 
     view! {
-        <leptos_meta::Title text=move || t("docsHelp.integrationsIndex")/>
         <article class="help-doc integrations-index" data-testid="integrations-page">
             <header class="help-doc-head">
                 <h1>{t("docsHelp.integrationsIndex")}</h1>

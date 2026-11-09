@@ -33,7 +33,7 @@ pub fn HelpDocPage(locale: UiLocale) -> impl IntoView {
                 seo: Some(DocSeo::new(
                     entry,
                     wanted,
-                    entry.nav_title(wanted),
+                    entry.seo_title(wanted),
                     page_lede(entry, wanted),
                 )),
             });

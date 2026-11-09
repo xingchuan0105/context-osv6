@@ -85,9 +85,11 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                         </CosButton>
                     </div>
                     <p class="settings-error" role="status" hidden=move || !plans_failed.get() data-testid="plans-fallback">
-                        {move || t("pricing.catalogFailed")}
+                        // 只在真失败时出文字：SSR 首帧没有套餐数据，常驻的错误文案会被
+                        // 抓取器读成「这个页面加载失败」，比不放更强。
+                        {move || plans_failed.get().then(|| t("pricing.catalogFailed"))}
                     </p>
-                    <p role="status" hidden=move || !catalog_loading.get()>{move || t("common.loading")}</p>
+                    <p role="status" hidden=move || !catalog_loading.get()>{move || catalog_loading.get().then(|| t("common.loading"))}</p>
                     <Show when=move || plans_failed.get()>
                         <CosButton size=CosButtonSize::Sm test_id="pricing-retry" loading=move || catalog_loading.get() on_click=Callback::new(move |_| refresh.update(|n| *n += 1))>{move || t("common.retry")}</CosButton>
                     </Show>

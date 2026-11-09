@@ -29,7 +29,6 @@ pub fn CollectionIndexBody(locale: UiLocale, entry: &'static DocEntry) -> impl I
     };
 
     view! {
-        <leptos_meta::Title text=title.clone()/>
         <article class="help-doc collection-index" data-testid="collection-index-page">
             <header class="help-doc-head">
                 <h1>{title}</h1>
