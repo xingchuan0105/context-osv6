@@ -22,11 +22,16 @@ test.describe('英文公共站（E4.4）', () => {
     await page.goto('/en', { waitUntil: 'domcontentloaded' });
 
     await expect(page.getByTestId('home-page')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(
-      'searchable, shareable personal knowledge base software',
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Return answers');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('to the source');
+    await expect(page.getByTestId('home-page')).toContainText(
+      'Personal AI knowledge base and document Q&A software',
     );
-    // 与 zh 同一改版：段落标题改为「What it does / Why it's different」。
-    await expect(page.getByTestId('home-page')).toContainText('What it does');
+    await expect(page.getByTestId('home-capabilities')).toContainText('Three ways');
+    await expect(page.getByTestId('home-primary-cta')).toHaveAttribute(
+      'href',
+      '/register?next=/chat',
+    );
     await expect(page.getByRole('link', { name: 'Open the app' })).toHaveAttribute('href', '/chat');
 
     const canonical = page.locator('link[rel="canonical"]');

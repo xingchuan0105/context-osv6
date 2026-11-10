@@ -14,6 +14,17 @@ pub struct ReleaseEntry {
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
         date: "2026-11-10",
+        group_zh: "产品站首页",
+        group_en: "Product homepage",
+        items_zh: &[
+            "首页改版为 Evidence Studio 校样编排：首屏突出免费注册与公开示例，新增证据链、285 篇公开语料、使用方式、双轨接入与资源目录，并优化手机阅读、按钮触控尺寸和键盘焦点",
+        ],
+        items_en: &[
+            "The homepage now uses the Evidence Studio proof-sheet layout: sign-up and the public demo lead the hero, followed by the evidence chain, the 285-source public corpus, usage paths, dual-track integrations, and a resource index; mobile reading, button touch targets, and keyboard focus are improved",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-11-10",
         group_zh: "搜索收录",
         group_en: "Search visibility",
         items_zh: &[
