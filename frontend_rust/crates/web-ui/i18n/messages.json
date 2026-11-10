@@ -7616,8 +7616,8 @@
     "en": "Comparisons: Notion AI, NotebookLM, Obsidian, Tencent ima, and compiled retrieval paradigms"
   },
   "docsHelp.compareSub": {
-    "zh": "按固定维度核验 Context OS 与常见方案、检索范式的差异，只写可核验项。",
-    "en": "Fixed-dimension, verifiable comparisons of Context OS against common alternatives and retrieval paradigms."
+    "zh": "按固定维度核验 Context OS 与 Notion AI、NotebookLM（Gemini Notebook）、腾讯 ima、Obsidian AI 插件的差异：资料归属、对外分享、Agent 接口与计费，只写可核验项。",
+    "en": "How Context OS compares with Notion AI, NotebookLM, Tencent ima and Obsidian AI plugins: source ownership, sharing, agent access and billing, verifiable only."
   },
   "docsHelp.scenariosIndex": {
     "zh": "场景方案",
@@ -7628,8 +7628,8 @@
     "en": "Scenarios: paper-library Q&A, public knowledge bases, agent knowledge bases, and PDF Q&A"
   },
   "docsHelp.scenariosSub": {
-    "zh": "按资料形态 × 使用者 × 动作穷举的场景方案，每页挂可现场问答的公开示例库。",
-    "en": "Scenario playbooks across content shapes, audiences, and actions — each backed by a live public demo workspace."
+    "zh": "按资料形态 × 使用者 × 动作拆开的场景方案：论文库问答、公开知识库问答、Agent 可检索知识库、PDF 问答，每页挂可现场提问的公开示例库。",
+    "en": "Scenario playbooks by content shape, audience and action: paper-library Q&A, public knowledge base Q&A, agent-facing knowledge bases and PDF Q&A, each with a live askable demo."
   },
   "docsHelp.integrationsIndex": {
     "zh": "客户端集成",
@@ -7640,8 +7640,8 @@
     "en": "Client integrations: Cursor, Claude Code, Windsurf, Cline, Trae, and more MCP clients"
   },
   "docsHelp.integrationsSub": {
-    "zh": "把项目知识库接进 Cursor、Claude 与任意 MCP 客户端。",
-    "en": "Connect a project to Cursor, Claude, or any MCP client."
+    "zh": "把项目知识库接进 Cursor、Claude Code、Windsurf、Cline、Trae 等 13 种客户端：云端项目走远程 MCP，本地内容走 context-os-mcp stdio。",
+    "en": "Connect a project knowledge base to Cursor, Claude Code, Windsurf, Cline, Trae and more: remote MCP for cloud projects, context-os-mcp over stdio for local content."
   },
   "docsHelp.apiAccessLink": {
     "zh": "先创建云端密钥 →",
