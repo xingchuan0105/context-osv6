@@ -749,8 +749,11 @@ exchanged=1
 [[ -L "$live" && "$(readlink "$live")" == "$release" ]] || die "live is not the new release symlink"
 [[ -e "$next" ]] || die "exchange lost the previous live entry"
 
+# Cloudflare Origin CA leaf/chain is public but absent from the system trust
+# store; trust it explicitly for the loopback origin check only.
 origin() {
-  curl -fsS --noproxy '*' --retry 3 --retry-delay 1 --retry-all-errors --max-time 20 \
+  curl -fsS --noproxy '*' --cacert /etc/nginx/ssl/contextlm.top.pem \
+    --retry 3 --retry-delay 1 --retry-all-errors --max-time 20 \
     --resolve app.contextlm.top:443:127.0.0.1 "https://app.contextlm.top$1"
 }
 
