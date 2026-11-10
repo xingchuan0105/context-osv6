@@ -68,6 +68,9 @@ test.describe('首页产品根（E4.3）', () => {
     for (const width of [320, 375]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('/', { waitUntil: 'domcontentloaded' });
+      // 图片与 @import 字体/样式加载完成前，SSR 首帧可能短暂出现自然宽度。
+      // 等最终布局稳定后再测溢出，不断言与截图同步方式保持不变。
+      await page.waitForLoadState('load');
 
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),

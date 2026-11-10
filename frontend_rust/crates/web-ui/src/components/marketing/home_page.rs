@@ -47,6 +47,7 @@ struct HomeCopy {
     agent_reference: &'static str,
     agent_reference_href: &'static str,
     directory_title: &'static str,
+    directory_lead: &'static str,
     directory_links: &'static [(&'static str, &'static str, &'static str)],
     closing_title: &'static str,
     closing_body: &'static str,
@@ -134,9 +135,10 @@ const HOME_ZH: HomeCopy = HomeCopy {
             guide_href: "/integrations/mcp",
         },
     ],
-    agent_reference: "完整 Agent API 参考：工具目录、鉴权与错误码",
+    agent_reference: "完整 Agent API 参考",
     agent_reference_href: "/help/api-access/agents",
-    directory_title: "继续查阅",
+    directory_title: "看见真实用法，再决定下一步",
+    directory_lead: "公开示例、场景方案与选型文档，都指向可以现场核对的内容。",
     directory_links: &[
         (
             "场景方案",
@@ -258,9 +260,10 @@ const HOME_EN: HomeCopy = HomeCopy {
             guide_href: "/en/integrations/mcp",
         },
     ],
-    agent_reference: "Full Agent API reference: tools, authentication, and errors",
+    agent_reference: "Full Agent API reference",
     agent_reference_href: "/en/help/api-access/agents",
-    directory_title: "Keep reading",
+    directory_title: "See how it works before choosing a next step",
+    directory_lead: "Public demos, scenario guides, comparisons, and documentation all lead to something you can verify.",
     directory_links: &[
         (
             "Scenarios",
@@ -465,7 +468,10 @@ pub fn ProductHomePage(locale: &'static str) -> impl IntoView {
 
             <section class="home-section home-directory" data-testid="home-live" aria-labelledby="home-directory-title">
                 <div class="home-container">
-                    <h2 id="home-directory-title">{t.directory_title}</h2>
+                    <div class="home-section-intro">
+                        <h2 id="home-directory-title">{t.directory_title}</h2>
+                        <p>{t.directory_lead}</p>
+                    </div>
                     <ol class="home-directory-list">
                         {t.directory_links.iter().enumerate().map(|(index, (label, href, description))| view! {
                             <li>
