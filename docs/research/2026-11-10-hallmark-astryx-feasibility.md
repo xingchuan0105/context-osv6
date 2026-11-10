@@ -4,6 +4,8 @@
 **范围**：仅上游一手资料与本地仓库只读核对；未安装依赖、未运行构建、未执行 Hallmark audit、未修改产品代码。
 **结论性质标记**：**事实**表示官方文档、源码或发布物直接支持；**实测**表示本次对发布物的只读测量；**推断**表示基于这些证据作出的架构判断或建议，不代表上游承诺。
 
+**后续实测**：Astryx 0.7.11 隔离试点已完成，结论为不生产采用；相对原生 Why 宣传页增加 77,977 bytes gzip JS 与 40,179 bytes gzip CSS，普通视觉原语没有对应收益。详见[《Astryx 0.7.11 隔离试点结论》](2026-11-10-astryx-pilot-results.md)。
+
 ## 0. 结论先行
 
 1. **[推断] Hallmark 适合先做开发期 audit，不适合直接对 Leptos 源码执行“全自动 redesign”。** 它的静态检查不读取 `.rs`，但浏览器层可以检查 Leptos SSR/WASM 页面；`--kept` 对 Rust 事件处理器和组件 wiring 的保留证明不完整，必须由 Rust diff 审查和现有测试补足。[Hallmark 静态输入范围](https://github.com/Nutlope/hallmark/blob/407fa689f4a276f2fd389208d271d0fef08f5058/skills/hallmark/scripts/sloplint.mjs)、[redesign 保留契约](https://github.com/Nutlope/hallmark/blob/407fa689f4a276f2fd389208d271d0fef08f5058/skills/hallmark/references/redesign.md)

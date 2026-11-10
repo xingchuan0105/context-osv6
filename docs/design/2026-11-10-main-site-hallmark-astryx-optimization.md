@@ -129,6 +129,8 @@ Hallmark 的文本覆盖 gate 73 需要人工复核：截图能确认文章标�
 
 ## 5. Astryx 的采用边界
 
+**最终状态：试点完成，不生产采用。** Astryx 能映射 Evidence Studio，但普通 Button/Card/Badge/Stack 没有对应功能收益；相对原生 Why 宣传页增加 77,977 bytes gzip JS 与 40,179 bytes gzip CSS。完整实测见[《Astryx 0.7.11 隔离试点结论》](../research/2026-11-10-astryx-pilot-results.md)。试点分支 `astryx-pilot-20261110` 仅保留实验证据，不合并、不部署、不推送。
+
 ### 5.1 可以做
 
 - 在 `context-os-landing` 的**隔离 staging** 中验证一个静态营销页和少量 Button、Card、Badge、Stack/Layout；优先本地或私有预览，不替换生产首页、canonical 或流量入口。
@@ -225,5 +227,5 @@ Hallmark 的文本覆盖 gate 73 需要人工复核：截图能确认文章标�
 待实施前确认：
 
 1. “主站”是否按本文件的**产品站优先、品牌站随后**执行。
-2. 是否批准在隔离 staging 固定 Astryx 0.7.11，做一次不替换生产首页的静态试点；未批准则只采用 Hallmark、Astryx 文档参考与原生组件方案。
+2. Astryx 试点已完成并决定不生产采用；后续只在出现普通原生组件难以承载的复杂交互需求时重新评估，不为基础视觉原语再次引入。
 3. 视觉默认采用 Evidence Studio；Terrazzo 只作为备选，不混用。实施前先审两套静态视觉稿，不直接替换生产页面。
