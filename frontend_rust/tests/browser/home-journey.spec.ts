@@ -24,10 +24,29 @@ test.describe('首页产品根（E4.3）', () => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
     await expect(page.getByTestId('home-page')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('个人 AI 知识库与文档问答软件');
-    await expect(page.getByTestId('home-page')).toContainText('文档入库与资料问答');
-    // 2026-11 文案重构：首屏定位改为「个人 AI 知识库与文档问答软件」，差异化段落更名。
-    await expect(page.getByTestId('home-page')).toContainText('差异化特点');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('让答案');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('回到原文');
+    await expect(page.getByTestId('home-page')).toContainText('个人 AI 知识库与文档问答软件');
+    // Evidence Studio：短 H1 负责阅读，完整品类说明与证据链继续承担产品事实。
+    await expect(page.getByTestId('home-evidence-chain')).toContainText('引用');
+    await expect(page.getByTestId('home-capabilities')).toContainText('三种方式');
+    await expect(page.getByTestId('home-primary-cta')).toHaveAttribute(
+      'href',
+      '/register?next=/chat',
+    );
+    await expect(page.getByTestId('home-demo-cta')).toHaveAttribute(
+      'href',
+      '/shared/kb/6a2d1cb1-61a5-48ee-b072-5d71a3ff771f',
+    );
+    await expect(page.locator('.home-proof-answer img')).toHaveAttribute(
+      'src',
+      '/marketing/evidence-answer.png',
+    );
+    await expect(page.locator('.home-proof-source img')).toHaveAttribute(
+      'src',
+      '/marketing/evidence-source.png',
+    );
+    await expect(page.locator('.home-corpus-band')).toContainText('285');
     await expect(
       page.getByTestId('home-page').getByRole('link', { name: '进入应用' }),
     ).toHaveAttribute('href', '/chat');
@@ -44,10 +63,44 @@ test.describe('首页产品根（E4.3）', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('320/375 无横向溢出，营销 CTA 保持单行与触达尺寸', async ({ page }) => {
+    for (const width of [320, 375]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      ).toBeLessThanOrEqual(1);
+      await expect(page.locator('.home-hero-title span')).toHaveCount(2);
+      for (const testId of ['home-primary-cta', 'home-demo-cta']) {
+        const cta = page.getByTestId(testId);
+        await expect(cta).toBeVisible();
+        await expect(cta).toHaveCSS('white-space', 'nowrap');
+        const box = await cta.boundingBox();
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+        expect(box!.height).toBeLessThanOrEqual(52);
+        expect(
+          await cta.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  test('1280×800 首屏可见标题、品类说明、主 CTA 与校样', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('.home-hero-subtitle')).toBeVisible();
+    await expect(page.locator('.home-proof-answer')).toBeVisible();
+    const ctaBox = await page.getByTestId('home-primary-cta').boundingBox();
+    expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(800);
+  });
 });
 
 test.describe('首页入口路由（E4.3）', () => {
-  test('未登录访问 / 呈现轻量首页', async ({ page }) => {
+  test('未登录访问 / 呈现公开产品首页', async ({ page }) => {
     const errors = collectPageErrors(page);
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('home-page')).toBeVisible({ timeout: 15_000 });

@@ -1,115 +1,309 @@
 use crate::components::help::json_ld::{OrganizationJsonLd, SoftwareApplicationJsonLd};
-use crate::components::ui::{CosButton};
 use crate::components::legal::legal_pages::LegalFooterLinks;
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use leptos::prelude::*;
 use leptos_meta::{Link, Meta, Title};
 #[cfg(target_arch = "wasm32")]
 use leptos_router::hooks::use_navigate;
 
+struct TrackCopy {
+    name: &'static str,
+    location: &'static str,
+    credential: &'static str,
+    path: &'static str,
+    endpoint: &'static str,
+    guide_label: &'static str,
+    guide_href: &'static str,
+}
+
 struct HomeCopy {
     seo_title: &'static str,
     seo_description: &'static str,
-    h1: &'static str,
+    h1_lines: [&'static str; 2],
     subtitle: &'static str,
-    updated: &'static str,
-    /// 能力分区标题 + (小节标题, 正文)
-    capabilities_title: &'static str,
-    capabilities: &'static [(&'static str, &'static str)],
-    /// Agent 接入双轨分区标题 + (轨名, 说明, 链接文案, href)
+    register: &'static str,
+    open_demo: &'static str,
+    hero_facts: [&'static str; 3],
+    answer_alt: &'static str,
+    answer_caption: &'static str,
+    source_alt: &'static str,
+    source_caption: &'static str,
+    chain_title: &'static str,
+    chain_lead: &'static str,
+    chain_steps: &'static [(&'static str, &'static str)],
+    corpus_unit: &'static str,
+    corpus_title: &'static str,
+    corpus_body: &'static str,
+    corpus_projects: &'static [(&'static str, &'static str, &'static str)],
+    ways_title: &'static str,
+    ways_lead: &'static str,
+    ways: &'static [(&'static str, &'static str, &'static str, &'static str)],
     agent_title: &'static str,
     agent_lead: &'static str,
-    agent_tracks: &'static [(&'static str, &'static str, &'static str, &'static str)],
-    /// 公开面入口分区标题 + (链接文案, href, 一句说明)
-    live_title: &'static str,
-    live_links: &'static [(&'static str, &'static str, &'static str)],
-    cta_enter: &'static str,
-    cta_pricing: &'static str,
-    cta_help: &'static str,
+    location_label: &'static str,
+    credential_label: &'static str,
+    path_label: &'static str,
+    agent_tracks: &'static [TrackCopy],
+    agent_reference: &'static str,
+    agent_reference_href: &'static str,
+    directory_title: &'static str,
+    directory_links: &'static [(&'static str, &'static str, &'static str)],
+    closing_title: &'static str,
+    closing_body: &'static str,
+    pricing: &'static str,
+    enter_app: &'static str,
+    updated: &'static str,
     canonical: &'static str,
 }
+
+const PUBLIC_DEMO: &str = "/shared/kb/6a2d1cb1-61a5-48ee-b072-5d71a3ff771f";
+const ENGINEERING_CORPUS: &str = "/shared/kb/db5ce973-a03c-4049-84f1-94900051156a";
+const REGISTER: &str = "/register?next=/chat";
 
 const HOME_ZH: HomeCopy = HomeCopy {
     seo_title: "Context OS（ContextLM 旗下）— 个人 AI 知识库与文档问答软件",
     seo_description: "个人知识库软件：导入文档直接提问，答案附带原文段落出处；项目可生成免登录公开链接供访客提问；支持 Cursor、Claude 等 Agent 经 API 与 MCP 接入。",
-    h1: "Context OS（ContextLM 旗下）— 个人 AI 知识库与文档问答软件",
-    subtitle: "将分散的资料构建为个人知识库：自主提问核对原文，开放公开链接供访客免登录问答，或接入 Cursor、Claude 等外部 Agent。",
-    updated: "页面说明更新日期：2026-11-07",
-    capabilities_title: "核心功能",
-    capabilities: &[
-        ("文档入库与资料问答", "上传 PDF、Office 文档或粘贴网页链接；提问限定在项目范围内检索，回答标注原文段落引用。"),
-        ("项目分享与免登录问答", "项目支持生成公开链接，访客免登录浏览与提问；问答费用由项目所有者承担，支持设置每日提问限额。"),
-        ("外部 Agent 接入", "将项目接入 Cursor、Claude Code 等编程工具：云端项目调用云端 API，本地资料调用本地 MCP。"),
-        ("差异化特点", "文档入库即完成分面编译索引，同一项目同时服务个人研究、公开访客与外部 Agent。"),
+    h1_lines: ["让答案", "回到原文"],
+    subtitle: "个人 AI 知识库与文档问答软件：导入 PDF、网页或笔记，回答可逐条核对原文出处。",
+    register: "免费注册",
+    open_demo: "打开公开示例",
+    hero_facts: ["资料问答", "免登录分享", "Agent 接入"],
+    answer_alt: "公开示例中包含引用编号的真实回答截图",
+    answer_caption: "公开示例：回答与引用",
+    source_alt: "与公开示例回答引用对应的真实原文段落截图",
+    source_caption: "对应原文段落",
+    chain_title: "每一个答案，都有回去的路",
+    chain_lead: "从问题到原文，引用不是答案末尾的装饰，而是可以逐条核对的证据链。",
+    chain_steps: &[
+        ("提问", "问题限定在当前项目与所选资料范围。"),
+        ("回答", "模型依据检索到的资料组织答案。"),
+        ("引用", "回答附原文段落引用，可逐条打开。"),
+        ("原文", "回到对应资料核对上下文，不停留在摘要。"),
     ],
-    agent_title: "接入外部 Agent：双轨支持",
-    agent_lead: "依据资料存储位置选择接入方式，两轨共用项目工具接口。",
+    corpus_unit: "篇工程实践语料",
+    corpus_title: "一座可以现场核对的资料库",
+    corpus_body: "打开公开项目即可免登录提问，在完整语料中检查检索覆盖与引用出处。",
+    corpus_projects: &[
+        ("官方公开示例项目", PUBLIC_DEMO, "浏览资料，现场提问"),
+        ("工程实践深库", ENGINEERING_CORPUS, "全量勾选 285 篇语料"),
+    ],
+    ways_title: "三种方式，使用同一项目",
+    ways_lead: "资料只入库一次，个人研究、公开访客与外部 Agent 共用同一份内容。",
+    ways: &[
+        (
+            "个人研究",
+            "上传 PDF、Office 文档或网页，在项目中持续提问。",
+            "查看文档问答场景",
+            "/scenarios/pdf-qa",
+        ),
+        (
+            "公开分享",
+            "生成免登录链接，由项目所有者承担访客问答费用。",
+            "了解所有者付费",
+            "/help/sharing/owner-pays",
+        ),
+        (
+            "Agent 检索",
+            "让 Cursor、Claude 等 Agent 使用同一项目工具目录。",
+            "阅读 Agent 工具目录",
+            "/help/api-access/agents",
+        ),
+    ],
+    agent_title: "资料在哪里，接入就走哪一轨",
+    agent_lead: "云端 API 与本地 MCP 共用项目工具目录，资料位置、凭证和调用路径保持清楚。",
+    location_label: "资料位置",
+    credential_label: "凭证",
+    path_label: "调用路径",
     agent_tracks: &[
-        ("云端 API", "项目托管云端，在分享中心创建云端密钥，Agent 通过标准 MCP 端点完成入库、检索与问答。", "云端 API 接入指南", "/help/api-access"),
-        ("本地 MCP", "资料留存个人设备：运行 context-os-mcp 向外部 Agent 开放本机项目，仅模型调用出本机。", "本地 MCP 接入指南", "/integrations/mcp"),
-        ("Agent API 参考", "面向外部 Agent 的工具目录、鉴权机制与错误码完整规范。", "Agent API 文档", "/help/api-access/agents"),
+        TrackCopy {
+            name: "云端 API",
+            location: "项目托管在云端",
+            credential: "云端密钥，由分享中心签发",
+            path: "Agent 经标准 MCP 端点入库与检索",
+            endpoint: "/api/v1/mcp",
+            guide_label: "云端 API 接入指南",
+            guide_href: "/help/api-access",
+        },
+        TrackCopy {
+            name: "本地 MCP",
+            location: "资料留在个人设备",
+            credential: "本地密钥，由本机实例签发",
+            path: "stdio 连接本机网关，向 Agent 开放项目",
+            endpoint: "context-os-mcp",
+            guide_label: "本地 MCP 接入指南",
+            guide_href: "/integrations/mcp",
+        },
     ],
-    live_title: "公开示例与体验",
-    live_links: &[
-        ("官方公开示例项目", "/shared/kb/6a2d1cb1-61a5-48ee-b072-5d71a3ff771f", "工程实践语料公开项目：打开即可浏览、免登录现场提问。"),
-        ("工程实践深库（285 篇）", "/shared/kb/db5ce973-a03c-4049-84f1-94900051156a", "大规模工程实践资料库：285 份语料支持全量勾选，现场验证检索覆盖度与引用密度。"),
-        ("帮助中心", "/help", "本站文档体系即为结构化内容范例：每篇文档提供 Markdown 原文。"),
-        ("访客问答机制", "/help/sharing/owner-pays", "项目所有者承担模型费用，外部访客免登录即可对公开项目提问。"),
-        ("选型对比", "/compare", "固定维度选型参考：涵盖 NotebookLM、腾讯 ima 等竞品对比与编译式检索范式说明。"),
-        ("场景方案", "/scenarios", "覆盖单篇与多篇 PDF 文档问答、论文库横向对比、公开免登录知识库与 Agent 接入方案。"),
-        ("发行说明", "/help/release-notes", "记录产品各版本的功能更新与改进项。"),
+    agent_reference: "完整 Agent API 参考：工具目录、鉴权与错误码",
+    agent_reference_href: "/help/api-access/agents",
+    directory_title: "继续查阅",
+    directory_links: &[
+        (
+            "场景方案",
+            "/scenarios",
+            "按资料形态与任务查找可现场验证的方案",
+        ),
+        ("选型对比", "/compare", "用固定维度比较检索方式与产品边界"),
+        ("帮助中心", "/help", "查阅入库、分享、接入与账户说明"),
+        (
+            "所有者付费",
+            "/help/sharing/owner-pays",
+            "了解公开访客如何免登录提问",
+        ),
+        (
+            "发行说明",
+            "/help/release-notes",
+            "查看已经发布的功能与修复",
+        ),
     ],
-    cta_enter: "进入应用",
-    cta_pricing: "查看定价",
-    cta_help: "浏览帮助中心",
+    closing_title: "从一份资料开始，核对下一个答案",
+    closing_body: "免费创建项目，或先打开公开示例，看看回答怎样回到原文。",
+    pricing: "查看定价",
+    enter_app: "进入应用",
+    updated: "页面说明更新日期：2026-11-10",
     canonical: "/",
 };
 
 const HOME_EN: HomeCopy = HomeCopy {
     seo_title: "Context OS by ContextLM — a personal AI knowledge base that agents can query",
     seo_description: "Personal knowledge base software: ingest documents and receive answers cited to source; share projects for guest questions without account sign-in; connect agents via Cloud API or Local MCP.",
-    h1: "Context OS by ContextLM — searchable, shareable personal knowledge base software",
-    subtitle: "Turn scattered documents into a project knowledge base: ask questions with citations, share public links for guest questions without sign-in, or connect external agents.",
-    updated: "Page copy last updated: 2026-11-07",
-    capabilities_title: "What it does",
-    capabilities: &[
-        ("Document ingestion and Q&A", "Upload files or web links as sources; questions search inside a project and answers cite original text."),
-        ("Project sharing and guest Q&A", "Generate a public link for a project; guests browse and ask questions without an account; the owner covers model usage."),
-        ("Connect external agents", "Connect projects to agents like Cursor or Claude: hosted content uses Cloud API; on-device content uses Local MCP."),
-        ("Core differences", "Ingested documents form a structured retrieval surface; one project serves personal research, guest readers, and external agents (see comparisons)."),
+    h1_lines: ["Return answers", "to the source"],
+    subtitle: "Personal AI knowledge base and document Q&A software: import PDFs, webpages, or notes, then check every answer against its sources.",
+    register: "Sign up free",
+    open_demo: "Open public demo",
+    hero_facts: ["Cited answers", "Guest sharing", "Agent access"],
+    answer_alt: "A real answer with citation numbers from the public demo",
+    answer_caption: "Public demo: answer and citations",
+    source_alt: "The real source passage corresponding to the public demo answer",
+    source_caption: "Corresponding source passage",
+    chain_title: "Every answer has a way back",
+    chain_lead: "Citations are not ornaments at the end of an answer. They form an evidence chain you can check, from question to source.",
+    chain_steps: &[
+        (
+            "Ask",
+            "Scope the question to a project and selected sources.",
+        ),
+        (
+            "Answer",
+            "The model builds an answer from retrieved material.",
+        ),
+        (
+            "Cite",
+            "Open the source-passage citations attached to the answer.",
+        ),
+        (
+            "Check",
+            "Read the original context instead of stopping at a summary.",
+        ),
     ],
-    agent_title: "Connect your agent: two tracks",
-    agent_lead: "Select an integration path by content location; both tracks share the project tool catalog.",
+    corpus_unit: "engineering sources",
+    corpus_title: "A corpus you can check on the spot",
+    corpus_body: "Open a public project and ask a question without signing in. Inspect retrieval coverage and citations across the full corpus.",
+    corpus_projects: &[
+        (
+            "Official public demo",
+            PUBLIC_DEMO,
+            "Browse the sources and ask a question",
+        ),
+        (
+            "Engineering deep corpus",
+            ENGINEERING_CORPUS,
+            "Select all 285 sources",
+        ),
+    ],
+    ways_title: "Three ways to use one project",
+    ways_lead: "Ingest material once, then use it for personal research, public readers, and external agents.",
+    ways: &[
+        (
+            "Personal research",
+            "Upload PDFs, Office documents, or webpages and keep asking questions in a project.",
+            "Explore document Q&A",
+            "/en/scenarios/pdf-qa",
+        ),
+        (
+            "Public sharing",
+            "Create a sign-in-free link; the project owner covers guest model usage.",
+            "How owner payment works",
+            "/en/help/sharing/owner-pays",
+        ),
+        (
+            "Agent retrieval",
+            "Let agents such as Cursor and Claude use the same project tool catalog.",
+            "Read the agent tool catalog",
+            "/en/help/api-access/agents",
+        ),
+    ],
+    agent_title: "Choose the track by content location",
+    agent_lead: "Cloud API and Local MCP share the project tool catalog while keeping content, credentials, and invocation paths explicit.",
+    location_label: "Content",
+    credential_label: "Credential",
+    path_label: "Invocation",
     agent_tracks: &[
-        ("Cloud API", "Projects live in the cloud. Create a cloud key in the share center; agents call the standard MCP endpoint to ingest and query.", "Cloud API guide", "/en/help/api-access"),
-        ("Local MCP", "Content stays on your machine: context-os-mcp exposes local projects to agents; model calls use external APIs as configured.", "Local MCP guide", "/en/integrations/mcp"),
-        ("Agent API reference", "Tool catalog, authentication, and error codes for agents.", "Agent API docs", "/en/help/api-access/agents"),
+        TrackCopy {
+            name: "Cloud API",
+            location: "Projects hosted in the cloud",
+            credential: "Cloud key issued in the share center",
+            path: "Agents ingest and query through the standard MCP endpoint",
+            endpoint: "/api/v1/mcp",
+            guide_label: "Cloud API guide",
+            guide_href: "/en/help/api-access",
+        },
+        TrackCopy {
+            name: "Local MCP",
+            location: "Content stays on your device",
+            credential: "Local key issued by your local instance",
+            path: "stdio connects the local gateway and exposes projects to agents",
+            endpoint: "context-os-mcp",
+            guide_label: "Local MCP guide",
+            guide_href: "/en/integrations/mcp",
+        },
     ],
-    live_title: "See it live",
-    live_links: &[
-        ("Public demo project", "/shared/kb/6a2d1cb1-61a5-48ee-b072-5d71a3ff771f", "An open project on engineering practice: open and ask questions on the spot."),
-        ("Engineering corpus (285 sources)", "/shared/kb/db5ce973-a03c-4049-84f1-94900051156a", "Large engineering corpus: 285 sources; verify retrieval coverage and citation density."),
-        ("Help center", "/en/help", "The documentation site is a working instance: each page includes a Markdown twin."),
-        ("How guest Q&A works", "/en/help/sharing/owner-pays", "The project owner pays and guests ask questions without an account."),
-        ("Comparison", "/en/compare", "Fixed-dimension comparisons across competitors and retrieval paradigms."),
-        ("Scenarios", "/en/scenarios", "Scenario guides for documents, users, and tasks; each page links to a live demo project."),
-        ("Release notes", "/en/help/release-notes", "Recent product changes tracked per release."),
+    agent_reference: "Full Agent API reference: tools, authentication, and errors",
+    agent_reference_href: "/en/help/api-access/agents",
+    directory_title: "Keep reading",
+    directory_links: &[
+        (
+            "Scenarios",
+            "/en/scenarios",
+            "Find live, verifiable guides by material and task",
+        ),
+        (
+            "Comparisons",
+            "/en/compare",
+            "Compare retrieval approaches and product boundaries",
+        ),
+        (
+            "Help center",
+            "/en/help",
+            "Read about ingestion, sharing, integrations, and accounts",
+        ),
+        (
+            "Owner payment",
+            "/en/help/sharing/owner-pays",
+            "See how guests ask questions without signing in",
+        ),
+        (
+            "Release notes",
+            "/en/help/release-notes",
+            "Review shipped features and fixes",
+        ),
     ],
-    cta_enter: "Open the app",
-    cta_pricing: "View pricing",
-    cta_help: "Browse help center",
+    closing_title: "Start with one source. Check the next answer.",
+    closing_body: "Create a project for free, or open the public demo to see how an answer returns to its source.",
+    pricing: "View pricing",
+    enter_app: "Open the app",
+    updated: "Page copy last updated: 2026-11-10",
     canonical: "/en",
 };
 
-/// `/`（zh）与 `/en`（en）产品站公开层首页：完整公开产品页（能力 → Agent
-/// 双轨 → 公开面入口 → CTA），SSR 输出可被抓取。登录态经会话 cookie 跳
-/// `/chat`（PRODUCT_IA 2026-10-14 阵地修订）。
+/// `/`（zh）与 `/en`（en）产品站公开层首页：Evidence Studio 校样首页。
+/// 登录态经会话 cookie 跳 `/chat`，匿名访问保留完整 SSR 内容与公开行动。
 #[component]
 pub fn ProductHomePage(locale: &'static str) -> impl IntoView {
     let t = if locale == "en" { &HOME_EN } else { &HOME_ZH };
     #[cfg(target_arch = "wasm32")]
     let navigate = use_navigate();
 
-    // 登录态进 /chat；匿名留在本页浏览（进入应用由 auth guard 负责跳登录）。
     Effect::new(move |_| {
         #[cfg(target_arch = "wasm32")]
         {
@@ -125,77 +319,195 @@ pub fn ProductHomePage(locale: &'static str) -> impl IntoView {
         }
     });
 
+    let pricing_href = if locale == "en" {
+        "/en/pricing"
+    } else {
+        "/pricing"
+    };
+
     view! {
         <Title text=t.seo_title/>
         <Meta name="description" content=t.seo_description/>
         <Link rel="canonical" href=t.canonical/>
         <Link rel="alternate" hreflang="zh-CN" href="/"/>
-        // 双向 hreflang：中文首页也要声明英文镜像，否则英文侧单向指回。
         <Link rel="alternate" hreflang="en" href="/en"/>
         <Link rel="alternate" hreflang="x-default" href="/"/>
         <OrganizationJsonLd locale=locale/>
         <SoftwareApplicationJsonLd locale=locale/>
-        <main class="pub-shell" data-testid="home-page">
-            <div class="pub-center">
-                <header class="pub-header">
-                    <h1 class="pub-title">{t.h1}</h1>
-                    <p class="pub-subtitle">{t.subtitle}</p>
-                    <p class="pub-muted">{t.updated}</p>
-                </header>
+        <main class="home-page" data-testid="home-page">
+            <section class="home-hero" aria-labelledby="home-hero-title">
+                <div class="home-container home-hero-grid">
+                    <div class="home-hero-copy">
+                        <h1 class="home-hero-title" id="home-hero-title">
+                            <span>{t.h1_lines[0]}</span>
+                            <span>{t.h1_lines[1]}</span>
+                        </h1>
+                        <p class="home-hero-subtitle">{t.subtitle}</p>
+                        <div class="home-hero-actions">
+                            <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg href=REGISTER class="home-cta home-cta--primary" test_id="home-primary-cta">
+                                {t.register}
+                            </CosButton>
+                            <CosButton size=CosButtonSize::Lg href=PUBLIC_DEMO class="home-cta home-cta--secondary" test_id="home-demo-cta">
+                                {t.open_demo}
+                            </CosButton>
+                        </div>
+                        <ul class="home-hero-facts" aria-label=if locale == "en" { "Product facts" } else { "产品事实" }>
+                            {t.hero_facts.iter().map(|fact| view! { <li>{*fact}</li> }).collect_view()}
+                        </ul>
+                    </div>
 
-                <section class="pub-section" data-testid="home-capabilities">
-                    <h2 class="pub-h2">{t.capabilities_title}</h2>
-                    {t.capabilities
-                        .iter()
-                        .map(|(title, body)| {
-                            view! {
-                                <p class="pub-p"><strong>{*title}</strong>{"："}{*body}</p>
-                            }
-                        })
-                        .collect_view()}
-                </section>
-
-                <section class="pub-section" data-testid="home-agent-tracks">
-                    <h2 class="pub-h2">{t.agent_title}</h2>
-                    <p class="pub-muted">{t.agent_lead}</p>
-                    {t.agent_tracks
-                        .iter()
-                        .map(|(name, body, link_label, href)| {
-                            view! {
-                                <div class="pub-card">
-                                    <p class="pub-p"><strong>{*name}</strong>{"："}{*body}</p>
-                                    <a class="pub-muted" href=*href>{*link_label}{" →"}</a>
-                                </div>
-                            }
-                        })
-                        .collect_view()}
-                </section>
-
-                <section class="pub-section" data-testid="home-live">
-                    <h2 class="pub-h2">{t.live_title}</h2>
-                    <ul class="pub-list">
-                        {t.live_links
-                            .iter()
-                            .map(|(label, href, desc)| {
-                                view! {
-                                    <li><a href=*href>{*label}</a>{" — "}{*desc}</li>
-                                }
-                            })
-                            .collect_view()}
-                    </ul>
-                </section>
-
-                <div class="cos-btn-row">
-                    <CosButton href="/chat">{t.cta_enter}</CosButton>
-                    <CosButton href=if locale == "en" { "/en/pricing" } else { "/pricing" }>
-                        {t.cta_pricing}
-                    </CosButton>
-                    <CosButton href=if locale == "en" { "/en/help" } else { "/help" }>
-                        {t.cta_help}
-                    </CosButton>
+                    <div class="home-proof" role="group" aria-label=if locale == "en" { "Answer and source proof" } else { "回答与原文校样" }>
+                        <span class="home-proof-connector" aria-hidden="true"></span>
+                        <figure class="home-proof-sheet home-proof-answer home-crop">
+                            <img src="/marketing/evidence-answer.png" alt=t.answer_alt fetchpriority="high" decoding="async"/>
+                            <figcaption>{t.answer_caption}</figcaption>
+                        </figure>
+                        <figure class="home-proof-sheet home-proof-source home-crop">
+                            <img src="/marketing/evidence-source.png" alt=t.source_alt decoding="async"/>
+                            <figcaption>{t.source_caption}</figcaption>
+                        </figure>
+                    </div>
                 </div>
-            </div>
-            <LegalFooterLinks locale=locale/>
+            </section>
+
+            <section class="home-section home-evidence" data-testid="home-evidence-chain" aria-labelledby="home-chain-title">
+                <div class="home-container">
+                    <div class="home-section-intro">
+                        <h2 id="home-chain-title">{t.chain_title}</h2>
+                        <p>{t.chain_lead}</p>
+                    </div>
+                    <ol class="home-chain">
+                        {t.chain_steps.iter().enumerate().map(|(index, (title, body))| view! {
+                            <li>
+                                <span class="home-chain-number" aria-hidden="true">{format!("{:02}", index + 1)}</span>
+                                <h3>{*title}</h3>
+                                <p>{*body}</p>
+                            </li>
+                        }).collect_view()}
+                    </ol>
+                </div>
+            </section>
+
+            <section class="home-corpus-band" aria-labelledby="home-corpus-title">
+                <div class="home-container home-corpus-grid">
+                    <div class="home-corpus-figure">
+                        <span class="home-corpus-number">"285"</span>
+                        <span class="home-corpus-unit">{t.corpus_unit}</span>
+                    </div>
+                    <div class="home-corpus-content">
+                        <h2 id="home-corpus-title">{t.corpus_title}</h2>
+                        <p>{t.corpus_body}</p>
+                        <div class="home-corpus-projects">
+                            {t.corpus_projects.iter().map(|(label, href, description)| view! {
+                                <a href=*href>
+                                    <span>{*label}</span>
+                                    <span>{*description}</span>
+                                </a>
+                            }).collect_view()}
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="home-section home-ways" data-testid="home-capabilities" aria-labelledby="home-ways-title">
+                <div class="home-container">
+                    <div class="home-section-intro">
+                        <h2 id="home-ways-title">{t.ways_title}</h2>
+                        <p>{t.ways_lead}</p>
+                    </div>
+                    <ol class="home-index home-ways-index">
+                        {t.ways.iter().enumerate().map(|(index, (title, body, link_label, href))| view! {
+                            <li>
+                                <span class="home-index-number" aria-hidden="true">{format!("{:02}", index + 1)}</span>
+                                <h3>{*title}</h3>
+                                <p>{*body}</p>
+                                <a class="home-index-link" href=*href>{*link_label}</a>
+                            </li>
+                        }).collect_view()}
+                    </ol>
+                </div>
+            </section>
+
+            <section class="home-section home-agent" data-testid="home-agent-tracks" aria-labelledby="home-agent-title">
+                <div class="home-container">
+                    <div class="home-section-intro">
+                        <h2 id="home-agent-title">{t.agent_title}</h2>
+                        <p>{t.agent_lead}</p>
+                    </div>
+                    <div class="home-track-diagram">
+                        {t.agent_tracks.iter().map(|track| view! {
+                            <article class="home-track">
+                                <h3>{track.name}</h3>
+                                <dl>
+                                    <div>
+                                        <dt>{t.location_label}</dt>
+                                        <dd>{track.location}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>{t.credential_label}</dt>
+                                        <dd>{track.credential}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>{t.path_label}</dt>
+                                        <dd>
+                                            <span>{track.path}</span>
+                                            <code>{track.endpoint}</code>
+                                        </dd>
+                                    </div>
+                                </dl>
+                                <a class="home-track-guide" href=track.guide_href>{track.guide_label}</a>
+                            </article>
+                        }).collect_view()}
+                    </div>
+                    <a class="home-agent-reference" href=t.agent_reference_href>{t.agent_reference}</a>
+                </div>
+            </section>
+
+            <section class="home-section home-directory" data-testid="home-live" aria-labelledby="home-directory-title">
+                <div class="home-container">
+                    <h2 id="home-directory-title">{t.directory_title}</h2>
+                    <ol class="home-directory-list">
+                        {t.directory_links.iter().enumerate().map(|(index, (label, href, description))| view! {
+                            <li>
+                                <span class="home-index-number" aria-hidden="true">{format!("{:02}", index + 1)}</span>
+                                <a class="home-directory-title" href=*href>{*label}</a>
+                                <p>{*description}</p>
+                            </li>
+                        }).collect_view()}
+                    </ol>
+                </div>
+            </section>
+
+            <section class="home-closing home-container" aria-labelledby="home-closing-title">
+                <div class="home-closing-proof home-crop">
+                    <div>
+                        <h2 id="home-closing-title">{t.closing_title}</h2>
+                        <p>{t.closing_body}</p>
+                    </div>
+                    <div class="home-closing-actions">
+                        <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg href=REGISTER class="home-cta home-cta--primary" test_id="home-final-primary-cta">
+                            {t.register}
+                        </CosButton>
+                        <CosButton size=CosButtonSize::Lg href=PUBLIC_DEMO class="home-cta home-cta--secondary" test_id="home-final-demo-cta">
+                            {t.open_demo}
+                        </CosButton>
+                    </div>
+                </div>
+            </section>
+
+            <footer class="home-footer">
+                <div class="home-container home-footer-inner">
+                    <div class="home-footer-mast">
+                        <span class="home-footer-brand">"Context OS"</span>
+                        <span class="home-footer-updated">{t.updated}</span>
+                    </div>
+                    <nav class="home-footer-actions" aria-label=if locale == "en" { "Product links" } else { "产品入口" }>
+                        <a href="/chat">{t.enter_app}</a>
+                        <a href=pricing_href>{t.pricing}</a>
+                    </nav>
+                    <LegalFooterLinks locale=locale/>
+                </div>
+            </footer>
         </main>
     }
 }
