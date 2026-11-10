@@ -50,7 +50,7 @@ All connection endpoints are pre-configured in `avrag-rs/.env` (`DATABASE_URL`, 
 **The formal deploy path is scripts only.** Do not ad-hoc ssh/scp product code from chat.
 
 - Credentials live in `avrag-rs/.env`: **`VPS_MAIN_HOST` / `VPS_MAIN_USER` / `VPS_MAIN_PASSWORD` only.** Read from there; never ask the user, never paste values into docs or chat.
-- Publish via `scripts/deploy-frontend.sh`, `scripts/deploy-backend.sh`, `scripts/deploy-public-sites.sh`, `scripts/publish-desktop-release.sh`; status via `scripts/deploy-status.sh`.
+- Publish via `scripts/deploy-frontend.sh`, `scripts/deploy-backend.sh`, `scripts/deploy-public-sites.sh`; status via `scripts/deploy-status.sh`. The former `scripts/publish-desktop-release.sh` no longer exists and was not the deploy path for the roguechess static site — do not restore it.
 - Blog (Ghost): posts via `scripts/deploy-blog-post.sh` (also rebuilds the portal's latest-posts list); theme (`~/context-os-theme`) and site/author SEO settings via `scripts/deploy-blog-seo.sh` (`DRY_RUN=1` shows the theme diff and current values). ELO and Sparklist deploy from their own repos (`~/ELO-everything/deploy/deploy.sh`, `~/forum-niche-weekly/scripts/deploy-vps.sh`).
 - Alignment plan: [`docs/engineering/LOCAL_VPS_ALIGNMENT_PLAN_2026-07-14.md`](../engineering/LOCAL_VPS_ALIGNMENT_PLAN_2026-07-14.md).
 - When deploying, always verify service health on the VPS before reporting success.
@@ -66,3 +66,18 @@ CHINA_ECONOMY_DIR=/path/to/china-economic-futures \
 ```
 
 The explicit `china-economy` target uploads a versioned static release, applies only the marked route in `deploy/nginx/ghost.conf`, tests Nginx, and reloads it. It rejects unrelated live-blog configuration drift, preserves the previous release and Nginx backup, and restores them if activation or origin checks fail. It verifies the prototype's assets byte-for-byte plus blog home/RSS before success; also verify the public HTTPS URL from the client after deploying. Existing default/all site targets are unchanged.
+
+### Roguechess static site (`/releases/desktop/roguechess/`)
+
+`https://app.contextlm.top/releases/desktop/roguechess/` serves the static Vite build from `~/rougechess` (override with `ROGUECHESS_DIR`). Deploy it with the `roguechess` target of `scripts/deploy-public-sites.sh`; the obsolete `scripts/publish-desktop-release.sh` does not apply to this static site.
+
+```bash
+bash scripts/deploy-public-sites.sh roguechess
+SKIP_BUILD=1 bash scripts/deploy-public-sites.sh roguechess   # reuse a verified dist/
+```
+
+The target refuses a dirty worktree (including untracked files), builds with `GIT_SHA=<full HEAD>`, and runs `npm run release:verify`; `SKIP_BUILD=1` still runs `release:verify` and additionally requires `dist/build-manifest.json` to carry that same HEAD and `dist/index.html` to exist. The upload is a plain static bundle: no symlinks, secrets, `node_modules`, or engine binaries.
+
+Releases live at `/var/www/releases/roguechess-releases/<UTC timestamp>-<short SHA>` (outside the `/releases/desktop/` Nginx alias, so old versions are not public). `/var/www/releases/desktop/roguechess` is initially the legacy plain directory and later a symlink; activation pre-creates a next symlink and swaps it with the live entry using `renameat2(RENAME_EXCHANGE)`, so both transitions have no missing-path window. The script proves exchange support on the target filesystem before touching live. On failure it exchanges the old entry back; on success it keeps the previous plain directory as `<id>.prev/` in the store, or removes only the old symlink while retaining its target. Failed releases stay in the store for inspection; there is no retention cleanup.
+
+Before activation the script proves the previous manifest is rollback-able (all listed files still present), requires Nginx active plus `nginx -t` passing, and does not reload or restart Nginx. It also copies hashed assets that exist in the old `assets/` but not the new release into the new release without overwriting anything: the alias sends `Cache-Control: max-age=300`, so HTML cached for up to five minutes can still fetch old asset URLs. Manifest-listed files remain byte-identical to `dist/`; the extra assets are cache compatibility only. After the swap it fetches the manifest, index, and every manifest-listed file through `https://app.contextlm.top` with `curl --resolve app.contextlm.top:443:127.0.0.1` and compares them byte-for-byte, swapping back on any mismatch. Per-release metadata is written to the store as `<id>.meta.json`, and deploy history goes to `/opt/avrag-rs/DEPLOYED.txt`.
