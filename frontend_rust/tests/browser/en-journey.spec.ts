@@ -22,10 +22,10 @@ test.describe('英文公共站（E4.4）', () => {
     await page.goto('/en', { waitUntil: 'domcontentloaded' });
 
     await expect(page.getByTestId('home-page')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Return answers');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('to the source');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('One project');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('for all your knowledge work');
     await expect(page.getByTestId('home-page')).toContainText(
-      'Personal AI knowledge base and document Q&A software',
+      'all-in-one personal AI knowledge base',
     );
     await expect(page.getByTestId('home-capabilities')).toContainText('Three ways');
     await expect(page.getByTestId('home-primary-cta')).toHaveAttribute(

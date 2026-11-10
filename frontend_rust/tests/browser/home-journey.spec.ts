@@ -24,9 +24,9 @@ test.describe('首页产品根（E4.3）', () => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
     await expect(page.getByTestId('home-page')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('让答案');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('回到原文');
-    await expect(page.getByTestId('home-page')).toContainText('个人 AI 知识库与文档问答软件');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('一个项目');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('装下你的全部知识工作');
+    await expect(page.getByTestId('home-page')).toContainText('全能个人知识库');
     // Evidence Studio：短 H1 负责阅读，完整品类说明与证据链继续承担产品事实。
     await expect(page.getByTestId('home-evidence-chain')).toContainText('引用');
     await expect(page.getByTestId('home-capabilities')).toContainText('三种方式');

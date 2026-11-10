@@ -14,6 +14,17 @@ pub struct ReleaseEntry {
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
         date: "2026-11-10",
+        group_zh: "定位与首页",
+        group_en: "Positioning & homepage",
+        items_zh: &[
+            "首页定位改为「全能个人知识库」：主张一个项目承载全部知识工作，突出 Chat / RAG / WebSearch、MCP / 云端 API、本地 MCP 与云托管，以及公开分享与按量计费",
+        ],
+        items_en: &[
+            "The homepage is now positioned as an all-in-one personal knowledge base: one project for all your knowledge work, with Chat / RAG / WebSearch, MCP / Cloud API, Local MCP or cloud hosting, public sharing, and pay-as-you-go pricing",
+        ],
+    },
+    ReleaseEntry {
+        date: "2026-11-10",
         group_zh: "产品站首页",
         group_en: "Product homepage",
         items_zh: &[

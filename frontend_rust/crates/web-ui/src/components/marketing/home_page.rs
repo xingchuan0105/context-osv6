@@ -62,13 +62,13 @@ const ENGINEERING_CORPUS: &str = "/shared/kb/db5ce973-a03c-4049-84f1-94900051156
 const REGISTER: &str = "/register?next=/chat";
 
 const HOME_ZH: HomeCopy = HomeCopy {
-    seo_title: "Context OS（ContextLM 旗下）— 个人 AI 知识库与文档问答软件",
-    seo_description: "个人知识库软件：导入文档直接提问，答案附带原文段落出处；项目可生成免登录公开链接供访客提问；支持 Cursor、Claude 等 Agent 经 API 与 MCP 接入。",
-    h1_lines: ["让答案", "回到原文"],
-    subtitle: "个人 AI 知识库与文档问答软件：导入 PDF、网页或笔记，回答可逐条核对原文出处。",
+    seo_title: "Context OS（ContextLM 旗下）— 全能个人 AI 知识库",
+    seo_description: "全能个人 AI 知识库：Chat / RAG / WebSearch、MCP / 云端 API、本地 MCP 与云托管，支持公开分享与按量计费。",
+    h1_lines: ["一个项目", "装下你的全部知识工作"],
+    subtitle: "全能个人知识库：Chat / RAG / WebSearch，MCP / 云端 API，本地 MCP 与云托管自由选择。公开分享，按量计费。",
     register: "免费注册",
     open_demo: "打开公开示例",
-    hero_facts: ["资料问答", "免登录分享", "Agent 接入"],
+    hero_facts: ["Chat / RAG / WebSearch", "本地 MCP / 云托管", "MCP / 云端 API"],
     answer_alt: "公开示例中包含引用编号的真实回答截图",
     answer_caption: "公开示例：回答与引用",
     source_alt: "与公开示例回答引用对应的真实原文段落截图",
@@ -167,13 +167,13 @@ const HOME_ZH: HomeCopy = HomeCopy {
 };
 
 const HOME_EN: HomeCopy = HomeCopy {
-    seo_title: "Context OS by ContextLM — a personal AI knowledge base that agents can query",
-    seo_description: "Personal knowledge base software: ingest documents and receive answers cited to source; share projects for guest questions without account sign-in; connect agents via Cloud API or Local MCP.",
-    h1_lines: ["Return answers", "to the source"],
-    subtitle: "Personal AI knowledge base and document Q&A software: import PDFs, webpages, or notes, then check every answer against its sources.",
+    seo_title: "Context OS by ContextLM — your all-in-one personal AI knowledge base",
+    seo_description: "An all-in-one personal AI knowledge base: Chat / RAG / WebSearch, MCP / Cloud API, Local MCP or cloud hosting, public sharing, and pay-as-you-go pricing.",
+    h1_lines: ["One project", "for all your knowledge work"],
+    subtitle: "The all-in-one personal AI knowledge base: Chat / RAG / WebSearch, MCP / Cloud API, Local MCP or cloud hosting. Share publicly and pay as you go.",
     register: "Sign up free",
     open_demo: "Open public demo",
-    hero_facts: ["Cited answers", "Guest sharing", "Agent access"],
+    hero_facts: ["Chat / RAG / WebSearch", "Local MCP / cloud hosting", "MCP / Cloud API"],
     answer_alt: "A real answer with citation numbers from the public demo",
     answer_caption: "Public demo: answer and citations",
     source_alt: "The real source passage corresponding to the public demo answer",
