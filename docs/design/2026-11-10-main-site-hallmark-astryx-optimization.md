@@ -25,6 +25,8 @@
 - 检查首页实现、样式、SEO/结构化数据、浏览器测试和现行 IA/样式规范。
 - 未安装 Astryx、未修改页面、未构建、未部署。
 
+上游版本、SSR、主题、包发布物与跨框架边界见[《Hallmark 与 Astryx 可行性调研》](../research/2026-11-10-hallmark-astryx-feasibility.md)。
+
 原始输出（临时诊断产物，不入库）：
 
 - `/tmp/opencode/hallmark-app-render.txt`
@@ -126,26 +128,28 @@ Hallmark 的文本覆盖 gate 73 需要人工复核：截图能确认文章标�
 
 ### 5.1 可以做
 
-- 在 `context-os-landing` 的现有 `Button` 或一个 Hero 控件内做**单组件试点**。
-- 使用官方稳定包与锁文件；主题通过 CSS 自定义属性映射到现有令牌。
-- 验证其可访问性、键盘状态、SSR 和主题覆盖能力是否优于当前实现。
-- 将其组件文档中的状态模型、语义令牌和组合方式作为产品站原生实现的参考。
+- 在 `context-os-landing` 的**隔离 staging** 中验证一个静态营销页和少量 Button、Card、Badge、Stack/Layout；优先本地或私有预览，不替换生产首页、canonical 或流量入口。
+- 以调研当日 npm stable **0.7.11** 固定全部 Astryx 包，使用预构建 CSS 与 `/built` theme；不做 StyleX source build、swizzle，不追随 main、canary 或 lab。
+- 在 root layout 首屏设置正确的 `data-theme`，生产 SSR 不依赖 runtime theme 注入；验证无 JavaScript 时标题、正文、CTA 与链接仍存在。
+- 验证其可访问性、键盘状态、SSR 和主题覆盖能力是否优于当前实现，并将其组件文档中的状态模型、语义令牌和组合方式作为产品站原生实现的参考。
 
 ### 5.2 不做
 
-- 不在 Leptos 产品站引入 React、StyleX 或 npm 运行时。
-- 不新增公开预览路由，不建立第二套首页，不做整站组件替换。
-- 不使用 `@astryxdesign/lab` 或 canary 图表包，不让 Beta 默认样式覆盖品牌基线。
-- 不因“已安装”就接受包体积、SSR、字重、圆角或视觉回归。
+- 不在 Leptos 产品站引入 React、StyleX 或 npm 运行时，不让 React 与 Leptos 共同拥有同一 DOM 子树。
+- 不新增生产预览路由或第二套 canonical，不用试点替换现有品牌首页，不做整站组件替换。
+- 不直接全量引入 Astryx reset、组件 CSS 或第二套 theme provider；不让 Beta 默认样式覆盖品牌基线。
+- 不把安装包 unpacked size 当浏览器成本，也不预设单组件 bundle 数字；实际压缩后的 JS/CSS 与性能必须在试点中测量。
+- 不因“已安装”就接受 SSR、字重、圆角、浏览器兼容或视觉回归。Astryx 0.x 不承诺像素外观稳定。
 
 ### 5.3 试点停止条件
 
-出现任一情况即停止，不进入部署：
+出现任一情况即停止，不进入生产：
 
-- 必须扩大 client component 边界才能维持当前 SSR/交互；
+- 必须扩大 client component 边界或引入另一套 SSR/DOM 所有权才能维持当前页面；
 - 无法映射现有 400/500 字重、pill、hairline、深色单色和焦点契约；
-- 首屏资源或 hydration 成本增加，却没有可说明的可访问性或维护性收益；
-- 需要同时维护 Astryx 与本地 Button 两套长期实现。
+- 首屏资源、hydration 或实际 LCP/INP/CLS 成本增加，却没有可说明的可访问性或维护性收益；
+- 目标浏览器回退、built theme 或无 JavaScript 输出不合格；
+- 需要同时维护 Astryx 与本地基础组件两套长期实现。
 
 停止后仍可使用其文档与令牌思想，但生产依赖不保留。
 
@@ -154,7 +158,7 @@ Hallmark 的文本覆盖 gate 73 需要人工复核：截图能确认文章标�
 ### Wave 0 — 基线与材料门
 
 1. 保存两个工作树现有修改；实施时在干净 worktree 或已明确归属的基线上工作。
-2. 固化 before 截图、链接/测试钩子清单、First Load JS 与当前构建结果。
+2. 在 scratch 目录或独立 worktree 固化 before 截图、链接/测试钩子清单、First Load JS 与当前构建结果；Hallmark audit 会写 `.hallmark` 产物，不能当作严格只读操作。
 3. 从公开示例选择一张能同时看见回答、引用和原文入口的截图；无合适材料就先补真实产品状态，不画 mock。
 4. 明确 Hallmark 与现行规范的冲突项：eyebrow/tracked caps、Inter、间距和字重。只记录有依据的豁免，不能为 linter 私自改全站规范。
 
@@ -174,24 +178,23 @@ Hallmark 的文本覆盖 gate 73 需要人工复核：截图能确认文章标�
 
 **通过条件**：首屏有主行动和真实证据；320/375 无孤字、无按钮换行和横向溢出；SSR/SEO/既有链接不退化。
 
-### Wave 2 — 品牌站修复与 Astryx 单组件试点
+### Wave 2 — 品牌站修复与 Astryx 隔离试点
 
-拟改文件：
+品牌站原生修复拟改文件：
 
 - `app/sections/Hero.tsx`、`Product.tsx`、`Vision.tsx`、`LatestPosts.tsx`、`Navbar.tsx`
 - `app/home.tsx`（仅区段顺序）
 - `app/globals.css`、`tailwind.config.ts`、相关 UI 组件
 - 品牌令牌若需变更，改 `packages/cos-tokens` 单源并同步，不直接维护拷贝
-- Astryx 试点只在可回滚 worktree 中修改 `package.json` 与锁文件；未通过则恢复，不进入主干
 
-先完成对比度、320px CTA、过渡属性、SVG 语义和真实材料，再做单组件试点。保留当前三个未提交文件中的文案修订。
+先完成对比度、320px CTA、过渡属性、SVG 语义和真实材料，保留当前三个未提交文件中的文案修订。随后在可回滚 worktree 的隔离 staging 中建立一个静态试点页，少量使用 Astryx 基础组件并固定依赖；试点文件不替换上述生产首页，未通过则恢复，不进入主干。
 
-**通过条件**：无弱对比小字；主 CTA 在 320px 不换行；Astryx 不扩大 SSR/客户端边界且视觉契约一致；无收益则移除试点依赖。
+**通过条件**：无弱对比小字；主 CTA 在 320px 不换行；试点不替换生产 canonical，SSR/built theme 与视觉契约一致；无收益则移除试点依赖。
 
 ### Wave 3 — 全页复验与发布候选
 
-1. 两个首页跑 Hallmark changed-files + render tier，人工区分真实缺陷、误报和已记录豁免。
-2. 键盘、 reduced motion、无 JS、375/768/1280/1440/1920 复核。
+1. 两个首页跑 Hallmark changed-files + render tier，人工区分真实缺陷、误报和已记录豁免。Leptos 另做 Rust diff、事件/组件 wiring 和现有测试复核；`--kept` 不能单独证明绑定完整保留。
+2. 键盘、reduced motion、无 JS、375/768/1280/1440/1920 复核。
 3. 对比 title、description、canonical、hreflang、JSON-LD、robots/sitemap，确保视觉改造没有改变检索契约。
 4. 检查 GA4 的 CTA → 注册 → 首次有引用问答链路，只记录事实，不预设提升比例。
 5. 通过正式部署脚本发布；不在本轮直接上线。
@@ -213,11 +216,11 @@ Hallmark 的文本覆盖 gate 73 需要人工复核：截图能确认文章标�
 
 - 不重做登录后 App，不修改 `/chat`，不调整后端 API。
 - 不更换品牌色、字体和整体主题，不恢复桌面下载或 BYOK 叙事。
-- 不为两个站点引入统一 React 运行时，不为 Astryx 新建公开路由。
+- 不为两个站点引入统一 React 运行时，不为 Astryx 新增生产路由或第二套 canonical。
 - 不承诺收录、转化或性能提升数值，以上线后数据复盘。
 
 待实施前确认：
 
 1. “主站”是否按本文件的**产品站优先、品牌站随后**执行。
-2. 是否批准品牌站安装 Astryx 稳定包做一次可回滚的单组件试点；未批准则只采用 Hallmark 与原生组件方案。
+2. 是否批准在隔离 staging 固定 Astryx 0.7.11，做一次不替换生产首页的静态试点；未批准则只采用 Hallmark、Astryx 文档参考与原生组件方案。
 3. Hallmark 与现行 eyebrow/字体规范冲突时，是否保持现行规范并记录豁免；建议保持，不在本任务改全局设计规范。
