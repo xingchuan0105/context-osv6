@@ -124,7 +124,8 @@ Hallmark 的文本覆盖 gate 73 需要人工复核：截图能确认文章标�
 2. Product 前移到 Vision 前，先证明产品，再解释品牌立场。
 3. 四条产品事实保留，减少重复说明，让对应截图或真实链接承担证据。
 4. Vision、Studio、LatestPosts、Social 保留，但不抢占产品转化路径。
-5. 统一小字、焦点、控件状态和深色令牌，不复制一套 Astryx 默认皮肤。
+5. 统一小字、焦点、控件状态和新视觉令牌，不复制一套 Astryx 默认皮肤。
+6. 子站入口按[《子站收纳与跨站转化设计》](2026-11-10-site-directory-conversion.md)执行：主产品之后设置三条意图索引，分别承接阅读与发现、思考与决策、象棋与对局，并设计跨站接续路径和 UTM。
 
 ## 5. Astryx 的采用边界
 
@@ -184,12 +185,12 @@ Hallmark 的文本覆盖 gate 73 需要人工复核：截图能确认文章标�
 
 品牌站原生修复拟改文件：
 
-- `app/sections/Hero.tsx`、`Product.tsx`、`Vision.tsx`、`LatestPosts.tsx`、`Navbar.tsx`
+- `app/sections/Hero.tsx`、`Product.tsx`、`Vision.tsx`、`LatestPosts.tsx`、`Navbar.tsx`、`Studio.tsx`、`Footer.tsx`
 - `app/home.tsx`（仅区段顺序）
 - `app/globals.css`、`tailwind.config.ts`、相关 UI 组件
 - 品牌令牌若需变更，改 `packages/cos-tokens` 单源并同步，不直接维护拷贝
 
-先按 Evidence Studio 完成视觉重构，同时处理对比度、320px CTA、过渡属性、SVG 语义和真实材料，保留当前三个未提交文件中的文案修订。随后在可回滚 worktree 的隔离 staging 中建立一个静态试点页，少量使用 Astryx 基础组件并固定依赖；试点文件不替换上述生产首页，未通过则恢复，不进入主干。
+先按 Evidence Studio 完成视觉重构，同时处理对比度、320px CTA、过渡属性、SVG 语义和真实材料，保留当前三个未提交文件中的文案修订。子站区域按三组意图索引重构，补齐具体动作、跨站接续和 UTM。随后在可回滚 worktree 的隔离 staging 中建立一个静态试点页，少量使用 Astryx 基础组件并固定依赖；试点文件不替换上述生产首页，未通过则恢复，不进入主干。
 
 **通过条件**：无弱对比小字；主 CTA 在 320px 不换行；试点不替换生产 canonical，SSR/built theme 与视觉契约一致；无收益则移除试点依赖。
 
