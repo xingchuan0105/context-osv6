@@ -48,6 +48,7 @@ All connection endpoints are pre-configured in `avrag-rs/.env` (`DATABASE_URL`, 
 ## VPS cloud deployment
 
 **The formal deploy path is scripts only.** Do not ad-hoc ssh/scp product code from chat.
+- **Before deploying a static site, prove which revision is live.** `deploy-public-sites.sh` publishes whatever the site directory (or `LANDING_DIR`) contains, regardless of branch. Check `/var/www/<site>/DEPLOY_META.json`, the access log over the last few days, and the full branch list (`git branch -a`, `git log --all`). On 2026-11-11 the brand site was published from `main` while production was built from `evidence-studio-20261110`, which restored an older slogan and turned every `/projects/*` page into a 404. `main` now tracks the published white design; keep it that way.
 
 - Credentials live in `avrag-rs/.env`: **`VPS_MAIN_HOST` / `VPS_MAIN_USER` / `VPS_MAIN_PASSWORD` only.** Read from there; never ask the user, never paste values into docs or chat.
 - Publish via `scripts/deploy-frontend.sh`, `scripts/deploy-backend.sh`, `scripts/deploy-public-sites.sh`; status via `scripts/deploy-status.sh`. The former `scripts/publish-desktop-release.sh` no longer exists and was not the deploy path for the roguechess static site — do not restore it.
