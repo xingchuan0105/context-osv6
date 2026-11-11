@@ -80,7 +80,7 @@ pub fn PublicSiteHeader(
     view! {
         <header class="mkt-chrome" data-testid="marketing-chrome">
             <div class="mkt-chrome-inner">
-                <a class="app-top-bar-brand" href=dest::CHAT data-testid="mkt-brand-lockup">
+                <a class="app-top-bar-brand" href=dest::CHAT data-testid="mkt-brand-lockup" aria-label="Context OS">
                     <ContextOsMark size=28/>
                     <span class="app-top-bar-wordmark">"Context OS"</span>
                 </a>
