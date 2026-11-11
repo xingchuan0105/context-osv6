@@ -1335,6 +1335,26 @@
     "en": "How should we address you",
     "zh": "希望我们怎么称呼你"
   },
+  "auth.narrativeClaim": {
+    "en": "One project for all your knowledge work",
+    "zh": "一个项目，装下你的全部知识工作"
+  },
+  "auth.narrativeLede": {
+    "en": "Chat, retrieval and agent calls read the same project corpus, so context never has to be moved between tools.",
+    "zh": "问答、检索与 Agent 调用读取同一份项目资料，上下文不必在工具之间搬运。"
+  },
+  "auth.narrativePointAccess": {
+    "en": "Cloud API, MCP and local hosting when you need them",
+    "zh": "云端 API、MCP 与本地托管按需接入"
+  },
+  "auth.narrativePointChat": {
+    "en": "Chat, RAG and WebSearch in one project",
+    "zh": "Chat / RAG / WebSearch 在同一项目内切换"
+  },
+  "auth.narrativePointShare": {
+    "en": "Public sharing and pay-as-you-go billing",
+    "zh": "公开分享与按量计费"
+  },
   "auth.needEmailPassword": {
     "en": "Enter email and password",
     "zh": "请输入邮箱和密码"

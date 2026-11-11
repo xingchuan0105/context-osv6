@@ -1,9 +1,11 @@
+pub mod auth_shell;
 pub mod email_field;
 pub mod login_page;
 pub mod password_field;
 pub mod register_page;
 pub mod reset_password_page;
 
+pub use auth_shell::AuthShell;
 pub use email_field::AuthEmailField;
 pub use login_page::LoginPage;
 pub use password_field::AuthPasswordField;

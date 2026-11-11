@@ -1,5 +1,5 @@
 use crate::api_base::poc_api_base;
-use crate::components::auth::{email_looks_valid, AuthEmailField, AuthPasswordField};
+use crate::components::auth::{email_looks_valid, AuthEmailField, AuthPasswordField, AuthShell};
 use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::i18n::{tf_now, t_now, use_i18n};
 use leptos::prelude::*;
@@ -58,8 +58,7 @@ pub fn ResetPasswordRequestPage() -> impl IntoView {
 
     view! {
         <leptos_meta::Title text=move || i18n.t("pageTitle.resetPassword")/>
-        <div class="auth-page-container">
-            <main class="auth-card" aria-label=move || i18n.t("authResetRequestTitle")>
+        <AuthShell aria_label=Signal::derive(move || i18n.t("authResetRequestTitle"))>
                 <header class="auth-header">
                     <h1 class="auth-title">{move || i18n.t("authResetRequestTitle")}</h1>
                     <p class="auth-subtitle">{move || i18n.t("auth.resetRequestLead")}</p>
@@ -88,8 +87,7 @@ pub fn ResetPasswordRequestPage() -> impl IntoView {
                 <footer class="auth-footer-links">
                     <a href="/login" class="auth-link">{move || i18n.t("authResetBackToLogin")}</a>
                 </footer>
-            </main>
-        </div>
+        </AuthShell>
     }
 }
 
@@ -141,8 +139,7 @@ pub fn ResetPasswordVerifyPage() -> impl IntoView {
     };
 
     view! {
-        <div class="auth-page-container">
-            <main class="auth-card" aria-label=move || i18n.t("auth.resetVerifyAria")>
+        <AuthShell aria_label=Signal::derive(move || i18n.t("auth.resetVerifyAria"))>
                 <header class="auth-header">
                     <h1 class="auth-title">{move || i18n.t("auth.resetVerifyHeading")}</h1>
                     <p class="auth-subtitle">{move || {
@@ -179,8 +176,7 @@ pub fn ResetPasswordVerifyPage() -> impl IntoView {
                 <footer class="auth-footer-links">
                     <a href="/reset-password" class="auth-link">{move || i18n.t("auth.resetResend")}</a>
                 </footer>
-            </main>
-        </div>
+        </AuthShell>
     }
 }
 
@@ -239,8 +235,7 @@ pub fn ResetPasswordConfirmPage() -> impl IntoView {
     };
 
     view! {
-        <div class="auth-page-container">
-            <main class="auth-card" aria-label=move || i18n.t("auth.resetNewPasswordAria")>
+        <AuthShell aria_label=Signal::derive(move || i18n.t("auth.resetNewPasswordAria"))>
                 <header class="auth-header">
                     <h1 class="auth-title">{move || i18n.t("authResetConfirmTitle")}</h1>
                     <p class="auth-subtitle">{move || i18n.t("auth.resetNewPasswordLead")}</p>
@@ -277,8 +272,7 @@ pub fn ResetPasswordConfirmPage() -> impl IntoView {
                         </div>
                     </Show>
                 </form>
-            </main>
-        </div>
+        </AuthShell>
     }
 }
 

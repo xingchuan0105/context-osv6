@@ -1,7 +1,7 @@
 use crate::api_base::poc_api_base;
 use crate::attribution;
 use crate::components::auth::{
-    email_looks_valid, next_query, safe_next_path, AuthEmailField, AuthPasswordField,
+    email_looks_valid, next_query, safe_next_path, AuthEmailField, AuthPasswordField, AuthShell,
 };
 use crate::components::legal::legal_pages::{LEGAL_PRIVACY_VERSION, LEGAL_TERMS_VERSION};
 use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
@@ -121,8 +121,7 @@ pub fn RegisterPage() -> impl IntoView {
         <leptos_meta::Title text=move || i18n.t("pageTitle.register")/>
         // 注册页同登录页：不参与索引，避免被当成与 /login 竞争的重复网页。
         <leptos_meta::Meta name="robots" content="noindex, follow"/>
-        <div class="auth-page-container">
-            <main class="auth-card" aria-label=move || i18n.t("auth.registerAria")>
+        <AuthShell aria_label=Signal::derive(move || i18n.t("auth.registerAria"))>
                 <header class="auth-header">
                     <h1 class="auth-title">{move || i18n.t("auth.registerHeading")}</h1>
                     <p class="auth-subtitle">{move || i18n.t("auth.registerLead")}</p>
@@ -189,8 +188,7 @@ pub fn RegisterPage() -> impl IntoView {
                 <footer class="auth-footer-links">
                     <a href=move || login_href.get() class="auth-link" data-testid="goto-login">{move || i18n.t("auth.hasAccountCta")}</a>
                 </footer>
-            </main>
-        </div>
+        </AuthShell>
     }
 }
 

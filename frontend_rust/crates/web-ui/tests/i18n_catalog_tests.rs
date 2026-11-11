@@ -55,7 +55,9 @@ fn catalog_has_no_banned_terms() {
         let zh = entry["zh"].as_str().unwrap_or_default();
         let en = entry["en"].as_str().unwrap_or_default();
         for term in BANNED_ZH {
-            if *term == "知识库" && key.starts_with("home.seo") {
+            // 对外品类名「知识库」放行：公开站的 SEO 文案与帮助文档的整合/场景标题
+            // 描述的是可检索语料这一品类，不是应用内的容器命名。
+            if *term == "知识库" && (key.starts_with("home.seo") || key.starts_with("docsHelp.")) {
                 continue;
             }
             if zh.contains(term) {
@@ -69,7 +71,7 @@ fn catalog_has_no_banned_terms() {
         for term in BANNED_EN_WORD {
             // en 侧用词边界：模板参数 {workspace} 与 API 标识符 workspace.* / workspace_* 放行
             let mut guarded = en.replace("{workspace}", "");
-            for cap in regex_lite::Regex::new(r"workspace[._][A-Za-z_]+").unwrap().find_iter(&en) {
+            for cap in regex_lite::Regex::new(r"workspace[._][A-Za-z_*]+").unwrap().find_iter(&en) {
                 guarded = guarded.replace(cap.as_str(), "");
             }
             let lower = guarded.to_lowercase();

@@ -268,6 +268,7 @@
   --cos-accent-bg: hsl(var(--accent-soft));
   --cos-accent-text: hsl(var(--accent-text));
   --cos-radius-control: var(--radius-control);
+  --cos-radius-card: var(--radius-card);
   --cos-radius-sm: var(--radius-control);
   --cos-radius-md: var(--radius-card);
   --cos-radius-lg: var(--radius-card);
@@ -415,6 +416,7 @@
     --cos-accent-hover: hsl(var(--accent-strong));
     --cos-accent-bg: hsl(var(--accent-soft));
     --cos-radius-control: var(--radius-control);
+  --cos-radius-card: var(--radius-card);
   --cos-radius-sm: var(--radius-control);
     --cos-radius-md: var(--radius-card);
     --cos-radius-lg: var(--radius-card);
@@ -550,6 +552,7 @@
   --cos-accent-hover: hsl(var(--accent-strong));
   --cos-accent-bg: hsl(var(--accent-soft));
   --cos-radius-control: var(--radius-control);
+  --cos-radius-card: var(--radius-card);
   --cos-radius-sm: var(--radius-control);
   --cos-radius-md: var(--radius-card);
   --cos-radius-lg: var(--radius-card);

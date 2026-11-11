@@ -1,6 +1,79 @@
-/* Auth pages */
+/* Auth pages — White AI Workspace §8.2:
+   桌面「左说明 + 右表单」；手机只留品牌头与表单；事务型页面保留居中卡。 */
 
-/* E3.1 Auth 样式 */
+.auth-layout {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    background: var(--cos-bg);
+}
+
+.auth-narrative {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.25rem;
+    padding: 3rem clamp(2rem, 5vw, 5rem);
+    background: var(--cos-bg-secondary);
+    border-right: 1px solid var(--cos-border);
+}
+
+.auth-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    align-self: flex-start;
+    color: var(--cos-text);
+    font-size: var(--font-size-body-lg);
+    font-weight: var(--font-weight-medium);
+}
+
+.auth-brand--mobile {
+    display: none;
+}
+
+.auth-claim {
+    margin: 1rem 0 0;
+    max-width: 18ch;
+    font-size: var(--font-size-display-sm);
+    line-height: 1.15;
+    letter-spacing: var(--letter-spacing-title);
+    color: var(--cos-text);
+}
+
+.auth-lede {
+    margin: 0;
+    max-width: 36ch;
+    font-size: var(--font-size-body-lg);
+    line-height: 1.6;
+    color: var(--cos-text-secondary);
+}
+
+.auth-points {
+    list-style: none;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+    font-size: var(--font-size-body);
+    color: var(--cos-text-secondary);
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.auth-layout > .auth-card {
+    justify-self: center;
+    align-self: center;
+    padding: 2rem 1.5rem;
+}
+
+/* 事务型页面（邀请、付费墙、支付结果）：单卡居中 */
 .auth-page-container {
     min-height: 100vh;
     display: flex;
@@ -10,33 +83,29 @@
     background: var(--cos-bg);
 }
 
-.auth-card {
-    width: 100%;
-    max-width: 400px;
-    background: var(--cos-surface);
-    border: 1px solid var(--cos-border);
-    border-radius: var(--cos-radius-md);
+.auth-page-container .auth-card {
     padding: 2rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
+    border: 1px solid var(--cos-border);
+    border-radius: var(--cos-radius-card);
+    background: var(--cos-surface);
 }
 
 .auth-header {
-    text-align: center;
+    text-align: left;
 }
 
 .auth-title {
-    font-size: var(--font-size-display-xs);
-    font-weight: var(--font-weight-regular);
     margin: 0 0 0.5rem;
+    font-size: var(--font-size-title);
+    line-height: 1.25;
+    font-weight: var(--font-weight-medium);
     color: var(--cos-text);
 }
 
 .auth-subtitle {
+    margin: 0;
     font-size: var(--font-size-body);
     color: var(--cos-text-secondary);
-    margin: 0;
 }
 
 .auth-form {
@@ -59,11 +128,17 @@
 .auth-field input {
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--cos-border);
-    border-radius: var(--cos-radius-sm);
-    background: var(--cos-surface);
+    border-radius: var(--cos-radius-control);
+    background: hsl(var(--input-background));
     color: var(--cos-text);
     font: inherit;
     font-size: var(--font-size-body);
+}
+
+.auth-field input:focus-visible {
+    outline: none;
+    border-color: var(--cos-accent);
+    box-shadow: var(--shadow-focus-ring);
 }
 
 .auth-field-checkbox label {
@@ -81,9 +156,9 @@
 }
 
 .auth-field-error {
+    margin: 0;
     color: var(--cos-error);
     font-size: var(--font-size-caption);
-    margin: 0;
 }
 
 .auth-field input[aria-invalid="true"] {
@@ -109,12 +184,12 @@
     justify-content: center;
     width: 32px;
     height: 32px;
+    padding: 0;
     border: none;
-    border-radius: var(--cos-radius-sm);
+    border-radius: var(--cos-radius-control);
     background: transparent;
     color: var(--cos-text-subtle);
     cursor: pointer;
-    padding: 0;
 }
 
 .auth-password-toggle:hover {
@@ -127,16 +202,16 @@
 }
 
 .auth-error {
+    margin: 0;
     color: var(--cos-error);
     font-size: var(--font-size-control);
-    margin: 0;
 }
 
 .auth-success-message {
+    padding: 1rem 0;
     color: var(--cos-accent-text);
     font-size: var(--font-size-body);
     text-align: center;
-    padding: 1rem 0;
 }
 
 .auth-footer-links {
@@ -171,3 +246,22 @@
     color: var(--cos-text-subtle);
 }
 
+@media (max-width: 767px) {
+    .auth-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .auth-narrative {
+        display: none;
+    }
+
+    .auth-layout > .auth-card {
+        max-width: 440px;
+        padding: 1.5rem 1rem 2.5rem;
+    }
+
+    .auth-brand--mobile {
+        display: inline-flex;
+        align-self: flex-start;
+    }
+}

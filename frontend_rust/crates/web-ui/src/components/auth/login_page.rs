@@ -1,5 +1,5 @@
 use crate::api_base::poc_api_base;
-use crate::components::auth::{next_query, safe_next_path, AuthEmailField, AuthPasswordField};
+use crate::components::auth::{next_query, safe_next_path, AuthEmailField, AuthShell, AuthPasswordField};
 use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
 use crate::i18n::{tf_now, t_now, use_i18n};
 use leptos::prelude::*;
@@ -91,8 +91,7 @@ pub fn LoginPage() -> impl IntoView {
         // （GSC「重复网页，用户未选定规范网页」）。页面本身仍可抓取，
         // 以便 follow 掉内部链接，故用 noindex 而非 robots.txt 屏蔽。
         <leptos_meta::Meta name="robots" content="noindex, follow"/>
-        <div class="auth-page-container">
-            <main class="auth-card" aria-label=move || i18n.t("auth.loginAria")>
+        <AuthShell aria_label=Signal::derive(move || i18n.t("auth.loginAria"))>
                 <header class="auth-header">
                     <h1 class="auth-title">{move || i18n.t("auth.loginHeading")}</h1>
                     <p class="auth-subtitle">{move || i18n.t("auth.loginLead")}</p>
@@ -129,8 +128,7 @@ pub fn LoginPage() -> impl IntoView {
                     <span class="auth-divider">"·"</span>
                     <a href="/reset-password" class="auth-link" data-testid="goto-reset">{move || i18n.t("authForgotPassword")}</a>
                 </footer>
-            </main>
-        </div>
+        </AuthShell>
     }
 }
 
