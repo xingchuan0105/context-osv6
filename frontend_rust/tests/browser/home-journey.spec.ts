@@ -38,13 +38,10 @@ test.describe('首页产品根（E4.3）', () => {
       'href',
       '/shared/kb/6a2d1cb1-61a5-48ee-b072-5d71a3ff771f',
     );
-    await expect(page.locator('.home-proof-answer img')).toHaveAttribute(
-      'src',
-      '/marketing/evidence-answer.png',
-    );
-    await expect(page.locator('.home-proof-source img')).toHaveAttribute(
-      'src',
-      '/marketing/evidence-source.png',
+    // 证据区是真实问答/原文的文字摘录（旧版截图已随 Cream 主题退场）
+    await expect(page.locator('.home-proof-answer .home-proof-excerpt')).toContainText('Ontology');
+    await expect(page.locator('.home-proof-source .home-proof-excerpt')).toContainText(
+      'wiki__Synthesis__三类 Ontology 视角对照.md',
     );
     await expect(page.locator('.home-corpus-band')).toContainText('285');
     await expect(
