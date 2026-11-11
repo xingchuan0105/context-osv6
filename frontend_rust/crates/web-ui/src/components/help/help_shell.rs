@@ -15,6 +15,8 @@ use leptos_router::hooks::{use_location, use_navigate};
 #[component]
 pub fn HelpShell(
     locale: UiLocale,
+    /// 页头全局搜索；帮助首页已有页内搜索时关闭，避免同屏两个输入框。
+    #[prop(default = true)] show_search: bool,
     #[prop(optional)] doc: Option<&'static DocEntry>,
     /// 文章页传入右栏目录；空则隐藏右栏。
     #[prop(default = Vec::new())] toc: Vec<TocEntry>,
@@ -132,6 +134,54 @@ pub fn HelpShell(
         }
     });
 
+    // 页头搜索按页面决定是否渲染：帮助首页用页内搜索，避免同屏两个输入框。
+    let search_block = show_search.then(|| {
+        view! {
+            <div class="help-search" data-testid="help-search">
+                <IconView kind=Icon::Search size=14/>
+                <input
+                    node_ref=search_ref
+                    class="help-search-input"
+                    data-testid="help-search-input"
+                    type="search"
+                    placeholder=t("docsHelp.searchPlaceholder")
+                    prop:value=move || query.get()
+                    on:input=move |ev| {
+                        query.set(event_target_value(&ev));
+                        search_active.set(0);
+                    }
+                    on:keydown=on_search_key
+                />
+                <kbd class="help-search-kbd">{move || kbd_label.get()}</kbd>
+                <Show when=move || !results.get().is_empty()>
+                    <ul class="help-search-results" data-testid="help-search-results">
+                        {move || results.get().into_iter().enumerate().map(|(i, hit)| {
+                            let href = hit.entry.locale_path(locale);
+                            let title = hit.title.clone();
+                            let desc = hit.description.clone();
+                            view! {
+                                <li>
+                                    <a
+                                        class=if i == search_active.get() { "help-search-hit is-active" } else { "help-search-hit" }
+                                        href=href
+                                        on:click=move |_| query.set(String::new())
+                                        on:mouseenter=move |_| search_active.set(i)
+                                    >
+                                        <strong>{title}</strong>
+                                        <span>{desc}</span>
+                                    </a>
+                                </li>
+                            }
+                        }).collect::<Vec<_>>()}
+                    </ul>
+                </Show>
+                <Show when=move || !query.get().trim().is_empty() && results.get().is_empty()>
+                    <p class="help-search-empty" data-testid="help-search-empty">{t("docsHelp.searchEmpty")}</p>
+                </Show>
+            </div>
+        }
+    });
+
     view! {
         <div class="help-shell" data-testid="help-shell">
             <header class="help-topbar" data-testid="app-top-bar">
@@ -147,48 +197,7 @@ pub fn HelpShell(
                     <ContextOsMark size=24/>
                     <span class="help-brand-text">{t("docsHelp.brand")}</span>
                 </a>
-                <div class="help-search" data-testid="help-search">
-                    <IconView kind=Icon::Search size=14/>
-                    <input
-                        node_ref=search_ref
-                        class="help-search-input"
-                        data-testid="help-search-input"
-                        type="search"
-                        placeholder=t("docsHelp.searchPlaceholder")
-                        prop:value=move || query.get()
-                        on:input=move |ev| {
-                            query.set(event_target_value(&ev));
-                            search_active.set(0);
-                        }
-                        on:keydown=on_search_key
-                    />
-                    <kbd class="help-search-kbd">{move || kbd_label.get()}</kbd>
-                    <Show when=move || !results.get().is_empty()>
-                        <ul class="help-search-results" data-testid="help-search-results">
-                            {move || results.get().into_iter().enumerate().map(|(i, hit)| {
-                                let href = hit.entry.locale_path(locale);
-                                let title = hit.title.clone();
-                                let desc = hit.description.clone();
-                                view! {
-                                    <li>
-                                        <a
-                                            class=if i == search_active.get() { "help-search-hit is-active" } else { "help-search-hit" }
-                                            href=href
-                                            on:click=move |_| query.set(String::new())
-                                            on:mouseenter=move |_| search_active.set(i)
-                                        >
-                                            <strong>{title}</strong>
-                                            <span>{desc}</span>
-                                        </a>
-                                    </li>
-                                }
-                            }).collect::<Vec<_>>()}
-                        </ul>
-                    </Show>
-                    <Show when=move || !query.get().trim().is_empty() && results.get().is_empty()>
-                        <p class="help-search-empty" data-testid="help-search-empty">{t("docsHelp.searchEmpty")}</p>
-                    </Show>
-                </div>
+                {search_block}
                 <div class="help-top-actions">
                     // 帮助壳无营销页头；「定价」是公开商业入口，登录/匿名同可见。
                     <a class="help-login-link" data-testid="help-pricing-link"

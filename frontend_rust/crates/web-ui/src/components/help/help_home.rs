@@ -28,7 +28,7 @@ pub fn HelpHomePage(locale: UiLocale) -> impl IntoView {
         .collect();
 
     view! {
-        <HelpShell locale=locale>
+        <HelpShell locale=locale show_search=false>
             // 帮助首页是文档族枢纽，此前没有任何 head 元数据：
             // GSC 只能拿到兜底标题，且无 canonical/hreflang。
             <Title text=move || t("pageTitle.help")/>
