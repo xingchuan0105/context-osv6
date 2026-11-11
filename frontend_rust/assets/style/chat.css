@@ -888,9 +888,27 @@ citations */
 }
 
 .chat-not-found {
-    max-width: clamp(960px, 86%, 1440px);
+    max-width: 640px;
     margin: 0 auto;
-    padding: 3rem 1rem;
+    padding: 6rem 1rem 4rem;
+}
+
+.chat-not-found h1 {
+    margin: 0 0 var(--space-sm);
+    font-size: var(--font-size-display-sm);
+    font-weight: var(--font-weight-medium);
+}
+
+.chat-not-found-lead {
+    margin: 0 0 var(--space-xl);
+    color: var(--cos-text-muted);
+}
+
+.chat-not-found-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
 }
 
 /* Composer visual order stays text -> single toolbar; file feedback spans its own row. */

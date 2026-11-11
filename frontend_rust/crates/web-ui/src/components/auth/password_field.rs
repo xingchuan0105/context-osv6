@@ -29,7 +29,6 @@ pub fn AuthPasswordField(
                     id=id
                     type=move || if visible.get() { "text" } else { "password" }
                     data-testid=test_id
-                    placeholder="••••••••"
                     autocomplete=autocomplete
                     aria-invalid=move || field_error.map(|e| e.get().is_some()).unwrap_or(false).to_string()
                     aria-describedby=move || field_error.and_then(|e| e.get()).map(|_| error_id_desc.clone())

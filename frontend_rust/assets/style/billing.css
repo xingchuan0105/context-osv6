@@ -233,6 +233,10 @@ paywall */
 }
 
 /* FAQ：原生 details 也须有 44px 行高与可见焦点 */
+.pricing-faq {
+    margin-top: var(--space-3xl);
+}
+
 .pricing-faq summary {
     display: flex;
     align-items: center;

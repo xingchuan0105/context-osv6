@@ -27,7 +27,7 @@ use crate::components::share::{
     InvitePage, SharedKbPage, SharedUserPage, SharesPage, WorkspaceShareAnalyticsPage,
     WorkspaceShareLogsPage, WorkspaceSharePage,
 };
-use crate::components::ui::{ToastHost, provide_toaster};
+use crate::components::ui::{CosButton, CosButtonKind, ToastHost, provide_toaster};
 use crate::i18n::{Tx, provide_i18n};
 use leptos::prelude::*;
 use leptos_config::LeptosOptions;
@@ -236,7 +236,11 @@ fn NotFoundPage() -> impl IntoView {
                 <crate::components::shell::public_layout::PublicLayout>
                     <div class="chat-not-found" data-testid="not-found-page">
                         <h1><Tx k="notFound.title"/></h1>
-                        <a href="/chat"><Tx k="notFound.backToChat"/></a>
+                        <p class="chat-not-found-lead"><Tx k="notFound.lead"/></p>
+                        <div class="chat-not-found-actions">
+                            <CosButton kind=CosButtonKind::Primary href="/"><Tx k="notFound.backHome"/></CosButton>
+                            <CosButton href="/help"><Tx k="notFound.helpCenter"/></CosButton>
+                        </div>
                     </div>
                 </crate::components::shell::public_layout::PublicLayout>
             }
@@ -245,7 +249,11 @@ fn NotFoundPage() -> impl IntoView {
                 title=Signal::derive(|| crate::i18n::t_now("notFound.title"))>
                 <div class="chat-not-found" data-testid="not-found-page">
                     <h1><Tx k="notFound.title"/></h1>
-                    <crate::components::shell::BackToContext/>
+                    <p class="chat-not-found-lead"><Tx k="notFound.lead"/></p>
+                    <div class="chat-not-found-actions">
+                        <crate::components::shell::BackToContext/>
+                        <CosButton href="/help"><Tx k="notFound.helpCenter"/></CosButton>
+                    </div>
                 </div>
             </crate::components::shell::AppShell>
         </Show>
