@@ -4,7 +4,8 @@ paywall */
 
 /* E3.4 Pricing & Billing 样式 */
 .pricing-shell {
-    max-width: 960px;
+    width: 100%;
+    max-width: 1120px;
     margin: 0 auto;
     padding: 2rem 1rem 4rem;
     display: flex;
@@ -18,7 +19,7 @@ paywall */
 
 .pricing-title {
     font-size: var(--font-size-display-sm);
-    font-weight: var(--font-weight-regular);
+    font-weight: var(--font-weight-medium);
     margin: 0 0 0.5rem;
     color: var(--cos-text);
 }
@@ -31,7 +32,8 @@ paywall */
 
 .pricing-plans-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    align-items: stretch;
     gap: 1.5rem;
 }
 
@@ -63,7 +65,7 @@ paywall */
 
 .pricing-plan-name {
     font-size: var(--font-size-display-xs);
-    font-weight: var(--font-weight-regular);
+    font-weight: var(--font-weight-medium);
     margin: 0;
     color: var(--cos-text);
 }
@@ -228,4 +230,38 @@ paywall */
 .checkout-plan-note { font-size: var(--font-size-caption); color: var(--cos-text-muted); }
 @media (max-width: 767px) {
     .checkout-grid { grid-template-columns: 1fr; }
+}
+
+/* FAQ：原生 details 也须有 44px 行高与可见焦点 */
+.pricing-faq summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    min-height: 44px;
+    border-bottom: 1px solid var(--cos-border);
+    font-size: var(--font-size-body-strong);
+    cursor: pointer;
+}
+
+.pricing-faq summary::-webkit-details-marker { display: none; }
+
+.pricing-faq summary::after { content: "+"; color: var(--cos-text-subtle); }
+
+.pricing-faq details[open] summary::after { content: "−"; }
+
+.pricing-faq summary:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus-ring);
+}
+
+.pricing-faq details p {
+    margin: 0 0 var(--space-md);
+    max-width: 70ch;
+    color: var(--cos-text-secondary);
+}
+
+/* 卡片底部动作对齐：同排卡片高度一致时按钮贴底 */
+.pricing-plan-card > .cos-btn {
+    margin-top: auto;
 }

@@ -1,6 +1,6 @@
 use crate::api_base::poc_api_base;
 use crate::components::shell::AppShell;
-use crate::components::ui::{CosButton, CosButtonSize, PageStatus};
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize, PageStatus};
 use crate::i18n::{tf_now, t_now, use_i18n};
 use leptos::prelude::*;
 use web_sdk::{BrowserRestClient, DailyModelUsage, UsageSummaryResponse};
@@ -155,7 +155,7 @@ fn SubscriptionCard() -> impl IntoView {
                 </div>
             </Show>
             // 升级入口是导航件：套餐读取中/失败也不能让它消失（与充值入口同规）。
-            <CosButton size=CosButtonSize::Sm href=crate::routes::dest::PRICING test_id="usage-upgrade">
+            <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg href=crate::routes::dest::PRICING test_id="usage-upgrade">
                 {move || i18n.t("usage.upgradeAction")}
             </CosButton>
         </section>
@@ -219,7 +219,7 @@ fn WalletCard() -> impl IntoView {
                 </div>
             </Show>
             // 充值入口是导航件：余额读取失败也不能让它消失。
-            <CosButton size=CosButtonSize::Sm href=crate::routes::dest::TOPUP test_id="usage-topup">
+            <CosButton size=CosButtonSize::Lg href=crate::routes::dest::TOPUP test_id="usage-topup">
                 {move || i18n.t("usage.topupAction")}
             </CosButton>
         </section>

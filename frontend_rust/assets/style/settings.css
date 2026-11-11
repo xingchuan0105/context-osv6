@@ -291,10 +291,12 @@
 .settings-modal-backdrop {
     position: absolute;
     inset: 0;
+    /* base.css 给 button 设了 align-self: flex-start，绝对定位的遮罩须显式拉满 */
+    align-self: stretch;
     border: 0;
     padding: 0;
     cursor: default;
-    background: color-mix(in srgb, var(--cos-bg) 55%, transparent);
+    background: hsl(var(--dashboard-overlay) / 0.4);
     backdrop-filter: blur(2px);
 }
 
@@ -306,6 +308,7 @@
     background: var(--cos-bg);
     border: 1px solid var(--cos-border);
     border-radius: var(--cos-radius-lg);
+    box-shadow: var(--shadow-raised);
     overflow: hidden;
 }
 

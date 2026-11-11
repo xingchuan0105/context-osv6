@@ -391,6 +391,13 @@ dialog.app-dialog::backdrop {
 .cos-btn--primary { border-color: transparent; background: var(--cos-cta-bg); color: var(--cos-cta-fg); }
 .cos-btn--primary:hover:not(:disabled) { background: var(--cos-cta-hover); border-color: transparent; }
 .cos-btn--primary:focus-visible { outline: none; box-shadow: var(--shadow-focus-ring); }
+.cos-btn--primary:disabled,
+.cos-btn--primary[aria-disabled="true"] {
+    background: var(--cos-surface-hover);
+    border-color: transparent;
+    color: var(--cos-text-muted);
+    opacity: 1;
+}
 .cos-btn--danger { color: var(--cos-danger); border-color: var(--cos-danger); }
 .cos-btn--danger:hover:not(:disabled) { border-color: var(--cos-danger); background: transparent; color: var(--cos-danger); }
 
@@ -604,5 +611,6 @@ dialog.app-dialog::backdrop {
 
 /* /shares 分享总览 */
 .shares-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.shares-item-link { display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: var(--cos-radius-md); color: var(--cos-text); text-decoration: none; font-size: var(--font-size-body); }
+.shares-item-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--cos-border); border-radius: var(--cos-radius-control); background: var(--cos-surface); color: var(--cos-text); text-decoration: none; font-size: var(--font-size-body); }
+.shares-item-link::after { content: "→"; color: var(--cos-text-subtle); }
 .shares-item-link:hover { background: var(--cos-surface-hover); }
