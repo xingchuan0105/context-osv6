@@ -81,3 +81,20 @@
 - 删除 `home.css` 覆盖后 `/help`、public header 会回落到全局令牌，须在 P3 单独回归。
 - 500 字重依赖新增字体文件；若字体加载失败，标题回落到 400 — 可接受但需在 README 记录。
 - 截图基线会因配色整体变化而全部更新，必须人工审阅而非盲更。
+
+## 执行记录（2026-11-11）
+
+| 波次 | 提交 | 验证 |
+|---|---|---|
+| P0 令牌与排版基座 | `cd4af427` | `style_baseline_guard` 6/6；canonical 与 App 副本字节一致；暗色两处块与改造前 App 副本逐字节相同 |
+| P1 认证页 | `e95909fc` | `i18n_catalog_tests` 4/4；`auth-settings-journey`、`page-family-layout`（390/768/1280/1440 × light/dark）全绿 |
+| P2 聊天空态 | `166bb730` | `composer-layout` 2/2；`a11y`（首页/登录/聊天）零严重违例 |
+| P3 首页去纸化 | `ddfd41e2` | 新增首页材质禁言守卫；`home-journey` 全绿 |
+| P4 验收 | `bb128785` | 本地 Playwright 全量 46 项通过（含三张视觉基线重录与人工审阅）；`code-review-graph update` 完成 |
+
+**已核对的偏差**
+
+- `--cta-background` 取 `--accent-strong`（#d04200，白字 4.71:1），非规范字面的 `--accent`：裸 #f54e00 白字仅 3.52:1，会击穿 axe 硬门。
+- `--subtle-foreground` 取 `220 5% 46%`（4.74:1），规范字面 48% 实测 4.43:1。
+- 认证叙事栏不含品牌链接（原 `aria-hidden` 内含可聚焦链接被 axe 判定 `aria-hidden-focus`），品牌入口留在表单卡顶部，手机可见。
+- 首页手机端以同一份真实回答/原文的文字摘录替代缩放截图；三条示例问题只回填输入框。
