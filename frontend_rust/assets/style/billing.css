@@ -76,11 +76,6 @@ paywall */
     color: var(--cos-text);
 }
 
-.pricing-plan-period {
-    font-size: var(--font-size-body);
-    color: var(--cos-text-subtle);
-}
-
 .pricing-plan-desc {
     font-size: var(--font-size-body);
     color: var(--cos-text-secondary);
