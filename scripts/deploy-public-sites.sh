@@ -239,8 +239,7 @@ sleep 2
 systemctl is-active why-api.service
 systemctl is-active why-frontend.service
 curl -sS -m 8 -o /dev/null -w "why_fe:%{http_code}\\n" http://127.0.0.1:3004/ || true
-curl -sS -m 8 -o /dev/null -w "why_api:%{http_code}\\n" http://127.0.0.1:8082/health 2>/dev/null || \
-  curl -sS -m 8 -o /dev/null -w "why_api:%{http_code}\\n" http://127.0.0.1:8082/ || true
+curl -sS -m 8 -o /dev/null -w "why_api:%{http_code}\\n" http://127.0.0.1:8082/api/health || true
 REMOTE
 
   rm -f "$tgz" /tmp/landing-DEPLOY_META.json 2>/dev/null || true
