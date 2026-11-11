@@ -302,10 +302,10 @@ fn ArticleView(
                                 on_click=Callback::new(on_copy_page)>
                                 {move || i18n_label(locale, if copied.get() { "docsHelp.copied" } else { "docsHelp.copyPage" })}
                             </CosButton>
-                            <a class="cos-btn cos-btn--sm" href=md_href target="_blank" rel="noopener"
-                                data-testid="help-view-md">
+                            <CosButton size=CosButtonSize::Sm href=md_href target="_blank" rel="noopener"
+                                test_id="help-view-md">
                                 {t("docsHelp.viewMarkdown")}
-                            </a>
+                            </CosButton>
                         </span>
                     </div>
                     <Show when=move || missing_translation>

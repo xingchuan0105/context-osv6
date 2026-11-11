@@ -60,7 +60,7 @@
 }
 
 .settings-back-link:hover {
-    color: var(--cos-primary);
+    color: var(--cos-accent-text);
 }
 
 .settings-title {
@@ -82,7 +82,7 @@
 .settings-nav-item {
     padding: 0.375rem 0.75rem;
     border: 1px solid transparent;
-    border-radius: var(--cos-radius-pill);
+    border-radius: var(--cos-radius-control);
     background: transparent;
     color: var(--cos-text-secondary);
     font-size: var(--font-size-body);
@@ -176,7 +176,7 @@
     font-size: var(--font-size-caption);
     padding: 0.25rem 0.5rem;
     background: var(--cos-primary-subtle, var(--cos-surface));
-    color: var(--cos-primary);
+    color: var(--cos-accent-text);
     border-radius: var(--cos-radius-pill);
 }
 
@@ -199,7 +199,7 @@
 .settings-btn-save {
     padding: 0.375rem 0.75rem;
     border: 1px solid var(--cos-border);
-    border-radius: var(--cos-radius-pill);
+    border-radius: var(--cos-radius-control);
     background: var(--cos-cta-bg);
     color: var(--cos-cta-fg);
     font-size: var(--font-size-control);
@@ -254,7 +254,13 @@
     font-variant-numeric: tabular-nums;
 }
 
+.usage-series-1 { --usage-series: var(--cos-accent); }
+.usage-series-2 { --usage-series: hsl(var(--info)); }
+.usage-series-3 { --usage-series: var(--cos-success); }
+.usage-series-4 { --usage-series: var(--cos-warning); }
+.usage-bar { fill: var(--usage-series); }
 .usage-model-swatch {
+    background: var(--usage-series);
     display: inline-block;
     width: 0.625rem;
     height: 0.625rem;

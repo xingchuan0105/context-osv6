@@ -185,7 +185,7 @@ product footer. */
     width: 8px;
     height: 8px;
     margin-top: 0.4rem;
-    border-radius: 50%;
+    border-radius: var(--cos-radius-pill);
     background: transparent;
 }
 
@@ -331,7 +331,7 @@ product footer. */
     color: var(--cos-text-muted);
     text-decoration: none;
     padding: 0.15rem 0.4rem;
-    border-radius: var(--cos-radius-pill);
+    border-radius: var(--cos-radius-control);
     min-height: 24px;
     border: 0;
     font-size: var(--font-size-caption);
@@ -382,13 +382,13 @@ product footer. */
    其 .cos-icon-btn { display:inline-flex } 同特异性会盖掉单类的 display:none，
    让按钮在宽屏可见但点击无效（.open 样式只存在于媒体查询内）。 */
 .mkt-chrome .mkt-nav-toggle { display: none; }
-.mkt-return-link { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; color: var(--cos-text); }
+.mkt-return-link { display: inline-flex; align-items: center; gap: 4px; font-weight: var(--font-weight-medium); color: var(--cos-text); }
 @media (max-width: 768px) {
     .mkt-chrome .mkt-nav-toggle { display: inline-flex; }
     .mkt-chrome-nav { display: none; }
     .mkt-chrome-nav.open {
         display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem;
-        position: absolute; top: 52px; left: 0; right: 0; z-index: 60;
+        position: absolute; top: 52px; left: 0; right: 0; z-index: var(--z-overlay);
         padding: 12px 16px 16px; background: var(--cos-surface); border-bottom: 1px solid var(--cos-border);
     }
     .mkt-chrome { position: relative; }

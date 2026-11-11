@@ -73,6 +73,9 @@ pub fn CosButton(
     #[prop(default = Signal::derive(|| false), into)] hidden: Signal<bool>,
     /// <a> 下载文件名（仅 href 变体生效）。
     #[prop(optional, into)] download: MaybeProp<String>,
+    /// <a> 变体：target / rel（新窗口打开时须带 noopener）。
+    #[prop(optional, into)] target: MaybeProp<String>,
+    #[prop(optional, into)] rel: MaybeProp<String>,
     /// 附加语义类（场景钩子/状态类，可响应式）。
     #[prop(default = Signal::derive(|| String::new()), into)] class: Signal<String>,
     children: Children,
@@ -110,6 +113,8 @@ pub fn CosButton(
                 tabindex=move || (disabled.get() || loading.get()).then_some(-1)
                 hidden=move || hidden.get()
                 download=move || download.get()
+                target=move || target.get()
+                rel=move || rel.get()
                 on:click=move |ev| {
                     if disabled.get_untracked() || loading.get_untracked() {
                         ev.prevent_default();

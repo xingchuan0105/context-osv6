@@ -47,7 +47,7 @@ paywall */
 }
 
 .pricing-plan-card.is-popular {
-    border-color: var(--cos-primary);
+    border-color: var(--cos-accent-text);
 }
 
 .pricing-popular-badge {
@@ -55,8 +55,8 @@ paywall */
     top: 1rem;
     right: 1rem;
     font-size: var(--font-size-caption);
-    background: var(--cos-primary);
-    color: var(--cos-primary-foreground);
+    background: var(--cos-cta-bg);
+    color: var(--cos-cta-fg);
     padding: 0.125rem 0.5rem;
     border-radius: var(--cos-radius-pill);
 }

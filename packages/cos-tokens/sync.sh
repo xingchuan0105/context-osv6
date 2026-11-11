@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Sync Cream × Void tokens + mark to product and satellite sites.
+# Sync White AI Workspace tokens + mark to product and satellite sites.
+# NOTE: this rewrites sibling checkouts too; when only the App is in scope use plain cp.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC="$ROOT/packages/cos-tokens"

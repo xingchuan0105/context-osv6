@@ -477,3 +477,55 @@ fn test_visual_foundation_floors() {
         unique_keyframes.len()
     );
 }
+
+/// White AI Workspace（STYLE_BASELINE 2026-11-11）令牌契约：
+/// 浅色底必须纯白、CTA 必须走 accent-strong（白字 4.71:1）、
+/// 控件 8px / 卡片 12px、浮层投影令牌存在；暗色块保持原值。
+#[test]
+fn test_white_ai_workspace_tokens() {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let canonical = manifest.join("../../../packages/cos-tokens/tokens.css");
+    let app_copy = manifest.join("../../style/design-tokens.css");
+    let canonical_src = fs::read_to_string(&canonical).expect("read canonical tokens");
+    let app_src = fs::read_to_string(&app_copy).expect("read app tokens");
+
+    assert_eq!(
+        canonical_src, app_src,
+        "style/design-tokens.css 与 packages/cos-tokens/tokens.css 不一致：先同步再提交"
+    );
+
+    for needle in [
+        "--background: 0 0% 100%;",
+        "--foreground: 222 10% 12%;",
+        "--surface-muted: 220 9% 98%;",
+        "--muted-foreground: 220 5% 38%;",
+        "--border: 220 9% 90%;",
+        "--cta-background: var(--accent-strong);",
+        "--radius-control: 0.5rem;",
+        "--radius-button: 0.5rem;",
+        "--radius-card: 0.75rem;",
+        "--shadow-raised:",
+    ] {
+        assert!(
+            canonical_src.contains(needle),
+            "White AI Workspace 令牌缺失：{needle}"
+        );
+    }
+
+    // 暗色主题不在本轮范围：两处 dark 块的锚点值不得变化。
+    assert_eq!(
+        canonical_src.matches("--background: 0 0% 4%;").count(),
+        2,
+        "暗色 --background 被改动"
+    );
+    assert_eq!(
+        canonical_src.matches("--accent: 0 0% 100%;").count(),
+        2,
+        "暗色 --accent 被改动"
+    );
+    assert_eq!(
+        canonical_src.matches("--foreground: 0 0% 100%;").count(),
+        2,
+        "暗色 --foreground 被改动"
+    );
+}

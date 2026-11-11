@@ -33,7 +33,7 @@
 }
 
 .dashboard-chat-link:hover {
-    color: var(--cos-primary);
+    color: var(--cos-accent-text);
 }
 
 .dashboard-title {
@@ -78,7 +78,7 @@
 }
 
 .dashboard-workspace-card:hover {
-    border-color: var(--cos-primary);
+    border-color: var(--cos-accent-text);
 }
 
 .dashboard-card-top {
@@ -140,7 +140,7 @@
 }
 
 .workbench-analyze-link {
-    color: var(--cos-primary);
+    color: var(--cos-accent-text);
     text-decoration: none;
     font-size: var(--font-size-control);
 }

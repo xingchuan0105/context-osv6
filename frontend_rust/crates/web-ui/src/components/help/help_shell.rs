@@ -3,6 +3,7 @@
 
 use crate::components::icons::{ContextOsMark, Icon, IconView};
 use crate::components::shell::PublicFooter;
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize, CosIconButton};
 use crate::components::shell::app_context::last_app_context;
 use crate::docs::{self, DocEntry, DocSection, markdown::TocEntry};
 use crate::i18n::{UiLocale, lookup};
@@ -134,16 +135,14 @@ pub fn HelpShell(
     view! {
         <div class="help-shell" data-testid="help-shell">
             <header class="help-topbar" data-testid="app-top-bar">
-                <button
-                    type="button"
-                    class="help-nav-toggle cos-icon-btn"
-                    data-testid="help-nav-toggle"
-                    aria-label=t("docsHelp.navMenu")
-                    aria-expanded=move || drawer_open.get().to_string()
-                    on:click=move |_| drawer_open.update(|v| *v = !*v)
-                >
-                    <IconView kind=Icon::Sidebar size=16/>
-                </button>
+                <CosIconButton
+                    class="help-nav-toggle"
+                    icon=Icon::Sidebar
+                    test_id="help-nav-toggle"
+                    aria_label=move || t("docsHelp.navMenu")
+                    aria_expanded=Signal::derive(move || Some(drawer_open.get()))
+                    on_click=Callback::new(move |_| drawer_open.update(|v| *v = !*v))
+                />
                 <a class="help-brand" href=move || if locale == UiLocale::En { "/en/help".to_string() } else { "/help".to_string() }>
                     <ContextOsMark size=24/>
                     <span class="help-brand-text">{t("docsHelp.brand")}</span>
@@ -197,13 +196,13 @@ pub fn HelpShell(
                         {t("productChrome.pricing")}
                     </a>
                     <span class="mkt-lang" role="group" aria-label="Language">
-                        <a class="cos-btn cos-btn--sm" class:is-active=move || locale == UiLocale::ZhCn
-                            href=move || zh_href.get() data-testid="help-lang-zh">
+                        <CosButton size=CosButtonSize::Sm href=Signal::derive(move || Some(zh_href.get()))
+                            active=Signal::derive(move || locale == UiLocale::ZhCn) test_id="help-lang-zh">
                             {t("workspaceLanguageChinese")}
-                        </a>
+                        </CosButton>
                         {move || en_href.get().map(|href| view! {
-                            <a class="cos-btn cos-btn--sm" class:is-active=move || locale == UiLocale::En
-                                href=href data-testid="help-lang-en">"EN"</a>
+                            <CosButton size=CosButtonSize::Sm href=href
+                                active=Signal::derive(move || locale == UiLocale::En) test_id="help-lang-en">"EN"</CosButton>
                         })}
                     </span>
                     {move || match return_ctx.get() {
@@ -217,9 +216,9 @@ pub fn HelpShell(
                             <a class="help-login-link" href=move || format!("/login?next={}", location.pathname.get())>
                                 {t("docsHelp.signIn")}
                             </a>
-                            <a class="cos-btn cos-btn--sm cos-btn--primary" href="/chat" data-testid="help-enter-app">
+                            <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Sm href="/chat" test_id="help-enter-app">
                                 {t("marketingChrome.enterApp")}
-                            </a>
+                            </CosButton>
                         }.into_any(),
                     }}
                 </div>
@@ -238,10 +237,8 @@ pub fn HelpShell(
             <div class="help-drawer" class:open=move || drawer_open.get() data-testid="help-drawer">
                 <div class="help-drawer-head">
                     <span class="help-brand-text">{t("docsHelp.navMenu")}</span>
-                    <button type="button" class="cos-icon-btn" aria-label=t("commonMenuClose")
-                        on:click=move |_| drawer_open.set(false)>
-                        <IconView kind=Icon::Close size=16/>
-                    </button>
+                    <CosIconButton icon=Icon::Close aria_label=move || t("commonMenuClose")
+                        on_click=Callback::new(move |_| drawer_open.set(false))/>
                 </div>
                 <HelpNav locale=locale on_navigate=Callback::new(move |_| drawer_open.set(false))/>
             </div>

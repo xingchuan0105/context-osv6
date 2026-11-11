@@ -1,6 +1,6 @@
 use crate::components::icons::{ContextOsMark, Icon, IconView};
 use crate::components::shell::app_context::last_app_context;
-use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize};
+use crate::components::ui::{CosButton, CosButtonKind, CosButtonSize, CosIconButton};
 use crate::i18n::{UiLocale, lookup, use_i18n};
 use crate::routes::dest;
 use leptos::prelude::*;
@@ -84,16 +84,15 @@ pub fn PublicSiteHeader(
                     <ContextOsMark size=28/>
                     <span class="app-top-bar-wordmark">"Context OS"</span>
                 </a>
-                <button
-                    type="button"
-                    class="mkt-nav-toggle cos-icon-btn"
-                    data-testid="mkt-nav-toggle"
-                    aria-label=move || t("marketingChrome.menu")
-                    aria-expanded=move || menu_open.get().to_string()
-                    on:click=move |_| menu_open.update(|v| *v = !*v)
-                >
-                    <IconView kind=Icon::Sidebar size=18/>
-                </button>
+                <CosIconButton
+                    class="mkt-nav-toggle"
+                    icon=Icon::Sidebar
+                    icon_size=18
+                    test_id="mkt-nav-toggle"
+                    aria_label=move || t("marketingChrome.menu")
+                    aria_expanded=Signal::derive(move || Some(menu_open.get()))
+                    on_click=Callback::new(move |_| menu_open.update(|v| *v = !*v))
+                />
                 <nav class="mkt-chrome-nav" class:open=move || menu_open.get() aria-label=move || t("marketingChrome.navAria")>
                     <a
                         href=move || pricing_href()

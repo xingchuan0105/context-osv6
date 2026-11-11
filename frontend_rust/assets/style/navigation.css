@@ -14,7 +14,7 @@
 /* 页头入口是文字钮而非 CTA，回收 button 全局继承的 pill 半径避免胶囊感 */
 .workbench-panel-entry { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; border: 0; border-radius: var(--cos-radius-sm); background: transparent; white-space: nowrap; }
 .workbench-panel-entry[aria-expanded="true"] { background: var(--cos-surface-hover); }
-.workbench-pending { color: var(--cos-primary); }
+.workbench-pending { color: var(--cos-accent-text); }
 .app-context-actions .workbench-analyze-link { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
 .app-navigation .rail-note-item { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border: 0; background: transparent; }
 .app-navigation .rail-session-open { grid-column: 1 / -1; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

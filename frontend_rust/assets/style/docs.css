@@ -11,7 +11,7 @@
 .help-topbar {
     position: sticky;
     top: 0;
-    z-index: 40;
+    z-index: var(--z-sticky);
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -33,7 +33,7 @@
 
 .help-brand-text {
     font-size: var(--font-size-body);
-    font-weight: 500;
+    font-weight: var(--font-weight-medium);
 }
 
 .help-nav-toggle {
@@ -56,7 +56,7 @@
     position: absolute;
     left: 0.65rem;
     pointer-events: none;
-    z-index: 1;
+    z-index: var(--z-base);
 }
 
 .help-search-input {
@@ -73,16 +73,16 @@
 
 .help-search-input:focus {
     outline: none;
-    border-color: var(--cos-focus, var(--cos-text-subtle));
+    border-color: var(--cos-accent);
 }
 
 .help-search-kbd {
     position: absolute;
     right: 0.5rem;
-    font-size: 11px;
+    font-size: var(--font-size-caption);
     color: var(--cos-text-subtle);
     border: 1px solid var(--cos-border);
-    border-radius: 4px;
+    border-radius: var(--cos-radius-sm);
     padding: 1px 5px;
     pointer-events: none;
 }
@@ -92,14 +92,14 @@
     top: calc(100% + 6px);
     left: 0;
     right: 0;
-    z-index: 50;
+    z-index: var(--z-dropdown);
     margin: 0;
     padding: 0.25rem;
     list-style: none;
     border: 1px solid var(--cos-border);
     border-radius: var(--cos-radius-md);
     background: var(--cos-surface);
-    box-shadow: var(--cos-shadow-md, 0 8px 24px rgba(0, 0, 0, 0.12));
+    box-shadow: var(--shadow-raised);
     max-height: 60vh;
     overflow-y: auto;
 }
@@ -121,7 +121,7 @@
 
 .help-search-hit.is-active,
 .help-search-hit:hover {
-    background: var(--cos-hover);
+    background: var(--cos-surface-hover);
 }
 
 .help-search-empty {
@@ -229,13 +229,13 @@
 
 .help-nav-link:hover {
     color: var(--cos-text);
-    background: var(--cos-hover);
+    background: var(--cos-surface-hover);
 }
 
 .help-nav-link.is-active {
     color: var(--cos-text);
-    background: var(--cos-hover);
-    font-weight: 500;
+    background: var(--cos-surface-hover);
+    font-weight: var(--font-weight-medium);
 }
 
 .help-main {
@@ -296,13 +296,13 @@
     width: 100%;
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1200px) {
     .help-body.has-toc {
         grid-template-columns: 240px minmax(0, 1fr) 200px;
     }
 }
 
-@media (max-width: 1279px) {
+@media (max-width: 1199px) {
     .help-toc {
         display: none;
     }
@@ -333,8 +333,8 @@
 }
 
 .help-doc-head h1 {
-    font-size: var(--font-size-page-title, 1.5rem);
-    font-weight: 500;
+    font-size: var(--font-size-title);
+    font-weight: var(--font-weight-medium);
     margin: 0 0 0.5rem;
     letter-spacing: -0.01em;
 }
@@ -390,7 +390,7 @@
 
 .help-related h2 {
     font-size: var(--font-size-body);
-    font-weight: 500;
+    font-weight: var(--font-weight-medium);
     margin: 0 0 0.5rem;
 }
 
@@ -404,7 +404,7 @@
 }
 
 .help-related a {
-    color: var(--cos-link, var(--cos-text-secondary));
+    color: var(--cos-accent-text);
     text-decoration: none;
 }
 
@@ -466,7 +466,7 @@
 }
 
 .help-doc-missing a {
-    color: var(--cos-link, var(--cos-text));
+    color: var(--cos-accent-text);
 }
 
 /* 首页 */
@@ -478,8 +478,8 @@
 }
 
 .help-hero h1 {
-    font-size: var(--font-size-page-title, 1.5rem);
-    font-weight: 500;
+    font-size: var(--font-size-title);
+    font-weight: var(--font-weight-medium);
     margin: 0 0 0.35rem;
 }
 
@@ -530,7 +530,7 @@
 .help-start h2,
 .help-more h2 {
     font-size: var(--font-size-body);
-    font-weight: 500;
+    font-weight: var(--font-weight-medium);
     margin: 0 0 0.75rem;
 }
 
@@ -577,7 +577,7 @@
 
 .help-section-card h3 {
     font-size: var(--font-size-body);
-    font-weight: 500;
+    font-weight: var(--font-weight-medium);
     margin: 0 0 0.5rem;
 }
 
@@ -607,7 +607,7 @@
 }
 
 .help-more-links a {
-    color: var(--cos-link, var(--cos-text-secondary));
+    color: var(--cos-accent-text);
     text-decoration: none;
 }
 
@@ -624,7 +624,7 @@
     position: fixed;
     inset: 0 auto 0 0;
     width: 280px;
-    z-index: 60;
+    z-index: var(--z-overlay);
     background: var(--cos-bg);
     border-right: 1px solid var(--cos-border);
     padding: 0.875rem 1rem;
@@ -648,7 +648,7 @@
 .help-drawer-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 55;
+    z-index: calc(var(--z-overlay) - 1);
     background: rgba(0, 0, 0, 0.4);
     opacity: 0;
     pointer-events: none;

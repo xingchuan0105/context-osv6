@@ -369,7 +369,7 @@ dialog.app-dialog::backdrop {
     min-height: var(--cos-btn-h);
     padding: 0 var(--cos-btn-px);
     border: 1px solid var(--cos-border);
-    border-radius: var(--cos-radius-pill);
+    border-radius: var(--cos-radius-control);
     background: var(--cos-surface);
     color: var(--cos-text);
     font: inherit;
@@ -389,7 +389,7 @@ dialog.app-dialog::backdrop {
 .cos-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 .cos-btn:active:not(:disabled):not([aria-disabled="true"]) { opacity: 0.8; }
 .cos-btn--primary { border-color: transparent; background: var(--cos-cta-bg); color: var(--cos-cta-fg); }
-.cos-btn--primary:hover:not(:disabled) { background: var(--cos-cta-bg); opacity: 0.85; border-color: transparent; }
+.cos-btn--primary:hover:not(:disabled) { background: var(--cos-cta-hover); border-color: transparent; }
 .cos-btn--primary:focus-visible { outline: none; box-shadow: var(--shadow-focus-ring); }
 .cos-btn--danger { color: var(--cos-danger); border-color: var(--cos-danger); }
 .cos-btn--danger:hover:not(:disabled) { border-color: var(--cos-danger); background: transparent; color: var(--cos-danger); }
@@ -451,8 +451,8 @@ dialog.app-dialog::backdrop {
 .cos-btn--primary .cos-btn-spinner { border-color: var(--cos-cta-fg); border-top-color: transparent; }
 @keyframes cos-spin { to { transform: rotate(360deg); } }
 @media (max-width: 767px) {
-    .cos-btn { min-height: 40px; }
-    .cos-icon-btn { width: 40px; height: 40px; }
+    .cos-btn { min-height: 44px; }
+    .cos-icon-btn { width: 44px; height: 44px; }
 }
 .cos-btn-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 

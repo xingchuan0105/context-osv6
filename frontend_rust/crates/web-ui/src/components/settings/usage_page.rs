@@ -37,12 +37,8 @@ const PERIODS: &[(u32, &str)] = &[
 ];
 
 /// 堆叠图配色（CSS 变量，主题感知）；模型超过调色板时循环取色。
-const MODEL_COLORS: &[&str] = &[
-    "var(--cos-accent)",
-    "hsl(var(--info))",
-    "var(--cos-success)",
-    "var(--cos-warning)",
-];
+/// 图表分类序列：颜色由 settings.css 的 .usage-series-* 提供，组件不写内联样式。
+const MODEL_SERIES: &[&str] = &["usage-series-1", "usage-series-2", "usage-series-3", "usage-series-4"];
 
 #[component]
 pub fn UsagePage() -> impl IntoView {
@@ -357,11 +353,11 @@ fn ModelUsageTable(summary: ReadSignal<Option<UsageSummaryResponse>>) -> impl In
                                     .iter()
                                     .enumerate()
                                     .map(|(i, row)| {
-                                        let color = MODEL_COLORS[i % MODEL_COLORS.len()];
+                                        let series = MODEL_SERIES[i % MODEL_SERIES.len()];
                                         view! {
                                             <tr>
                                                 <td>
-                                                    <span class="usage-model-swatch" style=format!("background:{color}")></span>
+                                                    <span class=format!("usage-model-swatch {series}")></span>
                                                     <span class="admin-table-mono">{row.model.clone()}</span>
                                                 </td>
                                                 <td class="usage-col-num">{row.requests}</td>
@@ -481,7 +477,7 @@ fn DailyStackedChart(daily: Vec<DailyModelUsage>, models: Vec<String>) -> impl I
                                 }
                                 let h = (v as f64 / max_total) * inner_h;
                                 y_cursor -= h;
-                                let color = MODEL_COLORS[mi % MODEL_COLORS.len()];
+                                let series = MODEL_SERIES[mi % MODEL_SERIES.len()];
                                 let title = format!("{} · {}: {}", day, models[mi], fmt_tokens(v));
                                 view! {
                                     <rect
@@ -489,7 +485,7 @@ fn DailyStackedChart(daily: Vec<DailyModelUsage>, models: Vec<String>) -> impl I
                                         y=format!("{:.1}", y_cursor)
                                         width=format!("{bar_w:.1}")
                                         height=format!("{h:.1}")
-                                        style=format!("fill:{color}")
+                                        class=format!("usage-bar {series}")
                                         data-model=models[mi].clone()
                                     >
                                         <title>{title}</title>
