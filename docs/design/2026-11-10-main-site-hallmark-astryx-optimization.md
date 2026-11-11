@@ -1,7 +1,7 @@
 # 主站 Hallmark × Astryx 诊断与优化方案
 
 **日期**：2026-11-10
-**状态**：诊断与视觉方向完成，待实施批准；本文件不代表已经改站。视觉部分由[《Evidence Studio 视觉方向》](2026-11-10-evidence-studio-visual-direction.md)补充并覆盖早期的“保留视觉基线”约束
+**状态**：White AI Workspace 已确认，待按新方向实施；此前 Evidence Studio 仅作历史记录。视觉部分由[《White AI Workspace 视觉方向》](2026-11-10-white-ai-workspace-visual-direction.md)补充并覆盖早期的“保留视觉基线”约束
 **范围**：`app.contextlm.top` 匿名首页（产品站）与 `contextlm.top` 首页（品牌站）
 **默认优先级**：先产品站，后品牌站；若“主站”只指品牌站，可交换 Wave 1 与 Wave 2，不改变技术边界
 
@@ -11,7 +11,7 @@
 
 1. **产品站首页是文档页式排版，首屏转化与产品证据不足。** 需要原生 Leptos 重构首屏与内容构图，保留 SSR、现有路由、结构化数据和真实公开示例。
 2. **品牌站的暗色通用卡片与文字清单仍未达到视觉目标。** 保留真实事实、博客和链接，改为“杂志封面 + 产品证明 + 创作者档案”的新构图，同时修复小屏 CTA、弱对比度与控件状态。
-3. **公开站进行全量视觉重设计。** 用户已明确不受现行视觉规范限制；采用[《Evidence Studio 视觉方向》](2026-11-10-evidence-studio-visual-direction.md)，以校样纸、衬线标题、裁切标记、构造线和真实证据链替代当前草稿式排版。
+3. **公开站进行全量视觉重设计。** 用户已明确选择 White AI Workspace：默认纯白背景、现代无衬线、清晰边框与轻阴影，以真实产品证据和明确层级替代纸张、校样与草稿式排版。
 4. **Astryx 只在 Next.js + React 19 的品牌站做受控试点。** 产品站是 Leptos + Rust/WASM，不引入 React 孤岛、第二套 SSR 或 Astryx 运行时。
 5. 优化目标不是“使用了两个库”，而是：**形成有辨识度的视觉系统，首屏能理解、能看到真实产品、能采取单一行动，手机与键盘可用，SEO 与既有链接不退化。**
 
@@ -44,12 +44,12 @@
 |---|---|---|
 | 获客叙事 | `docs/design/PRODUCT_IA.md` §2026-11-06 | 带引用问答、免登录只读分享、Agent 接入、所有者付费；不恢复下载、BYOK 或不可核验竞品承诺 |
 | 主 CTA | 同上 | 品牌站与产品公开面统一向 `/register?next=/chat`；公开示例作为次级行动 |
-| 视觉 | `docs/design/2026-11-10-evidence-studio-visual-direction.md` | 公开站采用 Evidence Studio；旧 Cream × Void 不再作为前置限制，登录后 App 不在首批视觉改造范围 |
+| 视觉 | `docs/design/2026-11-10-white-ai-workspace-visual-direction.md` | 公开站采用 White AI Workspace；旧 Cream × Void 不再作为前置限制，登录后 App 不在首批视觉改造范围 |
 | 技术 SEO | 首页 SSR 与 `json_ld.rs` | 保留 canonical、hreflang、JSON-LD、无 JS 可读性和中英文镜像 |
 | 真实材料 | 两个公开示例项目 | 只截取真实公开内容；不伪造回答、引用、指标、客户或产品界面 |
 | 工程边界 | `frontend_rust` / `context-os-landing` | Leptos 与 Next 各自实现，不增加第二套组件运行时 |
 
-**冲突处理**：根目录 `DESIGN.md` 第一行已声明 STALE，不能作为设计源。公开站视觉以 Evidence Studio 为准，内容与路由仍以 `PRODUCT_IA.md` 为准；若新视觉需要调整全局 token 或 `STYLE_BASELINE.md`，先记录新规范再实施，不在组件中形成无来源的第三套样式。
+**冲突处理**：根目录 `DESIGN.md` 第一行已声明 STALE，不能作为设计源。公开站视觉以 White AI Workspace 为准，内容与路由仍以 `PRODUCT_IA.md` 为准；若新视觉需要调整全局 token 或 `STYLE_BASELINE.md`，先记录新规范再实施，不在组件中形成无来源的第三套样式。
 
 ## 2. 产品站首页诊断
 
@@ -97,7 +97,7 @@
 | P0 | 控件和装饰语义存在基础问题 | `transition-all`、hero 使用 `vh`、多处装饰 SVG 无可访问名称或 `aria-hidden` | 限定过渡属性，使用 `svh/dvh`，补齐装饰隐藏与状态样式 |
 | P1 | 首屏只有“场景文字卡”，没有产品本身 | `Hero.tsx:51–80` 是四条文本清单；没有真实回答与引用画面 | 用真实公开示例截图或现场演示入口替换通用文字卡 |
 | P1 | 产品证据排在品牌立场之后 | `home.tsx` 顺序为 Hero → Vision → Product | 调整为 Hero → Product proof → Vision；保留立场内容但降低阻断 |
-| P1 | 字体与链接色缺少统一的新视觉角色 | 实测 400/500/600/700 四种字重；IBM Plex Sans；链接使用 indigo `#687ff3` | 按 Evidence Studio 重建设衬线展示、正文与镉橙信号体系，不再回到旧基线，也不在组件中写裸色 |
+| P1 | 字体与链接色缺少统一的新视觉角色 | 实测 400/500/600/700 四种字重；IBM Plex Sans；链接使用 indigo `#687ff3` | 按 White AI Workspace 重建现代无衬线、正文与镉橙信号体系，不再回到旧基线，也不在组件中写裸色 |
 | P1 | 10px 辅助文字和卡片截断影响阅读 | Hallmark gate 75；LatestPosts 有截断/覆盖提示 | 小字下限 12px，正文优先 16px；复核文章卡高度、截断和摘要布局 |
 | P2 | 多区沿用等宽卡片和统一间距 | Hallmark gates 3、72、77、78 | 先修真实缺陷，再通过真实截图、列表和表格形成不同区段质感，不为变化而变化 |
 
@@ -105,7 +105,7 @@ Hallmark 的文本覆盖 gate 73 需要人工复核：截图能确认文章标�
 
 ## 4. 目标页面结构
 
-视觉材质、字体、网格、首屏构图、区段节奏与移动端规则按[《Evidence Studio 视觉方向》](2026-11-10-evidence-studio-visual-direction.md)执行。本节只规定信息与行动顺序，不再将页面理解为“同一窄列中的文字区段”。
+视觉材质、字体、网格、首屏构图、区段节奏与移动端规则按[《White AI Workspace 视觉方向》](2026-11-10-white-ai-workspace-visual-direction.md)执行。本节只规定信息与行动顺序，不再将页面理解为“同一窄列中的文字区段”。
 
 ### 4.1 产品站 `/` 与 `/en`
 
@@ -116,7 +116,7 @@ Hallmark 的文本覆盖 gate 73 需要人工复核：截图能确认文章标�
 5. **现场示例与选型资源**：保留现有公开示例、285 篇深库、对比、场景、帮助、所有者付费和发行说明链接，按意图分组而非七条平铺。
 6. **收尾行动与法务**：一个注册动作，保留现有定价、进入应用和法务链接。
 
-可见 H1 按 Evidence Studio 视觉稿重新撰写，SEO title、description 与可见标题分别承担检索和阅读任务。浏览器测试可记录有意改变的文案契约，但不得删除 SSR、路由、JSON-LD 或链接行为断言。
+可见 H1 按 White AI Workspace 视觉稿重新撰写，SEO title、description 与可见标题分别承担检索和阅读任务。浏览器测试可记录有意改变的文案契约，但不得删除 SSR、路由、JSON-LD 或链接行为断言。
 
 ### 4.2 品牌站 `/` 与 `/en`
 
@@ -129,7 +129,7 @@ Hallmark 的文本覆盖 gate 73 需要人工复核：截图能确认文章标�
 
 ## 5. Astryx 的采用边界
 
-**最终状态：试点完成，不生产采用。** Astryx 能映射 Evidence Studio，但普通 Button/Card/Badge/Stack 没有对应功能收益；相对原生 Why 宣传页增加 77,977 bytes gzip JS 与 40,179 bytes gzip CSS。完整实测见[《Astryx 0.7.11 隔离试点结论》](../research/2026-11-10-astryx-pilot-results.md)。试点分支 `astryx-pilot-20261110` 仅保留实验证据，不合并、不部署、不推送。
+**最终状态：试点完成，不生产采用。** Astryx 能映射 White AI Workspace，但普通 Button/Card/Badge/Stack 没有对应功能收益；相对原生 Why 宣传页增加 77,977 bytes gzip JS 与 40,179 bytes gzip CSS。完整实测见[《Astryx 0.7.11 隔离试点结论》](../research/2026-11-10-astryx-pilot-results.md)。试点分支 `astryx-pilot-20261110` 仅保留实验证据，不合并、不部署、不推送。
 
 ### 5.1 可以做
 
@@ -151,7 +151,7 @@ Hallmark 的文本覆盖 gate 73 需要人工复核：截图能确认文章标�
 出现任一情况即停止，不进入生产：
 
 - 必须扩大 client component 边界或引入另一套 SSR/DOM 所有权才能维持当前页面；
-- 无法映射 Evidence Studio 的衬线展示、3px 控件、裁切标记、构造线、纸张层级和焦点契约；
+- 无法映射 White AI Workspace 的现代无衬线、8/12px 控件、白底表面层级和焦点契约；
 - 首屏资源、hydration 或实际 LCP/INP/CLS 成本增加，却没有可说明的可访问性或维护性收益；
 - 目标浏览器回退、built theme 或无 JavaScript 输出不合格；
 - 需要同时维护 Astryx 与本地基础组件两套长期实现。
@@ -165,7 +165,7 @@ Hallmark 的文本覆盖 gate 73 需要人工复核：截图能确认文章标�
 1. 保存两个工作树现有修改；实施时在干净 worktree 或已明确归属的基线上工作。
 2. 在 scratch 目录或独立 worktree 固化 before 截图、链接/测试钩子清单、First Load JS 与当前构建结果；Hallmark audit 会写 `.hallmark` 产物，不能当作严格只读操作。
 3. 从公开示例选择一张能同时看见回答、引用和原文入口的截图；无合适材料就先补真实产品状态，不画 mock。
-4. 按 Evidence Studio 制作产品站与品牌站的 1440 首屏和 375 全页视觉稿，完成一轮 fresh-context 评审；旧规范不再限制公开站，但新 token、字体和组件规则必须有单一来源。
+4. 按 White AI Workspace 制作产品站与品牌站的 1440 首屏和 375 全页视觉稿，完成一轮 fresh-context 评审；旧规范不再限制公开站，但新 token、字体和组件规则必须有单一来源。
 
 **通过条件**：材料真实、基线可复现、视觉稿不再呈现草稿感，中文排版与证据链通过人工评审。
 
@@ -179,7 +179,7 @@ Hallmark 的文本覆盖 gate 73 需要人工复核：截图能确认文章标�
 - 必要时调整 `home-journey.spec.ts` / `en-journey.spec.ts`，仅用于记录有意改变的产品契约，不为通过而删断言
 - 实施后按仓库规则更新中英发行说明
 
-工作：按已确认的 Evidence Studio 视觉稿完成首屏、真实证据、双轨对照、资源分组、手机换行和营销触达尺寸。优先扩展现有组件并新增首页专属视觉对象，不改共享 `.pub-*` 含义；普通链接与业务按钮继续复用现有行为，视觉样式由新规范统一定义。
+工作：按已确认的 White AI Workspace 视觉稿完成首屏、真实证据、双轨对照、资源分组、手机换行和营销触达尺寸。优先扩展现有组件并新增首页专属视觉对象，不改共享 `.pub-*` 含义；普通链接与业务按钮继续复用现有行为，视觉样式由新规范统一定义。
 
 **通过条件**：首屏有主行动和真实证据；320/375 无孤字、无按钮换行和横向溢出；SSR/SEO/既有链接不退化。
 
@@ -192,7 +192,7 @@ Hallmark 的文本覆盖 gate 73 需要人工复核：截图能确认文章标�
 - `app/globals.css`、`tailwind.config.ts`、相关 UI 组件
 - 品牌令牌若需变更，改 `packages/cos-tokens` 单源并同步，不直接维护拷贝
 
-先按 Evidence Studio 完成视觉重构，同时处理对比度、320px CTA、过渡属性、SVG 语义和真实材料，保留当前三个未提交文件中的文案修订。卫星区域改为平级项目入口，为每个项目配置有实质内容的宣传页、具体动作和 UTM，不采用分组聚合。随后在可回滚 worktree 的隔离 staging 中建立一个静态试点页，少量使用 Astryx 基础组件并固定依赖；试点文件不替换上述生产首页，未通过则恢复，不进入主干。
+先按 White AI Workspace 完成视觉重构，同时处理对比度、320px CTA、过渡属性、SVG 语义和真实材料，保留当前三个未提交文件中的文案修订。卫星区域改为平级项目入口，为每个项目配置有实质内容的宣传页、具体动作和 UTM，不采用分组聚合。随后在可回滚 worktree 的隔离 staging 中建立一个静态试点页，少量使用 Astryx 基础组件并固定依赖；试点文件不替换上述生产首页，未通过则恢复，不进入主干。
 
 **通过条件**：无弱对比小字；主 CTA 在 320px 不换行；试点不替换生产 canonical，SSR/built theme 与视觉契约一致；无收益则移除试点依赖。
 
@@ -228,4 +228,4 @@ Hallmark 的文本覆盖 gate 73 需要人工复核：截图能确认文章标�
 
 1. “主站”是否按本文件的**产品站优先、品牌站随后**执行。
 2. Astryx 试点已完成并决定不生产采用；后续只在出现普通原生组件难以承载的复杂交互需求时重新评估，不为基础视觉原语再次引入。
-3. 视觉默认采用 Evidence Studio；Terrazzo 只作为备选，不混用。实施前先审两套静态视觉稿，不直接替换生产页面。
+3. 视觉默认采用 White AI Workspace，不再使用 Evidence Studio、Terrazzo 或其他纸张方向。实施前先审两套白底静态视觉稿，不直接替换生产页面。

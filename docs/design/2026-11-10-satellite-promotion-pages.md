@@ -3,7 +3,7 @@
 **日期**：2026-11-10
 **状态**：设计方案，未实施；取代同日的“三组站点导航”方案
 **范围**：博客、点子王周报、Why I Am Right、Pricer、象棋残局、ELO-everything
-**关联视觉**：[Evidence Studio](2026-11-10-evidence-studio-visual-direction.md)
+**关联视觉**：[White AI Workspace](2026-11-10-white-ai-workspace-visual-direction.md)
 
 ## 0. 总原则
 
@@ -128,13 +128,13 @@ ELO-everything
 
 ## 5. 宣传页的视觉构成
 
-沿用 Evidence Studio，但不同项目可以有不同材料，不做六张同构营销卡。
+沿用 White AI Workspace，但不同项目可以有不同材料，不做六张同构营销卡。
 
 ### 独立页首屏
 
 - 左：项目名、具体价值、主 CTA。
 - 右：占首屏约 40% 的真实界面、内容节选或交互材料。
-- 背景使用轻点阵与裁切标记，项目自己的内容成为主要色彩。
+- 默认纯白背景与简单边框，项目自己的真实内容成为主要视觉材料，不使用点阵、裁切或纸张效果。
 - 首屏必须能看见主 CTA，不需要先读完长文才能进入应用。
 
 ### 后续区段
