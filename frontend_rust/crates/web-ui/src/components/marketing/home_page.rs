@@ -26,8 +26,12 @@ struct HomeCopy {
     hero_facts: [&'static str; 3],
     answer_alt: &'static str,
     answer_caption: &'static str,
+    /// 手机端替代缩放截图的可读摘录（公开示例真实回答）。
+    answer_excerpt: &'static str,
     source_alt: &'static str,
     source_caption: &'static str,
+    /// 手机端替代缩放截图的可读摘录（同一引用的公开原文）。
+    source_excerpt: &'static str,
     chain_title: &'static str,
     chain_lead: &'static str,
     chain_steps: &'static [(&'static str, &'static str)],
@@ -71,8 +75,10 @@ const HOME_ZH: HomeCopy = HomeCopy {
     hero_facts: ["Chat / RAG / WebSearch", "本地 MCP / 云托管", "MCP / 云端 API"],
     answer_alt: "公开示例中包含引用编号的真实回答截图",
     answer_caption: "公开示例：回答与引用",
+    answer_excerpt: "问：Ontology 的核心构成要素有哪些？\n答：这批资料里 Ontology 有三种用法，构成要素随视角不同；三套词汇可以对齐，但不要混成一个词。",
     source_alt: "与公开示例回答引用对应的真实原文段落截图",
     source_caption: "对应原文段落",
+    source_excerpt: "「领域里有哪些类型的事物、它们如何相连」的蓝图——是数据的形状，不是数据本身。三块积木：实体类型、属性、关系。",
     chain_title: "每一个答案，都有回去的路",
     chain_lead: "从问题到原文，引用不是答案末尾的装饰，而是可以逐条核对的证据链。",
     chain_steps: &[
@@ -176,8 +182,10 @@ const HOME_EN: HomeCopy = HomeCopy {
     hero_facts: ["Chat / RAG / WebSearch", "Local MCP / cloud hosting", "MCP / Cloud API"],
     answer_alt: "A real answer with citation numbers from the public demo",
     answer_caption: "Public demo: answer and citations",
+    answer_excerpt: "Q: What are the core building blocks of an ontology?\nA: In this corpus ontology has three uses; the building blocks vary by vantage point, and the three vocabularies can be aligned without collapsing into one word.",
     source_alt: "The real source passage corresponding to the public demo answer",
     source_caption: "Corresponding source passage",
+    source_excerpt: "A blueprint of which kinds of things exist in a domain and how they connect — the shape of the data, not the data itself. Three building blocks: entity types, properties, relations.",
     chain_title: "Every answer has a way back",
     chain_lead: "Citations are not ornaments at the end of an answer. They form an evidence chain you can check, from question to source.",
     chain_steps: &[
@@ -362,10 +370,12 @@ pub fn ProductHomePage(locale: &'static str) -> impl IntoView {
                     <div class="home-proof" role="group" aria-label=if locale == "en" { "Answer and source proof" } else { "回答与原文校样" }>
                         <figure class="home-proof-sheet home-proof-answer">
                             <img src="/marketing/evidence-answer.png" alt=t.answer_alt fetchpriority="high" decoding="async"/>
+                            <p class="home-proof-excerpt">{t.answer_excerpt}</p>
                             <figcaption>{t.answer_caption}</figcaption>
                         </figure>
                         <figure class="home-proof-sheet home-proof-source">
                             <img src="/marketing/evidence-source.png" alt=t.source_alt decoding="async"/>
+                            <p class="home-proof-excerpt">{t.source_excerpt}</p>
                             <figcaption>{t.source_caption}</figcaption>
                         </figure>
                     </div>

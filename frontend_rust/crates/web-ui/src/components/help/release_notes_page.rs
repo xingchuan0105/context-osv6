@@ -13,6 +13,17 @@ pub struct ReleaseEntry {
 
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
+        date: "2026-11-11",
+        group_zh: "视觉体系",
+        group_en: "Visual system",
+        items_zh: &[
+            "应用端切换到 White AI Workspace：纯白底、Inter 500 标题层级、8px 控件与 12px 卡片、橙色主按钮；认证页改为左侧说明加右侧表单，聊天空态显示当前项目、就绪资料数与检索模式，并提供三条示例问题；产品首页去掉纸张、宋体、点阵与裁切标记，手机端以同一份真实内容的文字摘录代替缩放截图",
+        ],
+        items_en: &[
+            "The app now uses the White AI Workspace system: pure white surfaces, Inter 500 headings, 8px controls and 12px cards, an orange primary action; sign-in splits into a short product statement and the form, the empty chat states the current project, ready sources and retrieval mode with three example prompts, and the product homepage drops paper, serif, dot pattern and crop marks, showing a text excerpt of the same real content instead of a scaled desktop screenshot on phones",
+        ],
+    },
+    ReleaseEntry {
         date: "2026-11-10",
         group_zh: "定位与首页",
         group_en: "Positioning & homepage",

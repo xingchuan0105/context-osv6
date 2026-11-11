@@ -33,7 +33,8 @@ for (const theme of ['light', 'dark']) {
       await page.getByTestId('scope-cap-search').click();
       await expect(page.getByTestId('scope-cap-search')).toHaveAttribute('aria-pressed', 'true');
       await page.mouse.move(0, 0);
-      const selectedBackground = theme === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(247, 231, 222)';
+            // 浅色选中底 = 品牌橙 10% alpha（令牌直接输出 alpha 通道）
+      const selectedBackground = theme === 'dark' ? 'rgb(31, 31, 31)' : 'rgba(245, 78, 0, 0.1)';
       await expect(page.getByTestId('scope-cap-search')).toHaveCSS('background-color', selectedBackground);
       await page.getByTestId('scope-cap-search').hover();
       await expect(page.getByTestId('scope-cap-search')).toHaveCSS('background-color', selectedBackground);

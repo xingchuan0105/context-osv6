@@ -13,11 +13,7 @@ pub fn AuthShell(
     let i18n = use_i18n();
     view! {
         <div class="auth-layout">
-            <aside class="auth-narrative" aria-hidden="true">
-                <a class="auth-brand" href="/">
-                    <ContextOsMark size=28/>
-                    <span class="auth-brand-name">"Context OS"</span>
-                </a>
+            <aside class="auth-narrative">
                 <p class="auth-claim">{move || i18n.t("auth.narrativeClaim")}</p>
                 <p class="auth-lede">{move || i18n.t("auth.narrativeLede")}</p>
                 <ul class="auth-points">

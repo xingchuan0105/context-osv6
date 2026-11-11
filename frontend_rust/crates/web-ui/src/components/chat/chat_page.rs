@@ -1250,9 +1250,16 @@ pub fn ChatPage(
                     }>
                         <div class="chat-hero" data-testid="chat-hero">
                             <div class="chat-hero-context" data-testid="chat-hero-context">
-                                <span class="chat-hero-project" data-testid="chat-hero-project">
+                                <button
+                                    type="button"
+                                    class="chat-hero-project"
+                                    data-testid="chat-hero-project"
+                                    aria-controls="chat-session-drawer"
+                                    aria_expanded=move || navigation.open.get()
+                                    on:click=move |_| navigation.toggle()
+                                >
                                     {move || hero_project.get()}
-                                </span>
+                                </button>
                                 <Show when=move || hero_has_scope.get()>
                                     <span class="chat-hero-dot" aria-hidden="true">"·"</span>
                                     <span data-testid="chat-hero-scope">{move || hero_scope.get()}</span>

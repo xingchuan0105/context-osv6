@@ -331,8 +331,9 @@
     --secondary: 220 10% 11%;
     --secondary-foreground: 0 0% 100%;
     --muted: 220 10% 11%;
-    --muted-foreground: 216 4% 51%;
-    --subtle-foreground: 216 4% 51%;
+    /* AA ≥4.5:1 on 4% 背景与 10% 卡片双达标；muted>subtle 保持阶梯 */
+    --muted-foreground: 216 5% 58%;
+    --subtle-foreground: 216 5% 56%;
 
     --border: 220 8% 14%;
     --border-strong: 213 8% 23%;
@@ -344,7 +345,7 @@
     --focus-ring: 0 0% 100%;
 
     --badge-background: 220 10% 11%;
-    --badge-foreground: 216 4% 51%;
+    --badge-foreground: 216 5% 58%;
 
     --sidebar: 0 0% 3%;
     --sidebar-foreground: 0 0% 100%;
@@ -405,19 +406,17 @@
     --app-history-active: 220 8% 16%;
 
     --cos-bg: hsl(var(--background));
-    --cos-bg-secondary: hsl(220 10% 5%);
-    --cos-surface: hsl(0 0% 100% / 0.03);
-    --cos-surface-hover: hsl(0 0% 100% / 0.06);
+    --cos-bg-secondary: hsl(var(--surface-muted));
+    --cos-surface: hsl(var(--surface-elevated));
+    --cos-surface-hover: hsl(var(--surface-soft));
     --cos-text: hsl(var(--foreground));
     --cos-text-muted: hsl(var(--muted-foreground));
     --cos-text-subtle: hsl(var(--subtle-foreground));
-    --cos-border: hsl(0 0% 100% / 0.08);
+    --cos-border: hsl(var(--border));
     --cos-accent: hsl(var(--accent));
     --cos-accent-hover: hsl(var(--accent-strong));
     --cos-accent-bg: hsl(var(--accent-soft));
-    --cos-radius-control: var(--radius-control);
-  --cos-radius-card: var(--radius-card);
-  --cos-radius-sm: var(--radius-control);
+    --cos-radius-sm: var(--radius-control);
     --cos-radius-md: var(--radius-card);
     --cos-radius-lg: var(--radius-card);
   --cos-radius-pill: var(--radius-pill);
@@ -467,8 +466,9 @@
   --secondary: 220 10% 11%;
   --secondary-foreground: 0 0% 100%;
   --muted: 220 10% 11%;
-  --muted-foreground: 216 4% 51%;
-  --subtle-foreground: 216 4% 51%;
+  /* AA ≥4.5:1 on 4% 背景与 10% 卡片双达标；muted>subtle 保持阶梯 */
+  --muted-foreground: 216 5% 58%;
+  --subtle-foreground: 216 5% 56%;
 
   --border: 220 8% 14%;
   --border-strong: 213 8% 23%;
@@ -480,7 +480,7 @@
   --focus-ring: 0 0% 100%;
 
   --badge-background: 220 10% 11%;
-  --badge-foreground: 216 4% 51%;
+  --badge-foreground: 216 5% 58%;
 
   --sidebar: 0 0% 3%;
   --sidebar-foreground: 0 0% 100%;
@@ -541,18 +541,16 @@
   --app-history-active: 220 8% 16%;
 
   --cos-bg: hsl(var(--background));
-  --cos-bg-secondary: hsl(220 10% 5%);
-  --cos-surface: hsl(0 0% 100% / 0.03);
-  --cos-surface-hover: hsl(0 0% 100% / 0.06);
+  --cos-bg-secondary: hsl(var(--surface-muted));
+  --cos-surface: hsl(var(--surface-elevated));
+  --cos-surface-hover: hsl(var(--surface-soft));
   --cos-text: hsl(var(--foreground));
   --cos-text-muted: hsl(var(--muted-foreground));
   --cos-text-subtle: hsl(var(--subtle-foreground));
-  --cos-border: hsl(0 0% 100% / 0.08);
+  --cos-border: hsl(var(--border));
   --cos-accent: hsl(var(--accent));
   --cos-accent-hover: hsl(var(--accent-strong));
   --cos-accent-bg: hsl(var(--accent-soft));
-  --cos-radius-control: var(--radius-control);
-  --cos-radius-card: var(--radius-card);
   --cos-radius-sm: var(--radius-control);
   --cos-radius-md: var(--radius-card);
   --cos-radius-lg: var(--radius-card);
