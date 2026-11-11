@@ -14,6 +14,9 @@ pub struct BillingPlan {
     pub plan_id: String,
     pub name: String,
     pub description: String,
+    /// 中文套餐说明；缺省时回落到 `description`（英文）。
+    #[serde(default)]
+    pub description_zh: Option<String>,
     pub price_label_cny: String,
     #[serde(default)]
     pub price_label_usd: String,

@@ -122,10 +122,13 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                                         let name = plan.name;
                                         let price_cny = plan.price_label_cny;
                                         let price_usd = plan.price_label_usd;
-                                        let desc = plan.description;
+                                        let desc = if loc() == UiLocale::ZhCn {
+                                            plan.description_zh.clone().unwrap_or(plan.description.clone())
+                                        } else {
+                                            plan.description.clone()
+                                        };
                                         let limits = plan_rolling_limits(&purchase_id);
                                         let margin = plan_margin(&purchase_id);
-                                        let period_key = if selected == "year" { "pricingYearlyInterval" } else { "pricingMonthlyInterval" };
                                         let month_equiv = if selected == "year" { month_price_of(&purchase_id) } else { None };
                                         let checkout_href = Signal::derive(move || format!("/checkout?plan={}", purchase_id));
                                         let login_href = Signal::derive(|| "/login?next=/pricing".to_string());
@@ -140,9 +143,6 @@ pub fn PricingPage(#[prop(optional)] locale_override: Option<UiLocale>) -> impl 
                                                 <h2 class="pricing-plan-name">{name}</h2>
                                                 <div class="pricing-plan-price">
                                                     {price_cny}
-                                                    <span class="pricing-plan-period">
-                                                        {move || t(period_key)}
-                                                    </span>
                                                 </div>
                                                 {month_equiv.map(|m| view! {
                                                     <div class="pricing-plan-price-alt" data-testid="plan-month-equiv">
