@@ -347,10 +347,10 @@ pub fn ProductHomePage(locale: &'static str) -> impl IntoView {
                         </h1>
                         <p class="home-hero-subtitle">{t.subtitle}</p>
                         <div class="home-hero-actions">
-                            <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg href=REGISTER class="home-cta home-cta--primary" test_id="home-primary-cta">
+                            <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg href=REGISTER  test_id="home-primary-cta">
                                 {t.register}
                             </CosButton>
-                            <CosButton size=CosButtonSize::Lg href=PUBLIC_DEMO class="home-cta home-cta--secondary" test_id="home-demo-cta">
+                            <CosButton size=CosButtonSize::Lg href=PUBLIC_DEMO  test_id="home-demo-cta">
                                 {t.open_demo}
                             </CosButton>
                         </div>
@@ -360,12 +360,11 @@ pub fn ProductHomePage(locale: &'static str) -> impl IntoView {
                     </div>
 
                     <div class="home-proof" role="group" aria-label=if locale == "en" { "Answer and source proof" } else { "回答与原文校样" }>
-                        <span class="home-proof-connector" aria-hidden="true"></span>
-                        <figure class="home-proof-sheet home-proof-answer home-crop">
+                        <figure class="home-proof-sheet home-proof-answer">
                             <img src="/marketing/evidence-answer.png" alt=t.answer_alt fetchpriority="high" decoding="async"/>
                             <figcaption>{t.answer_caption}</figcaption>
                         </figure>
-                        <figure class="home-proof-sheet home-proof-source home-crop">
+                        <figure class="home-proof-sheet home-proof-source">
                             <img src="/marketing/evidence-source.png" alt=t.source_alt decoding="async"/>
                             <figcaption>{t.source_caption}</figcaption>
                         </figure>
@@ -485,16 +484,16 @@ pub fn ProductHomePage(locale: &'static str) -> impl IntoView {
             </section>
 
             <section class="home-closing home-container" aria-labelledby="home-closing-title">
-                <div class="home-closing-proof home-crop">
+                <div class="home-closing-proof">
                     <div>
                         <h2 id="home-closing-title">{t.closing_title}</h2>
                         <p>{t.closing_body}</p>
                     </div>
                     <div class="home-closing-actions">
-                        <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg href=REGISTER class="home-cta home-cta--primary" test_id="home-final-primary-cta">
+                        <CosButton kind=CosButtonKind::Primary size=CosButtonSize::Lg href=REGISTER  test_id="home-final-primary-cta">
                             {t.register}
                         </CosButton>
-                        <CosButton size=CosButtonSize::Lg href=PUBLIC_DEMO class="home-cta home-cta--secondary" test_id="home-final-demo-cta">
+                        <CosButton size=CosButtonSize::Lg href=PUBLIC_DEMO  test_id="home-final-demo-cta">
                             {t.open_demo}
                         </CosButton>
                     </div>

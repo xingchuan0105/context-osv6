@@ -529,3 +529,45 @@ fn test_white_ai_workspace_tokens() {
         "暗色 --foreground 被改动"
     );
 }
+
+/// 产品站首页已并入 White AI Workspace（STYLE_BASELINE §2）：纸张材质、宋体、
+/// 点阵、裁切角与首页专属全局令牌覆盖都不得回流，真实证据截图必须保留。
+#[test]
+fn test_home_page_has_no_retired_material() {
+    let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/style");
+    let marketing = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/components/marketing");
+    let home_css = fs::read_to_string(assets.join("home.css")).expect("home.css");
+    let home_rs = fs::read_to_string(marketing.join("home_page.rs")).expect("home_page.rs");
+
+    for banned in [
+        "--home-paper",
+        "--home-ink",
+        "--home-crop",
+        "--home-dot",
+        "--home-sheet-shadow",
+        "--home-font-display",
+        "public-layout:has(.home-page)",
+        "radial-gradient",
+        "oklch(",
+        "Hedvig",
+        "Songti",
+        "SimSun",
+        "Noto Serif",
+    ] {
+        assert!(
+            !home_css.contains(banned),
+            "home.css 仍包含已废止的 Evidence Studio 材质：{banned}"
+        );
+    }
+
+    assert!(
+        !home_rs.contains("home-crop") && !home_rs.contains("home-proof-connector"),
+        "home_page.rs 仍输出已废止的裁切角/构造线节点"
+    );
+    for asset in ["evidence-answer.png", "evidence-source.png"] {
+        assert!(
+            home_rs.contains(asset),
+            "首页真实证据截图缺失：{asset}"
+        );
+    }
+}
