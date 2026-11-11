@@ -20,7 +20,7 @@ use std::collections::HashSet;
 use web_sdk::{
     BrowserHttpTransport, BrowserRestClient, Capability, ChatClient, CitationView,
     DisplayActivity, SourceCard, activities_for_display, capabilities_to_wire,
-    progress_folded, render_assistant_answer,
+    progress_folded, mode_line, render_assistant_answer,
 };
 
 #[derive(Params, PartialEq, Clone, Debug)]
@@ -143,6 +143,47 @@ pub fn ChatPage(
 
     // 挂载期常量：/chat 与 /chat/p/* 是不同 route 分支，切换即 remount。
     let knowledge_chat = route_workspace_id.get_untracked().is_some() || embedded;
+
+    // 空态上下文行（STYLE_BASELINE §8.3）：当前项目 · 就绪资料数 · 模式。
+    // 顶栏已持有项目名，但空态需要在一屏内自证“正在用哪个项目、能检索什么”。
+    let hero_project = Signal::derive(move || match route_workspace_id.get() {
+        Some(wid) => {
+            workspaces
+                .get()
+                .iter()
+                .find(|w| w.id == wid)
+                .map(|w| project_display(&i18n, w))
+                .or_else(|| project_store.current.get().map(|w| project_display(&i18n, &w)))
+                .unwrap_or_else(|| i18n.t("nav.untitledProject"))
+        }
+        None => i18n.t("chat.personalContext"),
+    });
+    let hero_has_scope = Signal::derive(move || knowledge_chat && ready_count.get() > 0);
+    let hero_scope = Signal::derive(move || {
+        i18n.tf(
+            "chat.heroScopeDocs",
+            &[("count", &ready_count.get().to_string())],
+        )
+    });
+    let hero_mode = Signal::derive(move || {
+        i18n.t(if !knowledge_chat {
+            if capabilities.get().contains(&Capability::Search) {
+                "chat.personalSearch"
+            } else {
+                "chat.personalDirect"
+            }
+        } else if ready_count.get() == 0 {
+            "chat.heroModeProjectEmpty"
+        } else {
+            mode_line(&capabilities.get(), true)
+        })
+    });
+    // 示例问题只回填输入框，不自动发送：项目对话围绕资料，个人对话围绕表达与拆解。
+    let hero_examples: &[&'static str] = if knowledge_chat {
+        &["chat.exampleProject1", "chat.exampleProject2", "chat.exampleProject3"]
+    } else {
+        &["chat.examplePersonal1", "chat.examplePersonal2", "chat.examplePersonal3"]
+    };
 
     // 引用 → 资料预览：doc 类引用打开 ?panel=sources&source= 深链，
     // 面板 Effect 负责按状态取正文/给提示。仅项目路由有此曲面。
@@ -1208,12 +1249,43 @@ pub fn ChatPage(
                             && !is_shared
                     }>
                         <div class="chat-hero" data-testid="chat-hero">
+                            <div class="chat-hero-context" data-testid="chat-hero-context">
+                                <span class="chat-hero-project" data-testid="chat-hero-project">
+                                    {move || hero_project.get()}
+                                </span>
+                                <Show when=move || hero_has_scope.get()>
+                                    <span class="chat-hero-dot" aria-hidden="true">"·"</span>
+                                    <span data-testid="chat-hero-scope">{move || hero_scope.get()}</span>
+                                </Show>
+                                <span class="chat-hero-dot" aria-hidden="true">"·"</span>
+                                <span data-testid="chat-hero-mode">{move || hero_mode.get()}</span>
+                            </div>
                             <p class="chat-hero-title">{move || {
                                 hero_title
                                     .map(|s| s.get())
                                     .filter(|t| !t.is_empty())
                                     .unwrap_or_else(|| i18n.t("chat.heroTitle"))
                             }}</p>
+                            <ul class="chat-hero-examples" data-testid="chat-hero-examples">
+                                {hero_examples
+                                    .iter()
+                                    .map(|key| {
+                                        let key = *key;
+                                        view! {
+                                            <li>
+                                                <button
+                                                    type="button"
+                                                    class="chat-hero-example"
+                                                    data-testid=format!("chat-hero-example-{key}")
+                                                    on:click=move |_| composer.set(i18n.t(key))
+                                                >
+                                                    {i18n.t(key)}
+                                                </button>
+                                            </li>
+                                        }
+                                    })
+                                    .collect::<Vec<_>>()}
+                            </ul>
                         </div>
                     </Show>
                     <Show when=move || history_loading.get()>

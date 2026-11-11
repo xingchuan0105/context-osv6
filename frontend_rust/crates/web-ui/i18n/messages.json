@@ -1971,6 +1971,38 @@
     "en": "What would you like to explore today?",
     "zh": "今天想探索什么？"
   },
+  "chat.examplePersonal1": {
+    "en": "Explain the difference between RAG and long context",
+    "zh": "解释 RAG 与长上下文的差别"
+  },
+  "chat.examplePersonal2": {
+    "en": "Rewrite this paragraph more concisely",
+    "zh": "把这段话改写得简洁些"
+  },
+  "chat.examplePersonal3": {
+    "en": "Help me break down a to-do list",
+    "zh": "帮我拆解一个待办清单"
+  },
+  "chat.exampleProject1": {
+    "en": "Summarise the main conclusions of these sources",
+    "zh": "总结这批资料的核心结论"
+  },
+  "chat.exampleProject2": {
+    "en": "Compare two claims across these sources",
+    "zh": "比较资料中的两种说法"
+  },
+  "chat.exampleProject3": {
+    "en": "List what still needs verification",
+    "zh": "列出还需要核实的点"
+  },
+  "chat.heroModeProjectEmpty": {
+    "en": "Project chat · no sources ready",
+    "zh": "项目对话 · 暂无就绪资料"
+  },
+  "chat.heroScopeDocs": {
+    "en": "{count} sources",
+    "zh": "{count} 篇资料"
+  },
   "chat.historyLoading": {
     "en": "Loading this chat…",
     "zh": "正在加载会话…"
