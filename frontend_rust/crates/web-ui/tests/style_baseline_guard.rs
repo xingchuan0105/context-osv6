@@ -564,10 +564,9 @@ fn test_home_page_has_no_retired_material() {
         !home_rs.contains("home-crop") && !home_rs.contains("home-proof-connector"),
         "home_page.rs 仍输出已废止的裁切角/构造线节点"
     );
-    for asset in ["evidence-answer.png", "evidence-source.png"] {
-        assert!(
-            home_rs.contains(asset),
-            "首页真实证据截图缺失：{asset}"
-        );
-    }
+    // 证据区必须是可核对文字：旧版产品截图取自 Cream 主题，已废止回流。
+    assert!(
+        home_rs.contains("home-proof-excerpt") && !home_rs.contains("evidence-answer.png"),
+        "首页证据区应使用真实问答文字摘录，不得引用过时的产品截图"
+    );
 }

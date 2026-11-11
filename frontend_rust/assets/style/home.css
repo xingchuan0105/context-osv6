@@ -9,8 +9,6 @@
     --home-chrome-height: 4.25rem;
     --home-control-height: 3rem;
     --home-proof-max: 36rem;
-    --home-proof-answer-max: 26rem;
-    --home-proof-source-max: 10rem;
 }
 
 html:has(.home-page),
@@ -159,7 +157,7 @@ body:has(.home-page) {
 .home-proof-sheet {
     position: relative;
     margin: 0;
-    padding: var(--space-md);
+    padding: var(--space-lg);
     border: 1px solid var(--cos-border);
     border-radius: var(--cos-radius-control);
     background: var(--cos-surface);
@@ -175,8 +173,7 @@ body:has(.home-page) {
 }
 
 .home-proof-excerpt {
-    display: none;
-    margin: var(--space-md) 0 0;
+    margin: 0;
     color: var(--cos-text);
     font-size: var(--font-size-body);
     line-height: 1.65;
@@ -194,17 +191,9 @@ body:has(.home-page) {
     width: 100%;
 }
 
-.home-proof-answer img {
-    max-height: var(--home-proof-answer-max);
-}
-
 .home-proof-source {
     width: 100%;
     margin-top: var(--space-lg);
-}
-
-.home-proof-source img {
-    max-height: var(--home-proof-source-max);
 }
 
 .home-chain li {
@@ -656,13 +645,8 @@ body:has(.home-page) {
         margin: var(--space-lg) auto 0;
     }
 
-    /* 手机不缩放整张桌面截图：改为同一份真实内容的文字摘录。 */
-    .home-proof-sheet img {
-        display: none;
-    }
-
-    .home-proof-excerpt {
-        display: block;
+    .home-proof-sheet {
+        padding: var(--space-md);
     }
 
     .home-section-intro {
