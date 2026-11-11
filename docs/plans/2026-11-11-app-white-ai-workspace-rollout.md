@@ -98,3 +98,12 @@
 - `--subtle-foreground` 取 `220 5% 46%`（4.74:1），规范字面 48% 实测 4.43:1。
 - 认证叙事栏不含品牌链接（原 `aria-hidden` 内含可聚焦链接被 axe 判定 `aria-hidden-focus`），品牌入口留在表单卡顶部，手机可见。
 - 首页手机端以同一份真实回答/原文的文字摘录替代缩放截图；三条示例问题只回填输入框。
+
+## 卫星站与品牌站（2026-11-11 续做）
+
+| 站点 | 提交 | 关键动作 | 验证 |
+|---|---|---|---|
+| `contextlm.top` 品牌站（Next） | `a61eb51` | 删除强制暗色与 Monochrome Ink/靛蓝调色板，语义色改接 cos-tokens；Inter + 500 字重；中文主标题按语义两行、320 无词内断行；AI ± 卡改为正常标题正文；导航在 md 以下收起，320 不换行 | `npm run build`；320/375/768/1280 无横向溢出；axe critical/serious 0 |
+| Why I Am Right（Next） | `7428897` | 去噪声层与暗色，黑输入框换白底描边并保留焦点环；引用角标、打赏卡、结果页去暗色处理；页脚改浅灰带；圆角统一 12px | `next build`；1280/375 axe 0；无溢出 |
+| canju 残局（Vite） | `c3a5a6f` | 页面底色纯白、控件面板白卡冷边框，棋盘/棋子保留木色纸色领域材料；Inter + 500；选中态改 accent-text 补足对比度；FEN 文本域补关联 label | `vite build`；1280/390 axe 0；无溢出 |
+| blog 主题（Ghost） | 未提交（文件由 `/home/chuan` 仓库跟踪，且该仓另有未提交改动） | brand.css：Inter、去斜体与 6/700 字重、code 圆角走令牌、分页当前项改 cta 令牌；`assets/css/tokens.css` 同步 canonical | 本地 mock 页面渲染为纯白、Inter、橙选中态；无裸 hex 与 ≥600 字重 |
