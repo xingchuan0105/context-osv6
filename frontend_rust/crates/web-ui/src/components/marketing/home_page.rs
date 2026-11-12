@@ -64,8 +64,8 @@ const ENGINEERING_CORPUS: &str = "/shared/kb/db5ce973-a03c-4049-84f1-94900051156
 const REGISTER: &str = "/register?next=/chat";
 
 const HOME_ZH: HomeCopy = HomeCopy {
-    seo_title: "Context OS（ContextLM 旗下）— 全能个人 AI 知识库",
-    seo_description: "全能个人 AI 知识库：Chat / RAG / WebSearch、MCP / 云端 API、本地 MCP 与云托管，支持公开分享与按量计费。",
+    seo_title: "Context OS（ContextLM 旗下）— 全能个人 AI 知识库与文档问答",
+    seo_description: "全能个人 AI 知识库：导入文档提问并核对原文引用，覆盖 Chat / RAG / WebSearch、MCP / 云端 API、本地 MCP 与云托管，支持公开分享与按量计费。",
     h1_lines: ["一个项目", "装下你的全部知识工作"],
     subtitle: "全能个人知识库：Chat / RAG / WebSearch，MCP / 云端 API，本地 MCP 与云托管自由选择。公开分享，按量计费。",
     register: "免费注册",
