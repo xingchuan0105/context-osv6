@@ -13,24 +13,14 @@ pub struct DemoProject {
     pub sources: usize,
 }
 
-pub const DEMO_PROJECTS: &[DemoProject] = &[
-    DemoProject {
-        token: "6a2d1cb1-61a5-48ee-b072-5d71a3ff771f",
-        title_zh: "Ontology 教学/工程实践",
-        title_en: "Ontology: teaching and engineering practice",
-        description_zh: "以 Microsoft Ontology Playground、Keet 教材与 Palantir 平台三条资料线，演示回答如何逐条回到原文引用。",
-        description_en: "Microsoft Ontology Playground, Keet's courseware and the Palantir platform, showing how every answer returns to its cited source.",
-        sources: 85,
-    },
-    DemoProject {
-        token: "db5ce973-a03c-4049-84f1-94900051156a",
-        title_zh: "ontology 工程实践深库",
-        title_en: "Ontology engineering corpus",
-        description_zh: "285 篇工程实践语料，用于检查大规模语料下的检索覆盖与引用密度。",
-        description_en: "285 engineering sources for checking retrieval coverage and citation density on a large corpus.",
-        sources: 285,
-    },
-];
+pub const DEMO_PROJECTS: &[DemoProject] = &[DemoProject {
+    token: "744c1a25-2e83-4661-b92f-8af1ea1860e2",
+    title_zh: "GLP-1 减重研究对比",
+    title_en: "GLP-1 weight-loss research comparison",
+    description_zh: "30 篇开放获取研究，覆盖 STEP 1/5、SELECT、SURMOUNT 与真实世界队列；对比减重幅度、停药反弹、心血管结局与不良反应，回答逐条标注原文引用。资料来自公开论文，仅作研究对比，不构成医疗建议。",
+    description_en: "30 open-access studies covering STEP 1/5, SELECT, SURMOUNT and real-world cohorts: weight-loss magnitude, regain after stopping, cardiovascular outcomes and adverse events, each answer cited to the source text. Public papers only; research comparison, not medical advice.",
+    sources: 30,
+}];
 
 pub fn find(token: &str) -> Option<&'static DemoProject> {
     DEMO_PROJECTS.iter().find(|d| d.token == token)

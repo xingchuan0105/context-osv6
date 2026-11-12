@@ -59,8 +59,7 @@ struct HomeCopy {
     canonical: &'static str,
 }
 
-const PUBLIC_DEMO: &str = "/shared/kb/6a2d1cb1-61a5-48ee-b072-5d71a3ff771f";
-const ENGINEERING_CORPUS: &str = "/shared/kb/db5ce973-a03c-4049-84f1-94900051156a";
+const PUBLIC_DEMO: &str = "/shared/kb/744c1a25-2e83-4661-b92f-8af1ea1860e2";
 const REGISTER: &str = "/register?next=/chat";
 
 const HOME_ZH: HomeCopy = HomeCopy {
@@ -72,9 +71,9 @@ const HOME_ZH: HomeCopy = HomeCopy {
     open_demo: "打开公开示例",
     hero_facts: ["Chat / RAG / WebSearch", "本地 MCP / 云托管", "MCP / 云端 API"],
     answer_caption: "公开示例：回答与引用",
-    answer_excerpt: "问：Ontology 的核心构成要素有哪些？\n答：这批资料里 Ontology 有三种用法，构成要素随视角不同；三套词汇可以对齐，但不要混成一个词。",
+    answer_excerpt: "问：停用司美格鲁肽后体重会反弹多少？\n答：STEP 1 延长研究显示，停药后一年平均反弹 11.6 个百分点，约为此前减重幅度的三分之二。",
     source_caption: "对应原文段落",
-    source_excerpt: "「领域里有哪些类型的事物、它们如何相连」的蓝图——是数据的形状，不是数据本身。三块积木：实体类型、属性、关系。\n摘自 wiki__Synthesis__三类 Ontology 视角对照.md",
+    source_excerpt: "Participants regained two-thirds of their prior weight loss during the 1-year off-treatment period.\n摘自 2022-weight-regain-and-cardiometabolic-effects-after-withdrawal-of-semaglutide-the-step-1-trial-extension.md",
     chain_title: "每一个答案，都有回去的路",
     chain_lead: "从问题到原文，引用不是答案末尾的装饰，而是可以逐条核对的证据链。",
     chain_steps: &[
@@ -83,12 +82,11 @@ const HOME_ZH: HomeCopy = HomeCopy {
         ("引用", "回答附原文段落引用，可逐条打开。"),
         ("原文", "回到对应资料核对上下文，不停留在摘要。"),
     ],
-    corpus_unit: "篇工程实践语料",
+    corpus_unit: "篇开放论文",
     corpus_title: "一座可以现场核对的资料库",
-    corpus_body: "打开公开项目即可免登录提问，在完整语料中检查检索覆盖与引用出处。",
+    corpus_body: "打开公开项目即可免登录提问：30 篇开放获取论文，覆盖 STEP 1/5、SELECT、SURMOUNT 与真实世界队列。",
     corpus_projects: &[
-        ("官方公开示例项目", PUBLIC_DEMO, "浏览资料，现场提问"),
-        ("工程实践深库", ENGINEERING_CORPUS, "全量勾选 285 篇语料"),
+        ("GLP-1 减重研究对比", PUBLIC_DEMO, "30 篇开放论文，现场提问"),
     ],
     ways_title: "三种方式，使用同一项目",
     ways_lead: "资料只入库一次，个人研究、公开访客与外部 Agent 共用同一份内容。",
@@ -177,9 +175,9 @@ const HOME_EN: HomeCopy = HomeCopy {
     open_demo: "Open public demo",
     hero_facts: ["Chat / RAG / WebSearch", "Local MCP / cloud hosting", "MCP / Cloud API"],
     answer_caption: "Public demo: answer and citations",
-    answer_excerpt: "Q: What are the core building blocks of an ontology?\nA: In this corpus ontology has three uses; the building blocks vary by vantage point, and the three vocabularies can be aligned without collapsing into one word.",
+    answer_excerpt: "Q: How much weight comes back after stopping semaglutide?\nA: In the STEP 1 extension, participants regained 11.6 percentage points on average in the year after stopping, about two-thirds of the weight they had lost.",
     source_caption: "Corresponding source passage",
-    source_excerpt: "A blueprint of which kinds of things exist in a domain and how they connect — the shape of the data, not the data itself. Three building blocks: entity types, properties, relations.\nFrom wiki__Synthesis__three-ontology-views.md",
+    source_excerpt: "Participants regained two-thirds of their prior weight loss during the 1-year off-treatment period.\nFrom 2022-weight-regain-and-cardiometabolic-effects-after-withdrawal-of-semaglutide-the-step-1-trial-extension.md",
     chain_title: "Every answer has a way back",
     chain_lead: "Citations are not ornaments at the end of an answer. They form an evidence chain you can check, from question to source.",
     chain_steps: &[
@@ -202,17 +200,12 @@ const HOME_EN: HomeCopy = HomeCopy {
     ],
     corpus_unit: "engineering sources",
     corpus_title: "A corpus you can check on the spot",
-    corpus_body: "Open a public project and ask a question without signing in. Inspect retrieval coverage and citations across the full corpus.",
+    corpus_body: "Open the public project and ask without signing in: 30 open-access papers covering STEP 1/5, SELECT, SURMOUNT and real-world cohorts.",
     corpus_projects: &[
         (
-            "Official public demo",
+            "GLP-1 weight-loss research comparison",
             PUBLIC_DEMO,
-            "Browse the sources and ask a question",
-        ),
-        (
-            "Engineering deep corpus",
-            ENGINEERING_CORPUS,
-            "Select all 285 sources",
+            "30 open papers, ask a question",
         ),
     ],
     ways_title: "Three ways to use one project",
@@ -395,7 +388,7 @@ pub fn ProductHomePage(locale: &'static str) -> impl IntoView {
             <section class="home-corpus-band" aria-labelledby="home-corpus-title">
                 <div class="home-container home-corpus-grid">
                     <div class="home-corpus-figure">
-                        <span class="home-corpus-number">"285"</span>
+                        <span class="home-corpus-number">"30"</span>
                         <span class="home-corpus-unit">{t.corpus_unit}</span>
                     </div>
                     <div class="home-corpus-content">
