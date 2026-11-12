@@ -32,6 +32,7 @@
 | [`engineering/TEST_PYRAMID_DEDUP_MAP.md`](engineering/TEST_PYRAMID_DEDUP_MAP.md) | 测试去重原则与语料约定 |
 | [`engineering/PROFILE_MEMORY_SCOPE_CHAT_SEARCH.md`](engineering/PROFILE_MEMORY_SCOPE_CHAT_SEARCH.md) | profile memory 仅 Chat+Search |
 | [`engineering/frontend-visual-debt.md`](engineering/frontend-visual-debt.md) | 前端视觉债登记册 |
+| [`plans/2026-11-12-visual-seo-handover.md`](plans/2026-11-12-visual-seo-handover.md) | **现行交接**：White AI Workspace 改版、官方示例、SEO/GEO 现状 |
 | [`engineering/LOCAL_VPS_ALIGNMENT_PLAN_2026-07-14.md`](engineering/LOCAL_VPS_ALIGNMENT_PLAN_2026-07-14.md) | 本地 ↔ VPS 对齐口径 |
 | [`engineering/WORKSPACE_RENAME_DECISIONS_2026-07-09.md`](engineering/WORKSPACE_RENAME_DECISIONS_2026-07-09.md) | workspace 命名决策（org 移除前身） |
 | [`engineering/INGESTION_AND_ORG_REMOVAL_UNIFIED_PLAN_2026-07-10.md`](engineering/INGESTION_AND_ORG_REMOVAL_UNIFIED_PLAN_2026-07-10.md) | ingestion 修复 + org 硬切 |

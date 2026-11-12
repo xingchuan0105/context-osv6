@@ -374,6 +374,14 @@
 | 3 | 2026-10-14 | Railway 式 AI 渠道设计：公开面差距分析与分层方案（railway-seo） | `docs/plans/2026-10-14-railway-seo.md` |
 | 4 | 2026-10-23 | 废弃代码与资产清理计划（2026-10-23） | `docs/plans/2026-10-23-dead-code-and-drift-cleanup.md` |
 
+### E8 2026-11 · White AI Workspace、官方示例与 GEO
+
+| # | 日期 | 标题 | 原路径 |
+|---|---|---|---|
+| 1 | 2026-11-11 | 应用端 White AI Workspace 落地计划与执行记录 | `docs/plans/2026-11-11-app-white-ai-workspace-rollout.md` |
+| 2 | 2026-11-12 | GLP-1 论文对比示例与 30 篇 CC BY 语料 | `docs/plans/2026-11-12-paper-comparison-demo.md` |
+| 3 | 2026-11-12 | 视觉改版、官方示例与 SEO/GEO 交接 | `docs/plans/2026-11-12-visual-seo-handover.md`（**现行交接**，未删除） |
+
 ## 如何取回原文
 
 移除前的原文保存在提交 `ed46af42` 中：
