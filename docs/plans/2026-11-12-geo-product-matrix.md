@@ -26,7 +26,7 @@
 
 开工前置（需用户一次确认）：
 
-1. Kimi 凭证：`KIMI_API_KEY` 写入 `avrag-rs/.env`（不入库、不进日志），或确认 oo 托管有 moonshot 模型。`.env` 的 NO_PROXY 已含 moonshot 主机，网络通路就绪。
+1. ~~Kimi 凭证~~ 已验证（2026-11-12）：Codex 配置 `~/.codex/config.toml` 的 `kimi` provider 即 Kimi Code 订阅，OAuth token 由 `~/.codex/bin/kimi-code-key.sh` 输出（本地凭证自动刷新，不落新 secret）。端点 `https://api.kimi.com/coding/v1` 实测支持 `/chat/completions`（k3.1-pro 探针通过）；可用模型目录见 `~/.codex/model-catalogs/subscriptions.json`（k3.1-pro、kimi-k2.7-code、kimi-k2.6、kimi-k2.5 等）。注意：这是 Coding 订阅额度，批量生成消耗订阅配额，P3 批量前报实测 token 量。
 2. 第一批走通全链路的产品：建议 **Context OS + Pricer**（一个验证 blog→Ghost 通路，一个验证卫星站静态通路），确认后开工。
 
 ## 2. P0 基线盘点（半天，agent）
@@ -57,7 +57,7 @@
 
 ## 5. P3 内容生产（Kimi 批量）
 
-- 新增 `contextlm-marketing/pipelines/geo_kimi.py`：读矩阵卡 → 调 Kimi → 写母稿 Markdown → 自动跑 `lint_cta.py`。模型按上下文选 `kimi-k2` 系；并发限 2，失败重试 ≤2 次并落日志。
+- 新增 `contextlm-marketing/pipelines/geo_kimi.py`：读矩阵卡 → 调 Kimi → 写母稿 Markdown → 自动跑 `lint_cta.py`。token 经 `kimi-code-key.sh` 获取（子进程调用，不写死密钥）；痛点合成与矩阵用 `k3.1-pro`，批量母稿用 `kimi-k2.5`（省订阅额度）；并发限 2，失败重试 ≤2 次并落日志。
 - 新增 `contextlm-marketing/prompts/geo-draft.md` 结构约束：首段直答块；H2/H3 问题式标题；至少一张对比表或步骤表；FAQ 段（供 FAQPage schema）；数字+事实成句；品牌锚句链回 llms.txt 对应条目；中文为主，Context OS 同步出 `/en` 版。
 - 节奏：首篇人工精修为模板 → 同支柱内批量 → 支柱间人审抽检（每支柱 ≥1 篇）。
 - 闸门：lint PASS；抽样人审 3 篇通过。
@@ -80,7 +80,7 @@
 ## 8. 预算与风险
 
 - 预算：P0 半天；P1 每产品约 1 小时（Kimi 检索+整理）；P2 每产品约 1 小时；P3 每篇 5–10 分钟生成+lint；P4 随人审节奏；P5 半天。全量 7 站约 150–250 篇，首批 2 站走通后按实测量重估。
-- Kimi 费用：P1 每产品约 0.1–0.2M tokens，P3 每篇约 3–6K tokens，批量前报实测单价。
+- Kimi 费用：走 Kimi Code 订阅额度（非按次付费）：P1 每产品约 0.1–0.2M tokens，P3 每篇约 3–6K tokens，批量前报实测消耗。
 - 发布权限不越界：Ghost 只建 draft；静态站发布走正式脚本。
 - 边界：不碰主仓 semdex 在途改动；营销仓提交保持外科手术式；外链动作不在本计划（仍归 backlink-kit 渠道）。
 
