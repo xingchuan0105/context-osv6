@@ -26,6 +26,8 @@ pub fn SharedKbPage() -> impl IntoView {
             .unwrap_or_default()
     });
 
+    // 官方示例参与索引；任意用户分享仍 noindex。
+    let demo = Signal::derive(move || crate::demo_projects::find(&token.get()).copied());
     let payload = RwSignal::new(None::<SharedWorkspacePayload>);
     let error = RwSignal::new(None::<String>);
     let loading = RwSignal::new(false);
@@ -85,14 +87,44 @@ pub fn SharedKbPage() -> impl IntoView {
 
     view! {
         <crate::components::shell::public_layout::PublicLayout>
-        // 用户公开分享不是自然获客页：robots 仍可抓取（能看到 noindex），但不参与索引。
-        <leptos_meta::Meta name="robots" content="noindex, follow"/>
+        // 任意用户分享：可抓取但不索引；官方示例（demo_projects）参与索引。
+        {move || demo.get().is_none().then(|| view! {
+            <leptos_meta::Meta name="robots" content="noindex, follow"/>
+        })}
         <leptos_meta::Title text=move || {
             let label = payload.get()
                 .map(|p| p.knowledge_base.title.clone())
+                .or_else(|| demo.get().map(|d| demo_text(i18n.locale.get() == crate::i18n::UiLocale::ZhCn, d.title_zh, d.title_en)))
                 .unwrap_or_else(|| i18n.t("sharedPublic.pageTitle"));
             format!("{label} · Context OS")
         }/>
+        // SSR 摘要：Agent 与无 JS 抓取者不执行 hydration 也能读到项目事实。
+        {move || {
+            let d = demo.get()?;
+            payload.get().is_none().then(|| {
+                let zh = i18n.locale.get() == crate::i18n::UiLocale::ZhCn;
+                let title = demo_text(zh, d.title_zh, d.title_en);
+                let desc = demo_text(zh, d.description_zh, d.description_en);
+                let meta = if zh {
+                    format!("{} 份资料 · 访客可直接提问，回答逐条标注原文引用", d.sources)
+                } else {
+                    format!("{} sources · guests can ask directly; every answer cites its source", d.sources)
+                };
+                let json_ld = format!(
+                    r#"{{"@context":"https://schema.org","@type":"Dataset","name":"{title}","description":"{desc}","url":"https://app.contextlm.top/shared/kb/{}","isAccessibleForFree":true,"creator":{{"@type":"Organization","name":"ContextLM"}}}}"#,
+                    d.token
+                );
+                view! {
+                    <section class="shared-demo-intro" data-testid="shared-demo-intro">
+                        <p class="shared-kb-badge">{move || i18n.t("share.publicKnowledge")}</p>
+                        <h1 class="shared-kb-title">{title}</h1>
+                        <p class="shared-kb-desc">{desc}</p>
+                        <p class="shared-demo-meta">{meta}</p>
+                    </section>
+                    <script type="application/ld+json" inner_html=json_ld></script>
+                }
+            })
+        }}
         <div class="shared-kb-shell" data-testid="shared-kb-page">
             <p role="status" hidden=move || !loading.get()>{move || i18n.t("common.loading")}</p>
             <Show when=move || error.get().is_some()>
@@ -205,4 +237,8 @@ pub fn SharedKbPage() -> impl IntoView {
         </div>
         </crate::components::shell::public_layout::PublicLayout>
     }
+}
+
+fn demo_text(zh_locale: bool, zh: &'static str, en: &'static str) -> String {
+    if zh_locale { zh.to_string() } else { en.to_string() }
 }

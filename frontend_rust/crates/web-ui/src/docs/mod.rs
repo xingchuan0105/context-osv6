@@ -1005,6 +1005,9 @@ const SITEMAP_PAGES: &[&str] = &[
 pub fn robots_txt() -> String {
     let mut out = String::with_capacity(512);
     out.push_str("User-agent: *\nAllow: /\n");
+    for bot in ["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended"] {
+        out.push_str(&format!("\nUser-agent: {bot}\nAllow: /\n"));
+    }
     for p in [
         "/chat", "/dashboard", "/settings", "/usage", "/shares", "/admin",
         "/invite/", "/checkout", "/topup", "/upgrade/", "/reset-password",
@@ -1026,6 +1029,12 @@ pub fn sitemap_xml() -> String {
     );
     for p in SITEMAP_PAGES {
         out.push_str(&format!("  <url><loc>{SITE_BASE}{p}</loc></url>\n"));
+    }
+    for demo in crate::demo_projects::DEMO_PROJECTS {
+        out.push_str(&format!(
+            "  <url><loc>{SITE_BASE}/shared/kb/{}</loc></url>\n",
+            demo.token
+        ));
     }
     for d in DOCS {
         out.push_str(&format!("  <url><loc>{SITE_BASE}{}</loc>", d.path));

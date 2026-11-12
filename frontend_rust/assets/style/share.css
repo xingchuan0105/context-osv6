@@ -531,3 +531,16 @@
 .api-advanced { display: grid; gap: 0.3rem; justify-items: start; }
 .api-docs-links { margin: 1rem 0 0; font-size: var(--font-size-caption); color: var(--cos-text-muted); }
 .api-docs-links a { color: var(--cos-accent); }
+
+/* 官方示例的 SSR 摘要：无 JS 抓取者与首帧都能读到项目事实 */
+.shared-demo-intro {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px 16px 0;
+}
+
+.shared-demo-meta {
+    margin: 6px 0 0;
+    color: var(--cos-text-muted);
+    font-size: var(--font-size-control);
+}

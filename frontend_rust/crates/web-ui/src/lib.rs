@@ -7,6 +7,7 @@ pub mod attribution;
 pub mod auth;
 pub mod errors;
 pub mod components;
+pub mod demo_projects;
 pub mod docs;
 pub mod i18n;
 pub mod reducer;
