@@ -124,8 +124,10 @@ citations */
 }
 
 .chat-canvas.is-hero .chat-transcript {
-    flex: 0 0 auto;
+    /* 空态：启动区在上、输入框钉在底部，页面不留半屏空白 */
+    flex: 1 1 auto;
     overflow: visible;
+    justify-content: center;
 }
 
 
@@ -946,3 +948,79 @@ citations */
 }
 
 .chat-composer-actions button[data-testid="retry-button"] { padding: 0; min-width: 36px; width: 36px; height: 44px; border: 0; }
+
+/* 空态信息密度：资料预览列表 + 说明行 */
+.chat-hero-sources {
+    display: grid;
+    gap: 4px;
+    width: 100%;
+    margin-top: 4px;
+}
+
+.chat-hero-source {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--cos-border);
+    border-radius: var(--cos-radius-control);
+    background: var(--cos-surface);
+    color: var(--cos-text);
+    font-size: var(--font-size-control);
+    text-align: left;
+    cursor: pointer;
+}
+
+.chat-hero-source:hover {
+    background: var(--cos-surface-hover);
+    border-color: var(--cos-border-strong);
+}
+
+.chat-hero-source svg {
+    flex: none;
+    color: var(--cos-text-subtle);
+}
+
+.chat-hero-source-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-hero-source-status {
+    margin-left: auto;
+    flex: none;
+    color: var(--cos-text-muted);
+    font-size: var(--font-size-caption);
+}
+
+.chat-hero-context {
+    font-size: var(--font-size-control);
+}
+
+.chat-hero-example {
+    font-size: var(--font-size-body-lg);
+}
+
+.chat-composer-note {
+    grid-column: 1 / -1;
+    order: 3;
+    margin: 6px 0 0;
+    text-align: center;
+    color: var(--cos-text-subtle);
+    font-size: var(--font-size-overline);
+}
+
+.chat-cite-chip {
+    background: var(--cos-accent-soft);
+    border-color: transparent;
+    color: var(--cos-accent-text);
+}
+
+.chat-cite-chip:hover:not(:disabled) {
+    background: var(--cos-accent-soft);
+    color: var(--cos-accent);
+    border-color: var(--cos-accent);
+}

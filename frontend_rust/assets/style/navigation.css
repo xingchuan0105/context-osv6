@@ -218,3 +218,39 @@ a.rail-project-name:hover, a.rail-session-open:hover { background: var(--cos-sur
 @media (max-width: 1199px) {
     .app-layout[data-navigation-open="false"] .chat-rail-fab { display: inline-flex; position: fixed; top: 10px; left: 10px; z-index: var(--z-dropdown); }
 }
+
+/* White AI Workspace 层次（对齐 Gemini Notebook 的表面关系）：
+   页面底色浅灰，主区与面板是白色卡片，用表面差而非通高分割线区分。 */
+.app-layout {
+    background: hsl(var(--surface-muted));
+}
+
+.app-navigation {
+    background: transparent;
+    border-right: 0;
+}
+
+.app-layout-main {
+    margin: 8px 8px 8px 0;
+    background: hsl(var(--background));
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--cos-radius-card);
+    overflow: hidden;
+}
+
+.app-side-panel {
+    margin: 8px 8px 8px 0;
+    height: calc(100% - 16px);
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--cos-radius-card);
+    padding: 16px;
+}
+
+@media (max-width: 1199px) {
+    .app-layout-main {
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+    }
+}

@@ -1803,6 +1803,10 @@
     "en": "Send message",
     "zh": "发送消息"
   },
+  "chat.composerDisclaimer": {
+    "en": "Answers are AI-generated; verify against the cited sources.",
+    "zh": "回答由 AI 生成，请核对原文引用。"
+  },
   "chat.composerShortcut": {
     "en": "Enter to send · Shift+Enter for a new line",
     "zh": "Enter 发送 · Shift+Enter 换行"

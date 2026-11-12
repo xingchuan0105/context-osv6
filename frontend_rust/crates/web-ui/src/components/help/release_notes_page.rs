@@ -13,6 +13,17 @@ pub struct ReleaseEntry {
 
 pub const RELEASE_NOTES: &[ReleaseEntry] = &[
     ReleaseEntry {
+        date: "2026-11-12",
+        group_zh: "工作台视觉",
+        group_en: "Workspace visual",
+        items_zh: &[
+            "工作台改为白底分层：页面浅灰、主区与资料面板为白色卡片，用表面与圆角区分三栏，不再用通高分割线；空态显示本项目资料预览并直接打开原文，输入框固定在底部，引用编号改为软橙底 chip，输入框下方补充“回答由 AI 生成，请核对原文引用”的说明",
+        ],
+        items_en: &[
+            "The workspace now separates surfaces: a light grey page with the main area and source panel as white rounded cards instead of full-height dividers; the empty state lists this project's sources with one-click preview, the composer sits at the bottom, citation numbers use a soft orange chip, and a note under the composer reminds readers that answers are AI-generated and should be checked against the cited sources",
+        ],
+    },
+    ReleaseEntry {
         date: "2026-11-11",
         group_zh: "视觉体系",
         group_en: "Visual system",

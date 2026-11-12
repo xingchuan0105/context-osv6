@@ -159,6 +159,7 @@ pub fn ChatPage(
         None => i18n.t("chat.personalContext"),
     });
     let hero_has_scope = Signal::derive(move || knowledge_chat && ready_count.get() > 0);
+    let hero_has_docs = Signal::derive(move || knowledge_chat && !project_store.documents.get().is_empty());
     let hero_scope = Signal::derive(move || {
         i18n.tf(
             "chat.heroScopeDocs",
@@ -1293,6 +1294,31 @@ pub fn ChatPage(
                                     })
                                     .collect::<Vec<_>>()}
                             </ul>
+                            <Show when=move || hero_has_docs.get()>
+                                <div class="chat-hero-sources" data-testid="chat-hero-sources">
+                                    {move || project_store.documents.get().iter().take(3).map(|doc| {
+                                        let doc_id = doc.id.clone();
+                                        let name = doc.file_name.clone();
+                                        let status = i18n.t(match doc.status.as_str() {
+                                            "completed" => "dashboardStatusReady",
+                                            "failed" | "upload_invalid" => "dashboardStatusFailed",
+                                            _ => "dashboardStatusProcessing",
+                                        });
+                                        view! {
+                                            <button
+                                                type="button"
+                                                class="chat-hero-source"
+                                                data-testid="chat-hero-source"
+                                                on:click=move |_| open_source.run(doc_id.clone())
+                                            >
+                                                <IconView kind=Icon::File size=15/>
+                                                <span class="chat-hero-source-name">{name}</span>
+                                                <span class="chat-hero-source-status">{status}</span>
+                                            </button>
+                                        }
+                                    }).collect::<Vec<_>>()}
+                                </div>
+                            </Show>
                         </div>
                     </Show>
                     <Show when=move || history_loading.get()>

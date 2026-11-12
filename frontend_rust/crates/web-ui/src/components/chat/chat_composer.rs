@@ -160,6 +160,7 @@ pub fn ChatComposer(
                     "chat.composerShortcut"
                 })}
             </p>
+            <p class="chat-composer-note">{move || i18n.t("chat.composerDisclaimer")}</p>
         </form>
     }
 }

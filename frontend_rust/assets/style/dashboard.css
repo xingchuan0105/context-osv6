@@ -191,7 +191,8 @@
     background: transparent;
 }
 /* 文件名可视文本与下方状态行共用列左缘；左 padding 会造成 8px 缩进错位 */
-.rail-doc-name { padding-left: 0; }
+.rail-doc-name {
+    font-size: var(--font-size-body-lg); padding-left: 0; }
 
 .dashboard-card-menu {
     align-self: flex-end;
@@ -247,7 +248,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.625rem;
+    min-height: 48px;
+    padding: 0.75rem;
     background: var(--cos-surface);
     border: 1px solid var(--cos-border);
     border-radius: var(--cos-radius-sm);
