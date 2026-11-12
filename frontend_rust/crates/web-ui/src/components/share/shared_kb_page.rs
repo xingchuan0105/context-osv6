@@ -178,6 +178,7 @@ pub fn SharedKbPage() -> impl IntoView {
                                                 <li class="shared-source-item" data-testid="shared-source-item">
                                                     <label class="shared-source-check">
                                                         <input type="checkbox" class="shared-source-checkbox"
+                                                            aria_label=title.clone()
                                                             disabled=!done
                                                             checked=move || checked.get().contains(&sid_for_checked)
                                                             on:change=move |ev| {

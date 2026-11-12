@@ -779,7 +779,8 @@ citations */
 .chat-scope-badge {
     margin-left: 0.375rem;
     font-size: var(--font-size-caption);
-    color: var(--cos-accent);
+    /* 软橙底上的橙字只有 3.09:1，数字改用正文色 */
+    color: var(--cos-text);
 }
 
 .chat-scope-mode {
