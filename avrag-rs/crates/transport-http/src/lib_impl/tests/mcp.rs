@@ -211,3 +211,72 @@ async fn mcp_manifest_is_anonymous_and_matches_catalog() {
     let rpc_resp = app.oneshot(rpc_req).await.unwrap();
     assert_eq!(rpc_resp.status(), StatusCode::UNAUTHORIZED);
 }
+
+#[tokio::test]
+async fn mcp_401_carries_rfc9728_bearer_challenge() {
+    let state = test_app_state();
+    let app = build_router(state);
+
+    let req = Request::builder()
+        .uri("/api/v1/mcp")
+        .method("POST")
+        .header("Content-Type", "application/json")
+        .body(Body::from(
+            r#"{"jsonrpc":"2.0","id":"1","method":"initialize","params":{}}"#,
+        ))
+        .unwrap();
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+
+    // MCP clients and directory liveness probes must be able to tell
+    // "needs a bearer token" from "endpoint is missing".
+    let challenge = resp
+        .headers()
+        .get(axum::http::header::WWW_AUTHENTICATE)
+        .expect("401 on the MCP resource must carry a WWW-Authenticate challenge")
+        .to_str()
+        .unwrap()
+        .to_string();
+    assert!(challenge.starts_with("Bearer "), "{challenge}");
+    assert!(
+        challenge.contains("/.well-known/oauth-protected-resource"),
+        "{challenge}"
+    );
+}
+
+#[tokio::test]
+async fn mcp_protected_resource_metadata_is_anonymous() {
+    let state = test_app_state();
+    let app = build_router(state);
+
+    for path in [
+        "/.well-known/oauth-protected-resource",
+        "/.well-known/oauth-protected-resource/api/v1/mcp",
+    ] {
+        let req = Request::builder()
+            .uri(path)
+            .method("GET")
+            .body(Body::empty())
+            .unwrap();
+        let resp = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::OK, "{path}");
+        let body = to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        let metadata: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert!(
+            metadata["resource"]
+                .as_str()
+                .unwrap()
+                .ends_with("/api/v1/mcp"),
+            "{path}: {metadata}"
+        );
+        assert!(
+            metadata["resource_documentation"]
+                .as_str()
+                .unwrap()
+                .contains("/help/api-access/agents"),
+            "{path}: {metadata}"
+        );
+        // No OAuth authorization server is advertised — auth is a bearer API key.
+        assert!(metadata.get("authorization_servers").is_none(), "{path}");
+    }
+}

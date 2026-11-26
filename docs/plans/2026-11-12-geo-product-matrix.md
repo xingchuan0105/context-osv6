@@ -39,8 +39,8 @@
 
 ## 3. P1 竞品与痛点研究（Kimi 联网 + agent 校验）
 
-- 每产品：Kimi 检索 5–8 个直接竞品与替代品（产品站、G2/Reddit/知乎/V2EX 讨论），输出痛点清单：每条痛点 = 描述 + 来源 URL + 竞品应对方式 + 我们产品的对照事实。
-- 幻觉防线：无来源条目强制标 `[待核实]`，不进矩阵；产品能力事实以各仓 README/交接文档为准，Kimi 不得杜撰功能。
+- 每产品：Kimi 综合竞品格局与社区痛点（5–8 个直接竞品与替代品），agent 用 curl/ego 浏览器抓取关键竞品页与社区帖核验来源 URL，输出痛点清单：每条痛点 = 描述 + 来源 + 竞品应对方式 + 我们产品的对照事实。
+- 幻觉防线：coding 端点无服务端搜索（2026-11-13 实测：builtin `$web_search` 首轮可声明、回显轮 tokenization 失败）；Kimi 训练知识条目一律标 `[训练知识-待核实]`，经 agent 抓取核验的换成真实 URL，其余不进矩阵；产品能力事实以各仓 README/交接文档为准，Kimi 不得杜撰功能。
 - 同步跑 GEOHub `geo-discover`：痛点清单 → 确定性 query map + opportunity map（长尾问题展开，中英分列；Context OS 出双语，卫星站中文为主）。
 - 产出：`contextlm-marketing/content/briefs/geo-painpoints-<product>.md` + geo-discover artifacts。
 - 闸门：每产品 ≥15 条带来源痛点；owner 核对产品对照事实。

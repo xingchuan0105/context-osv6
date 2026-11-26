@@ -298,7 +298,7 @@ pub(crate) async fn request_context_middleware(
         {
             return next.run(req).await;
         }
-        return (
+        let mut response = (
             StatusCode::UNAUTHORIZED,
             Json(json!({
                 "error": if is_chat_endpoint { "login_required" } else { "unauthorized" },
@@ -310,6 +310,20 @@ pub(crate) async fn request_context_middleware(
             })),
         )
             .into_response();
+        // MCP spec / RFC 9728 §5.1: a 401 on the MCP resource must carry a bearer
+        // challenge pointing at the resource metadata, otherwise clients and index
+        // liveness probes cannot tell "needs a token" from "endpoint is broken".
+        if is_mcp_resource_path(&path)
+            && let Ok(challenge) = HeaderValue::from_str(&format!(
+                "Bearer realm=\"contextlm-mcp\", resource_metadata=\"{}/.well-known/oauth-protected-resource\"",
+                crate::mcp::public_base_url()
+            ))
+        {
+            response
+                .headers_mut()
+                .insert(header::WWW_AUTHENTICATE, challenge);
+        }
+        return response;
     };
 
     let rate_key = format!(
@@ -453,6 +467,11 @@ async fn share_chat_context_from_request(
 
 fn is_chat_endpoint_path(path: &str) -> bool {
     path == "/chat" || path == "/api/v1/chat"
+}
+
+/// The unified MCP RPC endpoint (see `routes::chat::router`).
+fn is_mcp_resource_path(path: &str) -> bool {
+    path == "/api/v1/mcp" || path == "/mcp"
 }
 
 pub(crate) async fn observability_middleware(req: Request, next: Next) -> Response {

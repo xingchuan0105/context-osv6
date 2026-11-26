@@ -550,7 +550,10 @@ async fn auth_register_records_first_touch_marketing_when_database_available() {
     assert_eq!(metadata["utm_source"].as_str(), Some("portal"));
     assert_eq!(metadata["utm_medium"].as_str(), Some("hero"));
     assert_eq!(metadata["landing_path"].as_str(), Some("/scenarios/pdf-qa"));
-    assert_eq!(metadata["referrer"].as_str(), Some("https://www.google.com"));
+    assert_eq!(
+        metadata["referrer"].as_str(),
+        Some("https://www.google.com")
+    );
     assert_eq!(metadata["email_domain"].as_str(), Some("example.test"));
 }
 

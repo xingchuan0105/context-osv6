@@ -29,6 +29,40 @@ pub(crate) async fn mcp_manifest_handler() -> Response {
     (StatusCode::OK, Json(catalog::mcp_manifest())).into_response()
 }
 
+/// Public app origin for absolute discovery URIs (`PUBLIC_APP_BASE_URL`, then
+/// `AVRAG_PUBLIC_BASE_URL`; both are set in the deploy env).
+pub(crate) fn public_base_url() -> String {
+    std::env::var("PUBLIC_APP_BASE_URL")
+        .or_else(|_| std::env::var("AVRAG_PUBLIC_BASE_URL"))
+        .unwrap_or_else(|_| "https://app.contextlm.top".to_string())
+        .trim_end_matches('/')
+        .to_string()
+}
+
+/// RFC 9728 §3 protected-resource metadata for the MCP endpoint.
+///
+/// Context OS authenticates MCP with a bearer credential (workspace API key or
+/// session token), not OAuth, so `authorization_servers` is deliberately absent:
+/// clients that only support OAuth fall back to their "provide a token" path
+/// instead of probing a non-existent authorize endpoint.
+pub(crate) fn mcp_protected_resource_metadata() -> Value {
+    let base = public_base_url();
+    json!({
+        "resource": format!("{base}/api/v1/mcp"),
+        "resource_documentation": format!("{base}/help/api-access/agents"),
+        "bearer_methods_supported": ["header"],
+        "resource_manifest": format!("{base}/api/v1/mcp/manifest"),
+    })
+}
+
+pub(crate) async fn mcp_protected_resource_handler() -> Response {
+    (StatusCode::OK, Json(mcp_protected_resource_metadata())).into_response()
+}
+
+pub(crate) async fn mcp_protected_resource_path_handler() -> Response {
+    mcp_protected_resource_handler().await
+}
+
 pub(crate) async fn unified_mcp_sse_handler(
     Extension(RequestState(state)): Extension<RequestState>,
 ) -> Response {

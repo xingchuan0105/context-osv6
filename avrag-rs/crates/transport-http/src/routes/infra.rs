@@ -10,6 +10,16 @@ pub(crate) fn router() -> Router<AppState> {
     Router::new()
         .route("/health", get(crate::lib_impl::health_handler))
         .route("/ready", get(crate::lib_impl::ready_handler))
+        // RFC 9728 discovery for the MCP endpoint. Served outside the auth
+        // middleware: MCP clients must be able to read it before they hold a token.
+        .route(
+            "/.well-known/oauth-protected-resource",
+            get(crate::mcp::mcp_protected_resource_handler),
+        )
+        .route(
+            "/.well-known/oauth-protected-resource/{*resource_path}",
+            get(crate::mcp::mcp_protected_resource_path_handler),
+        )
         .route("/metrics", get(crate::lib_impl::metrics_handler))
         .route("/docs", get(crate::lib_impl::docs_handler))
         .route("/openapi.json", get(crate::lib_impl::openapi_handler))
@@ -21,6 +31,14 @@ pub(crate) fn router() -> Router<AppState> {
             put(crate::lib_impl::signed_upload_handler).layer(
                 tower_http::limit::RequestBodyLimitLayer::new(512 * 1024 * 1024),
             ),
+        )
+        .nest(
+            "/api/v1/semdex/payment",
+            crate::routes::semdex_payment::router(),
+        )
+        .route(
+            "/webhooks/semdex-alipay",
+            post(crate::lib_impl::semdex_alipay_notify_handler),
         )
         .route(
             "/webhooks/{provider}",

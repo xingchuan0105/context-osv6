@@ -307,6 +307,51 @@ pub(crate) async fn signed_upload_handler(
     }
 }
 
+/// Alipay notify for Semdex cycle agreements. Verify first, then forward the
+/// raw form to Semdex; Semdex owns its subscription state.
+pub(crate) async fn semdex_alipay_notify_handler(
+    State(_state): State<AppState>,
+    body: Bytes,
+) -> Response {
+    let client = avrag_billing::AlipayClient::new(avrag_billing::BillingConfig::from_env());
+    if !client.enabled() {
+        return (StatusCode::SERVICE_UNAVAILABLE, "alipay unconfigured").into_response();
+    }
+    if let Err(error) = client.verify_notify(body.as_ref()) {
+        warn!(error = %error, "semdex alipay notify rejected");
+        return (StatusCode::BAD_REQUEST, "invalid alipay notify").into_response();
+    }
+    let url = std::env::var("SEMDEX_WEBHOOK_URL").unwrap_or_default();
+    if url.trim().is_empty() {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "semdex webhook unconfigured",
+        )
+            .into_response();
+    }
+    let secret = std::env::var("SEMDEX_PROXY_SECRET").unwrap_or_default();
+    let response = reqwest::Client::new()
+        .post(&url)
+        .header("Content-Type", "application/x-www-form-urlencoded")
+        .header("X-Semdex-Proxy-Secret", secret)
+        .body(body)
+        .send()
+        .await;
+    match response {
+        Ok(response) if response.status().is_success() => {
+            (StatusCode::OK, "success").into_response()
+        }
+        Ok(response) => {
+            warn!(status = %response.status(), "semdex webhook rejected notify");
+            (StatusCode::BAD_GATEWAY, "semdex webhook failed").into_response()
+        }
+        Err(error) => {
+            warn!(error = %error, "semdex webhook unavailable");
+            (StatusCode::BAD_GATEWAY, "semdex webhook failed").into_response()
+        }
+    }
+}
+
 pub(crate) async fn billing_webhook_handler(
     Path(provider_str): Path<String>,
     State(state): State<AppState>,

@@ -111,7 +111,7 @@ pub fn SharedKbPage() -> impl IntoView {
                     format!("{} sources · guests can ask directly; every answer cites its source", d.sources)
                 };
                 let json_ld = format!(
-                    r#"{{"@context":"https://schema.org","@type":"Dataset","name":"{title}","description":"{desc}","url":"https://app.contextlm.top/shared/kb/{}","isAccessibleForFree":true,"creator":{{"@type":"Organization","name":"ContextLM"}}}}"#,
+                    r#"{{"@context":"https://schema.org","@type":"Dataset","name":"{title}","description":"{desc}","url":"https://app.contextlm.top/shared/kb/{}","license":"https://app.contextlm.top/legal/terms","isAccessibleForFree":true,"creator":{{"@type":"Organization","@id":"https://contextlm.top/#org","name":"ContextLM","url":"https://contextlm.top/"}}}}"#,
                     d.token
                 );
                 view! {

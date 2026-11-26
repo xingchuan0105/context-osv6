@@ -39,15 +39,15 @@ assignments = {
     "POST_MD": abspath(cfg["input"]),
     "COVER_SRC": abspath(cfg["cover"]),
     "COVER_DEST": cover_name,
-    "FEATURE_IMAGE_URL": "https://blog.contextlm.top/content/images/2026/09/" + cover_name,
+    "FEATURE_IMAGE_URL": "https://blog.contextlm.top/content/images/2026/11/" + cover_name,
 }
 for key, value in assignments.items():
     print(f"{key}={shlex.quote(value)}")
 PY
 )"
 
-CDN_DIR="/data/ghost/content/images/2026/09"
-FEATURE_IMAGE_URL="https://blog.contextlm.top/content/images/2026/09/${COVER_DEST}"
+CDN_DIR="/data/ghost/content/images/2026/11"
+FEATURE_IMAGE_URL="https://blog.contextlm.top/content/images/2026/11/${COVER_DEST}"
 
 SSH=(sshpass -p "$VPS_MAIN_PASSWORD" ssh -o StrictHostKeyChecking=no "${VPS_MAIN_USER}@${VPS_MAIN_HOST}")
 SCP=(sshpass -p "$VPS_MAIN_PASSWORD" scp -o StrictHostKeyChecking=no)
@@ -83,19 +83,27 @@ python3 "$ROOT/scripts/article_html.py" ghost \
   --title "$TITLE" \
   --excerpt "$EXCERPT" \
   --feature-image "$FEATURE_IMAGE_URL" \
-  --cdn-prefix "https://blog.contextlm.top/content/images/2026/09/" \
+  --cdn-prefix "https://blog.contextlm.top/content/images/2026/11/" \
   --output "$PAYLOAD"
 
-# publish.json 可选 "tags": ["English", ...] → 注入 payload，远端写 tags/posts_tags
+# publish.json 可选 "tags": ["English", ...] 与 "canonical_url": "https://..." → 注入 payload，远端写 posts_tags / posts.canonical_url
 python3 - "$PAYLOAD" "$CONFIG" << 'PY'
 import json, sys
 payload_path, cfg_path = sys.argv[1], sys.argv[2]
 with open(payload_path, encoding="utf-8") as f:
     payload = json.load(f)
 with open(cfg_path, encoding="utf-8") as f:
-    tags = json.load(f).get("tags", [])
+    cfg = json.load(f)
+tags = cfg.get("tags", [])
+canonical_url = (cfg.get("canonical_url") or "").strip()
+changed = False
 if tags:
     payload["tags"] = tags
+    changed = True
+if canonical_url:
+    payload["canonical_url"] = canonical_url
+    changed = True
+if changed:
     with open(payload_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False)
 PY
@@ -113,6 +121,7 @@ title = data["title"]
 excerpt = data["excerpt"]
 feature_image = data["feature_image"]
 html_content = data["html"]
+canonical_url = (data.get("canonical_url") or "").strip() or None
 
 DB = "/data/ghost/content/data/ghost.db"
 print("Stopping ghost-blog container...")
@@ -137,32 +146,32 @@ try:
 
     if existing:
         post_id = existing[0]
-        print(f"Updating existing post {post_id} (slug={slug})...")
+        print(f"Updating existing post {post_id} (slug={slug}, canonical_url={canonical_url})...")
         cur.execute("""
             UPDATE posts
-            SET title = ?, html = ?, custom_excerpt = ?, feature_image = ?, updated_at = ?, status = 'published'
+            SET title = ?, html = ?, custom_excerpt = ?, feature_image = ?, canonical_url = ?, updated_at = ?, status = 'published'
             WHERE id = ?
-        """, (title, html_content, excerpt, feature_image, now_iso, post_id))
+        """, (title, html_content, excerpt, feature_image, canonical_url, now_iso, post_id))
     else:
         post_id = secrets.token_hex(12)
         post_uuid = str(uuid.uuid4())
-        print(f"Inserting new post {post_id} (slug={slug})...")
+        print(f"Inserting new post {post_id} (slug={slug}, canonical_url={canonical_url})...")
         cur.execute("""
             INSERT INTO posts (
                 id, uuid, title, slug, html, comment_id, feature_image, featured,
                 type, status, visibility, email_recipient_filter,
                 created_at, created_by, updated_at, updated_by, published_at, published_by,
-                custom_excerpt
+                custom_excerpt, canonical_url
             ) VALUES (
                 ?, ?, ?, ?, ?, ?, ?, 0,
                 'post', 'published', 'public', 'none',
                 ?, ?, ?, ?, ?, ?,
-                ?
+                ?, ?
             )
         """, (
             post_id, post_uuid, title, slug, html_content, post_id, feature_image,
             now_iso, author_id, now_iso, author_id, now_iso, author_id,
-            excerpt
+            excerpt, canonical_url
         ))
 
         cur.execute("INSERT OR REPLACE INTO posts_authors (id, post_id, author_id, sort_order) VALUES (?, ?, ?, 0)",

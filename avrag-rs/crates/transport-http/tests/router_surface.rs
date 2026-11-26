@@ -92,3 +92,40 @@ async fn admin_routes_reject_org_only_proxy_auth_before_repo_access() {
         );
     }
 }
+
+#[tokio::test]
+async fn semdex_payment_routes_are_mounted_and_guarded() {
+    let app = transport_http::build_router(AppState::new(AppConfig::default()));
+    let cases = [
+        (
+            "/api/v1/semdex/payment/precreate",
+            r#"{"out_trade_no":"ord_test","amount_fen":1990,"subject":"Semdex","notify_url":"https://example.test/n"}"#,
+        ),
+        (
+            "/api/v1/semdex/payment/query",
+            r#"{"out_trade_no":"ord_test"}"#,
+        ),
+    ];
+    for (path, body) in cases {
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri(path)
+                    .header("content-type", "application/json")
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert!(
+            matches!(
+                response.status(),
+                StatusCode::UNAUTHORIZED | StatusCode::SERVICE_UNAVAILABLE
+            ),
+            "{path} answered {}",
+            response.status()
+        );
+    }
+}

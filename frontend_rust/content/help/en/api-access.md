@@ -1,6 +1,6 @@
 ---
-title: Cloud API
-description: The hosted access track — content lives on Context OS servers and queries run on the platform agent. Create a cloud key in the share center, copy the Agent Pack into Cursor / Claude; keys are scoped to one project with index/query permissions and can be revoked anytime.
+title: Cloud API & MCP Server for Claude Code and Cursor
+description: Hosted Cloud API and MCP endpoint for Context OS. Generate project-scoped keys, paste the Agent Pack into Claude Code or Cursor, and revoke anytime.
 updated: 2026-10-14
 translated_from: 2026-10-14
 ---

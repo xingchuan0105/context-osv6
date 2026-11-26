@@ -1,12 +1,12 @@
 use crate::types::BillingConfig;
-use anyhow::{Result, anyhow, bail};
+use anyhow::{anyhow, bail, Result};
 use base64::Engine;
 use rsa::pkcs1v15::{SigningKey, VerifyingKey};
 use rsa::signature::{SignatureEncoding, Signer, Verifier};
 use rsa::{
-    RsaPrivateKey, RsaPublicKey,
     pkcs1::DecodeRsaPrivateKey,
     pkcs8::{DecodePrivateKey, DecodePublicKey},
+    RsaPrivateKey, RsaPublicKey,
 };
 use sha2::Sha256;
 
@@ -16,6 +16,12 @@ fn normalize_key_input(raw: &str) -> String {
         .filter(|c| c.is_ascii_alphanumeric() || *c == '+' || *c == '/' || *c == '=')
         .collect();
     cleaned
+}
+
+fn amount_from_fen(fen: i64) -> String {
+    let sign = if fen < 0 { "-" } else { "" };
+    let value = fen.abs();
+    format!("{sign}{}.{:02}", value / 100, value % 100)
 }
 
 fn wrap_base64_64(b64: &str) -> String {
@@ -84,6 +90,12 @@ impl AlipayClient {
             config,
             http: reqwest::Client::new(),
         }
+    }
+
+    pub fn enabled(&self) -> bool {
+        !self.config.alipay_app_id.trim().is_empty()
+            && !self.config.alipay_private_key.trim().is_empty()
+            && !self.config.alipay_public_key.trim().is_empty()
     }
 
     pub fn sign(&self, params: &[(String, String)]) -> Result<String> {
@@ -266,5 +278,245 @@ impl AlipayClient {
                 .unwrap_or_default(),
         );
         Ok(Some((trade_status, paid_cents)))
+    }
+
+    /// Alipay agreement page sign URL for cycle deduction.
+    ///
+    /// The browser is redirected to this URL; Alipay returns the user to
+    /// `return_url` and posts `dut_user_sign` notifications to `notify_url`.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn agreement_sign_url(
+        &self,
+        external_agreement_no: &str,
+        amount_fen: i64,
+        period_months: u32,
+        sign_scene: &str,
+        return_url: &str,
+        notify_url: &str,
+    ) -> Result<String> {
+        let period_months = period_months.max(1);
+        let mut params = vec![
+            ("app_id".to_string(), self.config.alipay_app_id.clone()),
+            (
+                "method".to_string(),
+                "alipay.user.agreement.page.sign".to_string(),
+            ),
+            ("charset".to_string(), "utf-8".to_string()),
+            ("sign_type".to_string(), "RSA2".to_string()),
+            ("version".to_string(), "1.0".to_string()),
+            (
+                "timestamp".to_string(),
+                chrono::Utc::now()
+                    .with_timezone(&chrono::FixedOffset::east_opt(8 * 3600).expect("UTC+8"))
+                    .format("%Y-%m-%d %H:%M:%S")
+                    .to_string(),
+            ),
+            ("notify_url".to_string(), notify_url.to_string()),
+            ("return_url".to_string(), return_url.to_string()),
+            (
+                "biz_content".to_string(),
+                serde_json::json!({
+                    "product_code": "CYCLE_PAY_AUTH",
+                    "personal_product_code": "CYCLE_PAY_AUTH_P",
+                    "sign_scene": sign_scene,
+                    "external_agreement_no": external_agreement_no,
+                    "period_rule_params": {
+                        "period_type": "MONTH",
+                        "period": period_months,
+                        "execute_time": chrono::Utc::now()
+                            .with_timezone(&chrono::FixedOffset::east_opt(8 * 3600).expect("UTC+8"))
+                            .format("%Y-%m-%d")
+                            .to_string(),
+                        "single_amount": amount_from_fen(amount_fen),
+                    }
+                })
+                .to_string(),
+            ),
+        ];
+        let sign = self.sign(&params)?;
+        params.push(("sign".to_string(), sign));
+        let mut url = reqwest::Url::parse(&self.config.alipay_gateway_url)?;
+        {
+            let mut pairs = url.query_pairs_mut();
+            for (key, value) in &params {
+                pairs.append_pair(key, value);
+            }
+        }
+        Ok(url.to_string())
+    }
+
+    /// Charge an existing cycle agreement with `alipay.trade.pay`.
+    pub async fn pay_with_agreement(
+        &self,
+        agreement_no: &str,
+        out_trade_no: &str,
+        amount_fen: i64,
+        subject: &str,
+        notify_url: &str,
+    ) -> Result<serde_json::Value> {
+        let json = self
+            .gateway_call(
+                "alipay.trade.pay",
+                serde_json::json!({
+                    "out_trade_no": out_trade_no,
+                    "total_amount": amount_from_fen(amount_fen),
+                    "subject": subject,
+                    "product_code": "CYCLE_PAY_AUTH",
+                    "scene": "deduct_pay",
+                    "auth_code": agreement_no,
+                }),
+                &[("notify_url", notify_url.to_string())],
+            )
+            .await?;
+        let resp = json
+            .get("alipay_trade_pay_response")
+            .ok_or_else(|| anyhow!("alipay response missing trade.pay response: {}", json))?;
+        let code = resp.get("code").and_then(|c| c.as_str()).unwrap_or("");
+        if code != "10000" {
+            let sub_msg = resp.get("sub_msg").and_then(|m| m.as_str()).unwrap_or("");
+            bail!("alipay trade.pay failed: {}", sub_msg);
+        }
+        Ok(resp.clone())
+    }
+
+    pub async fn unsign_agreement(
+        &self,
+        agreement_no: &str,
+        notify_url: &str,
+    ) -> Result<serde_json::Value> {
+        let json = self
+            .gateway_call(
+                "alipay.user.agreement.unsign",
+                serde_json::json!({ "agreement_no": agreement_no }),
+                &[("notify_url", notify_url.to_string())],
+            )
+            .await?;
+        let resp = json
+            .get("alipay_user_agreement_unsign_response")
+            .ok_or_else(|| {
+                anyhow!(
+                    "alipay response missing agreement.unsign response: {}",
+                    json
+                )
+            })?;
+        let code = resp.get("code").and_then(|c| c.as_str()).unwrap_or("");
+        if code != "10000" {
+            let sub_msg = resp.get("sub_msg").and_then(|m| m.as_str()).unwrap_or("");
+            bail!("alipay agreement.unsign failed: {}", sub_msg);
+        }
+        Ok(resp.clone())
+    }
+
+    /// Verify an Alipay async notification and return its form fields as JSON.
+    /// This is intentionally side-effect free; callers decide what to update.
+    pub fn verify_notify(&self, raw: &[u8]) -> Result<serde_json::Value> {
+        let text = String::from_utf8_lossy(raw);
+        let mut params = Vec::new();
+        for part in text.split('&') {
+            if let Some((key, value)) = part.split_once('=') {
+                params.push((
+                    crate::service::percent_decode(key),
+                    crate::service::percent_decode(value),
+                ));
+            }
+        }
+        let sign = params
+            .iter()
+            .find(|(key, _)| key == "sign")
+            .map(|(_, value)| value.as_str())
+            .unwrap_or_default();
+        if sign.is_empty() {
+            bail!("missing alipay signature");
+        }
+        self.verify_signature(&params, sign)?;
+        let map: serde_json::Map<String, serde_json::Value> = params
+            .into_iter()
+            .map(|(key, value)| (key, serde_json::Value::String(value)))
+            .collect();
+        let value = serde_json::Value::Object(map);
+        let app_id = value
+            .get("app_id")
+            .and_then(|v| v.as_str())
+            .unwrap_or_default();
+        if app_id.is_empty() || app_id != self.config.alipay_app_id.trim() {
+            bail!("alipay notify app_id mismatch");
+        }
+        Ok(value)
+    }
+}
+
+#[cfg(test)]
+mod cycle_tests {
+    use super::*;
+    use rsa::pkcs8::{EncodePrivateKey, EncodePublicKey, LineEnding};
+
+    fn test_config() -> BillingConfig {
+        let mut rng = rand::thread_rng();
+        let private = RsaPrivateKey::new(&mut rng, 2048).expect("key");
+        let public = RsaPublicKey::from(&private);
+        BillingConfig {
+            alipay_app_id: "2021000000000000".to_string(),
+            alipay_private_key: private
+                .to_pkcs8_pem(LineEnding::LF)
+                .expect("private pem")
+                .to_string(),
+            alipay_public_key: public
+                .to_public_key_pem(LineEnding::LF)
+                .expect("public pem"),
+            alipay_gateway_url: "https://openapi.alipay.com/gateway.do".to_string(),
+            ..BillingConfig::default()
+        }
+    }
+
+    #[tokio::test]
+    async fn agreement_url_has_cycle_product_and_signature() {
+        let client = AlipayClient::new(test_config());
+        let url = client
+            .agreement_sign_url(
+                "semdex-ext-1",
+                1990,
+                1,
+                "INDUSTRY|GENERAL",
+                "https://semdex.example/return",
+                "https://semdex.example/notify",
+            )
+            .await
+            .expect("url");
+        let parsed = reqwest::Url::parse(&url).expect("url");
+        let params: std::collections::HashMap<_, _> = parsed.query_pairs().into_owned().collect();
+        assert_eq!(
+            params.get("method").map(String::as_str),
+            Some("alipay.user.agreement.page.sign")
+        );
+        assert!(params.get("sign").is_some_and(|s| !s.is_empty()));
+        assert!(params["biz_content"].contains("CYCLE_PAY_AUTH"));
+        assert!(params["biz_content"].contains("19.90"));
+    }
+
+    #[test]
+    fn verify_notify_rejects_tampered_payload() {
+        let client = AlipayClient::new(test_config());
+        let params = vec![
+            ("app_id".to_string(), "2021000000000000".to_string()),
+            ("notify_id".to_string(), "notify-1".to_string()),
+            ("agreement_no".to_string(), "agreement-1".to_string()),
+            ("status".to_string(), "NORMAL".to_string()),
+        ];
+        let signature = client.sign(&params).expect("sign");
+        let mut url = reqwest::Url::parse("https://example.test/notify").unwrap();
+        {
+            let mut query = url.query_pairs_mut();
+            for (key, value) in &params {
+                query.append_pair(key, value);
+            }
+            query.append_pair("sign", &signature);
+        }
+        let raw = url.query().unwrap().as_bytes().to_vec();
+        let event = client.verify_notify(&raw).expect("verify");
+        assert_eq!(event["agreement_no"], "agreement-1");
+
+        let mut tampered = raw.clone();
+        tampered.extend_from_slice(b"&status=STOP");
+        assert!(client.verify_notify(&tampered).is_err());
     }
 }

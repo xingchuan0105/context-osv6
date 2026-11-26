@@ -32,7 +32,7 @@ pub(crate) use auth_primary::{
 pub(crate) use infra_handlers::{
     billing_webhook_handler, docs_handler, health_handler, metrics_handler,
     object_storage_webhook_handler, openai_chat_completions_handler, openapi_handler,
-    ready_handler, shared_workspace_handler, signed_upload_handler,
+    ready_handler, semdex_alipay_notify_handler, shared_workspace_handler, signed_upload_handler,
 };
 pub use router_core::build_router;
 pub(crate) use router_core::{extract_bearer, verify_jwt};

@@ -73,8 +73,9 @@
 
 .shared-kb-badge {
     font-size: var(--font-size-overline);
-    color: var(--cos-accent-text);
-    background: var(--cos-bg-secondary);
+    /* 11px 橙字在浅灰底上只有 4.47:1；沿用软橙底 + 正文色 */
+    color: var(--cos-text);
+    background: var(--cos-accent-soft);
     padding: 0.125rem 0.375rem;
     border-radius: var(--cos-radius-pill);
     flex-shrink: 0;
